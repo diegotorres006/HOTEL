@@ -350,6 +350,10 @@ assert(!compHtml.includes('Sincronizado en tiempo real con el servidor de D2Fac 
 assert(!compHtml.includes('Tarjeta / Datáfono'), 'Selectores de pago no deben mostrar Tarjeta / Datáfono');
 assert(!compHtml.includes('001-002 · RUC 0301752861001'), 'Modal check-in no debe mostrar badge 001-002 · RUC 0301752861001');
 assert(!compHtml.includes('Si el huésped no solicita factura'), 'Modal check-in no debe mostrar texto de ayuda de factura');
+assert(!compHtml.includes('Acceso Total'), 'Modal admin no debe mostrar badge Acceso Total');
+assert(!compHtml.includes('Control de Inventario, Nómina, Horarios, Habitaciones y Cajas'), 'Modal admin no debe mostrar subtítulo descriptivo');
+assert(!compHtml.includes('Fondo Fijo Recomendado:'), 'Modal admin no debe mostrar badges Fondo Fijo Recomendado');
+assert(!compHtml.includes('Base de Datos Atómica Persistente en Disco'), 'Modal admin no debe mostrar texto obsoleto de Base de Datos en Disco');
 assert(compHtml.includes('id="pantalla-google-auth"') && compHtml.includes('id="btn-login-google"'), 'Debe existir portal de Google Sign-In');
 console.log('✓ Test 14: Limpieza de UI, Cloud Firestore y Portal Google Sign-In verificados.');
 
