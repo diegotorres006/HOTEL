@@ -5,15 +5,15 @@
     "nombre": "Wilson Paredes",
     "cargo": "Recepcionista",
     "pin": "1234",
-    "turno": "Mañana (08:00 – 17:00)",
+    "turno": "Mañana (08:00 – 13:00)",
     "color": "bg-slate-800"
   },
-  "turno": "Mañana (08:00 – 17:00)",
+  "turno": "Mañana (08:00 – 13:00)",
   "horaInicio": "2026-10-21T18:32:21.470Z",
   "registros": [
     {
       "tipo": "APERTURA DE TURNO",
-      "descripcion": "Wilson Paredes inició sesión en Mañana (08:00 – 17:00) · Fondo Hospedaje: $200.00 · Fondo Bar: $50.00",
+      "descripcion": "Wilson Paredes inició sesión en Mañana (08:00 – 13:00) · Fondo Hospedaje: $200.00 · Fondo Bar: $50.00",
       "hab": null,
       "hora": "2026-10-21T18:32:21.470Z",
       "empleado": "Wilson Paredes"

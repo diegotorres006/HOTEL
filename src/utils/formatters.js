@@ -51,9 +51,33 @@ function formatearFechaSQL(d) {
 }
 
 function nextDay(fechaStr) {
-  const d = new Date(fechaStr + 'T00:00:00');
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
+  return sumarDiasISO(fechaStr, 1);
+}
+
+function sumarDiasISO(fechaStr, dias) {
+  const base = (fechaStr || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const [y, m, d] = base.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + (parseInt(dias, 10) || 0)));
+  return dt.toISOString().slice(0, 10);
+}
+
+function formatearFechaCortaDMY(fechaISO) {
+  if (!fechaISO || typeof fechaISO !== 'string' || !fechaISO.includes('-')) return '—';
+  const [y, m, d] = fechaISO.slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function obtenerTurnoActualSistema(d) {
+  const dt = d ? (typeof d === 'string' ? new Date(d) : d) : new Date();
+  const h = dt.getHours();
+  if (h >= 8 && h < 13) return 'Mañana (08:00 – 13:00)';
+  if (h >= 13 && h < 18) return 'Tarde (13:00 – 18:00)';
+  return 'Noche (18:00 – 08:00)';
+}
+
+function obtenerHoraLocalActual() {
+  const now = new Date();
+  return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
 }
 
 function esPost12PM() {

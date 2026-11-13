@@ -4,7 +4,7 @@
     "nombre": "Wilson Paredes",
     "cargo": "Recepcionista",
     "pin": "1234",
-    "turno": "Mañana (08:00 – 17:00)",
+    "turno": "Mañana (08:00 – 13:00)",
     "color": "bg-slate-800"
   },
   {
@@ -12,7 +12,7 @@
     "nombre": "Denis Salazar",
     "cargo": "Recepcionista",
     "pin": "5678",
-    "turno": "Noche (22:00 – 06:00)",
+    "turno": "Noche (18:00 – 08:00)",
     "color": "bg-blue-800"
   },
   {
@@ -20,7 +20,7 @@
     "nombre": "Carmen Rojas",
     "cargo": "Recepcionista",
     "pin": "9012",
-    "turno": "Tarde (14:00 – 22:00)",
+    "turno": "Tarde (13:00 – 18:00)",
     "color": "bg-teal-800"
   },
   {

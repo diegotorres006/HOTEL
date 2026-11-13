@@ -5,41 +5,43 @@
 
 /* Tarjetas de habitación en tonos de azul suaves y descansados */
 .room-card {
-  background: #132038 !important;
-  border: 1px solid #233859 !important;
+  background: #1a2d4d !important;
+  border: 1px solid #355284 !important;
   border-radius: 0.5rem;
   transition: all 0.15s ease;
-  box-shadow: 0 2px 4px rgba(5, 10, 24, 0.35);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
 }
 .room-card:hover {
-  border-color: #3b82f6 !important;
-  background: #182946 !important;
-  transform: translateY(-1px);
+  border-color: #60a5fa !important;
+  background: #233b66 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
 }
 .room-libre {
-  border-left: 4px solid #0284c7 !important;
-  background: #111e34 !important;
+  border-left: 4px solid #38bdf8 !important;
+  background: #1c3154 !important;
+  border-color: #365994 !important;
 }
 .room-ocupada {
-  border-left: 5px solid #2563eb !important;
-  background: #0f2347 !important;
-  border-color: #1e3a8a !important;
+  border-left: 5px solid #3b82f6 !important;
+  background: #1f3f7a !important;
+  border-color: #3b82f6 !important;
 }
 .room-pendiente {
-  border-left: 4px solid #d97706 !important;
-  background: #232124 !important;
-  border-color: #78521a !important;
+  border-left: 4px solid #f59e0b !important;
+  background: #2d2629 !important;
+  border-color: #926018 !important;
 }
 .room-reservada {
   border-left: 5px solid #a855f7 !important;
-  border-top: 1.5px dashed #7c3aed !important;
-  border-right: 1.5px dashed #7c3aed !important;
-  border-bottom: 1.5px dashed #7c3aed !important;
-  background: #17153b !important;
+  border-top: 1.5px dashed #8b5cf6 !important;
+  border-right: 1.5px dashed #8b5cf6 !important;
+  border-bottom: 1.5px dashed #8b5cf6 !important;
+  background: #231d4d !important;
 }
 .room-reservada:hover {
   border-color: #c084fc !important;
-  background: #201c4d !important;
+  background: #2b245e !important;
 }
 .room-sucia {
   border-left: 4px solid #64748b !important;

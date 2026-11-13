@@ -77,19 +77,45 @@
         </div>
       </div>
 
-      <!-- Hora de Ingreso, Hora de Pago y # Huéspedes -->
-      <div class="grid grid-cols-3 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+      <!-- Hora de Ingreso, Hora de Pago, Estadía (Noches) y Hasta Qué Día -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
         <div>
-          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Hora de Ingreso *</label>
-          <input type="time" id="cin-hora-entrada" class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-semibold text-xs focus:outline-none">
+          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Hora de Ingreso * <span class="text-sky-400 font-normal">(Sistema)</span></label>
+          <input type="time" id="cin-hora-entrada" readonly tabindex="-1" onkeydown="return false;" title="Hora automática del sistema (no modificable)"
+            class="w-full bg-slate-100 border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-semibold text-xs cursor-not-allowed opacity-90 focus:outline-none">
         </div>
         <div>
-          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Hora de Pago *</label>
-          <input type="time" id="cin-hora-pago" class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-semibold text-xs focus:outline-none">
+          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Hora de Pago * <span class="text-sky-400 font-normal">(Sistema)</span></label>
+          <input type="time" id="cin-hora-pago" readonly tabindex="-1" onkeydown="return false;" title="Hora automática del sistema (no modificable)"
+            class="w-full bg-slate-100 border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-semibold text-xs cursor-not-allowed opacity-90 focus:outline-none">
         </div>
         <div>
-          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">N.º Huéspedes *</label>
-          <input type="number" id="cin-num-huespedes" value="1" min="1" max="10" class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-semibold text-xs focus:outline-none">
+          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Noches de Estadía *</label>
+          <input type="number" id="cin-noches" value="1" min="1" max="60" oninput="recalcularEstadiaCin(true)" onchange="recalcularEstadiaCin(true)"
+            class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Se Queda Hasta</label>
+          <div id="cin-fecha-salida-txt" class="w-full bg-slate-100 border border-slate-300 rounded-md px-2.5 py-1.5 text-sky-300 font-mono font-bold text-xs text-center">—</div>
+        </div>
+      </div>
+
+      <!-- Detalle de Personas (Adultos y Niños) -->
+      <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-3 gap-3 items-center">
+        <div>
+          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Adultos *</label>
+          <input type="number" id="cin-adultos" value="1" min="1" max="15" oninput="recalcularPersonasCin()" onchange="recalcularPersonasCin()"
+            class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Niños</label>
+          <input type="number" id="cin-ninos" value="0" min="0" max="15" oninput="recalcularPersonasCin()" onchange="recalcularPersonasCin()"
+            class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Total Huéspedes</label>
+          <input type="number" id="cin-num-huespedes" value="1" readonly tabindex="-1"
+            class="w-full bg-slate-100 border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center cursor-not-allowed focus:outline-none">
         </div>
       </div>
 
@@ -102,21 +128,43 @@
         </div>
         <div>
           <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Ciudad / Procedencia *</label>
-          <input type="text" id="cin-procedencia" placeholder="Ej: Cuenca"
+          <input type="text" id="cin-procedencia" placeholder="Ciudad o país de origen"
             class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none">
         </div>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+      <!-- Contacto y Vehículo (Con Carro: No por defecto) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
         <div>
           <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Teléfono de Contacto *</label>
-          <input type="tel" id="cin-telefono" placeholder="0991234567"
+          <input type="tel" id="cin-telefono" placeholder="Teléfono de contacto"
             class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 font-mono focus:outline-none">
         </div>
         <div>
-          <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Observaciones / Placa Vehículo</label>
-          <input type="text" id="cin-obs" placeholder="Placa, requerimientos especiales..."
-            class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none">
+          <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">¿Viene con carro?</label>
+          <div class="flex items-center gap-3 bg-slate-50 border border-slate-300 rounded-md px-3 py-1.5 text-xs">
+            <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-slate-800">
+              <input type="radio" name="cin-carro" id="cin-carro-no" value="no" checked onchange="toggleCampoPlacaCin(false)">
+              <span>No</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-slate-800">
+              <input type="radio" name="cin-carro" id="cin-carro-si" value="si" onchange="toggleCampoPlacaCin(true)">
+              <span>Sí</span>
+            </label>
+          </div>
         </div>
+        <div id="cin-placa-wrap" class="hidden">
+          <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Placa del Vehículo *</label>
+          <input type="text" id="cin-placa" maxlength="12" placeholder="Número de placa"
+            class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 font-mono uppercase focus:outline-none">
+        </div>
+      </div>
+
+      <!-- Observaciones (Siempre visible) -->
+      <div>
+        <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Agregar Observaciones</label>
+        <textarea id="cin-obs" rows="2" placeholder="Anotar observaciones sobre el huésped o requerimientos especiales..."
+          class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none"></textarea>
       </div>
 
       <!-- Dotación Entregada -->
@@ -135,19 +183,19 @@
 
       <!-- Liquidación y Cobro -->
       <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
-        <div class="flex justify-between text-[11px] pb-1.5 border-b border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-2 text-[11px] pb-1.5 border-b border-slate-200">
           <span id="cin-titulo-pagos" class="font-bold text-slate-800 uppercase tracking-wider">Liquidación de Hospedaje</span>
-          <span class="text-slate-500">Valores expresados en USD</span>
+          <span id="cin-resumen-calculo" class="text-sky-300 font-mono font-semibold">1 adulto · 1 noche</span>
         </div>
         <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="block text-slate-600 mb-1 font-bold uppercase text-[10px]" id="cin-lbl-total">Tarifa Total ($)</label>
-            <input type="number" id="cin-total" value="30.00" oninput="calcularDebitoCin()"
+            <label class="block text-slate-600 mb-1 font-bold uppercase text-[10px]" id="cin-lbl-total">Valor Total ($)</label>
+            <input type="number" id="cin-total" value="30.00" step="0.01" oninput="calcularDebitoCin()"
               class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900 font-bold font-mono">
           </div>
           <div>
             <label class="block text-emerald-400 mb-1 font-bold uppercase text-[10px]" id="cin-lbl-pagado">Valor Pagado ($)</label>
-            <input type="number" id="cin-pagado" value="30.00" oninput="calcularDebitoCin()"
+            <input type="number" id="cin-pagado" value="30.00" step="0.01" oninput="window._cinAutoSyncPagado=false; calcularDebitoCin();"
               class="w-full bg-white border-2 border-emerald-600 rounded-md p-2 text-emerald-400 font-bold font-mono focus:outline-none">
           </div>
           <div>
@@ -211,7 +259,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label id="lbl-cin-ruc" class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Cédula / RUC para Factura *</label>
-              <input type="text" id="cin-ruc" maxlength="13" oninput="autoConsultarRucEmpresaD2Fac(this.value)" placeholder="Ej: 0301752861001" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900 font-mono">
+              <input type="text" id="cin-ruc" maxlength="13" oninput="autoConsultarRucEmpresaD2Fac(this.value)" placeholder="Cédula o RUC del receptor" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900 font-mono">
             </div>
             <div>
               <label id="lbl-cin-razon" class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Nombres / Razón Social *</label>
@@ -221,16 +269,20 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Correo Electrónico (RIDE) *</label>
-              <input type="email" id="cin-correo" placeholder="cliente@empresa.com" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900">
+              <input type="email" id="cin-correo" placeholder="Correo electrónico" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900">
             </div>
             <div>
               <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Dirección Fiscal *</label>
-              <input type="text" id="cin-direccion" placeholder="Cuenca" value="CUENCA" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900">
+              <input type="text" id="cin-direccion" placeholder="Dirección o ciudad" value="CUENCA" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900">
             </div>
             <div>
               <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Teléfono Factura</label>
-              <input type="text" id="cin-tel-factura" placeholder="0990000000" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900 font-mono">
+              <input type="text" id="cin-tel-factura" placeholder="Teléfono de contacto" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900 font-mono">
             </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Detalle de la Factura (Descripción del Servicio en SRI)</label>
+            <input type="text" id="cin-factura-detalle" maxlength="250" oninput="window._cinDetalleManual = true;" placeholder="Escriba el detalle o concepto a imprimir en la factura" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900 text-xs">
           </div>
 
           <div class="flex items-center justify-between bg-slate-100 px-3 py-2 rounded border border-slate-300">

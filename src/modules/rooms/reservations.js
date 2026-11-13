@@ -149,8 +149,13 @@ function cancelarReservaModal() {
     textoConfirmar: 'Sí, Anular Reserva',
     tipo: 'alerta',
     onConfirm: () => {
+      if (typeof liberarDiasFuturosEstancia === 'function') {
+        liberarDiasFuturosEstancia(hab, fechaSeleccionada);
+      }
       registrarAccion('ANULACIÓN RESERVA', 'Hab #' + hab.numero + ' · ' + nom, hab.numero);
       hab.estado = 'libre';
+      hab.esContinuacionEstancia = false;
+      hab.estanciaId = null;
       hab.huesped = null;
       hab.pagado = 0;
       hab.debito = 0;
@@ -183,10 +188,20 @@ function iniciarCheckinDesdeDetalleReserva() {
     if (document.getElementById('cin-cedula')) document.getElementById('cin-cedula').value = hab.huesped.cedula && !hab.huesped.cedula.startsWith('BOOKING-') ? hab.huesped.cedula : '';
     if (document.getElementById('cin-procedencia')) document.getElementById('cin-procedencia').value = hab.huesped.procedencia || '';
     if (document.getElementById('cin-telefono')) document.getElementById('cin-telefono').value = hab.huesped.telefono || '';
-    if (document.getElementById('cin-obs')) document.getElementById('cin-obs').value = hab.huesped.obs || '';
-    if (document.getElementById('cin-total')) document.getElementById('cin-total').value = Number(hab.tarifa || 30).toFixed(2);
-    if (document.getElementById('cin-pagado')) document.getElementById('cin-pagado').value = Number(hab.tarifa || 30).toFixed(2);
-    if (document.getElementById('cin-num-huespedes')) document.getElementById('cin-num-huespedes').value = String(hab.numHuespedes || hab.capacidad || 1);
+    if (document.getElementById('cin-obs')) document.getElementById('cin-obs').value = hab.huesped.obs || hab.observacionesHuesped || '';
+    if (document.getElementById('cin-noches')) document.getElementById('cin-noches').value = String(hab.noches || 1);
+    const ad = Number(hab.adultos ?? hab.numHuespedes ?? hab.capacidad ?? 1);
+    const ni = Number(hab.ninos ?? 0);
+    if (document.getElementById('cin-adultos')) document.getElementById('cin-adultos').value = String(ad);
+    if (document.getElementById('cin-ninos')) document.getElementById('cin-ninos').value = String(ni);
+    if (document.getElementById('cin-num-huespedes')) document.getElementById('cin-num-huespedes').value = String(ad + ni);
+    if (hab.vieneConCarro && hab.placa) {
+      if (document.getElementById('cin-carro-si')) document.getElementById('cin-carro-si').checked = true;
+      if (document.getElementById('cin-carro-no')) document.getElementById('cin-carro-no').checked = false;
+      if (typeof toggleCampoPlacaCin === 'function') toggleCampoPlacaCin(true);
+      if (document.getElementById('cin-placa')) document.getElementById('cin-placa').value = hab.placa;
+    }
+    if (typeof recalcularEstadiaCin === 'function') recalcularEstadiaCin(true);
     calcularDebitoCin();
   }
 }

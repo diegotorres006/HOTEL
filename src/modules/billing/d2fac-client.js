@@ -62,9 +62,18 @@ async function consultarPersonaD2FacAPI(identificacion) {
   return null;
 }
 
+let _seqCheckinD2Fac = 0;
+let _seqEmpresaD2Fac = 0;
+window._ultimoRucEmpresaCin = '';
+
 async function consultarCedulaEnD2FacParaCheckin(cedula) {
+  const cedClean = (cedula || '').trim();
+  const miSeq = ++_seqCheckinD2Fac;
   const badge = document.getElementById('cin-cedula-badge');
-  const info = await consultarPersonaD2FacAPI(cedula);
+  const info = await consultarPersonaD2FacAPI(cedClean);
+  const actualCed = (document.getElementById('cin-cedula')?.value || '').trim();
+  if (miSeq !== _seqCheckinD2Fac || actualCed !== cedClean) return;
+
   if (!info) {
     if (badge) {
       badge.innerText = 'NUEVO REGISTRO';
@@ -80,17 +89,18 @@ async function consultarCedulaEnD2FacParaCheckin(cedula) {
   const inputNom = document.getElementById('cin-nombre');
   const inputProc = document.getElementById('cin-procedencia');
   const inputTel = document.getElementById('cin-telefono');
-  if (inputNom && !inputNom.value.trim()) inputNom.value = info.nombres;
-  if (inputProc && !inputProc.value.trim()) inputProc.value = info.direccion || 'Cuenca';
-  if (inputTel && !inputTel.value.trim() && info.telefono) inputTel.value = info.telefono;
+  if (inputNom) inputNom.value = info.nombres || '';
+  if (inputProc) inputProc.value = info.direccion || '';
+  if (inputTel) inputTel.value = info.telefono || '';
 
   const modoFac = document.getElementById('cin-modo-factura')?.value;
   if (modoFac === 'usuario') {
-    document.getElementById('cin-ruc').value = info.ruc;
-    document.getElementById('cin-razon').value = info.nombres;
-    if (info.email) document.getElementById('cin-correo').value = info.email;
-    if (info.direccion) document.getElementById('cin-direccion').value = info.direccion;
-    if (info.telefono) document.getElementById('cin-tel-factura').value = info.telefono;
+    if (document.getElementById('cin-ruc')) document.getElementById('cin-ruc').value = info.ruc || cedClean;
+    if (document.getElementById('cin-razon')) document.getElementById('cin-razon').value = info.nombres || '';
+    if (document.getElementById('cin-correo')) document.getElementById('cin-correo').value = info.email || '';
+    if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = info.direccion || 'CUENCA';
+    if (document.getElementById('cin-tel-factura')) document.getElementById('cin-tel-factura').value = info.telefono || '';
+    window._ultimoRucEmpresaCin = info.ruc || cedClean;
   }
 }
 
@@ -108,22 +118,40 @@ async function consultarClienteD2FacEnVivo(idOpcional = null, mostrarAlerta = tr
     }
     return;
   }
+  const miSeq = ++_seqEmpresaD2Fac;
+  window._ultimoRucEmpresaCin = idBuscado;
   if (statusEl) statusEl.innerText = 'Consultando en D2Fac...';
   const info = await consultarPersonaD2FacAPI(idBuscado);
+  const actualRuc = (document.getElementById('cin-ruc')?.value || '').trim();
+  if (miSeq !== _seqEmpresaD2Fac || (rucInput && actualRuc !== idBuscado && !idOpcional)) return;
+
   if (info) {
-    document.getElementById('cin-ruc').value = info.ruc;
-    document.getElementById('cin-razon').value = info.nombres;
-    if (info.email) document.getElementById('cin-correo').value = info.email;
-    if (info.direccion) document.getElementById('cin-direccion').value = info.direccion;
-    if (info.telefono) document.getElementById('cin-tel-factura').value = info.telefono;
+    if (document.getElementById('cin-ruc')) document.getElementById('cin-ruc').value = info.ruc || idBuscado;
+    if (document.getElementById('cin-razon')) document.getElementById('cin-razon').value = info.nombres || '';
+    if (document.getElementById('cin-correo')) document.getElementById('cin-correo').value = info.email || '';
+    if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = info.direccion || 'CUENCA';
+    if (document.getElementById('cin-tel-factura')) document.getElementById('cin-tel-factura').value = info.telefono || '';
+    window._ultimoRucEmpresaCin = info.ruc || idBuscado;
     if (statusEl) statusEl.innerText = '✓ ' + info.origen;
   } else {
+    if (document.getElementById('cin-razon')) document.getElementById('cin-razon').value = '';
+    if (document.getElementById('cin-correo')) document.getElementById('cin-correo').value = '';
+    if (document.getElementById('cin-tel-factura')) document.getElementById('cin-tel-factura').value = '';
     if (statusEl) statusEl.innerText = 'Sin registro previo en D2Fac (complete manualmente)';
   }
 }
 
 function autoConsultarRucEmpresaD2Fac(valor) {
   const v = (valor || '').trim();
+  if (v !== window._ultimoRucEmpresaCin) {
+    window._ultimoRucEmpresaCin = '';
+    const statusEl = document.getElementById('cin-estado-busqueda-d2fac');
+    if (document.getElementById('cin-razon')) document.getElementById('cin-razon').value = '';
+    if (document.getElementById('cin-correo')) document.getElementById('cin-correo').value = '';
+    if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = 'CUENCA';
+    if (document.getElementById('cin-tel-factura')) document.getElementById('cin-tel-factura').value = '';
+    if (statusEl) statusEl.innerText = '';
+  }
   if (v.length === 10 || v.length === 13) {
     consultarClienteD2FacEnVivo(v, false);
   }
@@ -135,13 +163,14 @@ async function emitirFacturaD2FacAPI(params) {
     ruc,
     nombres,
     direccion = 'CUENCA',
-    telefono = '0999999999',
+    telefono = '',
     email = 'hotelnortecuenca@gmail.com',
     montoTotal = 30,
     metodoPago = 'Efectivo',
     habNumero = '01',
     huespedNombre = '',
-    habObj = null
+    habObj = null,
+    detallePersonalizado = ''
   } = params;
 
   if (habObj && habObj.facturaEmitida && habObj.facturaEmitida.claveAcceso) {
@@ -192,12 +221,15 @@ async function emitirFacturaD2FacAPI(params) {
     valor: totalNum
   }];
 
-  const obsItem = 'HABITACION #' + habNumero + (modo === 'empresa' && huespedNombre ? (' - HUESPED: ' + huespedNombre) : '');
+  const detalleLimpio = (detallePersonalizado || '').replace(/[<>]/g, '').trim();
+  const obsItem = detalleLimpio || ('HABITACION #' + habNumero + (modo === 'empresa' && huespedNombre ? (' - HUESPED: ' + huespedNombre) : ''));
+  const tituloItem = detalleLimpio || D2FAC_CONFIG.servicioHospedaje.titulo.trim();
+  const telLimpio = (telefono || '').trim();
   const cartList = [{
     idCart: 100,
     idPromocion: D2FAC_CONFIG.servicioHospedaje.idPromocion,
     codigo: D2FAC_CONFIG.servicioHospedaje.codigo,
-    titulo: D2FAC_CONFIG.servicioHospedaje.titulo,
+    titulo: tituloItem,
     obs: obsItem,
     precio: precioUnitario,
     descuento: 0,
@@ -219,7 +251,7 @@ async function emitirFacturaD2FacAPI(params) {
     ruc: rucLimpio,
     nombres: (nombres || '').trim(),
     direccion: (direccion || 'CUENCA').trim(),
-    telefono: (telefono || '0999999999').trim(),
+    telefono: telLimpio,
     email: (email || 'hotelnortecuenca@gmail.com').trim(),
     ivaActual: '15',
     ivaActualExtra: '',
@@ -250,7 +282,7 @@ async function emitirFacturaD2FacAPI(params) {
     ruc: rucLimpio,
     nombres: (nombres || '').trim(),
     direccion: (direccion || 'CUENCA').trim(),
-    telefono: (telefono || '0999999999').trim(),
+    telefono: telLimpio,
     email: (email || 'hotelnortecuenca@gmail.com').trim(),
     detalle: cartList,
     tipoPago: tipoPagoList,
@@ -304,8 +336,9 @@ async function emitirFacturaD2FacAPI(params) {
       ruc: rucLimpio,
       nombres: (nombres || '').trim(),
       direccion: (direccion || 'CUENCA').trim(),
-      telefono: (telefono || '0999999999').trim(),
+      telefono: telLimpio,
       email: (email || 'hotelnortecuenca@gmail.com').trim(),
+      detalle: tituloItem,
       total: totalNum,
       subtotal: subtotal,
       iva: ivaTotal,

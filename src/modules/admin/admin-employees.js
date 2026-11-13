@@ -28,9 +28,9 @@ function renderAdminEmpleados() {
       </td>
       <td class="py-2.5 px-3">
         <select onchange="asignarHorarioEmpleado(${e.id}, this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-200 text-xs font-medium focus:outline-none focus:border-purple-500">
-          <option value="Mañana (08:00 – 17:00)" ${e.turno.includes('Mañana') ? 'selected' : ''}>Mañana (08:00 – 17:00)</option>
-          <option value="Tarde (14:00 – 22:00)" ${e.turno.includes('Tarde') ? 'selected' : ''}>Tarde (14:00 – 22:00)</option>
-          <option value="Noche (22:00 – 06:00)" ${e.turno.includes('Noche') ? 'selected' : ''}>Noche (22:00 – 06:00)</option>
+          <option value="Mañana (08:00 – 13:00)" ${e.turno.includes('Mañana') ? 'selected' : ''}>Mañana (08:00 – 13:00)</option>
+          <option value="Tarde (13:00 – 18:00)" ${e.turno.includes('Tarde') ? 'selected' : ''}>Tarde (13:00 – 18:00)</option>
+          <option value="Noche (18:00 – 08:00)" ${e.turno.includes('Noche') ? 'selected' : ''}>Noche (18:00 – 08:00)</option>
           <option value="Supervisión General" ${e.turno.includes('Supervisión') ? 'selected' : ''}>Supervisión General</option>
           <option value="${e.turno}" ${!['Mañana', 'Tarde', 'Noche', 'Supervisión'].some(x => e.turno.includes(x)) ? 'selected' : ''}>Personalizado: ${e.turno}</option>
         </select>
@@ -93,7 +93,7 @@ function abrirModalNuevoEmpleado() {
   if (!modal) return;
   document.getElementById('ae-nombre').value = '';
   document.getElementById('ae-cargo').value = 'Recepcionista';
-  document.getElementById('ae-turno').value = 'Mañana (08:00 – 17:00)';
+  document.getElementById('ae-turno').value = 'Mañana (08:00 – 13:00)';
   document.getElementById('ae-pin').value = '';
   modal.classList.remove('hidden');
 }
@@ -106,7 +106,7 @@ function cerrarModalEmpleadoForm() {
 function guardarNuevoEmpleado() {
   const nombre = document.getElementById('ae-nombre').value.trim();
   const cargo = document.getElementById('ae-cargo').value.trim() || 'Recepcionista';
-  const turno = document.getElementById('ae-turno').value.trim() || 'Mañana (08:00 – 17:00)';
+  const turno = document.getElementById('ae-turno').value.trim() || 'Mañana (08:00 – 13:00)';
   const pin = document.getElementById('ae-pin').value.trim();
 
   if (!nombre) {

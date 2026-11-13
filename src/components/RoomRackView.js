@@ -156,6 +156,12 @@ function renderCuadrados() {
     const horaEnt = hab.horaEntrada || hab.horaRegistro || '';
     let medio = '';
 
+    const nNoches = Number(hab.noches || 1);
+    const fSalRaw = hab.fechaSalida || (typeof sumarDiasISO === 'function' ? sumarDiasISO(hab.fechaIngreso || fechaSeleccionada, nNoches) : '');
+    const fSalTxt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fSalRaw) : fSalRaw;
+    const adCnt = Number(hab.adultos ?? hab.numHuespedes ?? hab.capacidad ?? 1);
+    const niCnt = Number(hab.ninos ?? 0);
+
     if (hab.estado === 'reservada') {
       medio = `
         <div class="flex items-center justify-between text-[11px] text-slate-400">
@@ -166,18 +172,25 @@ function renderCuadrados() {
         <div class="text-xs font-bold text-white truncate mt-1">
           <span class="text-purple-300 text-[10px] font-semibold">Reserva:</span> ${hab.huesped ? hab.huesped.nombre : 'Huésped Booking'}
         </div>
+        <div class="text-[10px] text-purple-200 font-mono truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)</div>
         <div class="text-[10px] text-amber-300 font-medium truncate mt-0.5 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Pendiente de Check-in
         </div>
       `;
     } else if (hab.huesped) {
+      const carBadge = (hab.vieneConCarro && hab.placa)
+        ? ` <span class="ml-1 bg-slate-950/90 text-amber-300 border border-amber-700/80 px-1 rounded text-[9px] font-mono">${hab.placa}</span>`
+        : '';
+      const lavCnt = Array.isArray(hab.cargosLavanderia) ? hab.cargosLavanderia.length : 0;
+      const lavBadge = lavCnt > 0 ? ` <span class="ml-1 bg-sky-950 text-sky-300 border border-sky-700 px-1 rounded text-[9px] font-semibold">Lav</span>` : '';
       medio = `
         <div class="flex items-center justify-between text-[11px] text-slate-400">
           <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>
-          <span class="text-[9px] bg-blue-950 text-blue-300 border border-blue-800 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
+          <span class="text-[9px] bg-blue-950 text-blue-300 border border-blue-800 px-1 py-0.2 rounded font-semibold font-mono">${adCnt}A${niCnt > 0 ? '+' + niCnt + 'N' : ''}</span>
         </div>
         <div class="text-[10px] text-slate-400 font-medium truncate mt-0.5" title="${hab.descripcionCamas}">${hab.descripcionCamas}</div>
         <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
+        <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${carBadge}${lavBadge}</div>
         ${horaEnt ? '<div class="text-[10px] text-slate-300 font-mono truncate mt-0.5">Ent: ' + horaEnt + (hab.registradoPor ? ' · Op: ' + hab.registradoPor : '') + '</div>' : ''}
       `;
     } else {
@@ -205,8 +218,8 @@ function renderCuadrados() {
     card.innerHTML = `
       <div class="flex items-center justify-between pb-1 border-b border-slate-200/60">
         <div class="flex items-center gap-1.5">
-          <span class="font-bold text-xs font-mono text-slate-900">#${hab.numero}</span>
-          <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 uppercase">${hab.pisoCorto}</span>
+          <span class="font-bold text-xs font-mono text-white">#${hab.numero}</span>
+          <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900/75 text-sky-200 border border-slate-600/80 uppercase">${hab.pisoCorto}</span>
         </div>
         ${badge}
       </div>

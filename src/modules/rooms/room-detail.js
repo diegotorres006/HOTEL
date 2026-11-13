@@ -14,15 +14,56 @@ function abrirModalDetalle(hab, contexto) {
   document.getElementById('det-huesped-proc').innerText = hab.huesped?.procedencia || '—';
   document.getElementById('det-huesped-tel').innerText = hab.huesped?.telefono || '—';
 
+  const adCount = Number(hab.adultos ?? hab.numHuespedes ?? 1);
+  const niCount = Number(hab.ninos ?? 0);
+  const persTxt = `${adCount} ${adCount === 1 ? 'Adulto' : 'Adultos'}` + (niCount > 0 ? `, ${niCount} ${niCount === 1 ? 'Niño' : 'Niños'}` : '') + ` (${adCount + niCount} total)`;
+  const elPers = document.getElementById('det-personas-desc');
+  if (elPers) elPers.innerText = hab.huesped ? persTxt : '—';
+
+  const elVeh = document.getElementById('det-vehiculo-placa');
+  if (elVeh) {
+    elVeh.innerText = (hab.vieneConCarro && hab.placa) ? `Con carro · Placa: ${hab.placa}` : 'No';
+  }
+
+  const obsVal = (hab.huesped?.obs || hab.observacionesHuesped || '').trim();
+  const elObs = document.getElementById('det-observaciones');
+  if (elObs) elObs.innerText = obsVal || 'Sin observaciones';
+
   document.getElementById('det-registrado-por').innerText = hab.registradoPor || 'No especificado';
   document.getElementById('det-turno-registro').innerText = hab.turnoRegistro || 'Turno previo';
   document.getElementById('det-hora-registro').innerText = hab.horaEntrada || hab.horaRegistro || '—';
+
+  const nNoches = Number(hab.noches || 1);
+  const fechaSal = hab.fechaSalida || (typeof sumarDiasISO === 'function' ? sumarDiasISO(hab.fechaIngreso || fechaSeleccionada, nNoches) : nextDay(fechaSeleccionada));
+  const elFechaSal = document.getElementById('det-fecha-salida');
+  if (elFechaSal) {
+    const salFmt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fechaSal) : fechaSal;
+    elFechaSal.innerText = `${salFmt} (${nNoches} ${nNoches === 1 ? 'noche' : 'noches'})`;
+  }
+
   const elDetSalida = document.getElementById('det-hora-salida');
   if (elDetSalida) elDetSalida.innerText = hab.horaSalida || 'Alojado actualmente';
 
+  const toallasHoy = typeof obtenerToallasDia === 'function' ? obtenerToallasDia(hab, fechaSeleccionada) : Number(hab.toallas || 0);
   document.getElementById('det-pagado').innerText = '$' + (hab.pagado || 0).toFixed(2);
   document.getElementById('det-debito').innerText = '$' + (hab.debito || 0).toFixed(2);
-  document.getElementById('det-dotacion').innerText = hab.estado === 'reservada' ? 'Pendiente entrega' : (hab.controles + ' ctrl · ' + hab.toallas + ' toa');
+  document.getElementById('det-dotacion').innerText = hab.estado === 'reservada' ? 'Pendiente entrega' : ((hab.controles || 0) + ' ctrl · ' + toallasHoy + ' toa');
+
+  const wrapToa = document.getElementById('det-toallas-dia-wrap');
+  if (wrapToa) {
+    const mostrarToallas = contexto !== 'pasado' && hab.estado === 'ocupada';
+    wrapToa.classList.toggle('hidden', !mostrarToallas);
+    if (mostrarToallas) {
+      const lblF = document.getElementById('det-toallas-fecha-lbl');
+      if (lblF) lblF.innerText = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fechaSeleccionada) : fechaSeleccionada;
+      const inpToa = document.getElementById('det-toallas-hoy-input');
+      if (inpToa) inpToa.value = toallasHoy;
+      const histEl = document.getElementById('det-toallas-historial');
+      if (histEl && typeof formatearHistorialToallas === 'function') {
+        histEl.innerText = formatearHistorialToallas(hab.toallasPorDia || { [fechaSeleccionada]: toallasHoy });
+      }
+    }
+  }
 
   const avisoPas = document.getElementById('det-aviso-pasado-bloqueado');
   const avisoRes = document.getElementById('det-aviso-reserva-futura');
@@ -37,7 +78,8 @@ function abrirModalDetalle(hab, contexto) {
   const btnCer = document.getElementById('btn-det-cerrar-pasado');
   const btnCheckin = document.getElementById('btn-det-hacer-checkin');
   const btnCambiarHab = document.getElementById('btn-det-cambiar-hab');
-  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab].forEach(el => { if (el) el.classList.add('hidden'); });
+  const btnLav = document.getElementById('btn-det-agregar-lavanderia');
+  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav].forEach(el => { if (el) el.classList.add('hidden'); });
 
   if (contexto === 'pasado') {
     document.getElementById('det-hab-estado').innerText = 'Archivo Histórico (Solo Lectura)';
@@ -54,6 +96,7 @@ function abrirModalDetalle(hab, contexto) {
   } else {
     document.getElementById('det-hab-estado').innerText = pendiente ? 'Verificación de Salida (12:00 PM)' : 'Habitación Ocupada (Check-in Realizado)';
     if (pendiente) alerta12.classList.remove('hidden');
+    if (btnLav) btnLav.classList.remove('hidden');
     btnLN.classList.remove('hidden');
     btnExt.classList.remove('hidden');
     btnCO.classList.remove('hidden');
@@ -78,6 +121,30 @@ function abrirModalDetalle(hab, contexto) {
       } else {
         btnsEmitirAhora.classList.remove('hidden');
       }
+    }
+  }
+
+  // Servicios de Lavandería
+  const seccionLav = document.getElementById('det-seccion-lavanderia');
+  const listaLav = document.getElementById('det-lavanderia-lista');
+  const totalLavEl = document.getElementById('det-lavanderia-total');
+  if (seccionLav && listaLav && totalLavEl) {
+    if (Array.isArray(hab.cargosLavanderia) && hab.cargosLavanderia.length > 0) {
+      seccionLav.classList.remove('hidden');
+      let sumaLav = 0;
+      listaLav.innerHTML = hab.cargosLavanderia.map(l => {
+        sumaLav += Number(l.total || 0);
+        const estPago = l.cobradoAhora ? `<span class="text-emerald-400">(${l.metodoPago})</span>` : '<span class="text-amber-400">(En cuenta)</span>';
+        return `<div class="flex items-center justify-between border-b border-slate-100 pb-1">
+          <span><strong>${l.prendas} prendas</strong> · ${l.detalle || 'Lavandería'} <span class="text-slate-400">(${l.hora})</span> ${estPago}</span>
+          <strong class="font-mono text-slate-800">$${Number(l.total).toFixed(2)}</strong>
+        </div>`;
+      }).join('');
+      totalLavEl.innerText = 'Total Lavandería: $' + sumaLav.toFixed(2);
+    } else {
+      seccionLav.classList.add('hidden');
+      listaLav.innerHTML = '';
+      totalLavEl.innerText = '';
     }
   }
 
@@ -111,16 +178,37 @@ function cerrarModalDetalle() {
   document.getElementById('modal-detalle-hab').classList.add('hidden');
 }
 
+function ajustarToallasDesdeDetalle(delta) {
+  if (!habitacionSeleccionada) return;
+  const cur = typeof obtenerToallasDia === 'function' ? obtenerToallasDia(habitacionSeleccionada, fechaSeleccionada) : Number(habitacionSeleccionada.toallas || 0);
+  guardarToallasDesdeDetalle(cur + delta);
+}
+
+function guardarToallasDesdeDetalle(nuevoValor) {
+  if (!habitacionSeleccionada || typeof actualizarToallasDia !== 'function') return;
+  actualizarToallasDia(habitacionSeleccionada.id, fechaSeleccionada, nuevoValor);
+}
+
 function extenderEstadiaModal() {
   if (!habitacionSeleccionada) return;
   habitacionSeleccionada.venceHoy = false;
-  habitacionSeleccionada.pagado += habitacionSeleccionada.tarifa;
+  habitacionSeleccionada.noches = Number(habitacionSeleccionada.noches || 1) + 1;
+  const inicio = habitacionSeleccionada.fechaIngreso || fechaSeleccionada;
+  if (typeof sumarDiasISO === 'function') {
+    habitacionSeleccionada.fechaSalida = sumarDiasISO(inicio, habitacionSeleccionada.noches);
+  }
+  habitacionSeleccionada.pagado = Math.round(((habitacionSeleccionada.pagado || 0) + habitacionSeleccionada.tarifa) * 100) / 100;
   registrarAccion('RENOVACIÓN', 'Hab #' + habitacionSeleccionada.numero + ' renovada por 1 día adicional ($' + habitacionSeleccionada.tarifa + ')', habitacionSeleccionada.numero);
 
-  if (sesionActiva) {
+  if (typeof registrarIngresoHospedaje === 'function') {
+    registrarIngresoHospedaje(habitacionSeleccionada.tarifa, 'Efectivo');
+  } else if (sesionActiva) {
     sesionActiva.totalPagado += habitacionSeleccionada.tarifa;
     sesionActiva.totalEfectivo += habitacionSeleccionada.tarifa;
     guardarStorage('sesion_activa', sesionActiva);
+  }
+  if (typeof sincronizarEstanciaMultiDia === 'function') {
+    sincronizarEstanciaMultiDia(habitacionSeleccionada, inicio, habitacionSeleccionada.noches);
   }
   guardarStorage('registros_diarios', registrosDiarios);
   cerrarModalDetalle();

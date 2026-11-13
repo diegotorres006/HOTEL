@@ -4,13 +4,13 @@
    ========================================================================== */
 
 :root {
-  --hn-bg-body: #0b1324;
-  --hn-bg-surface: #132038;
-  --hn-bg-subtle: #0f1a2e;
-  --hn-bg-elevated: #172742;
-  --hn-bg-input: #0d182b;
-  --hn-border-primary: #243859;
-  --hn-border-input: #284066;
+  --hn-bg-body: #040812;
+  --hn-bg-surface: #172845;
+  --hn-bg-subtle: #081020;
+  --hn-bg-elevated: #1e3357;
+  --hn-bg-input: #0c1628;
+  --hn-border-primary: #314b78;
+  --hn-border-input: #36568a;
   --hn-accent-blue: #3b82f6;
   --hn-text-primary: #f1f5f9;
   --hn-text-secondary: #cbd5e1;

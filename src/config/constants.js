@@ -490,11 +490,24 @@ const TIPOS_HABITACION_HOTEL_NORTE = [
   { id: 'quintuple', label: 'Quíntuple · 5 Pers. (5)', personas: 5 }
 ];
 
+const TURNOS_HOTEL_NORTE = {
+  MANANA: 'Mañana (08:00 – 13:00)',
+  TARDE: 'Tarde (13:00 – 18:00)',
+  NOCHE: 'Noche (18:00 – 08:00)',
+  SUPERVISION: 'Supervisión General',
+};
+
+const MIGRACION_TURNOS_LEGACY = {
+  'Mañana (08:00 – 17:00)': TURNOS_HOTEL_NORTE.MANANA,
+  'Tarde (14:00 – 22:00)': TURNOS_HOTEL_NORTE.TARDE,
+  'Noche (22:00 – 06:00)': TURNOS_HOTEL_NORTE.NOCHE,
+};
+
 const EMPLEADOS_DEFAULT = [
-  { id: 1, nombre: 'Wilson Paredes',  cargo: 'Recepcionista',  pin: '1234', turno: 'Mañana (08:00 – 17:00)', color: 'bg-slate-800' },
-  { id: 2, nombre: 'Denis Salazar',   cargo: 'Recepcionista',  pin: '5678', turno: 'Noche (22:00 – 06:00)',  color: 'bg-blue-800' },
-  { id: 3, nombre: 'Carmen Rojas',    cargo: 'Recepcionista',  pin: '9012', turno: 'Tarde (14:00 – 22:00)',  color: 'bg-teal-800' },
-  { id: 4, nombre: 'Administradora General', cargo: 'Administración', pin: '0000', turno: 'Supervisión General', color: 'bg-purple-900' },
+  { id: 1, nombre: 'Wilson Paredes',  cargo: 'Recepcionista',  pin: '1234', turno: TURNOS_HOTEL_NORTE.MANANA, color: 'bg-slate-800' },
+  { id: 2, nombre: 'Denis Salazar',   cargo: 'Recepcionista',  pin: '5678', turno: TURNOS_HOTEL_NORTE.NOCHE,  color: 'bg-blue-800' },
+  { id: 3, nombre: 'Carmen Rojas',    cargo: 'Recepcionista',  pin: '9012', turno: TURNOS_HOTEL_NORTE.TARDE,  color: 'bg-teal-800' },
+  { id: 4, nombre: 'Administradora General', cargo: 'Administración', pin: '0000', turno: TURNOS_HOTEL_NORTE.SUPERVISION, color: 'bg-purple-900' },
 ];
 
 const CATEGORIAS_BAR = [

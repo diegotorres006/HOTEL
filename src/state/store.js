@@ -12,6 +12,33 @@ let baseHistoricaHuespedes = cargarStorage('huespedes_db', HUESPEDES_DEFAULT);
 let registrosDiarios = cargarStorage('registros_diarios', {});
 let sesionActiva = cargarStorage('sesion_activa', null);
 
+// Migración automática de horarios antiguos hacia los 3 turnos oficiales vigentes
+function normalizarTurnoOficial(turnoStr) {
+  if (!turnoStr) return TURNOS_HOTEL_NORTE.MANANA;
+  if (typeof MIGRACION_TURNOS_LEGACY !== 'undefined' && MIGRACION_TURNOS_LEGACY[turnoStr]) {
+    return MIGRACION_TURNOS_LEGACY[turnoStr];
+  }
+  return turnoStr;
+}
+
+if (Array.isArray(empleados)) {
+  let cambioEmp = false;
+  empleados.forEach(e => {
+    const norm = normalizarTurnoOficial(e.turno);
+    if (norm !== e.turno) {
+      e.turno = norm;
+      cambioEmp = true;
+    }
+  });
+  if (cambioEmp && typeof guardarStorage === 'function') {
+    guardarStorage('empleados', empleados);
+  }
+}
+if (sesionActiva) {
+  if (sesionActiva.turno) sesionActiva.turno = normalizarTurnoOficial(sesionActiva.turno);
+  if (sesionActiva.empleado?.turno) sesionActiva.empleado.turno = normalizarTurnoOficial(sesionActiva.empleado.turno);
+}
+
 let productosBar = cargarStorage('productos_bar', PRODUCTOS_BAR_DEFAULT);
 let ventasBar = cargarStorage('ventas_bar', []);
 let habitacionesConfig = cargarStorage('habitaciones_config', DISTRIBUCION_HOTEL_NORTE);
@@ -58,8 +85,17 @@ function generarHabitacionesParaFecha(fechaStr) {
     estado: 'libre',
     venceHoy: false,
     huesped: null,
+    noches: 1,
+    fechaIngreso: fechaStr,
+    fechaSalida: nextDay(fechaStr),
+    adultos: dist.capacidad,
+    ninos: 0,
+    vieneConCarro: false,
+    placa: '',
+    observacionesHuesped: '',
     controles: 0,
     toallas: 0,
+    toallasPorDia: {},
     pagado: 0,
     debito: 0,
     registradoPor: null,
@@ -69,6 +105,7 @@ function generarHabitacionesParaFecha(fechaStr) {
     numHuespedes: dist.capacidad,
     turnoRegistro: null,
     cargosBar: [],
+    cargosLavanderia: [],
     estanciasPasadas: []
   }));
 }
@@ -98,7 +135,13 @@ function obtenerHabitacionesDia(fechaStr) {
           existente.camas = dist.camas;
           existente.tarifa = dist.tarifa;
           if (!existente.cargosBar) existente.cargosBar = [];
+          if (!existente.cargosLavanderia) existente.cargosLavanderia = [];
           if (!existente.estanciasPasadas) existente.estanciasPasadas = [];
+          if (!existente.toallasPorDia) existente.toallasPorDia = {};
+          if (typeof existente.noches !== 'number') existente.noches = 1;
+          if (typeof existente.adultos !== 'number') existente.adultos = existente.numHuespedes || dist.capacidad;
+          if (typeof existente.ninos !== 'number') existente.ninos = 0;
+          if (typeof existente.vieneConCarro !== 'boolean') existente.vieneConCarro = Boolean(existente.placa);
           return existente;
         } else {
           return {
@@ -116,8 +159,17 @@ function obtenerHabitacionesDia(fechaStr) {
             estado: 'libre',
             venceHoy: false,
             huesped: null,
+            noches: 1,
+            fechaIngreso: fechaStr,
+            fechaSalida: nextDay(fechaStr),
+            adultos: dist.capacidad,
+            ninos: 0,
+            vieneConCarro: false,
+            placa: '',
+            observacionesHuesped: '',
             controles: 0,
             toallas: 0,
+            toallasPorDia: {},
             pagado: 0,
             debito: 0,
             registradoPor: null,
@@ -127,6 +179,7 @@ function obtenerHabitacionesDia(fechaStr) {
             numHuespedes: dist.capacidad,
             turnoRegistro: null,
             cargosBar: [],
+            cargosLavanderia: [],
             estanciasPasadas: []
           };
         }
@@ -140,7 +193,13 @@ function obtenerHabitacionesDia(fechaStr) {
   if (Array.isArray(registrosDiarios[fechaStr])) {
     registrosDiarios[fechaStr].forEach(h => {
       if (!h.cargosBar) h.cargosBar = [];
+      if (!h.cargosLavanderia) h.cargosLavanderia = [];
       if (!h.estanciasPasadas) h.estanciasPasadas = [];
+      if (!h.toallasPorDia) h.toallasPorDia = {};
+      if (typeof h.noches !== 'number') h.noches = 1;
+      if (typeof h.adultos !== 'number') h.adultos = h.numHuespedes || h.capacidad || 1;
+      if (typeof h.ninos !== 'number') h.ninos = 0;
+      if (typeof h.vieneConCarro !== 'boolean') h.vieneConCarro = Boolean(h.placa);
     });
   }
   return registrosDiarios[fechaStr];

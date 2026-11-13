@@ -3,8 +3,73 @@
    Archivo: src/modules/rooms/checkin-service.js
    ========================================================================== */
 
+window._ultimaCedulaCheckin = '';
+window._cinDetalleManual = false;
+window._cinAutoSyncPagado = true;
+
+function toggleCampoPlacaCin(vieneConCarro) {
+  const wrap = document.getElementById('cin-placa-wrap');
+  const inp = document.getElementById('cin-placa');
+  if (wrap) wrap.classList.toggle('hidden', !vieneConCarro);
+  if (!vieneConCarro && inp) inp.value = '';
+  if (vieneConCarro && inp) setTimeout(() => inp.focus(), 60);
+}
+
+function recalcularPersonasCin() {
+  const inpAd = document.getElementById('cin-adultos');
+  const inpNi = document.getElementById('cin-ninos');
+  const inpTot = document.getElementById('cin-num-huespedes');
+  const adultos = Math.max(1, Math.min(15, parseInt(inpAd?.value, 10) || 1));
+  const ninos = Math.max(0, Math.min(15, parseInt(inpNi?.value, 10) || 0));
+  if (inpTot) inpTot.value = String(adultos + ninos);
+  actualizarResumenEstadiaCin();
+}
+
+function actualizarDetalleFacturaDefaultCin() {
+  const inpDet = document.getElementById('cin-factura-detalle');
+  if (!inpDet || window._cinDetalleManual) return;
+  const noches = Math.max(1, parseInt(document.getElementById('cin-noches')?.value, 10) || 1);
+  const habNum = habitacionSeleccionada?.numero || '--';
+  inpDet.value = `Servicio de hospedaje por ${noches} ${noches === 1 ? 'noche' : 'noches'} - Hab #${habNum}`;
+}
+
+function actualizarResumenEstadiaCin() {
+  const adultos = Math.max(1, parseInt(document.getElementById('cin-adultos')?.value, 10) || 1);
+  const ninos = Math.max(0, parseInt(document.getElementById('cin-ninos')?.value, 10) || 0);
+  const noches = Math.max(1, parseInt(document.getElementById('cin-noches')?.value, 10) || 1);
+  const resEl = document.getElementById('cin-resumen-calculo');
+  if (resEl) {
+    const pTxt = `${adultos} ${adultos === 1 ? 'adulto' : 'adultos'}` + (ninos > 0 ? ` + ${ninos} ${ninos === 1 ? 'niño' : 'niños'}` : '');
+    const nTxt = `${noches} ${noches === 1 ? 'noche' : 'noches'}`;
+    const tarifaBase = habitacionSeleccionada ? Number(habitacionSeleccionada.tarifa || 0) : 0;
+    resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)}/noche`;
+  }
+}
+
+function recalcularEstadiaCin(recalcularMonto = false) {
+  const inpNoches = document.getElementById('cin-noches');
+  const noches = Math.max(1, Math.min(60, parseInt(inpNoches?.value, 10) || 1));
+  const fechaSalida = sumarDiasISO(fechaSeleccionada, noches);
+  const elSalida = document.getElementById('cin-fecha-salida-txt');
+  if (elSalida) elSalida.innerText = formatearFechaCortaDMY(fechaSalida);
+
+  if (recalcularMonto && habitacionSeleccionada) {
+    const nuevoTotal = Number(habitacionSeleccionada.tarifa || 0) * noches;
+    const inpTotal = document.getElementById('cin-total');
+    const inpPag = document.getElementById('cin-pagado');
+    if (inpTotal) inpTotal.value = nuevoTotal.toFixed(2);
+    if (inpPag && window._cinAutoSyncPagado) {
+      const esRes = fechaSeleccionada > FECHA_HOY;
+      inpPag.value = esRes ? (nuevoTotal * 0.5).toFixed(2) : nuevoTotal.toFixed(2);
+    }
+    calcularDebitoCin();
+  }
+  actualizarResumenEstadiaCin();
+  actualizarDetalleFacturaDefaultCin();
+}
+
 function procesarBusquedaCedula(cedula) {
-  cedula = cedula.trim();
+  cedula = (cedula || '').trim();
   const badge = document.getElementById('cin-cedula-badge');
   const alertaLN = document.getElementById('alerta-lista-negra');
   const notifFrec = document.getElementById('notif-cliente-frecuente');
@@ -15,8 +80,19 @@ function procesarBusquedaCedula(cedula) {
   badge.classList.add('hidden');
   btnConf.disabled = false;
   btnConf.className = 'bg-blue-700 hover:bg-blue-600 text-white font-semibold px-6 py-2 rounded-lg transition text-xs shadow-xs';
+  btnConf.innerText = fechaSeleccionada > FECHA_HOY ? 'Confirmar Reserva' : 'Registrar Ingreso';
+
+  if (cedula !== window._ultimaCedulaCheckin) {
+    window._ultimaCedulaCheckin = '';
+    ['cin-nombre', 'cin-procedencia', 'cin-telefono', 'cin-ruc', 'cin-razon', 'cin-correo', 'cin-tel-factura'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = 'CUENCA';
+  }
 
   if (cedula.length < 10) return;
+  window._ultimaCedulaCheckin = cedula;
   const c = baseHistoricaHuespedes.find(x => x.cedula === cedula);
   if (!c) {
     badge.innerText = 'CONSULTANDO SRI / D2FAC...';
@@ -102,11 +178,16 @@ function clickCuadrado(id) {
 }
 
 function limpiarCamposModalCheckin() {
-  ['cin-cedula', 'cin-nombre', 'cin-procedencia', 'cin-telefono', 'cin-obs', 'cin-ruc', 'cin-razon', 'cin-correo', 'cin-tel-factura']
+  window._ultimaCedulaCheckin = '';
+  window._cinDetalleManual = false;
+  ['cin-cedula', 'cin-nombre', 'cin-procedencia', 'cin-telefono', 'cin-placa', 'cin-obs', 'cin-ruc', 'cin-razon', 'cin-correo', 'cin-tel-factura', 'cin-factura-detalle']
     .forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
     });
+  if (document.getElementById('cin-carro-no')) document.getElementById('cin-carro-no').checked = true;
+  if (document.getElementById('cin-carro-si')) document.getElementById('cin-carro-si').checked = false;
+  toggleCampoPlacaCin(false);
   if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = 'CUENCA';
   if (document.getElementById('cin-estado-busqueda-d2fac')) document.getElementById('cin-estado-busqueda-d2fac').innerText = '';
   seleccionarModoFacturaCin('ninguna');
@@ -114,15 +195,19 @@ function limpiarCamposModalCheckin() {
 
 function abrirModalCheckin(hab, modo) {
   const esReserva = modo === 'reserva';
+  window._cinAutoSyncPagado = true;
   document.getElementById('cin-hab-num').innerText = 'HAB ' + hab.numero;
   document.getElementById('cin-hab-sub').innerText = hab.piso + ' · ' + hab.tipo + ' (' + hab.descripcionCamas + ') · Capacidad: ' + hab.capacidad + ' pers. · Tarifa oficial $' + hab.tarifa + '.00 / noche';
   document.getElementById('cin-modal-titulo').innerText = esReserva ? 'Registro de Reserva Futura' : 'Registro de Ingreso (Check-in)';
 
   document.getElementById('cin-aviso-futuro').classList.toggle('hidden', !esReserva);
   if (esReserva) document.getElementById('cin-aviso-fecha-texto').innerText = formatearFechaLegible(fechaSeleccionada);
-  const ahoraHora = formatHora(new Date());
+  const ahoraHora = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
   if (document.getElementById('cin-hora-entrada')) document.getElementById('cin-hora-entrada').value = ahoraHora;
   if (document.getElementById('cin-hora-pago')) document.getElementById('cin-hora-pago').value = ahoraHora;
+  if (document.getElementById('cin-noches')) document.getElementById('cin-noches').value = '1';
+  if (document.getElementById('cin-adultos')) document.getElementById('cin-adultos').value = '1';
+  if (document.getElementById('cin-ninos')) document.getElementById('cin-ninos').value = '0';
   if (document.getElementById('cin-num-huespedes')) document.getElementById('cin-num-huespedes').value = '1';
   document.getElementById('cin-seccion-dotacion').classList.toggle('hidden', esReserva);
   document.getElementById('cin-titulo-pagos').innerText = esReserva ? 'Liquidación de Anticipo de Reserva' : 'Liquidación de Hospedaje';
@@ -130,17 +215,15 @@ function abrirModalCheckin(hab, modo) {
   document.getElementById('btn-confirmar-ingreso').innerText = esReserva ? 'Confirmar Reserva' : 'Registrar Ingreso';
   document.getElementById('btn-confirmar-ingreso').className = 'bg-blue-700 hover:bg-blue-600 text-white font-semibold px-6 py-2 rounded-lg transition text-xs shadow-xs';
 
-  document.getElementById('cin-total').value = hab.tarifa.toFixed(2);
-  document.getElementById('cin-pagado').value = esReserva ? (hab.tarifa * 0.5).toFixed(2) : hab.tarifa.toFixed(2);
-  calcularDebitoCin();
+  limpiarCamposModalCheckin();
+  recalcularEstadiaCin(true);
 
   if (sesionActiva) {
     document.getElementById('cin-empleado-badge').innerText = sesionActiva.empleado.nombre;
     document.getElementById('cin-turno-badge').innerText = sesionActiva.turno;
-    document.getElementById('cin-hora-registro').innerText = formatHora(new Date());
+    document.getElementById('cin-hora-registro').innerText = ahoraHora;
   }
 
-  limpiarCamposModalCheckin();
   document.getElementById('alerta-lista-negra').classList.add('hidden');
   document.getElementById('notif-cliente-frecuente').classList.add('hidden');
   document.getElementById('cin-cedula-badge').classList.add('hidden');
@@ -190,8 +273,22 @@ async function guardarRegistro() {
   if (!habTarget) return;
 
   const esReserva = fechaSeleccionada > FECHA_HOY;
+  const noches = Math.max(1, Math.min(60, parseInt(document.getElementById('cin-noches')?.value, 10) || 1));
+  const adultos = Math.max(1, Math.min(15, parseInt(document.getElementById('cin-adultos')?.value, 10) || 1));
+  const ninos = Math.max(0, Math.min(15, parseInt(document.getElementById('cin-ninos')?.value, 10) || 0));
+  const vieneConCarro = Boolean(document.getElementById('cin-carro-si')?.checked);
+  const placa = vieneConCarro ? (document.getElementById('cin-placa')?.value || '').trim().toUpperCase() : '';
 
-  // 2. Doble validación de disponibilidad (prevención absoluta de Overbooking/colisión)
+  if (vieneConCarro && !placa) {
+    UIModal.aviso({
+      titulo: 'Placa de Vehículo Requerida',
+      mensaje: 'Seleccionó que el huésped viene con carro. Ingrese la placa del vehículo o marque "No".',
+      tipo: 'alerta'
+    });
+    return;
+  }
+
+  // 2. Doble validación de disponibilidad multi-día (prevención absoluta de Overbooking/colisión)
   if (!esReserva && habTarget.estado === 'ocupada') {
     UIModal.aviso({
       titulo: 'Habitación Ya Ocupada',
@@ -199,6 +296,20 @@ async function guardarRegistro() {
       tipo: 'alerta'
     });
     return;
+  }
+  if (typeof ValidadorHotelNorte !== 'undefined' && noches > 1) {
+    for (let dIdx = 1; dIdx < noches; dIdx++) {
+      const fCheck = sumarDiasISO(fechaSeleccionada, dIdx);
+      const valMulti = ValidadorHotelNorte.verificarDisponibilidadEstadia(habTarget.id, fCheck, 1, habTarget.codigoBooking, habTarget.estanciaId);
+      if (!valMulti.disponible) {
+        UIModal.aviso({
+          titulo: 'Colisión de Disponibilidad Multi-Día',
+          mensaje: valMulti.motivo,
+          tipo: 'alerta'
+        });
+        return;
+      }
+    }
   }
 
   // 3. Doble validación de montos monetarios (sin NaN, sin negativos)
@@ -228,13 +339,14 @@ async function guardarRegistro() {
 
   // 4. Doble validación de datos de facturación electrónica SRI
   const modoFac = document.getElementById('cin-modo-factura')?.value || 'ninguna';
-  let rucFac = '', razonFac = '', correoFac = '', dirFac = '', telFac = '';
+  let rucFac = '', razonFac = '', correoFac = '', dirFac = '', telFac = '', detalleFac = '';
   if (modoFac !== 'ninguna') {
     rucFac = (document.getElementById('cin-ruc')?.value || '').trim();
     razonFac = (document.getElementById('cin-razon')?.value || '').trim();
     correoFac = (document.getElementById('cin-correo')?.value || '').trim() || 'hotelnortecuenca@gmail.com';
     dirFac = (document.getElementById('cin-direccion')?.value || '').trim() || 'CUENCA';
-    telFac = (document.getElementById('cin-tel-factura')?.value || '').trim() || document.getElementById('cin-telefono').value.trim() || '0999999999';
+    telFac = (document.getElementById('cin-tel-factura')?.value || '').trim() || (document.getElementById('cin-telefono')?.value || '').trim() || '';
+    detalleFac = (document.getElementById('cin-factura-detalle')?.value || '').trim() || `Servicio de hospedaje por ${noches} ${noches === 1 ? 'noche' : 'noches'} - Hab #${habTarget.numero}`;
 
     const valSRI = ValidadorHotelNorte.validarFacturacionSRI({
       modo: modoFac,
@@ -257,17 +369,32 @@ async function guardarRegistro() {
 
   const metodo = document.getElementById('cin-metodo-pago').value;
   const ahora = new Date();
+  const horaSistema = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(ahora);
+  const obsTexto = (document.getElementById('cin-obs')?.value || '').trim();
+  const numHuesElegido = adultos + ninos;
+
   habTarget.estado = esReserva ? 'reservada' : 'ocupada';
-  habTarget.venceHoy = false;
+  habTarget.venceHoy = noches === 1;
+  habTarget.noches = noches;
+  habTarget.fechaIngreso = fechaSeleccionada;
+  habTarget.fechaSalida = sumarDiasISO(fechaSeleccionada, noches);
+  habTarget.adultos = adultos;
+  habTarget.ninos = ninos;
+  habTarget.vieneConCarro = vieneConCarro;
+  habTarget.placa = placa;
+  habTarget.observacionesHuesped = obsTexto;
   habTarget.huesped = {
     nombre: nom,
     cedula: ci,
     procedencia: document.getElementById('cin-procedencia').value,
     telefono: document.getElementById('cin-telefono').value,
-    obs: document.getElementById('cin-obs').value
+    obs: obsTexto,
+    placa: placa
   };
-  habTarget.controles = esReserva ? 0 : (parseInt(document.getElementById('cin-controles').value) || 1);
-  habTarget.toallas = esReserva ? 0 : (parseInt(document.getElementById('cin-toallas').value) || 2);
+  habTarget.controles = esReserva ? 0 : (parseInt(document.getElementById('cin-controles').value) || 0);
+  habTarget.toallas = esReserva ? 0 : (parseInt(document.getElementById('cin-toallas').value) || 0);
+  habTarget.toallasPorDia = esReserva ? {} : { [fechaSeleccionada]: habTarget.toallas };
+  habTarget.cargosLavanderia = habTarget.cargosLavanderia || [];
   habTarget.pagado = pagado;
   habTarget.debito = debito;
   habTarget.metodoPago = metodo;
@@ -283,22 +410,24 @@ async function guardarRegistro() {
       razonSocial: razonFac,
       correo: correoFac,
       direccion: dirFac,
-      telefono: telFac
+      telefono: telFac,
+      detalle: detalleFac
     };
   }
 
   habTarget.registradoPor = sesionActiva ? sesionActiva.empleado.nombre : 'Recepción';
   habTarget.turnoRegistro = sesionActiva ? sesionActiva.turno : 'Turno Regular';
-  const horaEntElegida = document.getElementById('cin-hora-entrada')?.value || formatHora(ahora);
-  const horaPagoElegida = document.getElementById('cin-hora-pago')?.value || formatHora(ahora);
-  const numHuesElegido = parseInt(document.getElementById('cin-num-huespedes')?.value) || 1;
-  habTarget.horaRegistro = horaEntElegida;
-  habTarget.horaEntrada = horaEntElegida;
-  habTarget.horaPago = horaPagoElegida;
+  habTarget.horaRegistro = horaSistema;
+  habTarget.horaEntrada = horaSistema;
+  habTarget.horaPago = horaSistema;
   habTarget.numHuespedes = numHuesElegido;
   habTarget.horaSalida = null;
   habTarget.controlesSalida = null;
   habTarget.toallasSalida = null;
+
+  if (typeof sincronizarEstanciaMultiDia === 'function') {
+    sincronizarEstanciaMultiDia(habTarget, fechaSeleccionada, noches);
+  }
 
   const existingGuest = baseHistoricaHuespedes.find(c => c.cedula === ci);
   if (!existingGuest) {
@@ -371,7 +500,8 @@ async function guardarRegistro() {
       metodoPago: metodo,
       habNumero: habTarget.numero,
       huespedNombre: nom,
-      habObj: habTarget
+      habObj: habTarget,
+      detallePersonalizado: detalleFac
     });
   }
 }

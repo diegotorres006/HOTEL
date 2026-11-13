@@ -30,6 +30,9 @@
         <div class="flex justify-between"><span class="text-slate-500 font-medium">Identificación:</span> <span id="det-huesped-ci" class="font-mono text-slate-800 font-semibold"></span></div>
         <div class="flex justify-between"><span class="text-slate-500 font-medium">Procedencia:</span> <span id="det-huesped-proc" class="text-slate-800"></span></div>
         <div class="flex justify-between"><span class="text-slate-500 font-medium">Teléfono:</span> <span id="det-huesped-tel" class="font-mono text-slate-800"></span></div>
+        <div class="flex justify-between"><span class="text-slate-500 font-medium">Huéspedes:</span> <span id="det-personas-desc" class="text-slate-800 font-semibold"></span></div>
+        <div class="flex justify-between"><span class="text-slate-500 font-medium">Vehículo / Placa:</span> <span id="det-vehiculo-placa" class="font-mono text-slate-800 font-semibold"></span></div>
+        <div class="flex justify-between gap-4"><span class="text-slate-500 font-medium shrink-0">Observaciones:</span> <span id="det-observaciones" class="text-slate-800 text-right"></span></div>
 
         <div class="border-t border-slate-200 pt-2.5 mt-2.5 space-y-1.5 bg-white p-2.5 rounded border border-slate-200">
           <div class="flex justify-between items-center">
@@ -43,6 +46,10 @@
           <div class="flex justify-between items-center">
             <span class="text-slate-500">Hora de Ingreso:</span>
             <span id="det-hora-registro" class="font-mono text-emerald-400 font-bold"></span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">Estadía / Se Queda Hasta:</span>
+            <span id="det-fecha-salida" class="font-mono text-sky-300 font-bold">—</span>
           </div>
           <div class="flex justify-between items-center">
             <span class="text-slate-500">Hora de Salida:</span>
@@ -63,6 +70,34 @@
         <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
           <span id="det-lbl-items" class="text-slate-500 block text-[10px] uppercase font-bold">Dotación</span>
           <strong id="det-dotacion" class="text-slate-800 font-bold text-xs"></strong>
+        </div>
+      </div>
+
+      <!-- Control Modificable de Toallas por Día -->
+      <div id="det-toallas-dia-wrap" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] uppercase font-bold text-slate-500 block">Toallas Solicitadas Hoy (<span id="det-toallas-fecha-lbl" class="font-mono text-sky-300"></span>)</span>
+            <span class="text-[10px] text-slate-400">Se guarda por día sin alterar el registro de días anteriores</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="ajustarToallasDesdeDetalle(-1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-center">-</button>
+            <input type="number" id="det-toallas-hoy-input" min="0" max="20" value="0" onchange="guardarToallasDesdeDetalle(this.value)"
+              class="towel-stepper-input text-xs py-1">
+            <button type="button" onclick="ajustarToallasDesdeDetalle(1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-center">+</button>
+          </div>
+        </div>
+        <div id="det-toallas-historial" class="text-[10.5px] font-mono text-slate-400 pt-1 border-t border-slate-200"></div>
+      </div>
+
+      <!-- Servicio de Lavandería Imputado a la Habitación -->
+      <div id="det-seccion-lavanderia" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] uppercase font-bold text-sky-300 block">Servicios de Lavandería</span>
+          <span id="det-lavanderia-total" class="font-mono text-xs font-bold text-emerald-400"></span>
+        </div>
+        <div id="det-lavanderia-lista" class="space-y-1 max-h-28 overflow-y-auto text-[11px] text-slate-600">
+          <!-- Lista de lavandería -->
         </div>
       </div>
 
@@ -114,6 +149,7 @@
         <div class="flex gap-2 flex-wrap justify-end">
           <button id="btn-det-hacer-checkin" onclick="iniciarCheckinDesdeDetalleReserva()" class="hidden bg-emerald-700 hover:bg-emerald-600 text-white font-semibold px-3.5 py-2 rounded-lg text-xs transition">Registrar Check-in Ahora</button>
           <button id="btn-det-cambiar-hab" onclick="cambiarHabitacionDesdeDetalleReserva()" class="hidden bg-purple-700 hover:bg-purple-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Cambiar Habitación Asignada</button>
+          <button id="btn-det-agregar-lavanderia" onclick="abrirModalLavanderiaDesdeDetalle()" class="hidden bg-sky-700 hover:bg-sky-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">+ Lavandería</button>
           <button id="btn-det-extender" onclick="extenderEstadiaModal()" class="hidden bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-2 rounded-lg">Renovar +1 Día</button>
           <button id="btn-det-checkout" onclick="abrirModalCheckout()" class="hidden bg-red-700 hover:bg-red-800 text-white font-semibold px-3.5 py-2 rounded-lg">Registrar Salida (Check-out)</button>
           <button id="btn-det-abonar" onclick="agregarAbonoReservaModal()" class="hidden bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-2 rounded-lg">Registrar Abono</button>

@@ -74,6 +74,8 @@ loadInGlobal('src/modules/shifts/auth-login.js');
 loadInGlobal('src/modules/shifts/shift-service.js');
 loadInGlobal('src/modules/shifts/shift-close.js');
 loadInGlobal('src/modules/shifts/shift-history.js');
+loadInGlobal('src/modules/rooms/stay-utils.js');
+loadInGlobal('src/modules/rooms/laundry-service.js');
 loadInGlobal('src/modules/rooms/rooms-navigation.js');
 loadInGlobal('src/modules/rooms/checkin-service.js');
 loadInGlobal('src/modules/rooms/room-detail.js');
@@ -175,4 +177,111 @@ assert.strictEqual(cerveza.stock, stockInicial - 2, 'Stock debe descontar 2 unid
 assert(ventasBar.length > 0, 'Debe haber quedado registrada la venta');
 console.log('✓ Test 6: Venta de bar ejecutada con descuento de inventario en tiempo real.');
 
-console.log('--- TODAS LAS PRUEBAS (6/6) PASARON CON ÉXITO ---');
+// Test 7: Tres turnos oficiales y migración automática
+assert.strictEqual(TURNOS_HOTEL_NORTE.MANANA, 'Mañana (08:00 – 13:00)');
+assert.strictEqual(TURNOS_HOTEL_NORTE.TARDE, 'Tarde (13:00 – 18:00)');
+assert.strictEqual(TURNOS_HOTEL_NORTE.NOCHE, 'Noche (18:00 – 08:00)');
+assert.strictEqual(obtenerTurnoActualSistema(new Date(2026, 10, 13, 10, 0)), 'Mañana (08:00 – 13:00)');
+assert.strictEqual(obtenerTurnoActualSistema(new Date(2026, 10, 13, 15, 30)), 'Tarde (13:00 – 18:00)');
+assert.strictEqual(obtenerTurnoActualSistema(new Date(2026, 10, 13, 20, 0)), 'Noche (18:00 – 08:00)');
+assert.strictEqual(obtenerTurnoActualSistema(new Date(2026, 10, 13, 4, 0)), 'Noche (18:00 – 08:00)');
+assert.strictEqual(normalizarTurnoOficial('Tarde (14:00 – 22:00)'), 'Tarde (13:00 – 18:00)');
+console.log('✓ Test 7: Turnos oficiales (08-13, 13-18, 18-08) y detección automática verificados.');
+
+// Test 8: Estadía multi-día + toallas independientes por día
+const habMulti = obtenerHabitacionesDia(FECHA_HOY).find(h => h.id === 2);
+const dia2 = sumarDiasISO(FECHA_HOY, 1);
+habMulti.estado = 'ocupada';
+habMulti.huesped = { nombre: 'Cliente Multi Noche', cedula: '0105060708', procedencia: 'Loja', telefono: '0987654321', obs: 'Sin novedad' };
+habMulti.adultos = 3;
+habMulti.ninos = 1;
+habMulti.numHuespedes = 4;
+habMulti.toallas = 1;
+sincronizarEstanciaMultiDia(habMulti, FECHA_HOY, 2);
+assert.strictEqual(habMulti.fechaSalida, sumarDiasISO(FECHA_HOY, 2), 'fechaSalida debe ser +2 días');
+const habMultiDia2 = obtenerHabitacionesDia(dia2).find(h => h.id === 2);
+assert.strictEqual(habMultiDia2.estado, 'ocupada', 'Día 2 debe reflejar ocupación');
+actualizarToallasDia(2, FECHA_HOY, 1, true);
+actualizarToallasDia(2, dia2, 2, true);
+assert.strictEqual(obtenerToallasDia(habMulti, FECHA_HOY), 1, 'Día 1 conserva 1 toalla');
+assert.strictEqual(obtenerToallasDia(habMultiDia2, dia2), 2, 'Día 2 guarda 2 toallas sin sobrescribir Día 1');
+console.log('✓ Test 8: Control de noches, fechaSalida y toallas independientes por día verificado.');
+
+// Test 9: Servicio de lavandería post-check-in
+habMulti.debito = 0;
+habMulti.pagado = 60.00;
+habitacionSeleccionada = habMulti;
+habitacionLavanderiaActual = habMulti;
+const hospEfectivoAntes = sesionActiva.recaudadoEfectivoHospedaje;
+document.getElementById = (id) => {
+  const el = createMockElement();
+  if (id === 'lav-prendas') el.value = '5';
+  if (id === 'lav-total') el.value = '8.50';
+  if (id === 'lav-detalle') el.value = 'Camisas y pantalón';
+  if (id === 'lav-cobro-ahora') el.checked = false; // Cargar a cuenta
+  return el;
+};
+confirmarCargoLavanderia();
+assert.strictEqual(habMulti.cargosLavanderia.length, 1);
+assert.strictEqual(habMulti.cargosLavanderia[0].prendas, 5);
+assert.strictEqual(habMulti.debito, 8.50, 'Cargo en cuenta suma al débito de la habitación');
+assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, hospEfectivoAntes, 'Si va a cuenta no suma efectivo en caja');
+
+document.getElementById = (id) => {
+  const el = createMockElement();
+  if (id === 'lav-prendas') el.value = '2';
+  if (id === 'lav-total') el.value = '4.00';
+  if (id === 'lav-detalle') el.value = 'Secado rápido';
+  if (id === 'lav-cobro-ahora') el.checked = true;
+  if (id === 'lav-metodo-pago') el.value = 'Efectivo';
+  return el;
+};
+confirmarCargoLavanderia();
+assert.strictEqual(habMulti.cargosLavanderia.length, 2);
+assert.strictEqual(habMulti.pagado, 64.00);
+assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, hospEfectivoAntes + 4.00, 'Lavandería pagada suma a caja hospedaje');
+
+// Liberar multi-día en checkout
+fechaSeleccionada = FECHA_HOY;
+habitacionSeleccionada = habMulti;
+ejecutarSalidaHuespedEfectiva();
+assert.strictEqual(habMulti.estado, 'libre');
+assert.strictEqual(obtenerHabitacionesDia(dia2).find(h => h.id === 2).estado, 'libre', 'Checkout debe liberar días futuros');
+console.log('✓ Test 9: Cargos de lavandería post-check-in y liberación multi-día en checkout verificados.');
+
+// Test 10: Limpieza de campos en D2FAC al cambiar cédula sin resultado
+const mockStore = {};
+const idsD2Fac = ['d2fac-dir-ruc', 'd2fac-dir-nombre', 'd2fac-dir-email', 'd2fac-dir-direccion', 'd2fac-dir-telefono', 'd2fac-dir-feedback'];
+idsD2Fac.forEach(k => { mockStore[k] = createMockElement(); });
+mockStore['d2fac-dir-ruc'].value = '0102030405';
+mockStore['d2fac-dir-nombre'].value = 'CLIENTE ANTERIOR';
+mockStore['d2fac-dir-email'].value = 'anterior@correo.com';
+mockStore['d2fac-dir-telefono'].value = '0988888888';
+window._ultimoIdD2FacDirecto = '0102030405';
+document.getElementById = (id) => mockStore[id] || createMockElement();
+// Simula borrar un dígito al editar la cédula
+mockStore['d2fac-dir-ruc'].value = '010203040';
+buscarIdEnD2FacDirecto('010203040');
+assert.strictEqual(mockStore['d2fac-dir-nombre'].value, '', 'Al editar cédula se deben limpiar datos del cliente anterior');
+assert.strictEqual(mockStore['d2fac-dir-email'].value, '', 'Al editar cédula se debe limpiar email anterior');
+assert.strictEqual(mockStore['d2fac-dir-telefono'].value, '', 'Al editar cédula se debe limpiar teléfono anterior');
+console.log('✓ Test 10: Limpieza automática de datos en D2FAC al modificar cédula verificada.');
+
+// Test 11: Verificación de plantillas HTML compiladas (sin ejemplos numéricos ni horas editables)
+const compHtml = ComponentLoader.templates['mount-modals'] || '';
+assert(!compHtml.includes('0990000000'), 'No debe contener teléfono de ejemplo 0990000000');
+assert(!compHtml.includes('0991234567'), 'No debe contener teléfono de ejemplo 0991234567');
+assert(!compHtml.includes('000003937'), 'No debe contener secuencial de ejemplo 000003937');
+assert(compHtml.includes('Valor Total ($)'), 'Debe decir Valor Total ($)');
+assert(!compHtml.includes('Tarifa Total ($)'), 'No debe decir Tarifa Total ($)');
+assert(compHtml.includes('id="cin-noches"'), 'Debe existir selector numérico de noches');
+assert(compHtml.includes('id="cin-adultos"') && compHtml.includes('id="cin-ninos"'), 'Debe existir desglose adultos/niños');
+assert(compHtml.includes('id="cin-carro-no"') && compHtml.includes('id="cin-placa"'), 'Debe existir toggle carro No por defecto y placa condicional');
+assert(compHtml.includes('id="d2fac-dir-detalle"') && compHtml.includes('id="cin-factura-detalle"'), 'Debe existir campo de detalle editable en factura');
+assert(compHtml.includes('id="modal-lavanderia"'), 'Debe existir modal de lavandería');
+assert(/id="cin-hora-entrada"[^>]*readonly/.test(compHtml), 'cin-hora-entrada debe ser readonly');
+assert(/id="cin-hora-pago"[^>]*readonly/.test(compHtml), 'cin-hora-pago debe ser readonly');
+assert(/id="co-hora-salida"[^>]*readonly/.test(compHtml), 'co-hora-salida debe ser readonly');
+console.log('✓ Test 11: Plantillas HTML compiladas verificadas (sin ejemplos, horas readonly y nuevos controles).');
+
+console.log('--- TODAS LAS PRUEBAS (11/11) PASARON CON ÉXITO ---');

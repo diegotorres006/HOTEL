@@ -149,7 +149,7 @@ const ValidadorHotelNorte = {
    * Verifica que la habitación esté disponible en TODAS las noches de la estancia
    * para prevenir colisiones o sobreventa (Overbooking).
    */
-  verificarDisponibilidadEstadia(habId, fechaInicio, noches = 1, codigoBookingExcluir = null) {
+  verificarDisponibilidadEstadia(habId, fechaInicio, noches = 1, codigoBookingExcluir = null, estanciaIdExcluir = null) {
     const idNum = Number(habId);
     if (!DISTRIBUCION_HOTEL_NORTE.some(d => d.id === idNum)) {
       return {
@@ -185,7 +185,9 @@ const ValidadorHotelNorte = {
         }
 
         // Si está reservada por otra reserva distinta
-        if (hab.estado === 'reservada' && (!codigoBookingExcluir || String(hab.codigoBooking) !== String(codigoBookingExcluir))) {
+        const esMismaReserva = (codigoBookingExcluir && String(hab.codigoBooking) === String(codigoBookingExcluir)) ||
+          (estanciaIdExcluir && hab.estanciaId && String(hab.estanciaId) === String(estanciaIdExcluir));
+        if (hab.estado === 'reservada' && !esMismaReserva) {
           return {
             disponible: false,
             nocheConflicto: fDia,

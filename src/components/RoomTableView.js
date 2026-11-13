@@ -82,9 +82,21 @@ function renderTablaHojaRegistro() {
 
     const horaEntrada = hab.horaEntrada || hab.horaRegistro || '—';
     const contEntrada = tieneHuesped ? (hab.controles ?? '—') : '—';
-    const toaEntrada = tieneHuesped ? (hab.toallas ?? '—') : '—';
-    const numHues = tieneHuesped ? (hab.numHuespedes || hab.capacidad || 1) : '—';
-    const nombre = hab.huesped ? hab.huesped.nombre : (esReserva ? (hab.origenBooking ? 'Reserva Booking' : 'Reserva Interna') : 'Disponible');
+    const toallasHoy = typeof obtenerToallasDia === 'function' ? obtenerToallasDia(hab, fechaSeleccionada) : Number(hab.toallas ?? 0);
+    const esEditableToa = tieneHuesped && esOcupada && fechaSeleccionada >= FECHA_HOY;
+    const toaEntrada = esEditableToa
+      ? `<input type="number" min="0" max="20" value="${toallasHoy}" onclick="event.stopPropagation()" onchange="actualizarToallasDia(${hab.id}, '${fechaSeleccionada}', this.value)" class="towel-stepper-input" title="Toallas entregadas hoy (${formatearFechaCortaDMY(fechaSeleccionada)})">`
+      : (tieneHuesped ? toallasHoy : '—');
+    const adVal = Number(hab.adultos ?? hab.numHuespedes ?? hab.capacidad ?? 1);
+    const niVal = Number(hab.ninos ?? 0);
+    const numHues = tieneHuesped
+      ? `${adVal + niVal}<br><span class="text-[9px] text-slate-400 font-normal">${adVal}A${niVal > 0 ? '+' + niVal + 'N' : ''}</span>`
+      : '—';
+    const fSalRaw = hab.fechaSalida || (typeof sumarDiasISO === 'function' ? sumarDiasISO(hab.fechaIngreso || fechaSeleccionada, hab.noches || 1) : '');
+    const fSalTxt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fSalRaw) : fSalRaw;
+    const nombre = hab.huesped
+      ? `<div>${hab.huesped.nombre}</div><div class="text-[9.5px] font-normal font-mono text-sky-300">Hasta: ${fSalTxt} (${hab.noches || 1}n)</div>`
+      : (esReserva ? (hab.origenBooking ? 'Reserva Booking' : 'Reserva Interna') : 'Disponible');
     const cedula = hab.huesped ? hab.huesped.cedula : '—';
     const procedencia = hab.huesped ? (hab.huesped.procedencia || '—') : '—';
     const telefono = hab.huesped ? (hab.huesped.telefono || '—') : '—';
@@ -99,8 +111,15 @@ function renderTablaHojaRegistro() {
     const turno = hab.registradoPor || '—';
 
     const cantEstPrev = (hab.estanciasPasadas || []).length;
-    const obsHuesped = (hab.huesped && hab.huesped.obs && hab.huesped.obs.trim())
-      ? hab.huesped.obs.trim()
+    const partesObs = [];
+    if (hab.huesped && hab.huesped.obs && hab.huesped.obs.trim()) partesObs.push(hab.huesped.obs.trim());
+    if (hab.vieneConCarro && hab.placa) partesObs.push(`Vehículo: ${hab.placa}`);
+    if (Array.isArray(hab.cargosLavanderia) && hab.cargosLavanderia.length > 0) {
+      const sumLav = hab.cargosLavanderia.reduce((a, l) => a + Number(l.total || 0), 0);
+      partesObs.push(`Lavandería: $${sumLav.toFixed(2)}`);
+    }
+    const obsHuesped = partesObs.length > 0
+      ? partesObs.join(' · ')
       : (esReserva
           ? (hab.origenBooking ? 'Reserva programada vía Booking.com' : 'Reserva interna programada')
           : (cantEstPrev > 0 ? `Habitación libre tras ${cantEstPrev} estancia(s) hoy (Última salida: ${hab.estanciasPasadas[cantEstPrev - 1].horaSalida})` : '—'));

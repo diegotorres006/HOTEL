@@ -41,8 +41,11 @@ function seleccionarModoFacturaCin(modo) {
 
     document.getElementById('cin-ruc').value = ciHuesped;
     document.getElementById('cin-razon').value = nomHuesped;
+    document.getElementById('cin-correo').value = '';
     document.getElementById('cin-direccion').value = procHuesped || 'CUENCA';
     document.getElementById('cin-tel-factura').value = telHuesped;
+    window._ultimoRucEmpresaCin = ciHuesped;
+    if (typeof actualizarDetalleFacturaDefaultCin === 'function') actualizarDetalleFacturaDefaultCin();
     if (ciHuesped.length >= 10) {
       consultarClienteD2FacEnVivo(ciHuesped, false);
     }
@@ -58,17 +61,27 @@ function seleccionarModoFacturaCin(modo) {
       document.getElementById('cin-razon').value = c.razonSocial || '';
       document.getElementById('cin-correo').value = c.correo || '';
       document.getElementById('cin-direccion').value = c.direccion || 'CUENCA';
+      document.getElementById('cin-tel-factura').value = c.telefono || '';
+      window._ultimoRucEmpresaCin = c.ruc;
     } else {
       document.getElementById('cin-ruc').value = '';
       document.getElementById('cin-razon').value = '';
       document.getElementById('cin-correo').value = '';
       document.getElementById('cin-direccion').value = 'CUENCA';
+      document.getElementById('cin-tel-factura').value = '';
+      window._ultimoRucEmpresaCin = '';
       setTimeout(() => document.getElementById('cin-ruc')?.focus(), 80);
     }
+    if (typeof actualizarDetalleFacturaDefaultCin === 'function') actualizarDetalleFacturaDefaultCin();
   }
 }
 
+window._ultimoIdD2FacDirecto = '';
+window._seqD2FacDirecto = 0;
+
 function limpiarFormularioEmisionD2Fac(mostrarMensajeLimpio = false) {
+  window._ultimoIdD2FacDirecto = '';
+  window._seqD2FacDirecto++;
   const selHab = document.getElementById('d2fac-select-hab');
   const inpRuc = document.getElementById('d2fac-dir-ruc');
   const inpNom = document.getElementById('d2fac-dir-nombre');
@@ -76,6 +89,7 @@ function limpiarFormularioEmisionD2Fac(mostrarMensajeLimpio = false) {
   const inpDir = document.getElementById('d2fac-dir-direccion');
   const inpTel = document.getElementById('d2fac-dir-telefono');
   const inpTot = document.getElementById('d2fac-dir-total');
+  const inpDet = document.getElementById('d2fac-dir-detalle');
   const fb = document.getElementById('d2fac-dir-feedback');
 
   if (selHab) selHab.value = '';
@@ -85,11 +99,12 @@ function limpiarFormularioEmisionD2Fac(mostrarMensajeLimpio = false) {
   if (inpDir) inpDir.value = 'CUENCA';
   if (inpTel) inpTel.value = '';
   if (inpTot) inpTot.value = '';
+  if (inpDet) inpDet.value = 'SERVICIO DE HOSPEDAJE';
 
   if (fb) {
     fb.innerText = mostrarMensajeLimpio
       ? '✓ Formulario limpio y listo para registrar una nueva factura electrónica.'
-      : 'Concepto: SERVICIO DE HOSPEDAJE (Cód. x001 · IVA 15% desglosado automáticamente)';
+      : 'Concepto editable (Cód. x001 · IVA 15% desglosado automáticamente)';
   }
 }
 
@@ -153,8 +168,11 @@ function cambiarTabEmisionDirectaD2Fac(modo, limpiarSiCambia = false) {
     btnU.className = 'px-3 py-1.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 font-semibold text-xs transition';
     lblRuc.innerText = 'RUC de la Empresa (13 dígitos) *';
     lblNom.innerText = 'Razón Social de la Empresa *';
+    window._ultimoIdD2FacDirecto = '';
     document.getElementById('d2fac-dir-ruc').value = '';
     document.getElementById('d2fac-dir-nombre').value = '';
+    document.getElementById('d2fac-dir-email').value = '';
+    document.getElementById('d2fac-dir-telefono').value = '';
     if (!limpiarSiCambia) document.getElementById('d2fac-dir-ruc').focus();
   }
 }
@@ -170,30 +188,64 @@ function cargarDatosHabEnD2FacDirecto(habId) {
 
   const modo = document.getElementById('d2fac-dir-modo')?.value || 'usuario';
   if (modo === 'usuario') {
-    document.getElementById('d2fac-dir-ruc').value = hab.huesped.cedula || '';
+    const cedHab = (hab.huesped.cedula || '').trim();
+    document.getElementById('d2fac-dir-ruc').value = cedHab;
     document.getElementById('d2fac-dir-nombre').value = hab.huesped.nombre || '';
+    document.getElementById('d2fac-dir-email').value = hab.datosFactura?.correo || '';
     document.getElementById('d2fac-dir-direccion').value = hab.huesped.procedencia || 'CUENCA';
     document.getElementById('d2fac-dir-telefono').value = hab.huesped.telefono || '';
+    window._ultimoIdD2FacDirecto = cedHab;
   }
   const monto = (hab.pagado && hab.pagado > 0) ? hab.pagado : hab.tarifa;
   document.getElementById('d2fac-dir-total').value = Number(monto).toFixed(2);
+  const inpDet = document.getElementById('d2fac-dir-detalle');
+  if (inpDet) {
+    const n = Number(hab.noches || 1);
+    inpDet.value = `Servicio de hospedaje por ${n} ${n === 1 ? 'noche' : 'noches'} - Hab #${hab.numero}`;
+  }
 }
 
 async function buscarIdEnD2FacDirecto(valor, forzar = false) {
   const v = (valor || '').trim();
-  if (!forzar && v.length !== 10 && v.length !== 13) return;
-  if (v.length < 10) return;
   const fb = document.getElementById('d2fac-dir-feedback');
+
+  if (!forzar && v !== window._ultimoIdD2FacDirecto) {
+    window._ultimoIdD2FacDirecto = '';
+    if (document.getElementById('d2fac-dir-nombre')) document.getElementById('d2fac-dir-nombre').value = '';
+    if (document.getElementById('d2fac-dir-email')) document.getElementById('d2fac-dir-email').value = '';
+    if (document.getElementById('d2fac-dir-direccion')) document.getElementById('d2fac-dir-direccion').value = 'CUENCA';
+    if (document.getElementById('d2fac-dir-telefono')) document.getElementById('d2fac-dir-telefono').value = '';
+  }
+
+  if (!forzar && v.length !== 10 && v.length !== 13) {
+    if (fb && v.length > 0 && v.length < 10) {
+      fb.innerText = 'Ingrese 10 dígitos de Cédula o 13 dígitos de RUC para consultar en SRI / D2Fac.';
+    }
+    return;
+  }
+  if (v.length < 10) return;
+
+  const miSeq = ++window._seqD2FacDirecto;
+  window._ultimoIdD2FacDirecto = v;
   if (fb) fb.innerText = 'Consultando RUC/Cédula ' + v + ' en D2Fac (SRI)...';
+
   const info = await consultarPersonaD2FacAPI(v);
+  const actualVal = (document.getElementById('d2fac-dir-ruc')?.value || '').trim();
+  if (miSeq !== window._seqD2FacDirecto || actualVal !== v) return;
+
   if (info) {
-    document.getElementById('d2fac-dir-ruc').value = info.ruc;
-    document.getElementById('d2fac-dir-nombre').value = info.nombres;
-    if (info.email) document.getElementById('d2fac-dir-email').value = info.email;
-    if (info.direccion) document.getElementById('d2fac-dir-direccion').value = info.direccion;
-    if (info.telefono) document.getElementById('d2fac-dir-telefono').value = info.telefono;
+    document.getElementById('d2fac-dir-ruc').value = info.ruc || v;
+    document.getElementById('d2fac-dir-nombre').value = info.nombres || '';
+    document.getElementById('d2fac-dir-email').value = info.email || '';
+    document.getElementById('d2fac-dir-direccion').value = info.direccion || 'CUENCA';
+    document.getElementById('d2fac-dir-telefono').value = info.telefono || '';
+    window._ultimoIdD2FacDirecto = (info.ruc || v).trim();
     if (fb) fb.innerText = '✓ Datos cargados desde ' + info.origen + ': ' + info.nombres;
   } else {
+    document.getElementById('d2fac-dir-nombre').value = '';
+    document.getElementById('d2fac-dir-email').value = '';
+    document.getElementById('d2fac-dir-direccion').value = 'CUENCA';
+    document.getElementById('d2fac-dir-telefono').value = '';
     if (fb) fb.innerText = 'Identificación no registrada previamente en D2Fac. Ingrese el nombre o razón social.';
   }
 }
@@ -204,8 +256,9 @@ async function ejecutarEmisionDirectaD2Fac() {
   const nombres = document.getElementById('d2fac-dir-nombre')?.value.trim();
   const email = document.getElementById('d2fac-dir-email')?.value.trim() || 'hotelnortecuenca@gmail.com';
   const direccion = document.getElementById('d2fac-dir-direccion')?.value.trim() || 'CUENCA';
-  const telefono = document.getElementById('d2fac-dir-telefono')?.value.trim() || '0999999999';
+  const telefono = document.getElementById('d2fac-dir-telefono')?.value.trim() || '';
   const total = parseFloat(document.getElementById('d2fac-dir-total')?.value) || 0;
+  const detalle = document.getElementById('d2fac-dir-detalle')?.value.trim() || 'SERVICIO DE HOSPEDAJE';
   const habId = document.getElementById('d2fac-select-hab')?.value;
 
   if (!ruc || !nombres) {
@@ -246,7 +299,8 @@ async function ejecutarEmisionDirectaD2Fac() {
     metodoPago: habObj?.metodoPago || 'Efectivo',
     habNumero: habObj ? habObj.numero : 'S/N',
     huespedNombre: habObj?.huesped?.nombre || nombres,
-    habObj: habObj
+    habObj: habObj,
+    detallePersonalizado: detalle
   });
 
   if (btn) {

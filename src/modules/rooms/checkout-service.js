@@ -10,14 +10,17 @@ function abrirModalCheckout() {
   document.getElementById('co-hab-num').innerText = '#' + habitacionSeleccionada.numero;
   document.getElementById('co-huesped-nombre').innerText = habitacionSeleccionada.huesped?.nombre || 'Huésped';
   document.getElementById('co-hora-entrada-prev').innerText = habitacionSeleccionada.horaEntrada || habitacionSeleccionada.horaRegistro || '—';
-  document.getElementById('co-hora-salida').value = formatHora(new Date());
+  const horaSistema = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
+  document.getElementById('co-hora-salida').value = horaSistema;
 
   const contEsperados = habitacionSeleccionada.controles || 1;
-  const toaEsperadas = habitacionSeleccionada.toallas || 2;
+  const toaEsperadas = typeof obtenerToallasDia === 'function'
+    ? obtenerToallasDia(habitacionSeleccionada, fechaSeleccionada)
+    : (habitacionSeleccionada.toallas || 2);
   document.getElementById('co-controles').value = contEsperados;
   document.getElementById('co-controles-esperados').innerText = 'Entregados al ingreso: ' + contEsperados;
   document.getElementById('co-toallas').value = toaEsperadas;
-  document.getElementById('co-toallas-esperadas').innerText = 'Entregadas al ingreso: ' + toaEsperadas;
+  document.getElementById('co-toallas-esperadas').innerText = 'Dotación del día: ' + toaEsperadas;
 
   const debito = habitacionSeleccionada.debito || 0;
   const alertDebito = document.getElementById('co-alerta-debito');
@@ -59,11 +62,14 @@ function confirmarSalidaHuesped() {
 
 function ejecutarSalidaHuespedEfectiva() {
   if (!habitacionSeleccionada) return;
-  const horaSal = document.getElementById('co-hora-salida').value || formatHora(new Date());
+  const horaSal = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
   const cDevueltos = parseInt(document.getElementById('co-controles').value) || 0;
   const tDevueltas = parseInt(document.getElementById('co-toallas').value) || 0;
   const nom = habitacionSeleccionada.huesped?.nombre || '';
   const debitoPrevio = Number(habitacionSeleccionada.debito || 0);
+  const toallasDiaSalida = typeof obtenerToallasDia === 'function'
+    ? obtenerToallasDia(habitacionSeleccionada, fechaSeleccionada)
+    : (habitacionSeleccionada.toallas || 0);
 
   if (!Array.isArray(habitacionSeleccionada.estanciasPasadas)) {
     habitacionSeleccionada.estanciasPasadas = [];
@@ -76,8 +82,16 @@ function ejecutarSalidaHuespedEfectiva() {
     procedencia: habitacionSeleccionada.huesped?.procedencia || '—',
     telefono: habitacionSeleccionada.huesped?.telefono || '—',
     numHuespedes: habitacionSeleccionada.numHuespedes || 1,
-    controlesEntrada: habitacionSeleccionada.controles || 1,
-    toallasEntrada: habitacionSeleccionada.toallas || 2,
+    adultos: habitacionSeleccionada.adultos || habitacionSeleccionada.numHuespedes || 1,
+    ninos: habitacionSeleccionada.ninos || 0,
+    noches: habitacionSeleccionada.noches || 1,
+    fechaIngreso: habitacionSeleccionada.fechaIngreso || fechaSeleccionada,
+    fechaSalida: habitacionSeleccionada.fechaSalida || fechaSeleccionada,
+    vieneConCarro: Boolean(habitacionSeleccionada.vieneConCarro),
+    placa: habitacionSeleccionada.placa || '',
+    controlesEntrada: habitacionSeleccionada.controles || 0,
+    toallasEntrada: toallasDiaSalida,
+    toallasPorDia: { ...(habitacionSeleccionada.toallasPorDia || {}) },
     horaEntrada: habitacionSeleccionada.horaEntrada || habitacionSeleccionada.horaRegistro || '—',
     horaPago: habitacionSeleccionada.horaPago || habitacionSeleccionada.horaRegistro || '—',
     pagado: Number(habitacionSeleccionada.pagado || 0),
@@ -90,6 +104,7 @@ function ejecutarSalidaHuespedEfectiva() {
     turnoRegistro: habitacionSeleccionada.turnoRegistro || (sesionActiva ? sesionActiva.turno : 'Turno Regular'),
     observaciones: habitacionSeleccionada.huesped?.obs || habitacionSeleccionada.observaciones || '',
     cargosBar: [...(habitacionSeleccionada.cargosBar || [])],
+    cargosLavanderia: [...(habitacionSeleccionada.cargosLavanderia || [])],
     estadoEstancia: 'finalizada',
     tarifa: habitacionSeleccionada.tarifa
   };
@@ -104,12 +119,27 @@ function ejecutarSalidaHuespedEfectiva() {
   const obsDeuda = debitoPrevio > 0 ? ` [SALDO PENDIENTE: $${debitoPrevio.toFixed(2)}]` : '';
   registrarAccion('CHECK-OUT', 'Hab #' + habitacionSeleccionada.numero + ' - ' + nom + ' · Salida: ' + horaSal + obsDeuda, habitacionSeleccionada.numero);
 
+  if (typeof liberarDiasFuturosEstancia === 'function') {
+    liberarDiasFuturosEstancia(habitacionSeleccionada, fechaSeleccionada);
+  }
+
   habitacionSeleccionada.estado = 'libre';
+  habitacionSeleccionada.esContinuacionEstancia = false;
+  habitacionSeleccionada.estanciaId = null;
   habitacionSeleccionada.huesped = null;
+  habitacionSeleccionada.noches = 1;
+  habitacionSeleccionada.fechaIngreso = fechaSeleccionada;
+  habitacionSeleccionada.fechaSalida = nextDay(fechaSeleccionada);
+  habitacionSeleccionada.adultos = habitacionSeleccionada.capacidad || 1;
+  habitacionSeleccionada.ninos = 0;
+  habitacionSeleccionada.vieneConCarro = false;
+  habitacionSeleccionada.placa = '';
+  habitacionSeleccionada.observacionesHuesped = '';
   habitacionSeleccionada.pagado = 0;
   habitacionSeleccionada.debito = 0;
   habitacionSeleccionada.controles = 0;
   habitacionSeleccionada.toallas = 0;
+  habitacionSeleccionada.toallasPorDia = {};
   habitacionSeleccionada.horaEntrada = null;
   habitacionSeleccionada.horaRegistro = null;
   habitacionSeleccionada.horaPago = null;
@@ -121,6 +151,7 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.codigoBooking = null;
   habitacionSeleccionada.observaciones = '';
   habitacionSeleccionada.cargosBar = [];
+  habitacionSeleccionada.cargosLavanderia = [];
   habitacionSeleccionada.registradoPor = null;
 
   guardarStorage('registros_diarios', registrosDiarios, true);
