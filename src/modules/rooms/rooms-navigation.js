@@ -26,8 +26,6 @@ function actualizarInterfazSegunFecha() {
   if (lblDia) lblDia.innerText = formatearFechaLegible(fechaSeleccionada);
 
   const banner = document.getElementById('banner-contextual-dia');
-  const badgeEstado = document.getElementById('badge-estado-dia');
-  const badgeTexto = document.getElementById('badge-estado-texto');
   const btnReservadas = document.getElementById('f-reservadas');
   const btnPendientes = document.getElementById('f-pendientes');
   const leyendaReserva = document.getElementById('leyenda-item-reservada');
@@ -39,8 +37,6 @@ function actualizarInterfazSegunFecha() {
     document.getElementById('banner-icono').className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
     document.getElementById('banner-texto').innerHTML = '<strong>ARCHIVO HISTÓRICO (Solo Lectura):</strong> Registro correspondiente al ' + formatearFechaLegible(fechaSeleccionada) + '. Modificaciones deshabilitadas.';
     document.getElementById('banner-etiqueta').innerText = 'Archivo Cerrado';
-    badgeEstado.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide flex items-center gap-1.5 bg-amber-950 text-amber-300 border border-amber-700';
-    badgeTexto.innerText = 'Día Cerrado';
     btnReservadas.classList.add('hidden');
     btnPendientes.classList.add('hidden');
     leyendaReserva.classList.add('hidden');
@@ -50,8 +46,6 @@ function actualizarInterfazSegunFecha() {
     document.getElementById('banner-icono').className = 'w-2 h-2 rounded-full bg-indigo-400 inline-block';
     document.getElementById('banner-texto').innerHTML = '<strong>PROGRAMACIÓN DE RESERVAS:</strong> ' + formatearFechaLegible(fechaSeleccionada) + '. Seleccione una habitación disponible para registrar una reserva.';
     document.getElementById('banner-etiqueta').innerText = 'Modo Reservas';
-    badgeEstado.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide flex items-center gap-1.5 bg-indigo-950 text-indigo-300 border border-indigo-700';
-    badgeTexto.innerText = 'Fecha Futura';
     btnReservadas.classList.remove('hidden');
     btnPendientes.classList.add('hidden');
     leyendaReserva.classList.remove('hidden');
@@ -61,8 +55,6 @@ function actualizarInterfazSegunFecha() {
     document.getElementById('banner-icono').className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
     document.getElementById('banner-texto').innerHTML = '<strong>OPERACIÓN DIARIA:</strong> Registro de ingresos, control de cobros y salidas del turno en curso.';
     document.getElementById('banner-etiqueta').innerText = 'En curso';
-    badgeEstado.className = 'px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide flex items-center gap-1.5 bg-emerald-950 text-emerald-300 border border-emerald-700';
-    badgeTexto.innerText = 'Operación del Día';
     btnReservadas.classList.remove('hidden');
     btnPendientes.classList.remove('hidden');
     leyendaReserva.classList.remove('hidden');

@@ -331,13 +331,19 @@ assert.strictEqual(llamadasSyncCloud[0].k, 'empleados');
 window.HotelNorteFirestore = bridgeOriginal;
 console.log('✓ Test 13: Protección anti-sobrescritura pre-hidratación y puente storage -> Firestore verificados.');
 
-// Test 14: Header Cloud Firestore y Modal Google Auth compilados en ComponentLoader
+// Test 14: Limpieza de UI solicitada, Cloud Firestore y Modal Google Auth compilados en ComponentLoader
 const hdrHtml = ComponentLoader.templates['mount-header'] || '';
-assert(hdrHtml.includes('Cloud Firestore'), 'Header debe mostrar estado Cloud Firestore');
+const dateBarHtml = ComponentLoader.templates['mount-date-bar'] || '';
+assert(!hdrHtml.includes('id="indicador-estado-bd"'), 'Header no debe mostrar badge Cloud Firestore');
+assert(!hdrHtml.includes('id="reloj-real"'), 'Header no debe mostrar reloj Hora del Sistema');
+assert(!hdrHtml.includes('crearRespaldoManualEnDisco'), 'Header no debe mostrar botón Respaldo');
 assert(hdrHtml.includes('id="hdr-google-email"'), 'Header debe mostrar correo Google conectado');
 assert(!hdrHtml.includes('BD Disco Activa'), 'Header no debe mostrar etiqueta obsoleta de BD Disco');
 assert(!/localstorage/i.test(hdrHtml), 'UI visible no debe mencionar LocalStorage');
+assert(!dateBarHtml.includes('id="badge-estado-dia"'), 'Barra de fechas no debe mostrar badge Operación del Día');
+assert(!compHtml.includes('Consulta automática de historial y SRI'), 'Modal check-in no debe mostrar subtítulo SRI');
+assert(!compHtml.includes('Ingrese Cédula o RUC para consulta automática en base histórica y SRI / D2Fac.'), 'Modal check-in no debe mostrar texto de ayuda SRI');
 assert(compHtml.includes('id="pantalla-google-auth"') && compHtml.includes('id="btn-login-google"'), 'Debe existir portal de Google Sign-In');
-console.log('✓ Test 14: Vistas Cloud Firestore y Portal Google Sign-In verificados.');
+console.log('✓ Test 14: Limpieza de UI, Cloud Firestore y Portal Google Sign-In verificados.');
 
 console.log('--- TODAS LAS PRUEBAS (14/14) PASARON CON ÉXITO ---');
