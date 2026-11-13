@@ -61,6 +61,12 @@ function loadInGlobal(relPath) {
 
 // Cargar módulos en orden idéntico a index.html
 loadInGlobal('src/config/constants.js');
+loadInGlobal('src/config/firebase-config.js');
+loadInGlobal('src/modules/firebase/firestore-helpers.js');
+loadInGlobal('src/modules/firebase/firestore-bootstrap.js');
+loadInGlobal('src/modules/firebase/firestore-listeners.js');
+loadInGlobal('src/modules/firebase/firestore-bridge.js');
+loadInGlobal('src/modules/firebase/auth-google.js');
 loadInGlobal('src/utils/formatters.js');
 loadInGlobal('src/utils/storage.js');
 loadInGlobal('src/utils/validators.js');
@@ -90,6 +96,7 @@ loadInGlobal('src/modules/bar/bar-sales.js');
 loadInGlobal('src/modules/admin/admin-core.js');
 loadInGlobal('src/modules/admin/admin-inventory.js');
 loadInGlobal('src/modules/admin/admin-employees.js');
+loadInGlobal('src/modules/admin/admin-cloud-users.js');
 loadInGlobal('src/modules/admin/admin-analytics.js');
 loadInGlobal('src/modules/admin/admin-rooms.js');
 loadInGlobal('src/modules/admin/admin-cashboxes.js');
@@ -218,7 +225,7 @@ document.getElementById = (id) => {
   if (id === 'lav-prendas') el.value = '5';
   if (id === 'lav-total') el.value = '8.50';
   if (id === 'lav-detalle') el.value = 'Camisas y pantalón';
-  if (id === 'lav-cobro-ahora') el.checked = false; // Cargar a cuenta
+  if (id === 'lav-cobro-ahora') el.checked = false;
   return el;
 };
 confirmarCargoLavanderia();
@@ -259,7 +266,6 @@ mockStore['d2fac-dir-email'].value = 'anterior@correo.com';
 mockStore['d2fac-dir-telefono'].value = '0988888888';
 window._ultimoIdD2FacDirecto = '0102030405';
 document.getElementById = (id) => mockStore[id] || createMockElement();
-// Simula borrar un dígito al editar la cédula
 mockStore['d2fac-dir-ruc'].value = '010203040';
 buscarIdEnD2FacDirecto('010203040');
 assert.strictEqual(mockStore['d2fac-dir-nombre'].value, '', 'Al editar cédula se deben limpiar datos del cliente anterior');
@@ -284,4 +290,54 @@ assert(/id="cin-hora-pago"[^>]*readonly/.test(compHtml), 'cin-hora-pago debe ser
 assert(/id="co-hora-salida"[^>]*readonly/.test(compHtml), 'co-hora-salida debe ser readonly');
 console.log('✓ Test 11: Plantillas HTML compiladas verificadas (sin ejemplos, horas readonly y nuevos controles).');
 
-console.log('--- TODAS LAS PRUEBAS (11/11) PASARON CON ÉXITO ---');
+// Test 12: Configuración Firebase, serialización Firestore y detección incremental por fecha
+assert.strictEqual(FIREBASE_CONFIG_HOTEL_NORTE.projectId, 'echelonix-62abe', 'projectId debe coincidir con Firebase Console');
+assert.strictEqual(FIREBASE_CONFIG_HOTEL_NORTE.appId, '1:661851901633:web:7a678c547f8a0fef344e40');
+assert.strictEqual(normalizarEmailFirestore('  JuanDiegoTorresMaldonado49@Gmail.com '), 'juandiegotorresmaldonado49@gmail.com');
+assert.strictEqual(validarCorreoGoogleBasico('recepcion@gmail.com'), true);
+assert.strictEqual(validarCorreoGoogleBasico('correo-invalido'), false);
+assert.strictEqual(sanitizarIdDocumentoFirestore('0102/03 04'), '0102_03_04');
+const limpioFs = sanitizarValorFirestore({ nombre: 'Test', extra: undefined, monto: Infinity, nanVal: NaN, items: [1, undefined] });
+assert.strictEqual(Object.prototype.hasOwnProperty.call(limpioFs, 'extra'), false, 'Firestore no acepta undefined');
+assert.strictEqual(limpioFs.monto, 0);
+assert.strictEqual(limpioFs.nanVal, 0);
+assert.strictEqual(limpioFs.items[1], null);
+
+const hashesTest = { '2026-11-12': JSON.stringify([{ id: 1, estado: 'libre' }]) };
+const mapaTest = {
+  '2026-11-12': [{ id: 1, estado: 'libre' }],
+  '2026-11-13': [{ id: 1, estado: 'ocupada' }]
+};
+const diffMapa = calcularCambiosPorClaveMapa(mapaTest, hashesTest);
+assert.strictEqual(diffMapa.cambiadas.length, 1, 'Solo debe detectar fecha modificada 2026-11-13');
+assert.strictEqual(diffMapa.cambiadas[0].key, '2026-11-13');
+assert.strictEqual(diffMapa.eliminadas.length, 0);
+console.log('✓ Test 12: Configuración Firebase, sanitización y partición por fecha Firestore verificadas.');
+
+// Test 13: Protección anti-sobrescritura pre-hidratación y disparo de sync Cloud Firestore
+const llamadasSyncCloud = [];
+const bridgeOriginal = window.HotelNorteFirestore;
+window.HotelNorteFirestore = {
+  estaListo: () => false,
+  sincronizarTablaConFirestore: (k, v) => llamadasSyncCloud.push({ k, v })
+};
+guardarStorage('empleados', empleados);
+assert.strictEqual(llamadasSyncCloud.length, 0, 'No debe enviar escrituras a Firestore antes de hidratar');
+
+window.HotelNorteFirestore.estaListo = () => true;
+guardarStorage('empleados', empleados);
+assert.strictEqual(llamadasSyncCloud.length, 1, 'Debe sincronizar con Firestore cuando está hidratado y listo');
+assert.strictEqual(llamadasSyncCloud[0].k, 'empleados');
+window.HotelNorteFirestore = bridgeOriginal;
+console.log('✓ Test 13: Protección anti-sobrescritura pre-hidratación y puente storage -> Firestore verificados.');
+
+// Test 14: Header Cloud Firestore y Modal Google Auth compilados en ComponentLoader
+const hdrHtml = ComponentLoader.templates['mount-header'] || '';
+assert(hdrHtml.includes('Cloud Firestore'), 'Header debe mostrar estado Cloud Firestore');
+assert(hdrHtml.includes('id="hdr-google-email"'), 'Header debe mostrar correo Google conectado');
+assert(!hdrHtml.includes('BD Disco Activa'), 'Header no debe mostrar etiqueta obsoleta de BD Disco');
+assert(!/localstorage/i.test(hdrHtml), 'UI visible no debe mencionar LocalStorage');
+assert(compHtml.includes('id="pantalla-google-auth"') && compHtml.includes('id="btn-login-google"'), 'Debe existir portal de Google Sign-In');
+console.log('✓ Test 14: Vistas Cloud Firestore y Portal Google Sign-In verificados.');
+
+console.log('--- TODAS LAS PRUEBAS (14/14) PASARON CON ÉXITO ---');

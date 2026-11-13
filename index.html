@@ -40,8 +40,19 @@
   <!-- ARQUITECTURA MODULAR JAVASCRIPT (CARGA POR CAPAS DE RESPONSABILIDAD) -->
   <!-- ==================================================================== -->
 
+  <!-- SDK Oficial Modular de Firebase (Compilado local via esbuild) -->
+  <script src="./assets/js/firebase-bundle.js"></script>
+
   <!-- Capa 1: Configuración y Constantes -->
   <script src="./src/config/constants.js"></script>
+  <script src="./src/config/firebase-config.js"></script>
+
+  <!-- Capa 1.5: Integración Cloud Firestore y Google Auth -->
+  <script src="./src/modules/firebase/firestore-helpers.js"></script>
+  <script src="./src/modules/firebase/firestore-bootstrap.js"></script>
+  <script src="./src/modules/firebase/firestore-listeners.js"></script>
+  <script src="./src/modules/firebase/firestore-bridge.js"></script>
+  <script src="./src/modules/firebase/auth-google.js"></script>
 
   <!-- Capa 2: Utilidades, Persistencia y Validaciones -->
   <script src="./src/utils/formatters.js"></script>
@@ -90,6 +101,7 @@
   <script src="./src/modules/admin/admin-core.js"></script>
   <script src="./src/modules/admin/admin-inventory.js"></script>
   <script src="./src/modules/admin/admin-employees.js"></script>
+  <script src="./src/modules/admin/admin-cloud-users.js"></script>
   <script src="./src/modules/admin/admin-analytics.js"></script>
   <script src="./src/modules/admin/admin-rooms.js"></script>
   <script src="./src/modules/admin/admin-cashboxes.js"></script>

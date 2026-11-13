@@ -54,6 +54,10 @@ function renderAdminEmpleados() {
     `;
     tbody.appendChild(tr);
   });
+
+  if (typeof renderAdminUsuariosGoogle === 'function') {
+    renderAdminUsuariosGoogle();
+  }
 }
 
 function asignarHorarioEmpleado(empId, nuevoHorario) {

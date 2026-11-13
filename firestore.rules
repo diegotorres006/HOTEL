@@ -1,0 +1,532 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Assumed Data Model (Hotel Norte PMS — echelonix-62abe / (default))
+    // =========================================================================
+    //
+    // Collection: usuarios_autorizados
+    // Document ID: {emailId} (lowercase verified Google email, 5..254 chars)
+    // Fields:
+    //   - email: string (required, immutable on update, == emailId, valid lowercase email)
+    //   - nombre: string (required, 1..120 chars)
+    //   - role: string (required, 'admin' | 'recepcion')
+    //   - activo: bool (required)
+    //   - updatedAt: string (required, ISO-8601 timestamp, 19..40 chars)
+    //   - updatedBy: string (required, == callerEmail())
+    //
+    // Collection: config_sistema
+    // Document ID: 'cajas' | 'habitaciones' | 'empleados' | 'productos_bar' | 'booking_reservas' | 'sesion_activa'
+    // Fields:
+    //   - When docId == 'cajas':
+    //       - fondoFijoHospedaje: number (required, 0..1000000)
+    //       - fondoFijoBar: number (required, 0..1000000)
+    //       - updatedAt: string (required, ISO-8601)
+    //       - updatedBy: string (required, == callerEmail())
+    //   - When docId in ['habitaciones', 'empleados', 'productos_bar', 'booking_reservas']:
+    //       - items: list (required, max 500 elements; element 0 is map when non-empty)
+    //       - updatedAt: string (required, ISO-8601)
+    //       - updatedBy: string (required, == callerEmail())
+    //   - When docId == 'sesion_activa':
+    //       - data: map | null (required, null when closed or map <= 40 keys; registros <= 5000)
+    //       - updatedAt: string (required, ISO-8601)
+    //       - updatedBy: string (required, == callerEmail())
+    //
+    // Collection: registros_diarios
+    // Document ID: {fechaId} ('YYYY-MM-DD')
+    // Fields:
+    //   - fecha: string (required, immutable, == fechaId)
+    //   - habitaciones: list (required, max 100 room maps)
+    //   - updatedAt: string (required, ISO-8601)
+    //   - updatedBy: string (required, == callerEmail())
+    //
+    // Collection: huespedes
+    // Document ID: {huespedId} (sanitized cedula or nombre, 1..128 chars)
+    // Fields:
+    //   - nombre: string (required, 1..160 chars)
+    //   - cedula: string | null (optional, 0..40 chars)
+    //   - procedencia: string | null (optional, 0..120 chars)
+    //   - telefono: string | null (optional, 0..40 chars)
+    //   - ruc: string | null (optional, 0..40 chars)
+    //   - razonSocial: string | null (optional, 0..160 chars)
+    //   - correo: string | null (optional, 0..160 chars)
+    //   - direccion: string | null (optional, 0..240 chars)
+    //   - visitasPrevias: number | null (optional, 0..100000)
+    //   - esListaNegra: bool | null (optional)
+    //   - motivoListaNegra: string | null (optional, 0..300 chars)
+    //   - updatedAt: string (required, ISO-8601)
+    //   - updatedBy: string (required, == callerEmail())
+    //
+    // Collection: turnos_historicos
+    // Document ID: {turnoId} (1..80 chars)
+    // Fields:
+    //   - id: string (required, immutable on update, == turnoId)
+    //   - empleado: string (required, 1..120 chars)
+    //   - cargo: string | null (optional, 0..80 chars)
+    //   - turno: string (required, 1..80 chars)
+    //   - horaInicio: string | null (optional, 0..40 chars)
+    //   - horaFin: string | null (optional, 0..40 chars)
+    //   - cajaHospedaje: map (required, 9-key cashbox summary)
+    //   - cajaBar: map (required, 9-key cashbox summary)
+    //   - retiroTotalAdministradora: number (required, 0..10000000)
+    //   - fondosFijosRemanentesHotel: number | null (optional, 0..10000000)
+    //   - totalPagado: number (required, 0..10000000)
+    //   - totalEfectivo: number | null (optional, 0..10000000)
+    //   - totalTransferencia: number | null (optional, 0..10000000)
+    //   - totalDatafono: number | null (optional, 0..10000000)
+    //   - totalDebito: number | null (optional, 0..10000000)
+    //   - registros: list (optional, max 5000 entries)
+    //   - updatedAt: string (required, ISO-8601)
+    //   - updatedBy: string (required, == callerEmail())
+    //
+    // Collection: ventas_bar
+    // Document ID: {ventaId} (1..80 chars)
+    // Fields:
+    //   - id: number | string | null (optional, immutable on update if present)
+    //   - fecha: string | null (optional, 0..20 chars)
+    //   - hora: string | null (optional, 0..20 chars)
+    //   - timestamp: string | null (optional, 0..40 chars)
+    //   - productoId: number | string | null (optional)
+    //   - productoNombre: string (required, 1..160 chars)
+    //   - codigo: string | null (optional, 0..40 chars)
+    //   - categoria: string | null (optional, 0..80 chars)
+    //   - cantidad: number (required, > 0 && <= 10000)
+    //   - precioUnitario: number (required, 0..100000)
+    //   - total: number (required, 0..1000000)
+    //   - destino: string | null (optional, 0..80 chars)
+    //   - habitacionId: number | string | null (optional)
+    //   - habitacionNumero: string | null (optional, 0..20 chars)
+    //   - huespedNombre: string | null (optional, 0..160 chars)
+    //   - estadoPago: string (required, 'pagado' | 'pendiente')
+    //   - metodoPago: string | null (optional, 0..60 chars)
+    //   - registradoPor: string | null (optional, 0..120 chars)
+    //   - turnoId: string | null (optional, 0..80 chars)
+    //   - updatedAt: string (required, ISO-8601)
+    //   - updatedBy: string (required, == callerEmail())
+    //
+    // Collection: respaldos_nube
+    // Document ID: {backupId} (1..120 chars)
+    // Fields:
+    //   - id: string (required, == backupId)
+    //   - fechaCreacion: string (required, ISO-8601)
+    //   - creadoPor: string (required, == callerEmail())
+    //   - resumen: map (required, 4 non-negative integer summary counters)
+    //   - snapshot: map (required, 10 allowed PMS backup keys)
+    //
+    // =========================================================================
+
+    // =========================================================================
+    // Helper Functions — Authentication & Allowlist RBAC
+    // =========================================================================
+
+    function masterOwnerEmail() {
+      return 'juandiegotorresmaldonado49@gmail.com';
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Google Sign-In always issues email_verified == true; requiring it prevents
+    // unverified-email account spoofing even if other auth providers are toggled.
+    function isVerifiedAuth() {
+      return isAuthenticated() &&
+             request.auth.token.email is string &&
+             request.auth.token.email_verified == true;
+    }
+
+    function callerEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isMasterOwner() {
+      return isVerifiedAuth() && callerEmail() == masterOwnerEmail();
+    }
+
+    // Single exists() + memoized get() to stay well within Firestore's
+    // per-request (10) and batch (20) document access call budget.
+    function callerDocExists() {
+      return exists(/databases/$(database)/documents/usuarios_autorizados/$(callerEmail()));
+    }
+
+    function callerDocData() {
+      return get(/databases/$(database)/documents/usuarios_autorizados/$(callerEmail())).data;
+    }
+
+    function callerHasActiveRole(allowedRoles) {
+      return callerDocExists() &&
+             callerDocData().activo == true &&
+             callerDocData().role in allowedRoles;
+    }
+
+    function esAdmin() {
+      return isVerifiedAuth() && (
+        callerEmail() == masterOwnerEmail() ||
+        callerHasActiveRole(['admin'])
+      );
+    }
+
+    function esOperadorAutorizado() {
+      return isVerifiedAuth() && (
+        callerEmail() == masterOwnerEmail() ||
+        callerHasActiveRole(['admin', 'recepcion'])
+      );
+    }
+
+    // =========================================================================
+    // Helper Functions — Schema, Type, Format & Audit Validation
+    // =========================================================================
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 5 &&
+             email.size() <= 254 &&
+             email.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidIsoTimestamp(ts) {
+      return ts is string &&
+             ts.size() >= 19 &&
+             ts.size() <= 40 &&
+             ts.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?$');
+    }
+
+    function isValidAuditFields(data) {
+      return data.updatedAt is string &&
+             isValidIsoTimestamp(data.updatedAt) &&
+             data.updatedBy is string &&
+             data.updatedBy == callerEmail();
+    }
+
+    function isValidRequiredString(data, field, minLen, maxLen) {
+      return field in data &&
+             data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    function isValidNullableString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    function isValidNonNegNumber(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isValidOptionalNonNegNumber(data, field, maxVal) {
+      return !(field in data) ||
+             data[field] == null ||
+             isValidNonNegNumber(data[field], maxVal);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] == null || data[field] is bool;
+    }
+
+    function isValidOptionalIdOrNull(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] is number ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // =========================================================================
+    // Domain Validators (Used on BOTH create and update)
+    // =========================================================================
+
+    function isValidUsuarioAutorizado(data, emailId) {
+      return hasOnlyAllowedFields(['email', 'nombre', 'role', 'activo', 'updatedAt', 'updatedBy']) &&
+             hasRequiredFields(['email', 'nombre', 'role', 'activo', 'updatedAt', 'updatedBy']) &&
+             emailId == emailId.lower() &&
+             isValidEmail(emailId) &&
+             data.email is string &&
+             data.email == emailId &&
+             isValidRequiredString(data, 'nombre', 1, 120) &&
+             data.role in ['admin', 'recepcion'] &&
+             data.activo is bool &&
+             isValidAuditFields(data);
+    }
+
+    function respectsMasterOwnerInvariant(data, emailId) {
+      return emailId != masterOwnerEmail() ||
+             (isMasterOwner() && data.activo == true && data.role == 'admin');
+    }
+
+    function isValidConfigCajas(data) {
+      return hasOnlyAllowedFields(['fondoFijoHospedaje', 'fondoFijoBar', 'updatedAt', 'updatedBy']) &&
+             hasRequiredFields(['fondoFijoHospedaje', 'fondoFijoBar', 'updatedAt', 'updatedBy']) &&
+             isValidNonNegNumber(data.fondoFijoHospedaje, 1000000) &&
+             isValidNonNegNumber(data.fondoFijoBar, 1000000);
+    }
+
+    function isValidConfigLista(data) {
+      return hasOnlyAllowedFields(['items', 'updatedAt', 'updatedBy']) &&
+             hasRequiredFields(['items', 'updatedAt', 'updatedBy']) &&
+             data.items is list &&
+             data.items.size() <= 500 &&
+             (data.items.size() == 0 || data.items[0] is map);
+    }
+
+    function isValidConfigSesionActiva(data) {
+      return hasOnlyAllowedFields(['data', 'updatedAt', 'updatedBy']) &&
+             hasRequiredFields(['data', 'updatedAt', 'updatedBy']) &&
+             (data.data == null ||
+              (data.data is map &&
+               data.data.size() <= 40 &&
+               (!('registros' in data.data) ||
+                (data.data.registros is list && data.data.registros.size() <= 5000))));
+    }
+
+    function isValidConfigSistema(data, docId) {
+      return isValidAuditFields(data) &&
+             (
+               (docId == 'cajas' && isValidConfigCajas(data)) ||
+               (docId in ['habitaciones', 'empleados', 'productos_bar', 'booking_reservas'] && isValidConfigLista(data)) ||
+               (docId == 'sesion_activa' && isValidConfigSesionActiva(data))
+             );
+    }
+
+    function isValidRegistroDiario(data, fechaId) {
+      return hasOnlyAllowedFields(['fecha', 'habitaciones', 'updatedAt', 'updatedBy']) &&
+             hasRequiredFields(['fecha', 'habitaciones', 'updatedAt', 'updatedBy']) &&
+             fechaId.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.fecha is string &&
+             data.fecha == fechaId &&
+             data.habitaciones is list &&
+             data.habitaciones.size() <= 100 &&
+             (data.habitaciones.size() == 0 || data.habitaciones[0] is map) &&
+             isValidAuditFields(data);
+    }
+
+    function isValidHuesped(data, huespedId) {
+      return huespedId.size() > 0 &&
+             huespedId.size() <= 128 &&
+             hasOnlyAllowedFields([
+               'cedula', 'nombre', 'procedencia', 'telefono', 'ruc',
+               'razonSocial', 'correo', 'direccion', 'visitasPrevias',
+               'esListaNegra', 'motivoListaNegra', 'updatedAt', 'updatedBy'
+             ]) &&
+             hasRequiredFields(['nombre', 'updatedAt', 'updatedBy']) &&
+             isValidRequiredString(data, 'nombre', 1, 160) &&
+             isValidNullableString(data, 'cedula', 0, 40) &&
+             isValidNullableString(data, 'procedencia', 0, 120) &&
+             isValidNullableString(data, 'telefono', 0, 40) &&
+             isValidNullableString(data, 'ruc', 0, 40) &&
+             isValidNullableString(data, 'razonSocial', 0, 160) &&
+             isValidNullableString(data, 'correo', 0, 160) &&
+             isValidNullableString(data, 'direccion', 0, 240) &&
+             isValidOptionalNonNegNumber(data, 'visitasPrevias', 100000) &&
+             isValidOptionalBool(data, 'esListaNegra') &&
+             isValidNullableString(data, 'motivoListaNegra', 0, 300) &&
+             isValidAuditFields(data);
+    }
+
+    function isValidCajaResumen(caja) {
+      return caja is map &&
+             caja.keys().hasOnly([
+               'fondoBase', 'recaudadoEfectivo', 'totalEsperadoGaveta',
+               'conteoFisico', 'diferencia', 'retiroAdministradora',
+               'fondoRemanenteGaveta', 'transferencias', 'datafono'
+             ]) &&
+             caja.keys().hasAll([
+               'fondoBase', 'recaudadoEfectivo', 'totalEsperadoGaveta',
+               'conteoFisico', 'diferencia', 'retiroAdministradora',
+               'fondoRemanenteGaveta', 'transferencias', 'datafono'
+             ]) &&
+             isValidNonNegNumber(caja.fondoBase, 10000000) &&
+             caja.recaudadoEfectivo is number &&
+             caja.totalEsperadoGaveta is number &&
+             isValidNonNegNumber(caja.conteoFisico, 10000000) &&
+             caja.diferencia is number &&
+             isValidNonNegNumber(caja.retiroAdministradora, 10000000) &&
+             isValidNonNegNumber(caja.fondoRemanenteGaveta, 10000000) &&
+             isValidNonNegNumber(caja.transferencias, 10000000) &&
+             isValidNonNegNumber(caja.datafono, 10000000);
+    }
+
+    function isValidTurnoHistorico(data, turnoId) {
+      return turnoId.size() > 0 &&
+             turnoId.size() <= 80 &&
+             hasOnlyAllowedFields([
+               'id', 'empleado', 'cargo', 'turno', 'horaInicio', 'horaFin',
+               'cajaHospedaje', 'cajaBar', 'retiroTotalAdministradora',
+               'fondosFijosRemanentesHotel', 'totalPagado', 'totalEfectivo',
+               'totalTransferencia', 'totalDatafono', 'totalDebito',
+               'registros', 'updatedAt', 'updatedBy'
+             ]) &&
+             hasRequiredFields([
+               'id', 'empleado', 'turno', 'cajaHospedaje', 'cajaBar',
+               'totalPagado', 'retiroTotalAdministradora', 'updatedAt', 'updatedBy'
+             ]) &&
+             data.id is string &&
+             data.id == turnoId &&
+             isValidRequiredString(data, 'empleado', 1, 120) &&
+             isValidNullableString(data, 'cargo', 0, 80) &&
+             isValidRequiredString(data, 'turno', 1, 80) &&
+             isValidNullableString(data, 'horaInicio', 0, 40) &&
+             isValidNullableString(data, 'horaFin', 0, 40) &&
+             isValidCajaResumen(data.cajaHospedaje) &&
+             isValidCajaResumen(data.cajaBar) &&
+             isValidNonNegNumber(data.retiroTotalAdministradora, 10000000) &&
+             isValidOptionalNonNegNumber(data, 'fondosFijosRemanentesHotel', 10000000) &&
+             isValidNonNegNumber(data.totalPagado, 10000000) &&
+             isValidOptionalNonNegNumber(data, 'totalEfectivo', 10000000) &&
+             isValidOptionalNonNegNumber(data, 'totalTransferencia', 10000000) &&
+             isValidOptionalNonNegNumber(data, 'totalDatafono', 10000000) &&
+             isValidOptionalNonNegNumber(data, 'totalDebito', 10000000) &&
+             (!('registros' in data) || (data.registros is list && data.registros.size() <= 5000)) &&
+             isValidAuditFields(data);
+    }
+
+    function isValidVentaBar(data, ventaId) {
+      return ventaId.size() > 0 &&
+             ventaId.size() <= 80 &&
+             hasOnlyAllowedFields([
+               'id', 'fecha', 'hora', 'timestamp', 'productoId',
+               'productoNombre', 'codigo', 'categoria', 'cantidad',
+               'precioUnitario', 'total', 'destino', 'habitacionId',
+               'habitacionNumero', 'huespedNombre', 'estadoPago',
+               'metodoPago', 'registradoPor', 'turnoId', 'updatedAt', 'updatedBy'
+             ]) &&
+             hasRequiredFields([
+               'productoNombre', 'cantidad', 'precioUnitario',
+               'total', 'estadoPago', 'updatedAt', 'updatedBy'
+             ]) &&
+             isValidOptionalIdOrNull(data, 'id', 80) &&
+             isValidNullableString(data, 'fecha', 0, 20) &&
+             isValidNullableString(data, 'hora', 0, 20) &&
+             isValidNullableString(data, 'timestamp', 0, 40) &&
+             isValidOptionalIdOrNull(data, 'productoId', 80) &&
+             isValidRequiredString(data, 'productoNombre', 1, 160) &&
+             isValidNullableString(data, 'codigo', 0, 40) &&
+             isValidNullableString(data, 'categoria', 0, 80) &&
+             data.cantidad is number && data.cantidad > 0 && data.cantidad <= 10000 &&
+             isValidNonNegNumber(data.precioUnitario, 100000) &&
+             isValidNonNegNumber(data.total, 1000000) &&
+             isValidNullableString(data, 'destino', 0, 80) &&
+             isValidOptionalIdOrNull(data, 'habitacionId', 40) &&
+             isValidNullableString(data, 'habitacionNumero', 0, 20) &&
+             isValidNullableString(data, 'huespedNombre', 0, 160) &&
+             data.estadoPago in ['pagado', 'pendiente'] &&
+             isValidNullableString(data, 'metodoPago', 0, 60) &&
+             isValidNullableString(data, 'registradoPor', 0, 120) &&
+             isValidNullableString(data, 'turnoId', 0, 80) &&
+             isValidAuditFields(data);
+    }
+
+    function isValidRespaldoNube(data, backupId) {
+      return backupId.size() > 0 &&
+             backupId.size() <= 120 &&
+             hasOnlyAllowedFields(['id', 'fechaCreacion', 'creadoPor', 'resumen', 'snapshot']) &&
+             hasRequiredFields(['id', 'fechaCreacion', 'creadoPor', 'resumen', 'snapshot']) &&
+             data.id is string &&
+             data.id == backupId &&
+             isValidIsoTimestamp(data.fechaCreacion) &&
+             data.creadoPor is string &&
+             data.creadoPor == callerEmail() &&
+             data.resumen is map &&
+             data.resumen.keys().hasOnly(['diasRegistrados', 'totalHuespedes', 'totalTurnosCerrados', 'totalVentasBar']) &&
+             data.resumen.keys().hasAll(['diasRegistrados', 'totalHuespedes', 'totalTurnosCerrados', 'totalVentasBar']) &&
+             data.resumen.diasRegistrados is int && data.resumen.diasRegistrados >= 0 &&
+             data.resumen.totalHuespedes is int && data.resumen.totalHuespedes >= 0 &&
+             data.resumen.totalTurnosCerrados is int && data.resumen.totalTurnosCerrados >= 0 &&
+             data.resumen.totalVentasBar is int && data.resumen.totalVentasBar >= 0 &&
+             data.snapshot is map &&
+             data.snapshot.keys().hasOnly([
+               'habitaciones_config', 'config_cajas', 'empleados',
+               'productos_bar', 'sesion_activa', 'registros_diarios',
+               'huespedes_db', 'turnos_historicos', 'ventas_bar', 'reservas_booking'
+             ]) &&
+             data.snapshot.size() <= 15;
+    }
+
+    // =========================================================================
+    // Collection Match Rules
+    // =========================================================================
+
+    match /usuarios_autorizados/{emailId} {
+      allow get: if isVerifiedAuth() && (callerEmail() == emailId || esAdmin());
+      allow list: if esAdmin();
+      allow create: if esAdmin() &&
+                       isValidUsuarioAutorizado(request.resource.data, emailId) &&
+                       respectsMasterOwnerInvariant(request.resource.data, emailId);
+      allow update: if esAdmin() &&
+                       isValidUsuarioAutorizado(request.resource.data, emailId) &&
+                       areImmutableFieldsUnchanged(['email']) &&
+                       respectsMasterOwnerInvariant(request.resource.data, emailId);
+      allow delete: if esAdmin() && emailId != masterOwnerEmail();
+    }
+
+    match /config_sistema/{docId} {
+      allow read: if esOperadorAutorizado();
+      allow create, update: if esOperadorAutorizado() &&
+                               isValidConfigSistema(request.resource.data, docId);
+      allow delete: if false;
+    }
+
+    match /registros_diarios/{fechaId} {
+      allow read: if esOperadorAutorizado();
+      allow create, update: if esOperadorAutorizado() &&
+                               isValidRegistroDiario(request.resource.data, fechaId);
+      allow delete: if esAdmin();
+    }
+
+    match /huespedes/{huespedId} {
+      allow read: if esOperadorAutorizado();
+      allow create, update: if esOperadorAutorizado() &&
+                               isValidHuesped(request.resource.data, huespedId);
+      allow delete: if esAdmin();
+    }
+
+    match /turnos_historicos/{turnoId} {
+      allow read: if esOperadorAutorizado();
+      allow create: if esOperadorAutorizado() &&
+                       isValidTurnoHistorico(request.resource.data, turnoId);
+      allow update: if esAdmin() &&
+                       isValidTurnoHistorico(request.resource.data, turnoId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if esAdmin();
+    }
+
+    match /ventas_bar/{ventaId} {
+      allow read: if esOperadorAutorizado();
+      allow create: if esOperadorAutorizado() &&
+                       isValidVentaBar(request.resource.data, ventaId);
+      allow update: if esAdmin() &&
+                       isValidVentaBar(request.resource.data, ventaId) &&
+                       areImmutableFieldsUnchanged(['id']);
+      allow delete: if esAdmin();
+    }
+
+    match /respaldos_nube/{backupId} {
+      allow read: if esOperadorAutorizado();
+      allow create: if esOperadorAutorizado() &&
+                       isValidRespaldoNube(request.resource.data, backupId);
+      allow update: if false;
+      allow delete: if esAdmin();
+    }
+
+    // Explicit default deny for all unmatched collections and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

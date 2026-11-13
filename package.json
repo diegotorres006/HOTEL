@@ -1,16 +1,20 @@
 {
   "name": "hotel-norte-pms",
-  "version": "2.0.0-beta",
-  "description": "Sistema Integral de Gestión Hotelera (PMS) para Hotel Norte — Módulos desacoplados, Cajas duales, Ventas de Bar, Multi-alquiler diario y sincronización con Booking.com",
+  "version": "2.1.0-firebase",
+  "description": "Sistema Integral de Gestión Hotelera (PMS) para Hotel Norte — Cloud Firestore, Google Auth, Cajas duales, Ventas de Bar, Multi-alquiler diario y sincronización con Booking.com",
   "main": "server_booking_bridge.js",
   "scripts": {
     "start": "node server_booking_bridge.js",
     "test": "node scripts/test_pms_suite.js",
-    "build:templates": "node scripts/compile-templates.js"
+    "build:templates": "node scripts/compile-templates.js",
+    "build:firebase": "esbuild src/modules/firebase/firebase-sdk-entry.js --bundle --minify --format=iife --outfile=assets/js/firebase-bundle.js",
+    "build": "npm run build:templates && npm run build:firebase"
   },
   "keywords": [
     "pms",
     "hotel-management",
+    "firebase",
+    "firestore",
     "booking-sync",
     "cashbox-management",
     "hotel-norte"
@@ -21,6 +25,10 @@
     "type": "git",
     "url": "https://github.com/diegotorres006/HOTEL.git"
   },
-  "dependencies": {},
-  "devDependencies": {}
+  "dependencies": {
+    "firebase": "^13.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
 }

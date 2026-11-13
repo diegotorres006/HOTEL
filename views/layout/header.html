@@ -47,15 +47,22 @@
 
   <!-- Indicadores de Caja y Controles de Turno -->
   <div class="flex items-center gap-3">
-    <!-- Estado de Base de Datos y Respaldo -->
-    <div id="indicador-estado-bd" class="hidden md:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700" title="Motor de Base de Datos Local Resiliente (Persistencia atómica en disco)">
+    <!-- Estado de Base de Datos Cloud Firestore y Cuenta Google -->
+    <div id="indicador-estado-bd" class="hidden md:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700" title="Cloud Firestore Conectado en Tiempo Real">
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider font-mono">BD Disco Activa</span>
+      <span class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider font-mono">Cloud Firestore</span>
     </div>
 
-    <button onclick="crearRespaldoManualEnDisco()" class="hidden lg:flex bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 font-medium px-2 py-1 rounded text-[11px] transition items-center gap-1" title="Generar copia de seguridad inmediata en disco (data/backups)">
+    <div class="hidden md:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700 text-[10px] text-slate-300" title="Cuenta Google autenticada en Cloud Firestore">
+      <span id="hdr-google-email" class="font-mono max-w-[140px] truncate text-slate-200">Google Auth</span>
+      <button onclick="HotelNorteAuthGoogle && HotelNorteAuthGoogle.cerrarSesionGoogle()" class="text-slate-400 hover:text-red-300 font-bold px-1 transition" title="Cerrar sesión Google Cloud">
+        Salir
+      </button>
+    </div>
+
+    <button onclick="crearRespaldoManualEnDisco()" class="hidden lg:flex bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 font-medium px-2 py-1 rounded text-[11px] transition items-center gap-1" title="Guardar copia de seguridad inmediata en Cloud Firestore (respaldos_nube)">
       <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-      Backup
+      Respaldo
     </button>
 
     <!-- Cajas Independientes en Vivo: Hospedaje ($200 Base) y Bar ($50 Base) -->

@@ -1,0 +1,51 @@
+{
+  "firestore": {
+    "database": "(default)",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "site": "sistemahotelnorte",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      ".firebaserc",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "package.json",
+      "package-lock.json",
+      "README.md",
+      "INICIAR_HOTEL_NORTE.bat",
+      "server_booking_bridge.js",
+      ".git/**",
+      ".github/**",
+      "**/.*",
+      "node_modules/**",
+      "data/**",
+      "scripts/**",
+      "server/**",
+      "scratch/**",
+      "booking_chrome_extension/**"
+    ],
+    "headers": [
+      {
+        "source": "/index.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/assets/js/firebase-bundle.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -154,6 +154,8 @@ function esReservaVigente(r) {
 async function forzarSincronizacionPuenteBooking(mostrarModalFeedback = false) {
   const indEl = document.getElementById('booking-bridge-indicator');
   const timeEl = document.getElementById('booking-last-sync-time');
+  const esHostLocal = typeof location !== 'undefined' &&
+    (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
 
   if (mostrarModalFeedback) {
     window.postMessage({
@@ -161,6 +163,19 @@ async function forzarSincronizacionPuenteBooking(mostrarModalFeedback = false) {
       forzar: true,
       motivo: 'boton_manual_pms'
     }, '*');
+  }
+
+  if (!esHostLocal) {
+    estadoPuenteBooking.conectado = false;
+    if (indEl) {
+      indEl.innerText = 'SINCRONIZACIÓN CLOUD / EXTENSIÓN';
+      indEl.className = 'font-mono font-bold text-sky-600';
+    }
+    sincronizarReservasEnRack(false, []);
+    if (mostrarModalFeedback) {
+      integrarReservasEntrantesBooking([], true);
+    }
+    return;
   }
 
   try {
