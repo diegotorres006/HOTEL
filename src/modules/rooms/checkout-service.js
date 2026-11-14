@@ -100,6 +100,12 @@ function ejecutarSalidaHuespedEfectiva() {
     horaSalida: horaSal,
     controlesSalida: cDevueltos,
     toallasSalida: tDevueltas,
+    adultos: habitacionSeleccionada.adultos,
+    ninos: habitacionSeleccionada.ninos,
+    detallePersonas: habitacionSeleccionada.detallePersonas || '',
+    noAseo: Boolean(habitacionSeleccionada.noAseo),
+    totalEstadia: habitacionSeleccionada.totalEstadia ?? null,
+    tarifaCobrada: habitacionSeleccionada.tarifaCobrada ?? null,
     registradoPor: habitacionSeleccionada.registradoPor || (sesionActiva ? sesionActiva.empleado.nombre : 'Recepción'),
     turnoRegistro: habitacionSeleccionada.turnoRegistro || (sesionActiva ? sesionActiva.turno : 'Turno Regular'),
     observaciones: habitacionSeleccionada.huesped?.obs || habitacionSeleccionada.observaciones || '',
@@ -132,6 +138,10 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.fechaSalida = nextDay(fechaSeleccionada);
   habitacionSeleccionada.adultos = habitacionSeleccionada.capacidad || 1;
   habitacionSeleccionada.ninos = 0;
+  habitacionSeleccionada.detallePersonas = '';
+  habitacionSeleccionada.tarifaCobrada = null;
+  habitacionSeleccionada.totalEstadia = null;
+  habitacionSeleccionada.noAseo = false;
   habitacionSeleccionada.vieneConCarro = false;
   habitacionSeleccionada.placa = '';
   habitacionSeleccionada.observacionesHuesped = '';

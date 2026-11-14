@@ -73,6 +73,21 @@
         </div>
       </div>
 
+      <!-- Control de Aseo / Limpieza (Por defecto: Sí Aseo) -->
+      <div id="det-aseo-wrap" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <label for="det-no-aseo-check" class="flex items-center gap-2.5 cursor-pointer select-none flex-1 min-w-[200px]">
+          <input type="checkbox" id="det-no-aseo-check" onchange="cambiarEstadoAseoDesdeDetalle(this.checked)"
+            class="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer">
+          <div>
+            <span class="block text-xs font-bold text-slate-800">No desea aseo (No hacer limpieza)</span>
+            <span class="block text-[10px] text-slate-500">Por defecto viene en Sí Aseo. Marque este check si el huésped avisa que no desea limpieza.</span>
+          </div>
+        </label>
+        <span id="det-aseo-badge" class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-300">
+          ✓ Sí Aseo
+        </span>
+      </div>
+
       <!-- Control Modificable de Toallas por Día -->
       <div id="det-toallas-dia-wrap" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">

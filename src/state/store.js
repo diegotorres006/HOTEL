@@ -90,6 +90,8 @@ function generarHabitacionesParaFecha(fechaStr) {
     fechaSalida: nextDay(fechaStr),
     adultos: dist.capacidad,
     ninos: 0,
+    detallePersonas: '',
+    noAseo: false,
     vieneConCarro: false,
     placa: '',
     observacionesHuesped: '',
@@ -141,6 +143,7 @@ function obtenerHabitacionesDia(fechaStr) {
           if (typeof existente.noches !== 'number') existente.noches = 1;
           if (typeof existente.adultos !== 'number') existente.adultos = existente.numHuespedes || dist.capacidad;
           if (typeof existente.ninos !== 'number') existente.ninos = 0;
+          if (typeof existente.noAseo !== 'boolean') existente.noAseo = false;
           if (typeof existente.vieneConCarro !== 'boolean') existente.vieneConCarro = Boolean(existente.placa);
           return existente;
         } else {
@@ -164,6 +167,8 @@ function obtenerHabitacionesDia(fechaStr) {
             fechaSalida: nextDay(fechaStr),
             adultos: dist.capacidad,
             ninos: 0,
+            detallePersonas: '',
+            noAseo: false,
             vieneConCarro: false,
             placa: '',
             observacionesHuesped: '',
@@ -199,6 +204,7 @@ function obtenerHabitacionesDia(fechaStr) {
       if (typeof h.noches !== 'number') h.noches = 1;
       if (typeof h.adultos !== 'number') h.adultos = h.numHuespedes || h.capacidad || 1;
       if (typeof h.ninos !== 'number') h.ninos = 0;
+      if (typeof h.noAseo !== 'boolean') h.noAseo = false;
       if (typeof h.vieneConCarro !== 'boolean') h.vieneConCarro = Boolean(h.placa);
     });
   }

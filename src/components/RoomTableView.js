@@ -94,8 +94,9 @@ function renderTablaHojaRegistro() {
       : '—';
     const fSalRaw = hab.fechaSalida || (typeof sumarDiasISO === 'function' ? sumarDiasISO(hab.fechaIngreso || fechaSeleccionada, hab.noches || 1) : '');
     const fSalTxt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fSalRaw) : fSalRaw;
+    const detPersTabla = hab.detallePersonas || `${adVal} ${adVal === 1 ? 'adulto' : 'adultos'}${niVal > 0 ? ' y ' + niVal + (niVal === 1 ? ' niño' : ' niños') : ''}`;
     const nombre = hab.huesped
-      ? `<div>${hab.huesped.nombre}</div><div class="text-[9.5px] font-normal font-mono text-sky-300">Hasta: ${fSalTxt} (${hab.noches || 1}n)</div>`
+      ? `<div>${hab.huesped.nombre}</div><div class="text-[10px] font-semibold text-blue-700">${detPersTabla}</div><div class="text-[9.5px] font-normal font-mono text-sky-300">Hasta: ${fSalTxt} (${hab.noches || 1}n)</div>`
       : (esReserva ? (hab.origenBooking ? 'Reserva Booking' : 'Reserva Interna') : 'Disponible');
     const cedula = hab.huesped ? hab.huesped.cedula : '—';
     const procedencia = hab.huesped ? (hab.huesped.procedencia || '—') : '—';
@@ -112,11 +113,14 @@ function renderTablaHojaRegistro() {
 
     const cantEstPrev = (hab.estanciasPasadas || []).length;
     const partesObs = [];
+    if (esOcupada || (esReserva && hab.noAseo)) {
+      partesObs.push(hab.noAseo ? 'NO ASEO (No limpiar)' : 'Sí Aseo');
+    }
     if (hab.huesped && hab.huesped.obs && hab.huesped.obs.trim()) partesObs.push(hab.huesped.obs.trim());
     if (hab.vieneConCarro && hab.placa) partesObs.push(`Vehículo: ${hab.placa}`);
     if (Array.isArray(hab.cargosLavanderia) && hab.cargosLavanderia.length > 0) {
       const sumLav = hab.cargosLavanderia.reduce((a, l) => a + Number(l.total || 0), 0);
-      partesObs.push(`Lavandería: $${sumLav.toFixed(2)}`);
+      partesObs.push(`Lavandería: ${sumLav.toFixed(2)}`);
     }
     const obsHuesped = partesObs.length > 0
       ? partesObs.join(' · ')
@@ -124,11 +128,14 @@ function renderTablaHojaRegistro() {
           ? (hab.origenBooking ? 'Reserva programada vía Booking.com' : 'Reserva interna programada')
           : (cantEstPrev > 0 ? `Habitación libre tras ${cantEstPrev} estancia(s) hoy (Última salida: ${hab.estanciasPasadas[cantEstPrev - 1].horaSalida})` : '—'));
 
-    const badgeHab = cantEstPrev > 0
+    const badgeAseoHab = (esOcupada && hab.noAseo)
+      ? '<br><span class="text-[9px] font-extrabold text-rose-700 bg-rose-100 border border-rose-300 px-1 py-0.2 rounded uppercase">NO ASEO</span>'
+      : '';
+    const badgeHab = (cantEstPrev > 0
       ? (hab.estado === 'ocupada'
           ? '<br><span class="text-[9px] font-bold text-blue-700 bg-blue-100 border border-blue-300 px-1 py-0.2 rounded">' + (cantEstPrev + 1) + 'ª Estancia (Activa)</span>'
           : '<br><span class="text-[9px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-300 px-1 py-0.2 rounded">Disponible</span>')
-      : '<br><span class="text-[9px] font-medium text-slate-500">' + hab.pisoCorto + ' · ' + hab.capacidad + 'p</span>';
+      : '<br><span class="text-[9px] font-medium text-slate-500">' + hab.pisoCorto + ' · ' + hab.capacidad + 'p</span>') + badgeAseoHab;
 
     tr.innerHTML = [
       '<td class="text-center font-bold font-mono text-slate-900 bg-slate-100 whitespace-nowrap">#' + hab.numero + badgeHab + '</td>',

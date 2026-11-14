@@ -125,6 +125,10 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
     hDia.adultos = habOrigen.adultos;
     hDia.ninos = habOrigen.ninos;
     hDia.numHuespedes = habOrigen.numHuespedes;
+    hDia.detallePersonas = habOrigen.detallePersonas || '';
+    hDia.tarifaCobrada = habOrigen.tarifaCobrada ?? null;
+    hDia.totalEstadia = habOrigen.totalEstadia ?? null;
+    hDia.noAseo = Boolean(habOrigen.noAseo);
     hDia.vieneConCarro = Boolean(habOrigen.vieneConCarro);
     hDia.placa = habOrigen.placa || '';
     hDia.observacionesHuesped = habOrigen.observacionesHuesped || '';
@@ -164,6 +168,10 @@ function liberarDiasFuturosEstancia(habRef, desdeFechaExclusiva) {
       hDia.fechaSalida = nextDay(fecha);
       hDia.adultos = hDia.capacidad || 1;
       hDia.ninos = 0;
+      hDia.detallePersonas = '';
+      hDia.tarifaCobrada = null;
+      hDia.totalEstadia = null;
+      hDia.noAseo = false;
       hDia.vieneConCarro = false;
       hDia.placa = '';
       hDia.observacionesHuesped = '';

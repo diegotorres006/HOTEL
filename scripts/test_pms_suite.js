@@ -437,4 +437,174 @@ assert.strictEqual(mockAdminModal.classList.contains('hidden'), true, 'Sin sesi�
 document.getElementById = docGetByIdPrev;
 console.log('✓ Test 15: Visibilidad y acceso exclusivo del botón Administración para Administradora verificados.');
 
-console.log('--- TODAS LAS PRUEBAS (15/15) PASARON CON ÉXITO ---');
+// Test 16: Detalle de grupo (adultos/niños + titular), tarifa variable y control Sí Aseo / No Aseo
+iniciarSesion(recepEmp);
+assert.strictEqual(formatearDetallePersonas(3, 1), '3 adultos y 1 niño');
+assert.strictEqual(formatearDetallePersonas(2, 1), '2 adultos y 1 niño');
+const habAseoTest = obtenerHabitacionesDia(FECHA_HOY).find(h => h.id === 10);
+assert.strictEqual(habAseoTest.noAseo, false, 'Habitaci?n nueva debe iniciar en Sí Aseo (noAseo=false)');
+habitacionSeleccionada = habAseoTest;
+const inputsCheckinMock = {
+  'cin-nombre': Object.assign(createMockElement('input'), { value: 'Carlos Andrade' }),
+  'cin-cedula': Object.assign(createMockElement('input'), { value: '0102030400' }),
+  'cin-procedencia': Object.assign(createMockElement('input'), { value: 'Quito' }),
+  'cin-telefono': Object.assign(createMockElement('input'), { value: '0991122334' }),
+  'cin-noches': Object.assign(createMockElement('input'), { value: '2' }),
+  'cin-adultos': Object.assign(createMockElement('input'), { value: '3' }),
+  'cin-ninos': Object.assign(createMockElement('input'), { value: '1' }),
+  'cin-controles': Object.assign(createMockElement('input'), { value: '1' }),
+  'cin-toallas': Object.assign(createMockElement('input'), { value: '4' }),
+  'cin-total': Object.assign(createMockElement('input'), { value: '110.00' }),
+  'cin-pagado': Object.assign(createMockElement('input'), { value: '110.00' }),
+  'cin-metodo-pago': Object.assign(createMockElement('select'), { value: 'Efectivo' }),
+  'cin-modo-factura': Object.assign(createMockElement('input'), { value: 'ninguna' }),
+  'cin-no-aseo': Object.assign(createMockElement('input'), { checked: false }),
+  'cin-obs': Object.assign(createMockElement('textarea'), { value: 'Grupo familiar' }),
+  'cin-placa': Object.assign(createMockElement('input'), { value: '' })
+};
+document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
+(async () => {
+  await guardarRegistro();
+  assert.strictEqual(habAseoTest.huesped.nombre, 'Carlos Andrade');
+  assert.strictEqual(habAseoTest.adultos, 3);
+  assert.strictEqual(habAseoTest.ninos, 1);
+  assert.strictEqual(habAseoTest.detallePersonas, '3 adultos y 1 niño');
+  assert.strictEqual(habAseoTest.totalEstadia, 110);
+  assert.strictEqual(habAseoTest.tarifaCobrada, 55);
+  assert.strictEqual(habAseoTest.noAseo, false, 'Check desmarcado guarda Sí Aseo (noAseo=false)');
+
+  // Cambiar a NO ASEO desde el detalle durante la estadía y verificar propagación multi-día
+  habitacionSeleccionada = habAseoTest;
+  cambiarEstadoAseoDesdeDetalle(true);
+  assert.strictEqual(habAseoTest.noAseo, true, 'Debe cambiar a NO ASEO');
+  const diaSigAseo = sumarDiasISO(FECHA_HOY, 1);
+  const habAseoDia2 = obtenerHabitacionesDia(diaSigAseo).find(h => h.id === 10);
+  assert.strictEqual(habAseoDia2.noAseo, true, 'NO ASEO debe propagarse a días vinculados de la estadía');
+
+  // Verificar render en Rack (Titular + detalle grupo + insignia NO ASEO)
+  const gridCards = [];
+  const mockGrid = { innerHTML: '', appendChild: (c) => gridCards.push(c) };
+  const prevCreate = document.createElement;
+  const prevGetById = document.getElementById;
+  document.getElementById = (id) => (id === 'grid-habitaciones' ? mockGrid : createMockElement());
+  document.createElement = (tag) => createMockElement(tag);
+  renderCuadrados();
+  const cardHab10 = gridCards.find(c => typeof c.innerHTML === 'string' && c.innerHTML.includes('#10'));
+  assert(cardHab10 && cardHab10.innerHTML.includes('Carlos Andrade') && cardHab10.innerHTML.includes('3 adultos y 1 niño') && cardHab10.innerHTML.includes('NO ASEO'), 'Tarjeta del Rack debe mostrar titular, detalle de grupo y NO ASEO');
+  document.getElementById = prevGetById;
+  document.createElement = prevCreate;
+
+  // Checkout debe resetear noAseo a false
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'co-controles') el.value = '1';
+    if (id === 'co-toallas') el.value = '4';
+    return el;
+  };
+  habitacionSeleccionada = habAseoTest;
+  ejecutarSalidaHuespedEfectiva();
+  assert.strictEqual(habAseoTest.noAseo, false, 'Checkout debe reiniciar habitación a Sí Aseo (noAseo=false)');
+  assert.strictEqual(habAseoTest.estanciasPasadas[habAseoTest.estanciasPasadas.length - 1].detallePersonas, '3 adultos y 1 niño');
+  assert.strictEqual(habAseoTest.estanciasPasadas[habAseoTest.estanciasPasadas.length - 1].noAseo, true);
+  console.log('✓ Test 16: Titular, desglose adultos/niños, tarifa variable y Sí/No Aseo verificados.');
+
+  // Test 17: Cierre de modales al dar clic fuera del panel (backdrop)
+  function createEventMock(id) {
+    const classes = new Set(['hidden']);
+    const listeners = {};
+    return {
+      id,
+      dataset: {},
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+        contains: (c) => classes.has(c),
+        toggle: (c, f) => (f === undefined ? (classes.has(c) ? (classes.delete(c), false) : (classes.add(c), true)) : (f ? (classes.add(c), true) : (classes.delete(c), false)))
+      },
+      addEventListener: (evt, fn) => { listeners[evt] = listeners[evt] || []; listeners[evt].push(fn); },
+      dispatchEvent: (ev) => { (listeners[ev.type] || []).forEach(fn => fn(ev)); }
+    };
+  }
+  const backdropIds = ['modal-checkin', 'modal-booking', 'modal-venta-bar', 'modal-admin-panel', 'modal-admin-empleado-form', 'pantalla-google-auth'];
+  const mocksBackdrop = Object.fromEntries(backdropIds.map(id => [id, createEventMock(id)]));
+  const docEvtListeners = {};
+  document.addEventListener = (evt, fn) => { docEvtListeners[evt] = docEvtListeners[evt] || []; docEvtListeners[evt].push(fn); };
+  document.getElementById = (id) => mocksBackdrop[id] || createMockElement();
+  UIModal._mouseDownBound = false;
+  UIModal.inicializarCierreModalesPorFondo();
+
+  ['modal-checkin', 'modal-booking', 'modal-venta-bar', 'modal-admin-panel', 'modal-admin-empleado-form'].forEach(id => {
+    const m = mocksBackdrop[id];
+    m.classList.remove('hidden');
+    // Clic dentro del panel interno NO debe cerrar
+    const innerCard = { id: 'inner-card' };
+    m.dispatchEvent({ type: 'click', target: innerCard, stopPropagation: () => {} });
+    assert.strictEqual(m.classList.contains('hidden'), false, `${id} no debe cerrarse al hacer clic dentro del panel`);
+    // Arrastre desde dentro hacia afuera NO debe cerrar
+    (docEvtListeners.mousedown || []).forEach(fn => fn({ target: innerCard }));
+    m.dispatchEvent({ type: 'click', target: m, stopPropagation: () => {} });
+    assert.strictEqual(m.classList.contains('hidden'), false, `${id} no debe cerrarse si mousedown inició dentro`);
+    (docEvtListeners.click || []).forEach(fn => fn({ target: m }));
+    // Clic directo afuera (en el fondo) SÍ debe cerrar
+    (docEvtListeners.mousedown || []).forEach(fn => fn({ target: m }));
+    m.dispatchEvent({ type: 'click', target: m, stopPropagation: () => {} });
+    assert.strictEqual(m.classList.contains('hidden'), true, `${id} debe cerrarse al hacer clic fuera del panel`);
+  });
+  // Google auth overlay NO debe cerrarse por backdrop click
+  const gAuth = mocksBackdrop['pantalla-google-auth'];
+  gAuth.classList.remove('hidden');
+  gAuth.dispatchEvent({ type: 'click', target: gAuth, stopPropagation: () => {} });
+  assert.strictEqual(gAuth.classList.contains('hidden'), false, 'pantalla-google-auth nunca debe cerrarse al hacer clic afuera');
+  console.log('✓ Test 17: Cierre al hacer clic fuera del panel verificado en modales operativos (con protección de arrastre y Google Auth).');
+
+  // Test 18: Calendario semanal de horarios por horas (Lunes a Domingo x 24h) para empleados
+  const mockCalGrid = createMockElement();
+  const mockBadgeCal = createMockElement();
+  const mockTxtCal = createMockElement();
+  const empModalDom = {
+    'modal-admin-empleado-form': createEventMock('modal-admin-empleado-form'),
+    'ae-modal-titulo': createMockElement(),
+    'ae-btn-guardar': createMockElement(),
+    'ae-nombre': Object.assign(createMockElement('input'), { value: '' }),
+    'ae-cargo': Object.assign(createMockElement('input'), { value: 'Recepcionista' }),
+    'ae-pin': Object.assign(createMockElement('input'), { value: '' }),
+    'ae-calendario-grid': mockCalGrid,
+    'ae-calendario-resumen-badge': mockBadgeCal,
+    'ae-calendario-texto-resumen': mockTxtCal
+  };
+  document.getElementById = (id) => empModalDom[id] || createMockElement();
+  abrirModalNuevoEmpleado();
+  assert.strictEqual((mockCalGrid.innerHTML.match(/ae-cal-cell-/g) || []).length, 168, 'Calendario debe renderizar 7 días x 24 horas (168 bloques)');
+  empModalDom['ae-nombre'].value = 'Lucía Morales';
+  empModalDom['ae-cargo'].value = 'Recepcionista';
+  empModalDom['ae-pin'].value = '4321';
+  [8, 9, 10, 11, 12].forEach(h => toggleHoraCalendarioEmpleado('lunes', h));
+  [8, 9, 10, 11, 12].forEach(h => toggleHoraCalendarioEmpleado('martes', h));
+  [18, 19, 20].forEach(h => toggleHoraCalendarioEmpleado('domingo', h));
+  guardarNuevoEmpleado();
+  const nuevoEmpCal = empleados.find(e => e.pin === '4321');
+  assert(nuevoEmpCal, 'Empleado nuevo debe haberse guardado');
+  assert.deepStrictEqual(nuevoEmpCal.horarioSemanal.lunes, [8, 9, 10, 11, 12]);
+  assert.deepStrictEqual(nuevoEmpCal.horarioSemanal.domingo, [18, 19, 20]);
+  assert(nuevoEmpCal.turno.includes('13h/sem') && nuevoEmpCal.turno.includes('08:00-13:00'), 'Resumen de turno debe reflejar horario por horas: ' + nuevoEmpCal.turno);
+  assert.strictEqual(normalizarTurnoOficial(nuevoEmpCal.turno), nuevoEmpCal.turno, 'normalizarTurnoOficial no debe sobrescribir horarios por horas');
+  // Edición de horario existente
+  abrirModalHorarioEmpleado(nuevoEmpCal.id);
+  toggleHoraCalendarioEmpleado('domingo', 20);
+  guardarNuevoEmpleado();
+  assert.deepStrictEqual(nuevoEmpCal.horarioSemanal.domingo, [18, 19]);
+  // Verificar que tabla Admin ya no usa <select> de Mañana/Tarde/Noche
+  const mockTbodyEmp = { innerHTML: '', appendChild: (tr) => { mockTbodyEmp._rows.push(tr); }, _rows: [] };
+  document.getElementById = (id) => (id === 'tbody-admin-empleados' ? mockTbodyEmp : createMockElement());
+  renderAdminEmpleados();
+  assert(mockTbodyEmp._rows.some(r => r.innerHTML.includes('Calendario (24h)') && !r.innerHTML.includes('<select')), 'Tabla de empleados debe usar botón Calendario (24h) en lugar de dropdown');
+  console.log('✓ Test 18: Calendario semanal de horarios por horas (Lunes a Domingo x 24h) verificado.');
+
+  // Test 19: Verificación de templates HTML compilados para nuevas funcionalidades
+  assert(compHtml.includes('id="cin-no-aseo"'), 'Check-in modal debe incluir checkbox cin-no-aseo');
+  assert(compHtml.includes('id="det-no-aseo-check"'), 'Detalle modal debe incluir checkbox det-no-aseo-check');
+  assert(compHtml.includes('id="ae-calendario-grid"') && !compHtml.includes('id="ae-turno"'), 'Modal empleado debe usar calendario ae-calendario-grid sin dropdown ae-turno');
+  console.log('✓ Test 19: Templates HTML compilados verificados.');
+
+  console.log('--- TODAS LAS PRUEBAS (19/19) PASARON CON ÉXITO ---');
+})().catch(err => { console.error(err); process.exit(1); });

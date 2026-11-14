@@ -209,5 +209,93 @@ const UIModal = {
 
   cerrarAviso() {
     this.ejecutarConfirmar();
+  },
+
+  cerrarDesdeFondoModal(modalId) {
+    const mapasCierre = {
+      'modal-checkin': () => { if (typeof cerrarModalCheckin === 'function') cerrarModalCheckin(); },
+      'modal-detalle-hab': () => { if (typeof cerrarModalDetalle === 'function') cerrarModalDetalle(); },
+      'modal-abono-reserva': () => { if (typeof cerrarModalAbonoReserva === 'function') cerrarModalAbonoReserva(); },
+      'modal-cambiar-hab': () => { if (typeof cerrarModalCambiarHab === 'function') cerrarModalCambiarHab(); },
+      'modal-checkout': () => { if (typeof cerrarModalCheckout === 'function') cerrarModalCheckout(); },
+      'modal-cierre-sesion': () => document.getElementById('modal-cierre-sesion')?.classList.add('hidden'),
+      'modal-venta-bar': () => { if (typeof cerrarModalVentaRapida === 'function') cerrarModalVentaRapida(); },
+      'modal-arqueo': () => { if (typeof cerrarModalArqueo === 'function') cerrarModalArqueo(); },
+      'modal-d2fac': () => { if (typeof cerrarModalD2Fac === 'function') cerrarModalD2Fac(); },
+      'modal-booking': () => { if (typeof cerrarModalBooking === 'function') cerrarModalBooking(); },
+      'modal-admin-panel': () => { if (typeof cerrarModalAdmin === 'function') cerrarModalAdmin(); },
+      'modal-admin-producto-form': () => { if (typeof cerrarModalProductoForm === 'function') cerrarModalProductoForm(); },
+      'modal-admin-empleado-form': () => { if (typeof cerrarModalEmpleadoForm === 'function') cerrarModalEmpleadoForm(); },
+      'modal-admin-hab-form': () => { if (typeof cerrarModalHabitacionForm === 'function') cerrarModalHabitacionForm(); },
+      'modal-lavanderia': () => { if (typeof cerrarModalLavanderia === 'function') cerrarModalLavanderia(); },
+      'modal-historial-turnos': () => { if (typeof cerrarModalHistorialTurnos === 'function') cerrarModalHistorialTurnos(); },
+      'modal-detalle-turno-especifico': () => document.getElementById('modal-detalle-turno-especifico')?.classList.add('hidden'),
+      'modal-aviso-factura': () => this.cerrarExitoFactura(),
+      'modal-sistema-dialogo': () => {
+        const btnCancel = document.getElementById('sysdlg-btn-cancelar');
+        if (btnCancel && !btnCancel.classList.contains('hidden')) {
+          this.cancelarConfirm();
+        } else {
+          this.cerrarAviso();
+        }
+      },
+      'pantalla-login': () => { if (typeof cerrarModalLoginEmpleado === 'function') cerrarModalLoginEmpleado(); }
+    };
+    const fn = mapasCierre[modalId];
+    if (typeof fn === 'function') {
+      fn();
+      return true;
+    }
+    return false;
+  },
+
+  inicializarCierreModalesPorFondo() {
+    if (typeof document === 'undefined') return;
+
+    if (!UIModal._mouseDownBound) {
+      UIModal._mouseDownBound = true;
+      UIModal._lastMouseDownTarget = null;
+      document.addEventListener('mousedown', (ev) => {
+        UIModal._lastMouseDownTarget = ev.target;
+      }, true);
+      document.addEventListener('click', () => {
+        UIModal._lastMouseDownTarget = null;
+      }, false);
+    }
+
+    const modalIds = [
+      'modal-checkin',
+      'modal-detalle-hab',
+      'modal-abono-reserva',
+      'modal-cambiar-hab',
+      'modal-checkout',
+      'modal-cierre-sesion',
+      'modal-venta-bar',
+      'modal-arqueo',
+      'modal-d2fac',
+      'modal-booking',
+      'modal-admin-panel',
+      'modal-admin-producto-form',
+      'modal-admin-empleado-form',
+      'modal-admin-hab-form',
+      'modal-lavanderia',
+      'modal-historial-turnos',
+      'modal-detalle-turno-especifico',
+      'modal-aviso-factura',
+      'modal-sistema-dialogo',
+      'pantalla-login'
+    ];
+
+    modalIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || (el.dataset && el.dataset.backdropCloseBound === '1')) return;
+      if (el.dataset) el.dataset.backdropCloseBound = '1';
+      el.addEventListener('click', (ev) => {
+        if (ev.target !== el) return;
+        if (UIModal._lastMouseDownTarget && UIModal._lastMouseDownTarget !== el) return;
+        ev.stopPropagation();
+        UIModal.cerrarDesdeFondoModal(id);
+      });
+    });
   }
 };

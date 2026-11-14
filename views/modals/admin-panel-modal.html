@@ -94,7 +94,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 p-4 rounded-xl border border-slate-700">
           <div>
             <h3 class="text-sm font-bold text-white uppercase tracking-wide">Nómina de Personal y Asignación de Horarios</h3>
-            <p class="text-xs text-slate-400">Asigne el turno correspondiente a cada recepcionista, cree nuevos colaboradores o elimínelos.</p>
+            <p class="text-xs text-slate-400">Configure las horas exactas de trabajo por día (Lunes a Domingo, 24h) mediante el calendario semanal.</p>
           </div>
           <button onclick="abrirModalNuevoEmpleado()" class="bg-purple-800 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 shadow-xs">
             <span class="text-sm font-black">+</span> Agregar Colaborador
@@ -353,17 +353,17 @@
 <!-- ======================================================================== -->
 <!-- SUB-MODAL 2: FORMULARIO DE EMPLEADO (PERSONAL & HORARIOS)                -->
 <!-- ======================================================================== -->
-<div id="modal-admin-empleado-form" class="fixed inset-0 z-60 bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-4">
-  <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-xl shadow-2xl p-6 text-white space-y-4 modal-animate-in">
+<div id="modal-admin-empleado-form" class="fixed inset-0 z-60 bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+  <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl rounded-xl shadow-2xl p-5 sm:p-6 text-white space-y-4 modal-animate-in my-auto max-h-[94vh] overflow-y-auto">
     <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-      <h3 class="font-bold text-sm text-purple-200 uppercase">Agregar Colaborador a Nómina</h3>
+      <h3 id="ae-modal-titulo" class="font-bold text-sm text-purple-200 uppercase">Agregar Colaborador y Horario por Horas</h3>
       <button onclick="cerrarModalEmpleadoForm()" class="text-slate-400 hover:text-white">✕</button>
     </div>
-    <div class="text-xs">
-      <label class="block font-bold text-slate-400 uppercase text-[10px] mb-1">Apellidos y Nombres *</label>
-      <input type="text" id="ae-nombre" placeholder="Apellidos y nombres completos" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
-    </div>
-    <div class="grid grid-cols-2 gap-3 text-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+      <div>
+        <label class="block font-bold text-slate-400 uppercase text-[10px] mb-1">Apellidos y Nombres *</label>
+        <input type="text" id="ae-nombre" placeholder="Apellidos y nombres completos" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+      </div>
       <div>
         <label class="block font-bold text-slate-400 uppercase text-[10px] mb-1">Cargo</label>
         <input type="text" id="ae-cargo" value="Recepcionista" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
@@ -373,18 +373,26 @@
         <input type="text" maxlength="4" id="ae-pin" placeholder="4 dígitos" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-mono font-bold text-white tracking-widest text-center">
       </div>
     </div>
-    <div class="text-xs">
-      <label class="block font-bold text-slate-400 uppercase text-[10px] mb-1">Horario Asignado</label>
-      <select id="ae-turno" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
-        <option value="Mañana (08:00 – 13:00)">Mañana (08:00 – 13:00)</option>
-        <option value="Tarde (13:00 – 18:00)">Tarde (13:00 – 18:00)</option>
-        <option value="Noche (18:00 – 08:00)">Noche (18:00 – 08:00)</option>
-        <option value="Supervisión General">Supervisión General</option>
-      </select>
+    <div class="space-y-2.5 bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <label class="block font-bold text-purple-300 uppercase text-[10px] tracking-wider">Calendario de Horario Semanal (Lunes a Domingo · 24 Horas) *</label>
+          <p class="text-[10px] text-slate-400">Haga clic (o arrastre) sobre las horas en que trabajará el colaborador. Clic en un día o en una hora para alternar toda esa fila/columna.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="ae-calendario-resumen-badge" class="px-2.5 py-1 rounded-md bg-purple-950 border border-purple-700 text-purple-200 font-mono text-[10px] font-bold">0 horas/sem</span>
+          <button type="button" onclick="limpiarCalendarioEmpleadoForm()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px] font-semibold transition">Limpiar todo</button>
+        </div>
+      </div>
+      <div id="ae-calendario-grid" class="overflow-x-auto select-none"></div>
+      <div class="text-[11px] text-slate-300 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <span>Horario resultante: <strong id="ae-calendario-texto-resumen" class="text-purple-200 font-semibold">Sin horas seleccionadas</strong></span>
+        <span class="text-[10px] text-slate-400">Cada bloque = 1 hora (ej. 08 = 08:00 a 09:00)</span>
+      </div>
     </div>
     <div class="flex justify-end gap-2 pt-3 border-t border-slate-800 text-xs">
       <button onclick="cerrarModalEmpleadoForm()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300">Cancelar</button>
-      <button onclick="guardarNuevoEmpleado()" class="px-4 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold text-white">Guardar en Nómina</button>
+      <button id="ae-btn-guardar" onclick="guardarNuevoEmpleado()" class="px-4 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold text-white">Guardar en Nómina</button>
     </div>
   </div>
 </div>

@@ -8,7 +8,10 @@ function abrirModalDetalle(hab, contexto) {
   const pendiente = (fechaSeleccionada === FECHA_HOY) && hab.venceHoy && post12;
 
   document.getElementById('det-hab-num').innerText = '#' + hab.numero;
-  document.getElementById('det-hab-tipo').innerText = (hab.piso || '') + ' · ' + hab.tipo + ' (' + (hab.descripcionCamas || '') + ') · Capacidad: ' + (hab.capacidad || hab.camas) + ' pers. · $' + hab.tarifa + '.00 / noche';
+  const tarifaAplicadaTxt = (hab.huesped && Number(hab.totalEstadia || 0) > 0)
+    ? ` · Aplicada: $${Number(hab.totalEstadia).toFixed(2)}`
+    : '';
+  document.getElementById('det-hab-tipo').innerText = (hab.piso || '') + ' · ' + hab.tipo + ' (' + (hab.descripcionCamas || '') + ') · Capacidad: ' + (hab.capacidad || hab.camas) + ' pers. · Base $' + hab.tarifa + '.00 / noche' + tarifaAplicadaTxt;
   document.getElementById('det-huesped-nombre').innerText = hab.huesped?.nombre || '—';
   document.getElementById('det-huesped-ci').innerText = hab.huesped?.cedula || '—';
   document.getElementById('det-huesped-proc').innerText = hab.huesped?.procedencia || '—';
@@ -16,7 +19,10 @@ function abrirModalDetalle(hab, contexto) {
 
   const adCount = Number(hab.adultos ?? hab.numHuespedes ?? 1);
   const niCount = Number(hab.ninos ?? 0);
-  const persTxt = `${adCount} ${adCount === 1 ? 'Adulto' : 'Adultos'}` + (niCount > 0 ? `, ${niCount} ${niCount === 1 ? 'Niño' : 'Niños'}` : '') + ` (${adCount + niCount} total)`;
+  const detLegible = hab.detallePersonas || (typeof formatearDetallePersonas === 'function'
+    ? formatearDetallePersonas(adCount, niCount)
+    : `${adCount} ${adCount === 1 ? 'adulto' : 'adultos'}${niCount > 0 ? ' y ' + niCount + (niCount === 1 ? ' niño' : ' niños') : ''}`);
+  const persTxt = `${detLegible} (${adCount + niCount} total)`;
   const elPers = document.getElementById('det-personas-desc');
   if (elPers) elPers.innerText = hab.huesped ? persTxt : '—';
 
@@ -48,6 +54,20 @@ function abrirModalDetalle(hab, contexto) {
   document.getElementById('det-pagado').innerText = '$' + (hab.pagado || 0).toFixed(2);
   document.getElementById('det-debito').innerText = '$' + (hab.debito || 0).toFixed(2);
   document.getElementById('det-dotacion').innerText = hab.estado === 'reservada' ? 'Pendiente entrega' : ((hab.controles || 0) + ' ctrl · ' + toallasHoy + ' toa');
+
+  const wrapAseo = document.getElementById('det-aseo-wrap');
+  if (wrapAseo) {
+    const mostrarAseo = Boolean(hab.huesped);
+    wrapAseo.classList.toggle('hidden', !mostrarAseo);
+    if (mostrarAseo) {
+      const chkAseo = document.getElementById('det-no-aseo-check');
+      if (chkAseo) {
+        chkAseo.checked = Boolean(hab.noAseo);
+        chkAseo.disabled = (contexto === 'pasado');
+      }
+      actualizarBadgeAseoDetalle(Boolean(hab.noAseo));
+    }
+  }
 
   const wrapToa = document.getElementById('det-toallas-dia-wrap');
   if (wrapToa) {
@@ -176,6 +196,47 @@ function abrirModalDetalle(hab, contexto) {
 
 function cerrarModalDetalle() {
   document.getElementById('modal-detalle-hab').classList.add('hidden');
+}
+
+function actualizarBadgeAseoDetalle(noAseo) {
+  const badge = document.getElementById('det-aseo-badge');
+  if (!badge) return;
+  if (noAseo) {
+    badge.innerText = 'NO ASEO (No limpiar)';
+    badge.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-rose-100 text-rose-800 border border-rose-300';
+  } else {
+    badge.innerText = '✓ Sí Aseo (Limpiar)';
+    badge.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-300';
+  }
+}
+
+function cambiarEstadoAseoDesdeDetalle(noAseoChecked) {
+  if (!habitacionSeleccionada) return;
+  const flag = Boolean(noAseoChecked);
+  habitacionSeleccionada.noAseo = flag;
+
+  if (typeof obtenerRegistrosLinkedEstancia === 'function') {
+    const vinculados = obtenerRegistrosLinkedEstancia(habitacionSeleccionada);
+    vinculados.forEach(({ hab: hDia }) => {
+      hDia.noAseo = flag;
+    });
+  }
+
+  actualizarBadgeAseoDetalle(flag);
+
+  if (typeof registrarAccion === 'function') {
+    registrarAccion(
+      'ASEO',
+      `Hab #${habitacionSeleccionada.numero} (${habitacionSeleccionada.huesped?.nombre || 'Huésped'}): ${flag ? 'NO ASEO (No realizar limpieza)' : 'Sí Aseo (Limpieza normal)'}`,
+      habitacionSeleccionada.numero
+    );
+  }
+
+  guardarStorage('registros_diarios', registrosDiarios, true);
+  if (typeof renderCuadrados === 'function') renderCuadrados();
+  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
+    renderTablaHojaRegistro();
+  }
 }
 
 function ajustarToallasDesdeDetalle(delta) {

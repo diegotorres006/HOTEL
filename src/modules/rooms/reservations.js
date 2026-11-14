@@ -157,6 +157,8 @@ function cancelarReservaModal() {
       hab.esContinuacionEstancia = false;
       hab.estanciaId = null;
       hab.huesped = null;
+      hab.noAseo = false;
+      hab.detallePersonas = '';
       hab.pagado = 0;
       hab.debito = 0;
       hab.codigoBooking = null;
@@ -195,6 +197,9 @@ function iniciarCheckinDesdeDetalleReserva() {
     if (document.getElementById('cin-adultos')) document.getElementById('cin-adultos').value = String(ad);
     if (document.getElementById('cin-ninos')) document.getElementById('cin-ninos').value = String(ni);
     if (document.getElementById('cin-num-huespedes')) document.getElementById('cin-num-huespedes').value = String(ad + ni);
+    if (document.getElementById('cin-no-aseo')) document.getElementById('cin-no-aseo').checked = Boolean(hab.noAseo);
+    if (typeof actualizarEstadoCheckAseoCin === 'function') actualizarEstadoCheckAseoCin();
+    if (typeof recalcularPersonasCin === 'function') recalcularPersonasCin();
     if (hab.vieneConCarro && hab.placa) {
       if (document.getElementById('cin-carro-si')) document.getElementById('cin-carro-si').checked = true;
       if (document.getElementById('cin-carro-no')) document.getElementById('cin-carro-no').checked = false;

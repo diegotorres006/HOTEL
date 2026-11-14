@@ -88,28 +88,34 @@
       </div>
 
       <!-- Detalle de Personas (Adultos y Niños) -->
-      <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 grid grid-cols-3 gap-3 items-center">
-        <div>
-          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Adultos *</label>
-          <input type="number" id="cin-adultos" value="1" min="1" max="15" oninput="recalcularPersonasCin()" onchange="recalcularPersonasCin()"
-            class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center focus:outline-none">
+      <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+        <div class="grid grid-cols-3 gap-3 items-center">
+          <div>
+            <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Adultos *</label>
+            <input type="number" id="cin-adultos" value="1" min="1" max="15" oninput="recalcularPersonasCin()" onchange="recalcularPersonasCin()"
+              class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Niños</label>
+            <input type="number" id="cin-ninos" value="0" min="0" max="15" oninput="recalcularPersonasCin()" onchange="recalcularPersonasCin()"
+              class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Total Huéspedes</label>
+            <input type="number" id="cin-num-huespedes" value="1" readonly tabindex="-1"
+              class="w-full bg-slate-100 border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center cursor-not-allowed focus:outline-none">
+          </div>
         </div>
-        <div>
-          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Niños</label>
-          <input type="number" id="cin-ninos" value="0" min="0" max="15" oninput="recalcularPersonasCin()" onchange="recalcularPersonasCin()"
-            class="w-full bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center focus:outline-none">
-        </div>
-        <div>
-          <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Total Huéspedes</label>
-          <input type="number" id="cin-num-huespedes" value="1" readonly tabindex="-1"
-            class="w-full bg-slate-100 border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs text-center cursor-not-allowed focus:outline-none">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200 text-[11px]">
+          <span class="text-slate-600 font-medium">Detalle ocupantes: <strong id="cin-personas-detalle-badge" class="text-blue-800 font-bold">1 adulto</strong></span>
+          <span class="text-[10px] text-slate-500">Se registra al titular e incluye este desglose para la tarifa</span>
         </div>
       </div>
 
       <!-- Datos Personales -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Apellidos y Nombres *</label>
+          <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Huésped Titular (A nombre de quién está) *</label>
           <input type="text" id="cin-nombre"
             class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none">
         </div>
@@ -168,11 +174,26 @@
         </div>
       </div>
 
+      <!-- Preferencia de Aseo / Limpieza (Por defecto: Sí Aseo) -->
+      <div id="cin-seccion-aseo" class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <label for="cin-no-aseo" class="flex items-center gap-2.5 cursor-pointer select-none flex-1 min-w-[220px]">
+          <input type="checkbox" id="cin-no-aseo" onchange="actualizarEstadoCheckAseoCin()"
+            class="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer">
+          <div>
+            <span class="block text-xs font-bold text-slate-800">No desea aseo (Marcar solo si pide NO limpiar)</span>
+            <span class="block text-[10px] text-slate-500">Por defecto queda en Sí Aseo; marque este check si el huésped solicita no hacer limpieza.</span>
+          </div>
+        </label>
+        <span id="cin-aseo-estado-badge" class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-300">
+          ✓ Sí Aseo
+        </span>
+      </div>
+
       <!-- Liquidación y Cobro -->
       <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
         <div class="flex flex-wrap justify-between items-center gap-2 text-[11px] pb-1.5 border-b border-slate-200">
           <span id="cin-titulo-pagos" class="font-bold text-slate-800 uppercase tracking-wider">Liquidación de Hospedaje</span>
-          <span id="cin-resumen-calculo" class="text-sky-300 font-mono font-semibold">1 adulto · 1 noche</span>
+          <span id="cin-resumen-calculo" class="text-blue-800 font-mono font-semibold">1 adulto · 1 noche</span>
         </div>
         <div class="grid grid-cols-3 gap-3">
           <div>

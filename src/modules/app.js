@@ -92,6 +92,9 @@ function iniciarAplicacionHotelNorte() {
   if (typeof ComponentLoader !== 'undefined') {
     ComponentLoader.mountAll();
   }
+  if (typeof UIModal !== 'undefined' && typeof UIModal.inicializarCierreModalesPorFondo === 'function') {
+    UIModal.inicializarCierreModalesPorFondo();
+  }
 
   setInterval(tickReloj, 1000);
   tickReloj();

@@ -33,16 +33,41 @@ function actualizarDetalleFacturaDefaultCin() {
   inpDet.value = `Servicio de hospedaje por ${noches} ${noches === 1 ? 'noche' : 'noches'} - Hab #${habNum}`;
 }
 
+function formatearDetallePersonas(adultos = 1, ninos = 0) {
+  const ad = Math.max(1, parseInt(adultos, 10) || 1);
+  const ni = Math.max(0, parseInt(ninos, 10) || 0);
+  const txtAd = `${ad} ${ad === 1 ? 'adulto' : 'adultos'}`;
+  return ni > 0 ? `${txtAd} y ${ni} ${ni === 1 ? 'niño' : 'niños'}` : txtAd;
+}
+
+function actualizarEstadoCheckAseoCin() {
+  const chk = document.getElementById('cin-no-aseo');
+  const badge = document.getElementById('cin-aseo-estado-badge');
+  if (!badge) return;
+  const noAseo = Boolean(chk && chk.checked);
+  if (noAseo) {
+    badge.innerText = 'NO ASEO (No limpiar)';
+    badge.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-rose-100 text-rose-800 border border-rose-300';
+  } else {
+    badge.innerText = '✓ Sí Aseo';
+    badge.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-300';
+  }
+}
+
 function actualizarResumenEstadiaCin() {
   const adultos = Math.max(1, parseInt(document.getElementById('cin-adultos')?.value, 10) || 1);
   const ninos = Math.max(0, parseInt(document.getElementById('cin-ninos')?.value, 10) || 0);
   const noches = Math.max(1, parseInt(document.getElementById('cin-noches')?.value, 10) || 1);
+  const pTxt = formatearDetallePersonas(adultos, ninos);
+  const badgeEl = document.getElementById('cin-personas-detalle-badge');
+  if (badgeEl) {
+    badgeEl.innerText = `${pTxt} (${adultos + ninos} total)`;
+  }
   const resEl = document.getElementById('cin-resumen-calculo');
   if (resEl) {
-    const pTxt = `${adultos} ${adultos === 1 ? 'adulto' : 'adultos'}` + (ninos > 0 ? ` + ${ninos} ${ninos === 1 ? 'niño' : 'niños'}` : '');
     const nTxt = `${noches} ${noches === 1 ? 'noche' : 'noches'}`;
     const tarifaBase = habitacionSeleccionada ? Number(habitacionSeleccionada.tarifa || 0) : 0;
-    resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)}/noche`;
+    resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)}/noche (Tarifa ajustable)`;
   }
 }
 
@@ -187,6 +212,8 @@ function limpiarCamposModalCheckin() {
     });
   if (document.getElementById('cin-carro-no')) document.getElementById('cin-carro-no').checked = true;
   if (document.getElementById('cin-carro-si')) document.getElementById('cin-carro-si').checked = false;
+  if (document.getElementById('cin-no-aseo')) document.getElementById('cin-no-aseo').checked = false;
+  actualizarEstadoCheckAseoCin();
   toggleCampoPlacaCin(false);
   if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = 'CUENCA';
   if (document.getElementById('cin-estado-busqueda-d2fac')) document.getElementById('cin-estado-busqueda-d2fac').innerText = '';
@@ -372,6 +399,8 @@ async function guardarRegistro() {
   const horaSistema = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(ahora);
   const obsTexto = (document.getElementById('cin-obs')?.value || '').trim();
   const numHuesElegido = adultos + ninos;
+  const noAseo = Boolean(document.getElementById('cin-no-aseo')?.checked);
+  const detallePersonas = formatearDetallePersonas(adultos, ninos);
 
   habTarget.estado = esReserva ? 'reservada' : 'ocupada';
   habTarget.venceHoy = noches === 1;
@@ -380,6 +409,10 @@ async function guardarRegistro() {
   habTarget.fechaSalida = sumarDiasISO(fechaSeleccionada, noches);
   habTarget.adultos = adultos;
   habTarget.ninos = ninos;
+  habTarget.detallePersonas = detallePersonas;
+  habTarget.totalEstadia = total;
+  habTarget.tarifaCobrada = noches > 0 ? Math.round((total / noches) * 100) / 100 : Number(habTarget.tarifa || 0);
+  habTarget.noAseo = noAseo;
   habTarget.vieneConCarro = vieneConCarro;
   habTarget.placa = placa;
   habTarget.observacionesHuesped = obsTexto;
@@ -459,7 +492,7 @@ async function guardarRegistro() {
 
     const etqFac = modoFac === 'ninguna' ? 'Sin factura' : (modoFac === 'empresa' ? 'Factura Empresa (' + rucFac + ')' : 'Factura Usuario (' + rucFac + ')');
     const tipo = esReserva ? 'RESERVA' : 'CHECK-IN';
-    registrarAccion(tipo, 'Hab #' + habTarget.numero + ' - ' + nom + ' (ID: ' + ci + ') · $' + pagado.toFixed(2) + ' ' + metodo + ' · ' + etqFac, habTarget.numero);
+    registrarAccion(tipo, 'Hab #' + habTarget.numero + ' - ' + nom + ' [' + detallePersonas + '] (ID: ' + ci + ') · ' + (noAseo ? 'NO ASEO' : 'Sí Aseo') + ' · $' + pagado.toFixed(2) + ' ' + metodo + ' · ' + etqFac, habTarget.numero);
     guardarStorage('sesion_activa', sesionActiva);
   }
 
