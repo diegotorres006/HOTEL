@@ -144,7 +144,7 @@ function iniciarSesion(empleado) {
   document.getElementById('app-principal').classList.remove('hidden');
 
   document.getElementById('hdr-empleado').innerText = empleado.nombre;
-  document.getElementById('hdr-turno').innerText = empleado.turno;
+  const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = empleado.turno;
   document.getElementById('hdr-hora-inicio').innerText = formatHora(ahora);
 
   actualizarInterfazSegunFecha();

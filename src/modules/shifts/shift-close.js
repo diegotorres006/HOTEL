@@ -153,7 +153,7 @@ function confirmarCierreSesion() {
 
   document.getElementById('modal-cierre-sesion').classList.add('hidden');
   document.getElementById('hdr-empleado').innerText = 'Sin operador activo';
-  document.getElementById('hdr-turno').innerText = 'Turno Cerrado';
+  const elTurnoCierre = document.getElementById('hdr-turno'); if (elTurnoCierre) elTurnoCierre.innerText = 'Turno Cerrado';
   document.getElementById('hdr-hora-inicio').innerText = '—';
   volverSeleccion();
   renderListaEmpleados();

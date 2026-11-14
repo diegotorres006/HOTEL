@@ -123,12 +123,12 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Apellidos y Nombres *</label>
-          <input type="text" id="cin-nombre" placeholder="Nombre completo del titular"
+          <input type="text" id="cin-nombre"
             class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none">
         </div>
         <div>
           <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Ciudad / Procedencia *</label>
-          <input type="text" id="cin-procedencia" placeholder="Ciudad o país de origen"
+          <input type="text" id="cin-procedencia"
             class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none">
         </div>
       </div>
@@ -137,7 +137,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
         <div>
           <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Teléfono de Contacto *</label>
-          <input type="tel" id="cin-telefono" placeholder="Teléfono de contacto"
+          <input type="tel" id="cin-telefono"
             class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 font-mono focus:outline-none">
         </div>
         <div>
@@ -163,7 +163,7 @@
       <!-- Observaciones (Siempre visible) -->
       <div>
         <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Agregar Observaciones</label>
-        <textarea id="cin-obs" rows="2" placeholder="Anotar observaciones sobre el huésped o requerimientos especiales..."
+        <textarea id="cin-obs" rows="2"
           class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none"></textarea>
       </div>
 
@@ -231,17 +231,17 @@
           <button type="button" id="btn-modo-fac-ninguna" onclick="seleccionarModoFacturaCin('ninguna')"
             class="p-2.5 rounded-lg border text-left transition flex flex-col justify-between bg-blue-950/80 border-blue-500 text-white">
             <span class="text-[11px] font-bold uppercase tracking-wide block">1. No solicita factura</span>
-            <span class="text-[10px] text-slate-400 mt-0.5 block">Solo control interno de recepción</span>
+
           </button>
           <button type="button" id="btn-modo-fac-usuario" onclick="seleccionarModoFacturaCin('usuario')"
             class="p-2.5 rounded-lg border text-left transition flex flex-col justify-between bg-slate-900/50 border-slate-700 text-slate-300 hover:border-blue-500">
             <span class="text-[11px] font-bold uppercase tracking-wide block">2. Datos del Huésped</span>
-            <span class="text-[10px] text-slate-400 mt-0.5 block">Facturar a Cédula/RUC del usuario</span>
+
           </button>
           <button type="button" id="btn-modo-fac-empresa" onclick="seleccionarModoFacturaCin('empresa')"
             class="p-2.5 rounded-lg border text-left transition flex flex-col justify-between bg-slate-900/50 border-slate-700 text-slate-300 hover:border-blue-500">
             <span class="text-[11px] font-bold uppercase tracking-wide block">3. Datos de Empresa</span>
-            <span class="text-[10px] text-slate-400 mt-0.5 block">Facturar a RUC de compañía</span>
+
           </button>
         </div>
 
@@ -277,7 +277,7 @@
             </div>
             <div>
               <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Teléfono Factura</label>
-              <input type="text" id="cin-tel-factura" placeholder="Teléfono de contacto" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900 font-mono">
+              <input type="text" id="cin-tel-factura" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900 font-mono">
             </div>
           </div>
           <div>

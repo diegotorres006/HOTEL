@@ -104,7 +104,7 @@ function limpiarFormularioEmisionD2Fac(mostrarMensajeLimpio = false) {
   if (fb) {
     fb.innerText = mostrarMensajeLimpio
       ? '✓ Formulario limpio y listo para registrar una nueva factura electrónica.'
-      : 'Concepto editable (Cód. x001 · IVA 15% desglosado automáticamente)';
+      : '';
   }
 }
 
