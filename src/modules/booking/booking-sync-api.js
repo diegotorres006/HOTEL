@@ -306,10 +306,10 @@ function integrarReservasEntrantesBooking(entrantes = [], mostrarAvisoManual = f
     const proxima = vigentes[0];
     UIModal.aviso({
       titulo: 'Sincronización Booking.com al Día',
-      subtitulo: 'Hotel Norte · ID 2862226',
+      subtitulo: '',
       mensaje: vigentes.length > 0
         ? `Se verificaron las reservas: hay ${vigentes.length} reserva(s) confirmada(s) activa(s) asignadas al Rack. La próxima llegada es el ${proxima.fechaIngreso} (${proxima.huesped} — Hab #${String(proxima.habAsignada).padStart(2, '0')}).`
-        : 'El puente local y la bandeja de Booking.com están sincronizados al día.',
+        : '',
       tipo: 'exito',
       detalles: [
         { etiqueta: 'Reservas Vigentes Activas', valor: String(vigentes.length) },

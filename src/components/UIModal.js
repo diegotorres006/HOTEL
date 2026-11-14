@@ -85,9 +85,17 @@ const UIModal = {
     this._onConfirmCallback = null;
     this._onCancelCallback = null;
 
+    const subEl = document.getElementById('sysdlg-subtitulo');
+    const msgEl = document.getElementById('sysdlg-mensaje');
     document.getElementById('sysdlg-titulo').innerText = titulo;
-    document.getElementById('sysdlg-subtitulo').innerText = subtitulo;
-    document.getElementById('sysdlg-mensaje').innerText = mensaje;
+    if (subEl) {
+      subEl.innerText = subtitulo || '';
+      subEl.classList.toggle('hidden', !subtitulo);
+    }
+    if (msgEl) {
+      msgEl.innerText = mensaje || '';
+      msgEl.classList.toggle('hidden', !mensaje);
+    }
 
     const btnCancel = document.getElementById('sysdlg-btn-cancelar');
     if (btnCancel) btnCancel.classList.add('hidden');
@@ -149,9 +157,17 @@ const UIModal = {
     this._onCancelCallback = onCancel;
     this._onCloseCallback = null;
 
+    const subEl = document.getElementById('sysdlg-subtitulo');
+    const msgEl = document.getElementById('sysdlg-mensaje');
     document.getElementById('sysdlg-titulo').innerText = titulo;
-    document.getElementById('sysdlg-subtitulo').innerText = subtitulo;
-    document.getElementById('sysdlg-mensaje').innerText = mensaje;
+    if (subEl) {
+      subEl.innerText = subtitulo || '';
+      subEl.classList.toggle('hidden', !subtitulo);
+    }
+    if (msgEl) {
+      msgEl.innerText = mensaje || '';
+      msgEl.classList.toggle('hidden', !mensaje);
+    }
     document.getElementById('sysdlg-detalles')?.classList.add('hidden');
 
     const iconWrap = document.getElementById('sysdlg-icon-wrap');

@@ -380,6 +380,9 @@ assert(!compHtml.includes('buscarIdEnD2FacDirecto(document.getElementById'), 'Mo
 assert(!compHtml.includes('placeholder="Correo electrónico"'), 'Modales no deben mostrar placeholder Correo electrónico');
 assert(!compHtml.includes('placeholder="Nombre completo o Razón Social"'), 'Modal D2Fac no debe mostrar placeholder Nombre completo o Razón Social');
 assert(!compHtml.includes('placeholder="Cédula o RUC"'), 'Modal D2Fac no debe mostrar placeholder Cédula o RUC');
+assert(hdrHtml.includes('En Caja:') && !hdrHtml.includes('En Gaveta:') && !compHtml.includes('en Gaveta'), 'UI debe mostrar En Caja en lugar de En Gaveta');
+assert(!compHtml.includes('id="booking-live-status-badge"') && !compHtml.includes('Sincronización Automática Activa'), 'Modal Booking no debe mostrar badge Sincronización Automática Activa');
+assert(!compHtml.includes('Sincronización en segundo plano'), 'Modal Booking no debe mostrar subtítulo Sincronización en segundo plano');
 assert(compHtml.includes('id="pantalla-google-auth"') && compHtml.includes('id="btn-login-google"'), 'Debe existir portal de Google Sign-In');
 console.log('✓ Test 14: Limpieza de UI, Cloud Firestore y Portal Google Sign-In verificados.');
 

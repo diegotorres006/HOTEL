@@ -264,7 +264,6 @@ function renderReservasBooking() {
     cont.innerHTML = `
       <div class="text-center py-10 bg-slate-50 rounded-lg border border-slate-200">
         <p class="text-slate-600 font-medium text-xs">${msgVacio}</p>
-        <p class="text-slate-400 text-[11px] mt-1">Las reservas se sincronizan automáticamente en segundo plano.</p>
       </div>`;
     return;
   }
