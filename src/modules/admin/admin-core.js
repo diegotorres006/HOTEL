@@ -8,31 +8,48 @@ let adminAutenticado = false;
 let empleadoResumenSeleccionadoId = null;
 
 /**
- * Acceso seguro al panel de administración
+ * Verifica si el operador en sesión corresponde al perfil de Administradora
+ */
+function esUsuarioAdministradora(empleado = (typeof sesionActiva !== 'undefined' && sesionActiva ? sesionActiva.empleado : null)) {
+  if (!empleado) return false;
+  const cargoNorm = String(empleado.cargo || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+  const rolNorm = String(empleado.rol || empleado.role || '').trim().toLowerCase();
+  return cargoNorm === 'administracion' || cargoNorm === 'administradora' || rolNorm === 'admin';
+}
+
+/**
+ * Muestra u oculta el botón Administración según el perfil activo
+ */
+function actualizarVisibilidadBotonAdmin() {
+  const esAdmin = esUsuarioAdministradora();
+  const btn = document.getElementById('btn-admin-header');
+  if (btn) {
+    btn.classList.toggle('hidden', !esAdmin);
+    btn.classList.toggle('flex', esAdmin);
+    btn.style.display = esAdmin ? '' : 'none';
+  }
+  if (!esAdmin) {
+    adminAutenticado = false;
+    cerrarModalAdmin();
+  }
+}
+
+/**
+ * Acceso exclusivo al panel de administración para la Administradora
  */
 function abrirModalAdmin() {
-  if (sesionActiva && sesionActiva.empleado && sesionActiva.empleado.cargo === 'Administración') {
-    adminAutenticado = true;
-    mostrarModalAdminContenido();
+  if (!esUsuarioAdministradora()) {
+    adminAutenticado = false;
+    actualizarVisibilidadBotonAdmin();
     return;
   }
 
-  const pinInput = prompt('Acceso Restringido a Gerencia / Administración.\n\nPor favor ingrese su Clave PIN de Administradora (por defecto: 0000):');
-  if (pinInput === null) return;
-
-  const adminUser = empleados.find(e => e.cargo === 'Administración');
-  const pinValido = adminUser ? adminUser.pin : '0000';
-
-  if (pinInput.trim() === pinValido || pinInput.trim() === '0000') {
-    adminAutenticado = true;
-    mostrarModalAdminContenido();
-  } else {
-    UIModal.aviso({
-      titulo: 'PIN Incorrecto',
-      mensaje: 'La clave ingresada no es válida para el perfil de Administración.',
-      tipo: 'alerta'
-    });
-  }
+  adminAutenticado = true;
+  mostrarModalAdminContenido();
 }
 
 function mostrarModalAdminContenido() {

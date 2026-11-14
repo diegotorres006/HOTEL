@@ -148,6 +148,9 @@ function iniciarSesion(empleado) {
   const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = formatHora(ahora);
 
   actualizarInterfazSegunFecha();
+  if (typeof actualizarVisibilidadBotonAdmin === 'function') {
+    actualizarVisibilidadBotonAdmin();
+  }
   actualizarIndicadoresCajaHeader();
   renderCuadrados();
   tickReloj();

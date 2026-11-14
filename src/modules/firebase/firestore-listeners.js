@@ -9,6 +9,7 @@ let _unsubscribersFirestore = [];
 function refrescarVistasDespuesDeSync() {
   try {
     if (typeof actualizarBadgeBookingHeader === 'function') actualizarBadgeBookingHeader();
+    if (typeof actualizarVisibilidadBotonAdmin === 'function') actualizarVisibilidadBotonAdmin();
     if (typeof renderListaEmpleados === 'function') renderListaEmpleados();
     if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
     if (typeof renderCuadrados === 'function') renderCuadrados();

@@ -157,6 +157,9 @@ function confirmarCierreSesion() {
   const elInicioCierre = document.getElementById('hdr-hora-inicio'); if (elInicioCierre) elInicioCierre.innerText = '—';
   volverSeleccion();
   renderListaEmpleados();
+  if (typeof actualizarVisibilidadBotonAdmin === 'function') {
+    actualizarVisibilidadBotonAdmin();
+  }
   actualizarIndicadoresCajaHeader();
   renderCuadrados();
 

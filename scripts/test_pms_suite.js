@@ -370,7 +370,68 @@ assert(!compHtml.includes('Control de Inventario, Nómina, Horarios, Habitacione
 assert(!compHtml.includes('Establezca los montos base que permanecen en cada gaveta de cambio'), 'Modal admin no debe mostrar subtítulo de montos base');
 assert(!compHtml.includes('Fondo Fijo Recomendado:'), 'Modal admin no debe mostrar badges Fondo Fijo Recomendado');
 assert(!compHtml.includes('Base de Datos Atómica Persistente en Disco'), 'Modal admin no debe mostrar texto obsoleto de Base de Datos en Disco');
+assert(!hdrHtml.includes('abrirModalBitacora'), 'Header no debe mostrar botón Bitácora');
+assert(!compHtml.includes('id="modal-bitacora"') && !compHtml.includes('Registro cronológico auditable'), 'No debe existir modal Bitácora');
+assert(hdrHtml.includes('id="btn-admin-header"') && hdrHtml.includes('class="hidden '), 'Botón Administración debe iniciar oculto en header');
+assert(!compHtml.includes('Abrir Portal D2Fac'), 'Modal D2Fac no debe mostrar botón Abrir Portal D2Fac');
+assert(!compHtml.includes('Limpiar Campos'), 'Modal D2Fac no debe mostrar botón Limpiar Campos');
+assert(!compHtml.includes('Seleccione si desea facturar'), 'Modal D2Fac no debe mostrar texto introductorio de selección de factura');
+assert(!compHtml.includes('buscarIdEnD2FacDirecto(document.getElementById'), 'Modal D2Fac no debe mostrar botón manual SRI junto a Cédula/RUC');
+assert(!compHtml.includes('placeholder="Correo electrónico"'), 'Modales no deben mostrar placeholder Correo electrónico');
+assert(!compHtml.includes('placeholder="Nombre completo o Razón Social"'), 'Modal D2Fac no debe mostrar placeholder Nombre completo o Razón Social');
+assert(!compHtml.includes('placeholder="Cédula o RUC"'), 'Modal D2Fac no debe mostrar placeholder Cédula o RUC');
 assert(compHtml.includes('id="pantalla-google-auth"') && compHtml.includes('id="btn-login-google"'), 'Debe existir portal de Google Sign-In');
 console.log('✓ Test 14: Limpieza de UI, Cloud Firestore y Portal Google Sign-In verificados.');
 
-console.log('--- TODAS LAS PRUEBAS (14/14) PASARON CON ÉXITO ---');
+// Test 15: Visibilidad y acceso del botón Administración exclusivo para la Administradora
+const docGetByIdPrev = document.getElementById;
+const classSetAdminBtn = new Set(['hidden']);
+const mockAdminBtn = {
+  style: { display: 'none' },
+  classList: {
+    add: (c) => classSetAdminBtn.add(c),
+    remove: (c) => classSetAdminBtn.delete(c),
+    contains: (c) => classSetAdminBtn.has(c),
+    toggle: (c, force) => (force === undefined ? (classSetAdminBtn.has(c) ? (classSetAdminBtn.delete(c), false) : (classSetAdminBtn.add(c), true)) : (force ? (classSetAdminBtn.add(c), true) : (classSetAdminBtn.delete(c), false)))
+  }
+};
+const classSetAdminModal = new Set(['hidden']);
+const mockAdminModal = {
+  classList: {
+    add: (c) => classSetAdminModal.add(c),
+    remove: (c) => classSetAdminModal.delete(c),
+    contains: (c) => classSetAdminModal.has(c),
+    toggle: (c, force) => (force === undefined ? (classSetAdminModal.has(c) ? (classSetAdminModal.delete(c), false) : (classSetAdminModal.add(c), true)) : (force ? (classSetAdminModal.add(c), true) : (classSetAdminModal.delete(c), false)))
+  }
+};
+document.getElementById = (id) => {
+  if (id === 'btn-admin-header') return mockAdminBtn;
+  if (id === 'modal-admin-panel') return mockAdminModal;
+  return createMockElement();
+};
+const recepEmp = empleados.find(e => e.cargo !== 'Administración');
+assert(recepEmp, 'Debe existir empleado no administrador');
+iniciarSesion(recepEmp);
+assert.strictEqual(esUsuarioAdministradora(), false, 'Recepcionista no debe ser administradora');
+assert.strictEqual(mockAdminBtn.classList.contains('hidden'), true, 'Botón Administración debe permanecer oculto para recepcionista');
+assert.strictEqual(mockAdminBtn.style.display, 'none', 'Botón Administración no debe renderizarse para recepcionista');
+abrirModalAdmin();
+assert.strictEqual(adminAutenticado, false, 'Recepcionista no debe autenticarse en Administración');
+assert.strictEqual(mockAdminModal.classList.contains('hidden'), true, 'Modal Administración no debe abrirse para recepcionista');
+
+iniciarSesion(adminEmp);
+assert.strictEqual(esUsuarioAdministradora(), true, 'Administradora debe reconocerse como administradora');
+assert.strictEqual(mockAdminBtn.classList.contains('hidden'), false, 'Botón Administración debe mostrarse para la Administradora');
+assert.strictEqual(mockAdminBtn.style.display, '', 'Display de botón Administración debe habilitarse para Administradora');
+abrirModalAdmin();
+assert.strictEqual(adminAutenticado, true, 'Administradora debe autenticarse en panel');
+assert.strictEqual(mockAdminModal.classList.contains('hidden'), false, 'Modal Administración debe abrirse para Administradora');
+
+sesionActiva = null;
+actualizarVisibilidadBotonAdmin();
+assert.strictEqual(mockAdminBtn.classList.contains('hidden'), true, 'Sin sesión activa debe ocultarse botón Administración');
+assert.strictEqual(mockAdminModal.classList.contains('hidden'), true, 'Sin sesión activa debe cerrarse modal Administración');
+document.getElementById = docGetByIdPrev;
+console.log('✓ Test 15: Visibilidad y acceso exclusivo del botón Administración para Administradora verificados.');
+
+console.log('--- TODAS LAS PRUEBAS (15/15) PASARON CON ÉXITO ---');

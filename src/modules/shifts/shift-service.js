@@ -22,7 +22,9 @@ function tickReloj() {
 }
 
 function abrirModalBitacora() {
+  const modal = document.getElementById('modal-bitacora');
   const lista = document.getElementById('bitacora-lista');
+  if (!modal || !lista) return;
   if (!sesionActiva || sesionActiva.registros.length === 0) {
     lista.innerHTML = '<p class="text-slate-500 text-xs text-center py-8">No existen operaciones registradas en el turno actual.</p>';
   } else {
@@ -40,11 +42,12 @@ function abrirModalBitacora() {
       </div>
     `).join('');
   }
-  document.getElementById('modal-bitacora').classList.remove('hidden');
+  modal.classList.remove('hidden');
 }
 
 function cerrarModalBitacora() {
-  document.getElementById('modal-bitacora').classList.add('hidden');
+  const modal = document.getElementById('modal-bitacora');
+  if (modal) modal.classList.add('hidden');
 }
 
 function abrirModalArqueo() {

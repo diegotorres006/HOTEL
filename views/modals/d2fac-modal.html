@@ -15,10 +15,6 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <a href="https://www.d2fac.com/sistema/" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
-          Abrir Portal D2Fac
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-        </a>
         <button onclick="cerrarModalD2Fac()" class="text-slate-400 hover:text-white p-1">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
@@ -31,7 +27,6 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
           <div>
             <h4 class="font-bold text-slate-900 uppercase tracking-wide text-xs">Emisión Directa de Factura Electrónica</h4>
-            <p class="text-[11px] text-slate-500">Seleccione si desea facturar con los datos personales del huésped (Usuario) o con RUC de Empresa. Al finalizar, los datos se limpiarán automáticamente.</p>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" id="btn-d2fac-tab-usuario" onclick="cambiarTabEmisionDirectaD2Fac('usuario')" class="px-3 py-1.5 rounded-md bg-blue-700 text-white font-semibold text-xs transition">
@@ -54,21 +49,18 @@
           </div>
           <div>
             <label id="lbl-d2fac-dir-ruc" class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Cédula / RUC del Usuario *</label>
-            <div class="flex gap-1">
-              <input type="text" id="d2fac-dir-ruc" maxlength="13" oninput="buscarIdEnD2FacDirecto(this.value)" placeholder="Cédula o RUC" class="w-full rounded-md p-2 font-mono text-xs">
-              <button type="button" onclick="buscarIdEnD2FacDirecto(document.getElementById('d2fac-dir-ruc').value, true)" class="bg-blue-800 hover:bg-blue-700 text-white px-2.5 rounded-md font-semibold text-[11px]" title="Buscar en SRI / D2Fac">SRI</button>
-            </div>
+            <input type="text" id="d2fac-dir-ruc" maxlength="13" oninput="buscarIdEnD2FacDirecto(this.value)" class="w-full rounded-md p-2 font-mono text-xs">
           </div>
           <div class="sm:col-span-2">
             <label id="lbl-d2fac-dir-nombre" class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Nombres y Apellidos del Usuario *</label>
-            <input type="text" id="d2fac-dir-nombre" placeholder="Nombre completo o Razón Social" class="w-full rounded-md p-2 text-xs">
+            <input type="text" id="d2fac-dir-nombre" class="w-full rounded-md p-2 text-xs">
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
             <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Correo Electrónico (RIDE)</label>
-            <input type="email" id="d2fac-dir-email" placeholder="Correo electrónico" class="w-full rounded-md p-2 text-xs">
+            <input type="email" id="d2fac-dir-email" class="w-full rounded-md p-2 text-xs">
           </div>
           <div>
             <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Dirección *</label>
@@ -92,9 +84,6 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
           <span id="d2fac-dir-feedback" class="text-[11px] text-sky-400 font-mono"></span>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="limpiarFormularioEmisionD2Fac(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold px-3.5 py-2 rounded-lg text-xs transition">
-              Limpiar Campos
-            </button>
             <button type="button" id="btn-emitir-directo-d2fac" onclick="ejecutarEmisionDirectaD2Fac()" class="bg-blue-700 hover:bg-blue-600 text-white font-semibold px-5 py-2 rounded-lg text-xs transition shadow-sm">
               Emitir y Autorizar Factura en D2Fac
             </button>

@@ -65,6 +65,9 @@ function finalizarArranqueAplicacion() {
 
   actualizarBadgeBookingHeader();
   renderListaEmpleados();
+  if (typeof actualizarVisibilidadBotonAdmin === 'function') {
+    actualizarVisibilidadBotonAdmin();
+  }
   if (typeof actualizarIndicadoresCajaHeader === 'function') {
     actualizarIndicadoresCajaHeader();
   }
