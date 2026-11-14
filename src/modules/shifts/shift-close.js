@@ -152,9 +152,9 @@ function confirmarCierreSesion() {
   guardarStorage('sesion_activa', null);
 
   document.getElementById('modal-cierre-sesion').classList.add('hidden');
-  document.getElementById('hdr-empleado').innerText = 'Sin operador activo';
+  const elEmpCierre = document.getElementById('hdr-empleado'); if (elEmpCierre) elEmpCierre.innerText = 'Sin operador activo';
   const elTurnoCierre = document.getElementById('hdr-turno'); if (elTurnoCierre) elTurnoCierre.innerText = 'Turno Cerrado';
-  document.getElementById('hdr-hora-inicio').innerText = '—';
+  const elInicioCierre = document.getElementById('hdr-hora-inicio'); if (elInicioCierre) elInicioCierre.innerText = '—';
   volverSeleccion();
   renderListaEmpleados();
   actualizarIndicadoresCajaHeader();

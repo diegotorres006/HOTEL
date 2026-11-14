@@ -197,7 +197,7 @@ function abrirModalCheckin(hab, modo) {
   const esReserva = modo === 'reserva';
   window._cinAutoSyncPagado = true;
   document.getElementById('cin-hab-num').innerText = 'HAB ' + hab.numero;
-  document.getElementById('cin-hab-sub').innerText = hab.piso + ' · ' + hab.tipo + ' (' + hab.descripcionCamas + ') · Capacidad: ' + hab.capacidad + ' pers. · Tarifa oficial $' + hab.tarifa + '.00 / noche';
+
   document.getElementById('cin-modal-titulo').innerText = esReserva ? 'Registro de Reserva Futura' : 'Registro de Ingreso (Check-in)';
 
   document.getElementById('cin-aviso-futuro').classList.toggle('hidden', !esReserva);
@@ -219,9 +219,9 @@ function abrirModalCheckin(hab, modo) {
   recalcularEstadiaCin(true);
 
   if (sesionActiva) {
-    document.getElementById('cin-empleado-badge').innerText = sesionActiva.empleado.nombre;
-    document.getElementById('cin-turno-badge').innerText = sesionActiva.turno;
-    document.getElementById('cin-hora-registro').innerText = ahoraHora;
+    const eb = document.getElementById('cin-empleado-badge'); if (eb) eb.innerText = sesionActiva.empleado.nombre;
+    const tb = document.getElementById('cin-turno-badge'); if (tb) tb.innerText = sesionActiva.turno;
+    const hr = document.getElementById('cin-hora-registro'); if (hr) hr.innerText = ahoraHora;
   }
 
   document.getElementById('alerta-lista-negra').classList.add('hidden');

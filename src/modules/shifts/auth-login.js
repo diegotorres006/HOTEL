@@ -143,9 +143,9 @@ function iniciarSesion(empleado) {
   document.getElementById('pantalla-login').classList.add('hidden');
   document.getElementById('app-principal').classList.remove('hidden');
 
-  document.getElementById('hdr-empleado').innerText = empleado.nombre;
+  const elEmp = document.getElementById('hdr-empleado'); if (elEmp) elEmp.innerText = empleado.nombre;
   const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = empleado.turno;
-  document.getElementById('hdr-hora-inicio').innerText = formatHora(ahora);
+  const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = formatHora(ahora);
 
   actualizarInterfazSegunFecha();
   actualizarIndicadoresCajaHeader();

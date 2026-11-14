@@ -12,9 +12,9 @@ function finalizarArranqueAplicacion() {
   if (!sesionActiva || !sesionActiva.empleado) {
     const hayTurnosPrevios = Array.isArray(turnosHistoricos) && turnosHistoricos.length > 0;
     if (hayTurnosPrevios) {
-      document.getElementById('hdr-empleado').innerText = 'Sin operador activo';
-      document.getElementById('hdr-turno').innerText = 'Turno Cerrado';
-      document.getElementById('hdr-hora-inicio').innerText = '—';
+      const elEmp = document.getElementById('hdr-empleado'); if (elEmp) elEmp.innerText = 'Sin operador activo';
+      const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = 'Turno Cerrado';
+      const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = '—';
       if (typeof abrirModalLoginEmpleado === 'function') {
         abrirModalLoginEmpleado();
       }
@@ -56,9 +56,9 @@ function finalizarArranqueAplicacion() {
 
   if (sesionActiva && sesionActiva.empleado) {
     document.getElementById('pantalla-login').classList.add('hidden');
-    document.getElementById('hdr-empleado').innerText = sesionActiva.empleado.nombre;
-    document.getElementById('hdr-turno').innerText = sesionActiva.turno;
-    document.getElementById('hdr-hora-inicio').innerText = formatHora(new Date(sesionActiva.horaInicio));
+    const elEmp = document.getElementById('hdr-empleado'); if (elEmp) elEmp.innerText = sesionActiva.empleado.nombre;
+    const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = sesionActiva.turno;
+    const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = formatHora(new Date(sesionActiva.horaInicio));
   }
 
   document.getElementById('app-principal').classList.remove('hidden');

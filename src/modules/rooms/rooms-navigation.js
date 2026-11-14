@@ -25,40 +25,26 @@ function actualizarInterfazSegunFecha() {
   if (inputFecha) inputFecha.value = fechaSeleccionada;
   if (lblDia) lblDia.innerText = formatearFechaLegible(fechaSeleccionada);
 
-  const banner = document.getElementById('banner-contextual-dia');
   const btnReservadas = document.getElementById('f-reservadas');
   const btnPendientes = document.getElementById('f-pendientes');
   const leyendaReserva = document.getElementById('leyenda-item-reservada');
   const leyenda12PM = document.getElementById('leyenda-item-12pm');
-  if (!banner) return;
 
   if (fechaSeleccionada < FECHA_HOY) {
-    banner.className = 'bg-amber-950/60 border-b border-amber-800 px-5 py-1.5 flex flex-wrap items-center justify-between text-xs text-amber-200';
-    document.getElementById('banner-icono').className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
-    document.getElementById('banner-texto').innerHTML = '<strong>ARCHIVO HISTÓRICO (Solo Lectura):</strong> Registro correspondiente al ' + formatearFechaLegible(fechaSeleccionada) + '. Modificaciones deshabilitadas.';
-    document.getElementById('banner-etiqueta').innerText = 'Archivo Cerrado';
-    btnReservadas.classList.add('hidden');
-    btnPendientes.classList.add('hidden');
-    leyendaReserva.classList.add('hidden');
-    leyenda12PM.classList.add('hidden');
+    if (btnReservadas) btnReservadas.classList.add('hidden');
+    if (btnPendientes) btnPendientes.classList.add('hidden');
+    if (leyendaReserva) leyendaReserva.classList.add('hidden');
+    if (leyenda12PM) leyenda12PM.classList.add('hidden');
   } else if (fechaSeleccionada > FECHA_HOY) {
-    banner.className = 'bg-indigo-950/60 border-b border-indigo-800 px-5 py-1.5 flex flex-wrap items-center justify-between text-xs text-indigo-200';
-    document.getElementById('banner-icono').className = 'w-2 h-2 rounded-full bg-indigo-400 inline-block';
-    document.getElementById('banner-texto').innerHTML = '<strong>PROGRAMACIÓN DE RESERVAS:</strong> ' + formatearFechaLegible(fechaSeleccionada) + '. Seleccione una habitación disponible para registrar una reserva.';
-    document.getElementById('banner-etiqueta').innerText = 'Modo Reservas';
-    btnReservadas.classList.remove('hidden');
-    btnPendientes.classList.add('hidden');
-    leyendaReserva.classList.remove('hidden');
-    leyenda12PM.classList.add('hidden');
+    if (btnReservadas) btnReservadas.classList.remove('hidden');
+    if (btnPendientes) btnPendientes.classList.add('hidden');
+    if (leyendaReserva) leyendaReserva.classList.remove('hidden');
+    if (leyenda12PM) leyenda12PM.classList.add('hidden');
   } else {
-    banner.className = 'bg-slate-200/70 border-b border-slate-300 px-5 py-1.5 flex flex-wrap items-center justify-between text-xs text-slate-700';
-    document.getElementById('banner-icono').className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
-    document.getElementById('banner-texto').innerHTML = '<strong>OPERACIÓN DIARIA:</strong> Registro de ingresos, control de cobros y salidas del turno en curso.';
-    document.getElementById('banner-etiqueta').innerText = 'En curso';
-    btnReservadas.classList.remove('hidden');
-    btnPendientes.classList.remove('hidden');
-    leyendaReserva.classList.remove('hidden');
-    leyenda12PM.classList.remove('hidden');
+    if (btnReservadas) btnReservadas.classList.remove('hidden');
+    if (btnPendientes) btnPendientes.classList.remove('hidden');
+    if (leyendaReserva) leyendaReserva.classList.remove('hidden');
+    if (leyenda12PM) leyenda12PM.classList.remove('hidden');
   }
 }
 

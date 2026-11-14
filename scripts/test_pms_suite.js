@@ -339,13 +339,17 @@ assert(!hdrHtml.includes('id="reloj-real"'), 'Header no debe mostrar reloj Hora 
 assert(!hdrHtml.includes('crearRespaldoManualEnDisco'), 'Header no debe mostrar botón Respaldo');
 assert(!hdrHtml.includes('Gestión de Recepción'), 'Header no debe mostrar subtítulo Gestión de Recepción');
 assert(!hdrHtml.includes('id="hdr-turno"'), 'Header no debe mostrar Turno actual');
+assert(!hdrHtml.includes('id="hdr-empleado"') && !hdrHtml.includes('id="hdr-hora-inicio"'), 'Header no debe mostrar fila de Recepcionista / Inicio');
 assert(!hdrHtml.includes('Cambiar Operador'), 'Header no debe mostrar botón Cambiar Operador');
 assert(!hdrHtml.includes('id="hdr-google-email"'), 'Header no debe mostrar barra/correo Google Auth');
 assert(!hdrHtml.includes('abrirModalHistorialTurnos(false)'), 'Header no debe mostrar botón Turnos');
 assert(!hdrHtml.includes('BD Disco Activa'), 'Header no debe mostrar etiqueta obsoleta de BD Disco');
 assert(!/localstorage/i.test(hdrHtml), 'UI visible no debe mencionar LocalStorage');
 assert(!dateBarHtml.includes('id="badge-estado-dia"'), 'Barra de fechas no debe mostrar badge Operación del Día');
+assert(!dateBarHtml.includes('id="banner-contextual-dia"') && !dateBarHtml.includes('OPERACIÓN DIARIA:'), 'Barra de fechas no debe mostrar banner Operación Diaria');
 assert(!compHtml.includes('Consulta automática de historial y SRI'), 'Modal check-in no debe mostrar subtítulo SRI');
+assert(!compHtml.includes('id="cin-hab-sub"'), 'Modal check-in no debe mostrar subtítulo de piso/capacidad/tarifa oficial');
+assert(!compHtml.includes('id="cin-empleado-badge"') && !compHtml.includes('id="cin-turno-badge"') && !compHtml.includes('id="cin-hora-registro"') && !compHtml.includes('Operador Responsable<') && !compHtml.includes('Hora del Sistema'), 'Modal check-in no debe mostrar caja Operador Responsable / Hora del Sistema');
 assert(!compHtml.includes('Ingrese Cédula o RUC para consulta automática en base histórica y SRI / D2Fac.'), 'Modal check-in no debe mostrar texto de ayuda SRI');
 assert(!compHtml.includes('Solo control interno de recepción'), 'Modal check-in no debe mostrar subtexto Solo control interno de recepción');
 assert(!compHtml.includes('Facturar a Cédula/RUC del usuario'), 'Modal check-in no debe mostrar subtexto Facturar a Cédula/RUC del usuario');
