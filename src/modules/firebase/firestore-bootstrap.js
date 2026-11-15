@@ -7,30 +7,6 @@ async function sembrarEstadoInicialEnFirestore(inst, hashesSync, emailOperador) 
   const { sdk, db } = inst;
   const batch = sdk.writeBatch(db);
 
-  if (!sesionActiva || !sesionActiva.empleado) {
-    const emp0 = empleados[0] || EMPLEADOS_DEFAULT[0];
-    sesionActiva = {
-      idTurno: 'TUR-' + Date.now().toString().slice(-6),
-      empleado: emp0,
-      turno: emp0.turno,
-      horaInicio: new Date().toISOString(),
-      registros: [],
-      fondoInicialHospedaje: Number(configCajas?.fondoFijoHospedaje || 200),
-      recaudadoEfectivoHospedaje: 0,
-      recaudadoTransferenciaHospedaje: 0,
-      recaudadoDatafonoHospedaje: 0,
-      fondoInicialBar: Number(configCajas?.fondoFijoBar || 50),
-      recaudadoEfectivoBar: 0,
-      recaudadoTransferenciaBar: 0,
-      recaudadoDatafonoBar: 0,
-      totalPagado: 0,
-      totalEfectivo: 0,
-      totalTransferencia: 0,
-      totalDatafono: 0,
-      totalDebito: 0
-    };
-  }
-
   const mapeoConfig = [
     ['habitaciones', obtenerHabitacionesConfig()],
     ['cajas', configCajas],

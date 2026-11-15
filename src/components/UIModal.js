@@ -239,7 +239,11 @@ const UIModal = {
           this.cerrarAviso();
         }
       },
-      'pantalla-login': () => { if (typeof cerrarModalLoginEmpleado === 'function') cerrarModalLoginEmpleado(); }
+      'pantalla-login': () => {
+        if (typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && typeof window !== 'undefined' && window._pinValidadoEnEstaCarga) {
+          if (typeof cerrarModalLoginEmpleado === 'function') cerrarModalLoginEmpleado();
+        }
+      }
     };
     const fn = mapasCierre[modalId];
     if (typeof fn === 'function') {

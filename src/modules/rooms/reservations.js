@@ -108,6 +108,23 @@ function confirmarGuardarAbonoReserva() {
     hab.huesped.obs = (hab.huesped.obs ? hab.huesped.obs + ' · ' : '') + `Abono $${valor.toFixed(2)} (${metodo}: ${obs})`;
   }
 
+  if (typeof registrarCambioHabitacion === 'function') {
+    registrarCambioHabitacion(hab, 'ABONO', `$${valor.toFixed(2)} (${metodo})`);
+  }
+  if (typeof obtenerRegistrosLinkedEstancia === 'function') {
+    obtenerRegistrosLinkedEstancia(hab).forEach(({ hab: hDia }) => {
+      if (hDia !== hab) {
+        hDia.pagado = hab.pagado;
+        hDia.debito = hab.debito;
+        if (hab.huesped && hDia.huesped) hDia.huesped.obs = hab.huesped.obs;
+        hDia.modificadoPor = hab.modificadoPor || null;
+        hDia.horaModificacion = hab.horaModificacion || null;
+        hDia.fechaModificacion = hab.fechaModificacion || null;
+        hDia.historialCambios = [...(hab.historialCambios || [])];
+      }
+    });
+  }
+
   if (sesionActiva) {
     if (valor > 0) {
       registrarIngresoHospedaje(valor, metodo);
@@ -117,7 +134,7 @@ function confirmarGuardarAbonoReserva() {
 
   const detalleAccion = `Hab #${hab.numero} · Abono $${valor.toFixed(2)} (${metodo}) - ${hab.huesped?.nombre || 'Reserva'}${obs ? ' [' + obs + ']' : ''}`;
   registrarAccion('ABONO', detalleAccion, hab.numero);
-  guardarStorage('registros_diarios', registrosDiarios);
+  guardarStorage('registros_diarios', registrosDiarios, true);
 
   cerrarModalAbonoReserva();
   cerrarModalDetalle();
@@ -325,9 +342,13 @@ function confirmarReasignarHabitacion() {
       habDestino.huesped = { ...habActual.huesped };
       habDestino.pagado = habActual.pagado;
       habDestino.debito = habActual.debito;
-      habDestino.registradoPor = habActual.registradoPor;
+      habDestino.registradoPor = habActual.registradoPor || (typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : 'Sin Operador');
       habDestino.turnoRegistro = habActual.turnoRegistro;
       habDestino.horaRegistro = habActual.horaRegistro;
+      habDestino.historialCambios = [...(habActual.historialCambios || [])];
+      if (typeof registrarCambioHabitacion === 'function') {
+        registrarCambioHabitacion(habDestino, 'CAMBIO HAB', `De Hab #${habActual.numero} a #${habDestino.numero}`);
+      }
       habDestino.origenBooking = false;
       habDestino.codigoBooking = null;
     }
@@ -336,10 +357,16 @@ function confirmarReasignarHabitacion() {
     habActual.huesped = null;
     habActual.pagado = 0;
     habActual.debito = 0;
+    habActual.registradoPor = null;
+    habActual.modificadoPor = null;
+    habActual.horaModificacion = null;
+    habActual.fechaModificacion = null;
+    habActual.historialCambios = [];
     habActual.codigoBooking = null;
     habActual.origenBooking = false;
 
-    guardarStorage('registros_diarios', registrosDiarios);
+    registrarAccion('CAMBIO HABITACIÓN', `Hab #${habActual.numero} → #${habDestino?.numero || nuevoId} (${habDestino?.huesped?.nombre || 'Reserva'})`, habDestino?.numero || habActual.numero);
+    guardarStorage('registros_diarios', registrosDiarios, true);
     renderCuadrados();
   }
 

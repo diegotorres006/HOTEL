@@ -4,65 +4,55 @@
    ========================================================================== */
 
 function renderListaEmpleados() {
-  const cont = document.getElementById('lista-empleados-login');
-  if (!cont) return;
+  // Acceso directo exclusivo por PIN de 4 dígitos (se conserva la función por compatibilidad)
+  actualizarHeaderOperadorUI();
+}
 
-  cont.innerHTML = empleados.map(e => {
-    const iniciales = e.nombre.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
-    return `
-      <button onclick="seleccionarEmpleadoLogin(${e.id})"
-        class="w-full flex items-center gap-3 p-3 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-400 transition text-left group">
-        <div class="w-9 h-9 rounded bg-slate-800 flex items-center justify-center text-white font-bold text-xs shrink-0">
-          ${iniciales}
-        </div>
-        <div class="flex-1 min-w-0">
-          <div class="font-bold text-slate-900 text-xs truncate">${e.nombre}</div>
-          <div class="text-[11px] text-slate-500 truncate">${e.cargo} · <span class="text-slate-700 font-medium">${e.turno}</span></div>
-        </div>
-        <div class="text-[11px] text-slate-600 group-hover:text-slate-900 font-semibold transition">
-          Seleccionar →
-        </div>
-      </button>
-    `;
-  }).join('');
+function actualizarHeaderOperadorUI() {
+  const elPinNombre = document.getElementById('pin-operador-nombre');
+  const elBtnPin = document.getElementById('btn-pin-operador');
+  const nombre = (typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && sesionActiva.empleado.nombre)
+    ? sesionActiva.empleado.nombre
+    : 'Ingresar PIN';
+  if (elPinNombre) elPinNombre.innerText = nombre;
+  if (elBtnPin) {
+    elBtnPin.title = (sesionActiva && sesionActiva.empleado)
+      ? `Operador activo: ${nombre}. Clic para cambiar de empleado con PIN de 4 dígitos.`
+      : 'Ingresar PIN personal de 4 dígitos';
+  }
 }
 
 function seleccionarEmpleadoLogin(id) {
-  empleadoLoginSeleccionado = empleados.find(e => e.id === id);
-  pinActual = '';
-  document.getElementById('login-nombre-seleccionado').innerText = empleadoLoginSeleccionado.nombre;
-  document.getElementById('login-turno-sugerido').innerText = empleadoLoginSeleccionado.turno;
-  document.getElementById('login-error').classList.add('hidden');
-  actualizarPinDots();
+  empleadoLoginSeleccionado = Array.isArray(empleados) ? empleados.find(e => e.id === id) || null : null;
+  pinLimpiar();
+}
 
-  document.getElementById('seccion-pin').classList.remove('hidden');
-  document.getElementById('lista-empleados-login').classList.add('opacity-40', 'pointer-events-none');
+function pinLimpiar() {
+  pinActual = '';
+  const errEl = document.getElementById('login-error');
+  if (errEl) errEl.classList.add('hidden');
+  actualizarPinDots();
 }
 
 function volverSeleccion() {
   empleadoLoginSeleccionado = null;
-  pinActual = '';
-  const secPin = document.getElementById('seccion-pin');
-  const listaEmp = document.getElementById('lista-empleados-login');
-  const errEl = document.getElementById('login-error');
-  if (secPin) secPin.classList.add('hidden');
-  if (listaEmp) listaEmp.classList.remove('opacity-40', 'pointer-events-none');
-  if (errEl) errEl.classList.add('hidden');
+  pinLimpiar();
 }
 
 function pinPresionar(digito) {
   if (pinActual.length >= 4) return;
-  pinActual += digito;
+  pinActual += String(digito);
   actualizarPinDots();
   if (pinActual.length === 4) {
-    setTimeout(verificarPin, 150);
+    setTimeout(verificarPin, 120);
   }
 }
 
 function pinBorrar() {
   pinActual = pinActual.slice(0, -1);
   actualizarPinDots();
-  document.getElementById('login-error').classList.add('hidden');
+  const errEl = document.getElementById('login-error');
+  if (errEl) errEl.classList.add('hidden');
 }
 
 function actualizarPinDots() {
@@ -76,11 +66,14 @@ function actualizarPinDots() {
 }
 
 function verificarPin() {
-  if (!empleadoLoginSeleccionado) return;
-  if (pinActual === empleadoLoginSeleccionado.pin) {
-    iniciarSesion(empleadoLoginSeleccionado);
+  if (pinActual.length !== 4) return;
+  const lista = Array.isArray(empleados) ? empleados : [];
+  const empleadoEncontrado = lista.find(e => String(e.pin) === String(pinActual));
+  if (empleadoEncontrado) {
+    iniciarSesion(empleadoEncontrado);
   } else {
-    document.getElementById('login-error').classList.remove('hidden');
+    const errEl = document.getElementById('login-error');
+    if (errEl) errEl.classList.remove('hidden');
     pinActual = '';
     actualizarPinDots();
   }
@@ -88,70 +81,123 @@ function verificarPin() {
 
 window.addEventListener('keydown', (e) => {
   const loginEl = document.getElementById('pantalla-login');
-  const pinEl = document.getElementById('seccion-pin');
-  if (loginEl && !loginEl.classList.contains('hidden') && pinEl && !pinEl.classList.contains('hidden')) {
+  if (loginEl && !loginEl.classList.contains('hidden')) {
     if (e.key >= '0' && e.key <= '9') pinPresionar(e.key);
     else if (e.key === 'Backspace') pinBorrar();
-    else if (e.key === 'Escape') volverSeleccion();
+    else if (e.key === 'Escape') {
+      if (sesionActiva && sesionActiva.empleado && window._pinValidadoEnEstaCarga) {
+        cerrarModalLoginEmpleado();
+      } else {
+        pinLimpiar();
+      }
+    }
   }
 });
 
 function abrirModalLoginEmpleado() {
-  volverSeleccion();
-  renderListaEmpleados();
-  document.getElementById('pantalla-login').classList.remove('hidden');
+  pinLimpiar();
+  const sesionValida = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado);
+  const puedeCancelar = sesionValida && Boolean(window._pinValidadoEnEstaCarga);
+  const btnCerrar = document.getElementById('btn-cerrar-login-modal');
+  if (btnCerrar) btnCerrar.classList.toggle('hidden', !puedeCancelar);
+
+  const bannerActual = document.getElementById('login-operador-actual-banner');
+  const lblActual = document.getElementById('login-nombre-actual');
+  if (bannerActual) {
+    bannerActual.classList.toggle('hidden', !sesionValida);
+    if (sesionValida && lblActual) lblActual.innerText = sesionActiva.empleado.nombre || '';
+  }
+  const elLogin = document.getElementById('pantalla-login');
+  if (elLogin) elLogin.classList.remove('hidden');
 }
 
 function cerrarModalLoginEmpleado() {
-  document.getElementById('pantalla-login').classList.add('hidden');
+  if (!sesionActiva || !sesionActiva.empleado || !window._pinValidadoEnEstaCarga) return false;
+  const elLogin = document.getElementById('pantalla-login');
+  if (elLogin) elLogin.classList.add('hidden');
+  return true;
 }
 
-function iniciarSesion(empleado) {
-  const ahora = new Date();
+function iniciarSesion(empleado, fechaHoraOverride = null) {
+  if (!empleado) return;
+  const ahora = fechaHoraOverride instanceof Date ? fechaHoraOverride : new Date();
   const fFijoHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
   const fFijoBar = Number(configCajas?.fondoFijoBar || 50.00);
+  const empReal = (Array.isArray(empleados)
+    ? empleados.find(e => e.id === empleado.id || (empleado.pin && e.pin === empleado.pin))
+    : null) || empleado;
 
-  sesionActiva = {
-    idTurno: 'TUR-' + Date.now().toString().slice(-6),
-    empleado: empleado,
-    turno: empleado.turno,
-    horaInicio: ahora.toISOString(),
-    registros: [],
+  window._pinValidadoEnEstaCarga = true;
 
-    // Caja Hospedaje Independiente (Fondo Fijo $200.00)
-    fondoInicialHospedaje: fFijoHosp,
-    recaudadoEfectivoHospedaje: 0,
-    recaudadoTransferenciaHospedaje: 0,
-    recaudadoDatafonoHospedaje: 0,
+  let registroDia = null;
+  if (typeof registrarIngresoPinDia === 'function') {
+    registroDia = registrarIngresoPinDia(empReal, ahora);
+  }
 
-    // Caja Bar Independiente (Fondo Fijo $50.00)
-    fondoInicialBar: fFijoBar,
-    recaudadoEfectivoBar: 0,
-    recaudadoTransferenciaBar: 0,
-    recaudadoDatafonoBar: 0,
+  const yaHayCajaAbierta = Boolean(sesionActiva && sesionActiva.empleado);
+  if (yaHayCajaAbierta) {
+    sesionActiva.empleado = empReal;
+    sesionActiva.turno = empReal.turno;
+    sesionActiva.ultimoCambioPinAt = ahora.toISOString();
+    if (!Array.isArray(sesionActiva.operadoresParticipantes)) {
+      sesionActiva.operadoresParticipantes = [];
+    }
+    if (!sesionActiva.operadoresParticipantes.includes(empReal.nombre)) {
+      sesionActiva.operadoresParticipantes.push(empReal.nombre);
+    }
+  } else {
+    sesionActiva = {
+      idTurno: 'TUR-' + Date.now().toString().slice(-6),
+      empleado: empReal,
+      turno: empReal.turno,
+      horaInicio: (registroDia && registroDia.horaIngreso) ? registroDia.horaIngreso : ahora.toISOString(),
+      ultimoCambioPinAt: ahora.toISOString(),
+      operadoresParticipantes: [empReal.nombre],
+      registros: [],
 
-    // Compatibilidad global
-    totalPagado: 0,
-    totalEfectivo: 0,
-    totalTransferencia: 0,
-    totalDatafono: 0,
-    totalDebito: 0
-  };
+      // Caja Hospedaje Independiente (Fondo Fijo $200.00)
+      fondoInicialHospedaje: fFijoHosp,
+      recaudadoEfectivoHospedaje: 0,
+      recaudadoTransferenciaHospedaje: 0,
+      recaudadoDatafonoHospedaje: 0,
+
+      // Caja Bar Independiente (Fondo Fijo $50.00)
+      fondoInicialBar: fFijoBar,
+      recaudadoEfectivoBar: 0,
+      recaudadoTransferenciaBar: 0,
+      recaudadoDatafonoBar: 0,
+
+      // Compatibilidad global
+      totalPagado: 0,
+      totalEfectivo: 0,
+      totalTransferencia: 0,
+      totalDatafono: 0,
+      totalDebito: 0
+    };
+  }
+
   guardarStorage('sesion_activa', sesionActiva);
-  registrarAccion('APERTURA DE TURNO', empleado.nombre + ' inició sesión en ' + empleado.turno + ' · Fondo Hospedaje: $' + fFijoHosp.toFixed(2) + ' · Fondo Bar: $' + fFijoBar.toFixed(2));
+  const horaIngresoStr = registroDia && registroDia.horaIngreso ? formatHora(new Date(registroDia.horaIngreso)) : formatHora(ahora);
+  registrarAccion(
+    yaHayCajaAbierta ? 'CAMBIO DE OPERADOR (PIN)' : 'INGRESO POR PIN',
+    empReal.nombre + ' validó PIN (Ingreso del día: ' + horaIngresoStr + ') · Fondo Hospedaje: $' + Number(sesionActiva.fondoInicialHospedaje || fFijoHosp).toFixed(2) + ' · Fondo Bar: $' + Number(sesionActiva.fondoInicialBar || fFijoBar).toFixed(2)
+  );
 
-  document.getElementById('pantalla-login').classList.add('hidden');
-  document.getElementById('app-principal').classList.remove('hidden');
+  const elLogin = document.getElementById('pantalla-login');
+  if (elLogin) elLogin.classList.add('hidden');
+  const elApp = document.getElementById('app-principal');
+  if (elApp) elApp.classList.remove('hidden');
 
-  const elEmp = document.getElementById('hdr-empleado'); if (elEmp) elEmp.innerText = empleado.nombre;
-  const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = empleado.turno;
-  const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = formatHora(ahora);
+  const elEmp = document.getElementById('hdr-empleado'); if (elEmp) elEmp.innerText = empReal.nombre;
+  const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = empReal.turno;
+  const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = horaIngresoStr;
+  actualizarHeaderOperadorUI();
 
-  actualizarInterfazSegunFecha();
+  if (typeof actualizarInterfazSegunFecha === 'function') actualizarInterfazSegunFecha();
   if (typeof actualizarVisibilidadBotonAdmin === 'function') {
     actualizarVisibilidadBotonAdmin();
   }
-  actualizarIndicadoresCajaHeader();
-  renderCuadrados();
-  tickReloj();
+  if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
+  if (typeof renderCuadrados === 'function') renderCuadrados();
+  if (typeof tickReloj === 'function') tickReloj();
 }

@@ -115,7 +115,10 @@ function confirmarCargoLavanderia() {
     }
   }
 
-  // Sincronizar en todos los días vinculados de la estadía
+  // Trazabilidad por empleado activo y sincronización multi-día
+  if (typeof registrarCambioHabitacion === 'function') {
+    registrarCambioHabitacion(hab, 'LAVANDERÍA', `${prendasRaw} prenda(s) · $${total.toFixed(2)}`);
+  }
   if (typeof obtenerRegistrosLinkedEstancia === 'function') {
     const vinculados = obtenerRegistrosLinkedEstancia(hab);
     vinculados.forEach(({ hab: hDia }) => {
@@ -123,6 +126,10 @@ function confirmarCargoLavanderia() {
         hDia.cargosLavanderia = [...hab.cargosLavanderia];
         hDia.pagado = hab.pagado;
         hDia.debito = hab.debito;
+        hDia.modificadoPor = hab.modificadoPor || null;
+        hDia.horaModificacion = hab.horaModificacion || null;
+        hDia.fechaModificacion = hab.fechaModificacion || null;
+        hDia.historialCambios = [...(hab.historialCambios || [])];
       }
     });
   }

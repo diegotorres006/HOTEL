@@ -171,7 +171,9 @@ function confirmarVentaRapida() {
   const totalVenta = cant * Number(productoVentaSeleccionado.precio);
   const ahora = new Date();
   const horaStr = ahora.toTimeString().slice(0, 5);
-  const operadorNombre = sesionActiva ? sesionActiva.empleado.nombre : 'Recepción';
+  const operadorNombre = typeof obtenerOperadorActivoNombre === 'function'
+    ? obtenerOperadorActivoNombre()
+    : (sesionActiva ? sesionActiva.empleado.nombre : 'Sin Operador');
 
   // 1. Descontar stock
   productoVentaSeleccionado.stock -= cant;
@@ -222,6 +224,22 @@ function confirmarVentaRapida() {
       habObj.debito = Number((Number(habObj.debito || 0) + totalVenta).toFixed(2));
     } else {
       habObj.pagado = Number((Number(habObj.pagado || 0) + totalVenta).toFixed(2));
+    }
+    if (typeof registrarCambioHabitacion === 'function') {
+      registrarCambioHabitacion(habObj, 'BAR', `${cant}x ${productoVentaSeleccionado.nombre} ($${totalVenta.toFixed(2)})`, horaStr);
+    }
+    if (typeof obtenerRegistrosLinkedEstancia === 'function') {
+      obtenerRegistrosLinkedEstancia(habObj).forEach(({ hab: hDia }) => {
+        if (hDia !== habObj) {
+          hDia.cargosBar = [...habObj.cargosBar];
+          hDia.pagado = habObj.pagado;
+          hDia.debito = habObj.debito;
+          hDia.modificadoPor = habObj.modificadoPor || null;
+          hDia.horaModificacion = habObj.horaModificacion || null;
+          hDia.fechaModificacion = habObj.fechaModificacion || null;
+          hDia.historialCambios = [...(habObj.historialCambios || [])];
+        }
+      });
     }
 
     guardarStorage('registros_diarios', registrosDiarios, true);

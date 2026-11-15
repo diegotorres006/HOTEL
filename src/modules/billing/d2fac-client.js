@@ -350,6 +350,20 @@ async function emitirFacturaD2FacAPI(params) {
 
     if (habObj) {
       habObj.facturaEmitida = facturaGuardada;
+      if (typeof registrarCambioHabitacion === 'function') {
+        registrarCambioHabitacion(habObj, 'FACTURA', `${facturaGuardada.secuencial} ($${totalNum.toFixed(2)})`);
+      }
+      if (typeof obtenerRegistrosLinkedEstancia === 'function') {
+        obtenerRegistrosLinkedEstancia(habObj).forEach(({ hab: hDia }) => {
+          if (hDia !== habObj) {
+            hDia.facturaEmitida = { ...facturaGuardada };
+            hDia.modificadoPor = habObj.modificadoPor || null;
+            hDia.horaModificacion = habObj.horaModificacion || null;
+            hDia.fechaModificacion = habObj.fechaModificacion || null;
+            hDia.historialCambios = [...(habObj.historialCambios || [])];
+          }
+        });
+      }
       guardarStorage('registros_diarios', registrosDiarios);
     }
 

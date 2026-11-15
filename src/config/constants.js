@@ -504,10 +504,10 @@ const MIGRACION_TURNOS_LEGACY = {
 };
 
 const EMPLEADOS_DEFAULT = [
-  { id: 1, nombre: 'Wilson Paredes',  cargo: 'Recepcionista',  pin: '1234', turno: TURNOS_HOTEL_NORTE.MANANA, color: 'bg-slate-800' },
-  { id: 2, nombre: 'Denis Salazar',   cargo: 'Recepcionista',  pin: '5678', turno: TURNOS_HOTEL_NORTE.NOCHE,  color: 'bg-blue-800' },
-  { id: 3, nombre: 'Carmen Rojas',    cargo: 'Recepcionista',  pin: '9012', turno: TURNOS_HOTEL_NORTE.TARDE,  color: 'bg-teal-800' },
-  { id: 4, nombre: 'Administradora General', cargo: 'Administración', pin: '0000', turno: TURNOS_HOTEL_NORTE.SUPERVISION, color: 'bg-purple-900' },
+  { id: 1, nombre: 'Wilson Paredes',  cargo: 'Recepcionista',  pin: '1234', turno: TURNOS_HOTEL_NORTE.MANANA, color: 'bg-slate-800', tarifaHora: 0, asistenciaDiaria: {} },
+  { id: 2, nombre: 'Denis Salazar',   cargo: 'Recepcionista',  pin: '5678', turno: TURNOS_HOTEL_NORTE.NOCHE,  color: 'bg-blue-800',  tarifaHora: 0, asistenciaDiaria: {} },
+  { id: 3, nombre: 'Carmen Rojas',    cargo: 'Recepcionista',  pin: '9012', turno: TURNOS_HOTEL_NORTE.TARDE,  color: 'bg-teal-800',  tarifaHora: 0, asistenciaDiaria: {} },
+  { id: 4, nombre: 'Administradora General', cargo: 'Administración', pin: '0000', turno: TURNOS_HOTEL_NORTE.SUPERVISION, color: 'bg-purple-900', tarifaHora: 0, asistenciaDiaria: {} },
 ];
 
 const CATEGORIAS_BAR = [

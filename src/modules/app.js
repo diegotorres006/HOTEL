@@ -10,39 +10,9 @@ function finalizarArranqueAplicacion() {
   const fBaseBar = Number(configCajas?.fondoFijoBar || 50.00);
 
   if (!sesionActiva || !sesionActiva.empleado) {
-    const hayTurnosPrevios = Array.isArray(turnosHistoricos) && turnosHistoricos.length > 0;
-    if (hayTurnosPrevios) {
-      const elEmp = document.getElementById('hdr-empleado'); if (elEmp) elEmp.innerText = 'Sin operador activo';
-      const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = 'Turno Cerrado';
-      const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = '—';
-      if (typeof abrirModalLoginEmpleado === 'function') {
-        abrirModalLoginEmpleado();
-      }
-    } else {
-      const empDefault = empleados[0] || EMPLEADOS_DEFAULT[0];
-      const ahora = new Date();
-      sesionActiva = {
-        idTurno: 'TUR-' + Date.now().toString().slice(-6),
-        empleado: empDefault,
-        turno: empDefault.turno,
-        horaInicio: ahora.toISOString(),
-        registros: [],
-        fondoInicialHospedaje: fBaseHosp,
-        recaudadoEfectivoHospedaje: 0,
-        recaudadoTransferenciaHospedaje: 0,
-        recaudadoDatafonoHospedaje: 0,
-        fondoInicialBar: fBaseBar,
-        recaudadoEfectivoBar: 0,
-        recaudadoTransferenciaBar: 0,
-        recaudadoDatafonoBar: 0,
-        totalPagado: 0,
-        totalEfectivo: 0,
-        totalTransferencia: 0,
-        totalDatafono: 0,
-        totalDebito: 0
-      };
-      guardarStorage('sesion_activa', sesionActiva);
-    }
+    const elEmp = document.getElementById('hdr-empleado'); if (elEmp) elEmp.innerText = 'Sin operador activo';
+    const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = 'Pendiente de PIN';
+    const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = '—';
   } else if (typeof sesionActiva.fondoInicialHospedaje !== 'number') {
     sesionActiva.fondoInicialHospedaje = fBaseHosp;
     sesionActiva.recaudadoEfectivoHospedaje = sesionActiva.totalEfectivo || 0;
@@ -54,11 +24,17 @@ function finalizarArranqueAplicacion() {
     sesionActiva.recaudadoDatafonoBar = 0;
   }
 
-  if (sesionActiva && sesionActiva.empleado) {
+  if (sesionActiva && sesionActiva.empleado && window._pinValidadoEnEstaCarga) {
     document.getElementById('pantalla-login').classList.add('hidden');
     const elEmp = document.getElementById('hdr-empleado'); if (elEmp) elEmp.innerText = sesionActiva.empleado.nombre;
     const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = sesionActiva.turno;
     const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = formatHora(new Date(sesionActiva.horaInicio));
+  } else if (typeof abrirModalLoginEmpleado === 'function') {
+    abrirModalLoginEmpleado();
+  }
+
+  if (typeof actualizarHeaderOperadorUI === 'function') {
+    actualizarHeaderOperadorUI();
   }
 
   document.getElementById('app-principal').classList.remove('hidden');

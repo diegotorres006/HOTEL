@@ -12,6 +12,7 @@ function refrescarVistasDespuesDeSync() {
     if (typeof actualizarVisibilidadBotonAdmin === 'function') actualizarVisibilidadBotonAdmin();
     if (typeof renderListaEmpleados === 'function') renderListaEmpleados();
     if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
+    if (typeof actualizarHeaderOperadorUI === 'function') actualizarHeaderOperadorUI();
     if (typeof renderCuadrados === 'function') renderCuadrados();
     if (typeof renderVistaBar === 'function') renderVistaBar();
 

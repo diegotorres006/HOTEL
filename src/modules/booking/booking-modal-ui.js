@@ -129,7 +129,8 @@ function sincronizarReservasEnRack(notificarNuevas = false, nuevasLista = []) {
         hab.pagado = 0;
         hab.debito = Number(r.tarifa) || hab.tarifa;
         hab.numHuespedes = Number(r.numHuespedes) || hab.capacidad;
-        hab.registradoPor = 'Booking Sync';
+        hab.registradoPor = r.registradoPor || 'Booking Sync';
+        hab.modificadoPor = r.modificadoPor || hab.modificadoPor || null;
         hab.turnoRegistro = 'Pre-asignación Booking.com';
         hab.horaRegistro = hab.horaRegistro || formatHora(new Date());
       }
@@ -191,7 +192,15 @@ function cambiarHabitacionReservaBooking(codigoBooking, nuevaHabId) {
   });
 
   r.habAsignada = nuevoId;
+  r.modificadoPor = typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : null;
   sincronizarReservasEnRack(false, []);
+  fechasEstadia.forEach(fDia => {
+    const habDest = obtenerHabitacionesDia(fDia).find(x => x.id === Number(nuevoId));
+    if (habDest && typeof registrarCambioHabitacion === 'function') {
+      registrarCambioHabitacion(habDest, 'CAMBIO HAB', `Reserva #${r.codigoBooking} reasignada a #${habDest.numero}`);
+    }
+  });
+  guardarStorage('registros_diarios', registrosDiarios, true);
 
   fetch(BOOKING_BRIDGE_URL + '/ack', {
     method: 'POST',
@@ -519,7 +528,8 @@ function registrarReservaManualBooking() {
     estadoBooking: 'Confirmada',
     estadoPagoBooking: 'Reserva Confirmada Booking.com',
     requiereFactura: 'ninguna',
-    recibido: false
+    recibido: false,
+    registradoPor: typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : 'Booking Sync'
   };
 
   integrarReservasEntrantesBooking([nueva], false);

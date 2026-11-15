@@ -39,6 +39,36 @@ function abrirModalDetalle(hab, contexto) {
   document.getElementById('det-turno-registro').innerText = hab.turnoRegistro || 'Turno previo';
   document.getElementById('det-hora-registro').innerText = hab.horaEntrada || hab.horaRegistro || '—';
 
+  const wrapMod = document.getElementById('det-modificado-por-wrap');
+  const lblMod = document.getElementById('det-modificado-por');
+  if (wrapMod && lblMod) {
+    if (hab.modificadoPor) {
+      wrapMod.classList.remove('hidden');
+      lblMod.innerText = `${hab.modificadoPor}${hab.horaModificacion ? ' (' + hab.horaModificacion + ')' : ''}`;
+    } else {
+      wrapMod.classList.add('hidden');
+      lblMod.innerText = '';
+    }
+  }
+
+  const wrapHist = document.getElementById('det-historial-cambios-wrap');
+  const listaHist = document.getElementById('det-historial-cambios-lista');
+  if (wrapHist && listaHist) {
+    const cambios = Array.isArray(hab.historialCambios) ? hab.historialCambios : [];
+    if (cambios.length > 0) {
+      wrapHist.classList.remove('hidden');
+      listaHist.innerHTML = cambios.slice().reverse().map(c => `
+        <div class="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-1">
+          <span class="truncate"><strong class="text-slate-800">${c.empleado || 'Operador'}</strong> · <span class="text-sky-700 font-semibold">${c.tipo}</span>: ${c.detalle || ''}</span>
+          <span class="font-mono text-[10px] text-slate-400 shrink-0">${c.hora || ''}</span>
+        </div>
+      `).join('');
+    } else {
+      wrapHist.classList.add('hidden');
+      listaHist.innerHTML = '';
+    }
+  }
+
   const nNoches = Number(hab.noches || 1);
   const fechaSal = hab.fechaSalida || (typeof sumarDiasISO === 'function' ? sumarDiasISO(hab.fechaIngreso || fechaSeleccionada, nNoches) : nextDay(fechaSeleccionada));
   const elFechaSal = document.getElementById('det-fecha-salida');
@@ -215,10 +245,18 @@ function cambiarEstadoAseoDesdeDetalle(noAseoChecked) {
   const flag = Boolean(noAseoChecked);
   habitacionSeleccionada.noAseo = flag;
 
+  if (typeof registrarCambioHabitacion === 'function') {
+    registrarCambioHabitacion(habitacionSeleccionada, 'ASEO', flag ? 'Marcado NO ASEO' : 'Marcado Sí Aseo');
+  }
+
   if (typeof obtenerRegistrosLinkedEstancia === 'function') {
     const vinculados = obtenerRegistrosLinkedEstancia(habitacionSeleccionada);
     vinculados.forEach(({ hab: hDia }) => {
       hDia.noAseo = flag;
+      hDia.modificadoPor = habitacionSeleccionada.modificadoPor || null;
+      hDia.horaModificacion = habitacionSeleccionada.horaModificacion || null;
+      hDia.fechaModificacion = habitacionSeleccionada.fechaModificacion || null;
+      hDia.historialCambios = [...(habitacionSeleccionada.historialCambios || [])];
     });
   }
 
@@ -259,6 +297,9 @@ function extenderEstadiaModal() {
     habitacionSeleccionada.fechaSalida = sumarDiasISO(inicio, habitacionSeleccionada.noches);
   }
   habitacionSeleccionada.pagado = Math.round(((habitacionSeleccionada.pagado || 0) + habitacionSeleccionada.tarifa) * 100) / 100;
+  if (typeof registrarCambioHabitacion === 'function') {
+    registrarCambioHabitacion(habitacionSeleccionada, 'RENOVACIÓN', `+1 noche ($${habitacionSeleccionada.tarifa})`);
+  }
   registrarAccion('RENOVACIÓN', 'Hab #' + habitacionSeleccionada.numero + ' renovada por 1 día adicional ($' + habitacionSeleccionada.tarifa + ')', habitacionSeleccionada.numero);
 
   if (typeof registrarIngresoHospedaje === 'function') {

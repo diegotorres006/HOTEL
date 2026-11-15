@@ -3,22 +3,75 @@
    Archivo: src/modules/shifts/shift-close.js
    ========================================================================== */
 
+function guardarCambiosOperador() {
+  if (!sesionActiva || !sesionActiva.empleado) {
+    if (typeof abrirModalLoginEmpleado === 'function') abrirModalLoginEmpleado();
+    return false;
+  }
+  const ahora = new Date();
+  const nombreEmp = sesionActiva.empleado.nombre || 'Operador';
+  registrarAccion('GUARDAR CAMBIOS', `${nombreEmp} guardó cambios operativos bajo su PIN (${formatHora(ahora)}).`);
+
+  if (typeof guardarStorage === 'function') {
+    if (typeof registrosDiarios !== 'undefined') guardarStorage('registros_diarios', registrosDiarios, true);
+    if (typeof empleados !== 'undefined') guardarStorage('empleados', empleados, true);
+    if (typeof ventasBar !== 'undefined') guardarStorage('ventas_bar', ventasBar, true);
+    if (typeof baseHistoricaHuespedes !== 'undefined') guardarStorage('huespedes_db', baseHistoricaHuespedes, true);
+    if (typeof reservasBooking !== 'undefined') guardarStorage('reservas_booking', reservasBooking, true);
+    guardarStorage('sesion_activa', sesionActiva, true);
+  }
+
+  const fechaLocal = typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO(ahora) : FECHA_HOY;
+  const regDia = sesionActiva.empleado?.asistenciaDiaria?.[fechaLocal];
+  const ingresoStr = regDia && regDia.horaIngreso ? formatHoraCompleta(new Date(regDia.horaIngreso)) : formatHoraCompleta(new Date(sesionActiva.horaInicio));
+
+  if (typeof UIModal !== 'undefined' && typeof UIModal.aviso === 'function') {
+    UIModal.aviso({
+      titulo: 'Cambios Guardados Correctamente',
+      subtitulo: `Registro respaldado bajo PIN · ${nombreEmp}`,
+      mensaje: `Todos los registros de huéspedes, modificaciones y movimientos realizados quedan guardados a nombre de "${nombreEmp}".`,
+      tipo: 'exito',
+      detalles: [
+        { etiqueta: 'Empleado Responsable', valor: nombreEmp },
+        { etiqueta: 'Hora de Ingreso (1er PIN)', valor: ingresoStr },
+        { etiqueta: 'Hora de Guardado', valor: formatHoraCompleta(ahora) },
+        { etiqueta: 'Movimientos Registrados', valor: String((sesionActiva.registros || []).length) }
+      ]
+    });
+  }
+  return true;
+}
+
+function obtenerHoraIngresoEmpleadoActual(emp, fallbackIso) {
+  const hoyLocal = typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO() : FECHA_HOY;
+  const empReal = (Array.isArray(empleados) && emp)
+    ? (empleados.find(e => e.id === emp.id || (emp.pin && e.pin === emp.pin)) || emp)
+    : emp;
+  const regHoy = empReal?.asistenciaDiaria?.[hoyLocal];
+  if (regHoy && regHoy.horaIngreso) return new Date(regHoy.horaIngreso);
+  const ayerLocal = typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO(new Date(Date.now() - 86400000)) : null;
+  const regAyer = ayerLocal ? empReal?.asistenciaDiaria?.[ayerLocal] : null;
+  if (regAyer && regAyer.horaIngreso && !regAyer.horaSalida) return new Date(regAyer.horaIngreso);
+  return fallbackIso ? new Date(fallbackIso) : new Date();
+}
+
 function iniciarCierreTurno() {
-  if (!sesionActiva) {
+  if (!sesionActiva || !sesionActiva.empleado) {
     abrirModalLoginEmpleado();
     return;
   }
   const ahora = new Date();
-  const inicio = new Date(sesionActiva.horaInicio);
-  const diffMs = ahora - inicio;
+  const inicio = obtenerHoraIngresoEmpleadoActual(sesionActiva.empleado, sesionActiva.horaInicio);
+  const diffMs = Math.max(0, ahora - inicio);
   const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
   const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
 
-  document.getElementById('cierre-empleado').innerText = sesionActiva.empleado.nombre;
-  document.getElementById('cierre-turno').innerText = sesionActiva.turno;
-  document.getElementById('cierre-inicio').innerText = formatHoraCompleta(inicio);
-  document.getElementById('cierre-fin').innerText = formatHoraCompleta(ahora);
-  document.getElementById('cierre-duracion').innerText = diffHrs + ' h ' + diffMins + ' min';
+  const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+  setT('cierre-empleado', sesionActiva.empleado.nombre);
+  setT('cierre-turno', sesionActiva.turno);
+  setT('cierre-inicio', formatHoraCompleta(inicio));
+  setT('cierre-fin', formatHoraCompleta(ahora));
+  setT('cierre-duracion', diffHrs + ' h ' + diffMins + ' min');
 
   const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
   const recHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
@@ -28,7 +81,6 @@ function iniciarCierreTurno() {
   const recBar = Number(sesionActiva.recaudadoEfectivoBar || 0);
   const espBar = fBaseBar + recBar;
 
-  const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
   setT('cierre-hosp-base', '$' + fBaseHosp.toFixed(2));
   setT('cierre-hosp-recaudado', (recHosp >= 0 ? '+' : '') + '$' + recHosp.toFixed(2));
   setT('cierre-hosp-esperado', '$' + espHosp.toFixed(2));
@@ -67,9 +119,9 @@ function cerrarSesionDesdeArqueo() {
   iniciarCierreTurno();
 }
 
-function confirmarCierreSesion() {
-  if (!sesionActiva) return;
-  const ahora = new Date();
+function confirmarCierreSesion(fechaHoraOverride = null) {
+  if (!sesionActiva || !sesionActiva.empleado) return;
+  const ahora = fechaHoraOverride instanceof Date ? fechaHoraOverride : new Date();
 
   const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
   const recHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
@@ -96,14 +148,28 @@ function confirmarCierreSesion() {
   const totalRetiroAdmin = Math.round((retiroHosp + retiroBar) * 100) / 100;
   const totalFondosQuedan = Math.round((quedanHosp + quedanBar) * 100) / 100;
 
-  registrarAccion('CIERRE DE TURNO', `${sesionActiva.empleado.nombre} finalizó turno. Retiro Administradora: $${totalRetiroAdmin.toFixed(2)} (Hosp: $${retiroHosp.toFixed(2)}, Bar: $${retiroBar.toFixed(2)}). Fondos en hotel: $${totalFondosQuedan.toFixed(2)}.`);
+  registrarAccion('REPORTE DE SALIDA', `${sesionActiva.empleado.nombre} registró salida. Retiro Administradora: $${totalRetiroAdmin.toFixed(2)} (Hosp: $${retiroHosp.toFixed(2)}, Bar: $${retiroBar.toFixed(2)}). Fondos en hotel: $${totalFondosQuedan.toFixed(2)}.`);
+
+  const regAsistencia = (typeof registrarSalidaEmpleadoDia === 'function')
+    ? registrarSalidaEmpleadoDia(sesionActiva.empleado, ahora)
+    : null;
+  const horaInicioReal = (regAsistencia && regAsistencia.horaIngreso)
+    ? regAsistencia.horaIngreso
+    : sesionActiva.horaInicio;
+  const duracionTexto = (typeof formatearDuracionHorasMinutos === 'function' && regAsistencia)
+    ? formatearDuracionHorasMinutos(regAsistencia.minutosTrabajados)
+    : (() => {
+      const dMs = Math.max(0, ahora.getTime() - new Date(horaInicioReal).getTime());
+      const mins = Math.round(dMs / 60000);
+      return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m`;
+    })();
 
   const turnoFinalizado = {
     id: sesionActiva.idTurno,
     empleado: sesionActiva.empleado.nombre,
     cargo: sesionActiva.empleado.cargo,
     turno: sesionActiva.turno,
-    horaInicio: sesionActiva.horaInicio,
+    horaInicio: horaInicioReal,
     horaFin: ahora.toISOString(),
 
     // Liquidación Caja Hospedaje
@@ -150,30 +216,35 @@ function confirmarCierreSesion() {
 
   sesionActiva = null;
   guardarStorage('sesion_activa', null);
+  if (typeof window !== 'undefined') window._pinValidadoEnEstaCarga = false;
 
-  document.getElementById('modal-cierre-sesion').classList.add('hidden');
+  const modalCierre = document.getElementById('modal-cierre-sesion');
+  if (modalCierre) modalCierre.classList.add('hidden');
   const elEmpCierre = document.getElementById('hdr-empleado'); if (elEmpCierre) elEmpCierre.innerText = 'Sin operador activo';
-  const elTurnoCierre = document.getElementById('hdr-turno'); if (elTurnoCierre) elTurnoCierre.innerText = 'Turno Cerrado';
+  const elTurnoCierre = document.getElementById('hdr-turno'); if (elTurnoCierre) elTurnoCierre.innerText = 'Pendiente de PIN';
   const elInicioCierre = document.getElementById('hdr-hora-inicio'); if (elInicioCierre) elInicioCierre.innerText = '—';
   volverSeleccion();
   renderListaEmpleados();
+  if (typeof actualizarHeaderOperadorUI === 'function') actualizarHeaderOperadorUI();
   if (typeof actualizarVisibilidadBotonAdmin === 'function') {
     actualizarVisibilidadBotonAdmin();
   }
-  actualizarIndicadoresCajaHeader();
-  renderCuadrados();
+  if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
+  if (typeof renderCuadrados === 'function') renderCuadrados();
+  if (typeof abrirModalLoginEmpleado === 'function') abrirModalLoginEmpleado();
 
   UIModal.aviso({
-    titulo: 'Turno Cerrado y Cuadrado con Éxito',
-    subtitulo: 'Hotel Norte · Protocolo de Rotación de Horario Cumplido',
-    mensaje: `Se selló la jornada de "${turnoFinalizado.empleado}". La administradora toma $${totalRetiroAdmin.toFixed(2)} de ganancias del turno y quedan exactamente $${totalFondosQuedan.toFixed(2)} en cajas para el siguiente turno ($${quedanHosp.toFixed(2)} en Hospedaje y $${quedanBar.toFixed(2)} en Bar).`,
+    titulo: 'Salida Registrada con Éxito',
+    subtitulo: 'Hotel Norte · Registro de Asistencia y Cuadre de Cajas',
+    mensaje: `Se registró la hora de salida de "${turnoFinalizado.empleado}". Tiempo total trabajado hoy: ${duracionTexto}. La administradora retira $${totalRetiroAdmin.toFixed(2)} y quedan $${totalFondosQuedan.toFixed(2)} en cajas.`,
     tipo: 'exito',
     detalles: [
-      { etiqueta: 'Operador Saliente', valor: turnoFinalizado.empleado },
+      { etiqueta: 'Colaborador', valor: turnoFinalizado.empleado },
+      { etiqueta: 'Hora de Ingreso (1er PIN)', valor: formatHoraCompleta(new Date(horaInicioReal)) },
+      { etiqueta: 'Hora de Salida', valor: formatHoraCompleta(ahora) },
+      { etiqueta: 'Tiempo Real Trabajado', valor: duracionTexto },
       { etiqueta: 'Ganancia Retirada por Administradora', valor: '$' + totalRetiroAdmin.toFixed(2) },
-      { etiqueta: 'Fondo Caja Hospedaje Entregado', valor: '$' + quedanHosp.toFixed(2) },
-      { etiqueta: 'Fondo Caja Bar Entregado', valor: '$' + quedanBar.toFixed(2) },
-      { etiqueta: 'Total Recaudado en Jornada', valor: '$' + turnoFinalizado.totalPagado.toFixed(2) }
+      { etiqueta: 'Fondos Fijos en Hotel', valor: `$${totalFondosQuedan.toFixed(2)} ($${quedanHosp.toFixed(2)} Hosp · $${quedanBar.toFixed(2)} Bar)` }
     ]
   });
 }

@@ -106,11 +106,14 @@ function ejecutarSalidaHuespedEfectiva() {
     noAseo: Boolean(habitacionSeleccionada.noAseo),
     totalEstadia: habitacionSeleccionada.totalEstadia ?? null,
     tarifaCobrada: habitacionSeleccionada.tarifaCobrada ?? null,
-    registradoPor: habitacionSeleccionada.registradoPor || (sesionActiva ? sesionActiva.empleado.nombre : 'Recepción'),
-    turnoRegistro: habitacionSeleccionada.turnoRegistro || (sesionActiva ? sesionActiva.turno : 'Turno Regular'),
+    registradoPor: habitacionSeleccionada.registradoPor || (typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : 'Sin Operador'),
+    modificadoPor: habitacionSeleccionada.modificadoPor || null,
+    salidaRegistradaPor: typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : (sesionActiva ? sesionActiva.empleado.nombre : 'Sin Operador'),
+    turnoRegistro: habitacionSeleccionada.turnoRegistro || (sesionActiva ? sesionActiva.turno : 'Sin horario'),
     observaciones: habitacionSeleccionada.huesped?.obs || habitacionSeleccionada.observaciones || '',
     cargosBar: [...(habitacionSeleccionada.cargosBar || [])],
     cargosLavanderia: [...(habitacionSeleccionada.cargosLavanderia || [])],
+    historialCambios: [...(habitacionSeleccionada.historialCambios || [])],
     estadoEstancia: 'finalizada',
     tarifa: habitacionSeleccionada.tarifa
   };
@@ -163,6 +166,10 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.cargosBar = [];
   habitacionSeleccionada.cargosLavanderia = [];
   habitacionSeleccionada.registradoPor = null;
+  habitacionSeleccionada.modificadoPor = null;
+  habitacionSeleccionada.horaModificacion = null;
+  habitacionSeleccionada.fechaModificacion = null;
+  habitacionSeleccionada.historialCambios = [];
 
   guardarStorage('registros_diarios', registrosDiarios, true);
   cerrarModalCheckout();

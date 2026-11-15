@@ -29,6 +29,12 @@ if (Array.isArray(empleados)) {
       e.turno = norm;
       cambioEmp = true;
     }
+    if (!e.asistenciaDiaria || typeof e.asistenciaDiaria !== 'object') {
+      e.asistenciaDiaria = {};
+    }
+    if (typeof e.tarifaHora !== 'number' || Number.isNaN(e.tarifaHora)) {
+      e.tarifaHora = Number(e.tarifaHora) || 0;
+    }
   });
   if (cambioEmp && typeof guardarStorage === 'function') {
     guardarStorage('empleados', empleados);
@@ -101,14 +107,18 @@ function generarHabitacionesParaFecha(fechaStr) {
     pagado: 0,
     debito: 0,
     registradoPor: null,
+    modificadoPor: null,
     horaRegistro: null,
     horaEntrada: null,
     horaPago: null,
+    horaModificacion: null,
+    fechaModificacion: null,
     numHuespedes: dist.capacidad,
     turnoRegistro: null,
     cargosBar: [],
     cargosLavanderia: [],
-    estanciasPasadas: []
+    estanciasPasadas: [],
+    historialCambios: []
   }));
 }
 
@@ -178,14 +188,18 @@ function obtenerHabitacionesDia(fechaStr) {
             pagado: 0,
             debito: 0,
             registradoPor: null,
+            modificadoPor: null,
             horaRegistro: null,
             horaEntrada: null,
             horaPago: null,
+            horaModificacion: null,
+            fechaModificacion: null,
             numHuespedes: dist.capacidad,
             turnoRegistro: null,
             cargosBar: [],
             cargosLavanderia: [],
-            estanciasPasadas: []
+            estanciasPasadas: [],
+            historialCambios: []
           };
         }
       });
@@ -200,6 +214,7 @@ function obtenerHabitacionesDia(fechaStr) {
       if (!h.cargosBar) h.cargosBar = [];
       if (!h.cargosLavanderia) h.cargosLavanderia = [];
       if (!h.estanciasPasadas) h.estanciasPasadas = [];
+      if (!Array.isArray(h.historialCambios)) h.historialCambios = [];
       if (!h.toallasPorDia) h.toallasPorDia = {};
       if (typeof h.noches !== 'number') h.noches = 1;
       if (typeof h.adultos !== 'number') h.adultos = h.numHuespedes || h.capacidad || 1;
@@ -209,6 +224,166 @@ function obtenerHabitacionesDia(fechaStr) {
     });
   }
   return registrosDiarios[fechaStr];
+}
+
+function obtenerFechaLocalISO(fechaRef = new Date()) {
+  const d = fechaRef instanceof Date ? fechaRef : new Date(fechaRef);
+  if (Number.isNaN(d.getTime())) return FECHA_HOY;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function obtenerOperadorActivoNombre() {
+  return (sesionActiva && sesionActiva.empleado && sesionActiva.empleado.nombre)
+    ? sesionActiva.empleado.nombre
+    : 'Sin Operador';
+}
+
+function obtenerOperadorActivoId() {
+  return (sesionActiva && sesionActiva.empleado && sesionActiva.empleado.id !== undefined)
+    ? sesionActiva.empleado.id
+    : null;
+}
+
+function asegurarObjetoAsistenciaEmpleado(emp, fechaDia = obtenerFechaLocalISO()) {
+  if (!emp) return null;
+  if (!emp.asistenciaDiaria || typeof emp.asistenciaDiaria !== 'object') {
+    emp.asistenciaDiaria = {};
+  }
+  if (!emp.asistenciaDiaria[fechaDia]) {
+    emp.asistenciaDiaria[fechaDia] = {
+      fecha: fechaDia,
+      empleadoId: emp.id,
+      empleadoNombre: emp.nombre,
+      horaIngreso: null,
+      horaSalida: null,
+      primerPinAt: null,
+      ultimoPinAt: null,
+      registrosPinCount: 0,
+      minutosTrabajados: 0,
+      horasTrabajadas: 0,
+      tarifaHora: Number(emp.tarifaHora) || 0,
+      sueldoCalculado: 0
+    };
+  }
+  return emp.asistenciaDiaria[fechaDia];
+}
+
+function registrarIngresoPinDia(empleado, fechaHora = new Date()) {
+  if (!empleado) return null;
+  const ahora = fechaHora instanceof Date ? fechaHora : new Date(fechaHora);
+  const fechaDia = obtenerFechaLocalISO(ahora);
+  const empReal = (Array.isArray(empleados)
+    ? empleados.find(e => e.id === empleado.id || (empleado.pin && e.pin === empleado.pin))
+    : null) || empleado;
+
+  const reg = asegurarObjetoAsistenciaEmpleado(empReal, fechaDia);
+  const iso = ahora.toISOString();
+  if (!reg.horaIngreso) {
+    reg.horaIngreso = iso;
+    reg.primerPinAt = iso;
+  }
+  reg.ultimoPinAt = iso;
+  reg.registrosPinCount = (Number(reg.registrosPinCount) || 0) + 1;
+  reg.empleadoNombre = empReal.nombre;
+  reg.tarifaHora = Number(empReal.tarifaHora) || Number(reg.tarifaHora) || 0;
+  if (reg.horaIngreso && reg.horaSalida) {
+    const ms = Math.max(0, new Date(reg.horaSalida).getTime() - new Date(reg.horaIngreso).getTime());
+    reg.minutosTrabajados = Math.round(ms / 60000);
+    reg.horasTrabajadas = Number((ms / 3600000).toFixed(4));
+    reg.sueldoCalculado = Number((reg.horasTrabajadas * reg.tarifaHora).toFixed(2));
+  }
+  if (empReal !== empleado) {
+    empleado.asistenciaDiaria = empReal.asistenciaDiaria;
+    empleado.tarifaHora = empReal.tarifaHora;
+  }
+  if (typeof guardarStorage === 'function' && Array.isArray(empleados)) {
+    guardarStorage('empleados', empleados, true);
+  }
+  return reg;
+}
+
+function registrarSalidaEmpleadoDia(empleado, fechaHora = new Date()) {
+  if (!empleado) return null;
+  const ahora = fechaHora instanceof Date ? fechaHora : new Date(fechaHora);
+  const empReal = (Array.isArray(empleados)
+    ? empleados.find(e => e.id === empleado.id || (empleado.pin && e.pin === empleado.pin))
+    : null) || empleado;
+
+  const fechaHoyLocal = obtenerFechaLocalISO(ahora);
+  const fechaAyerDate = new Date(ahora.getTime() - 86400000);
+  const fechaAyerLocal = obtenerFechaLocalISO(fechaAyerDate);
+
+  let fechaObjetivo = fechaHoyLocal;
+  const regHoy = empReal.asistenciaDiaria && empReal.asistenciaDiaria[fechaHoyLocal];
+  const regAyer = empReal.asistenciaDiaria && empReal.asistenciaDiaria[fechaAyerLocal];
+  if ((!regHoy || !regHoy.horaIngreso) && regAyer && regAyer.horaIngreso && !regAyer.horaSalida) {
+    const diffMs = ahora.getTime() - new Date(regAyer.horaIngreso).getTime();
+    if (diffMs >= 0 && diffMs <= 24 * 3600 * 1000) {
+      fechaObjetivo = fechaAyerLocal;
+    }
+  }
+
+  const reg = asegurarObjetoAsistenciaEmpleado(empReal, fechaObjetivo);
+  if (!reg.horaIngreso) {
+    const fallbackInicio = (typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.horaInicio)
+      ? sesionActiva.horaInicio
+      : ahora.toISOString();
+    reg.horaIngreso = fallbackInicio;
+    reg.primerPinAt = reg.primerPinAt || fallbackInicio;
+  }
+
+  reg.horaSalida = ahora.toISOString();
+  reg.empleadoNombre = empReal.nombre;
+  const ms = Math.max(0, new Date(reg.horaSalida).getTime() - new Date(reg.horaIngreso).getTime());
+  reg.minutosTrabajados = Math.round(ms / 60000);
+  reg.horasTrabajadas = Number((ms / 3600000).toFixed(4));
+  const tarifa = Number(empReal.tarifaHora) || Number(reg.tarifaHora) || 0;
+  reg.tarifaHora = tarifa;
+  reg.sueldoCalculado = Number((reg.horasTrabajadas * tarifa).toFixed(2));
+
+  if (empReal !== empleado) {
+    empleado.asistenciaDiaria = empReal.asistenciaDiaria;
+  }
+  if (typeof guardarStorage === 'function' && Array.isArray(empleados)) {
+    guardarStorage('empleados', empleados, true);
+  }
+  return reg;
+}
+
+function formatearDuracionHorasMinutos(minutos) {
+  const totalMin = Math.max(0, Math.round(Number(minutos) || 0));
+  const hrs = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  return `${hrs}h ${String(mins).padStart(2, '0')}m`;
+}
+
+function registrarCambioHabitacion(hab, tipo, detalle, horaRef = null) {
+  if (!hab) return null;
+  const operador = obtenerOperadorActivoNombre();
+  const ahora = new Date();
+  const horaStr = horaRef || ahora.toTimeString().slice(0, 5);
+  const fechaStr = obtenerFechaLocalISO(ahora);
+  if (!Array.isArray(hab.historialCambios)) {
+    hab.historialCambios = [];
+  }
+  const entry = {
+    tipo: tipo || 'CAMBIO',
+    detalle: detalle || '',
+    empleado: operador,
+    fecha: fechaStr,
+    hora: horaStr
+  };
+  hab.modificadoPor = operador;
+  hab.horaModificacion = horaStr;
+  hab.fechaModificacion = fechaStr;
+  hab.historialCambios.push(entry);
+  if (hab.historialCambios.length > 30) {
+    hab.historialCambios = hab.historialCambios.slice(-30);
+  }
+  return entry;
 }
 
 function registrarAccion(tipo, descripcion, hab = null) {

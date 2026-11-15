@@ -448,8 +448,12 @@ async function guardarRegistro() {
     };
   }
 
-  habTarget.registradoPor = sesionActiva ? sesionActiva.empleado.nombre : 'Recepción';
-  habTarget.turnoRegistro = sesionActiva ? sesionActiva.turno : 'Turno Regular';
+  const operadorActivo = typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : (sesionActiva ? sesionActiva.empleado.nombre : 'Sin Operador');
+  habTarget.registradoPor = operadorActivo;
+  habTarget.modificadoPor = null;
+  habTarget.horaModificacion = null;
+  habTarget.fechaModificacion = null;
+  habTarget.turnoRegistro = sesionActiva ? sesionActiva.turno : 'Sin horario';
   habTarget.horaRegistro = horaSistema;
   habTarget.horaEntrada = horaSistema;
   habTarget.horaPago = horaSistema;
@@ -457,6 +461,13 @@ async function guardarRegistro() {
   habTarget.horaSalida = null;
   habTarget.controlesSalida = null;
   habTarget.toallasSalida = null;
+  habTarget.historialCambios = [{
+    tipo: esReserva ? 'RESERVA' : 'CHECK-IN',
+    detalle: `${nom} · ${detallePersonas} · $${Number(pagado || 0).toFixed(2)}`,
+    empleado: operadorActivo,
+    fecha: typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO() : FECHA_HOY,
+    hora: horaSistema
+  }];
 
   if (typeof sincronizarEstanciaMultiDia === 'function') {
     sincronizarEstanciaMultiDia(habTarget, fechaSeleccionada, noches);

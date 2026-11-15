@@ -109,7 +109,11 @@ function renderTablaHojaRegistro() {
     const horaSalida = hab.horaSalida || '—';
     const contSalida = hab.controlesSalida ?? '—';
     const toaSalida = hab.toallasSalida ?? '—';
-    const turno = hab.registradoPor || '—';
+    const turno = hab.registradoPor
+      ? (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor
+          ? `${hab.registradoPor}<br><span class="text-[9.5px] text-amber-700 font-semibold">Mod: ${hab.modificadoPor}</span>`
+          : hab.registradoPor)
+      : '—';
 
     const cantEstPrev = (hab.estanciasPasadas || []).length;
     const partesObs = [];
@@ -182,7 +186,9 @@ function verDetalleEstanciaPasada(habId, indexEstancia) {
       { etiqueta: 'Saldo Pendiente al Salir', valor: '$' + Number(est.debito || 0).toFixed(2) },
       { etiqueta: 'Dotación Devuelta', valor: `${est.controlesSalida ?? est.controlesEntrada} controles · ${est.toallasSalida ?? est.toallasEntrada} toallas` },
       { etiqueta: 'Horario de Estancia', valor: `${est.horaEntrada} hasta ${est.horaSalida}` },
-      { etiqueta: 'Operador en Turno', valor: est.registradoPor || 'Recepción' }
+      { etiqueta: 'Registrado por', valor: est.registradoPor || 'Sin Operador' },
+      ...(est.modificadoPor ? [{ etiqueta: 'Último cambio por', valor: est.modificadoPor }] : []),
+      ...(est.salidaRegistradaPor ? [{ etiqueta: 'Salida registrada por', valor: est.salidaRegistradaPor }] : [])
     ]
   });
 }

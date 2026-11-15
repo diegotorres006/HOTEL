@@ -3,7 +3,26 @@
    Archivo: src/modules/shifts/shift-history.js
    ========================================================================== */
 
+function poblarFiltroOperadoresHistorial() {
+  const sel = document.getElementById('filtro-historial-empleado');
+  if (!sel) return;
+  const valPrevio = sel.value || 'todos';
+  const nombres = new Set();
+  if (Array.isArray(empleados)) {
+    empleados.forEach(e => { if (e && e.nombre) nombres.add(e.nombre); });
+  }
+  if (Array.isArray(turnosHistoricos)) {
+    turnosHistoricos.forEach(t => { if (t && t.empleado) nombres.add(t.empleado); });
+  }
+  sel.innerHTML = '<option value="todos">Todos los operadores</option>' +
+    Array.from(nombres).map(n => `<option value="${n}">${n}</option>`).join('');
+  if (Array.from(nombres).includes(valPrevio) || valPrevio === 'todos') {
+    sel.value = valPrevio;
+  }
+}
+
 function abrirModalHistorialTurnos(desdeLogin = false) {
+  poblarFiltroOperadoresHistorial();
   renderHistorialTurnos();
   document.getElementById('modal-historial-turnos').classList.remove('hidden');
 }

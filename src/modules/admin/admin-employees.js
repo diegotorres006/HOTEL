@@ -319,6 +319,11 @@ function renderAdminEmpleados() {
           </button>
         </div>
       </td>
+      <td class="py-2.5 px-3 font-mono text-center">
+        <button onclick="cambiarTarifaHoraEmpleadoAdmin(${e.id})" class="px-2 py-0.5 rounded bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/80 text-[11px] font-bold transition" title="Configurar pago por hora USD">
+          $${Number(e.tarifaHora || 0).toFixed(2)}/h
+        </button>
+      </td>
       <td class="py-2.5 px-3 font-mono font-bold text-center text-slate-300">
         <span class="bg-slate-900 px-2 py-0.5 rounded border border-slate-700 text-[11px]">${e.pin}</span>
       </td>
@@ -376,6 +381,48 @@ function asignarHorarioEmpleado(empId, nuevoHorario) {
   });
 }
 
+function cambiarTarifaHoraEmpleadoAdmin(empId, nuevaTarifaDirecta = null) {
+  const e = empleados.find(x => x.id === parseInt(empId, 10));
+  if (!e) return;
+
+  const raw = nuevaTarifaDirecta !== null
+    ? String(nuevaTarifaDirecta)
+    : prompt(`Ingrese el valor por hora ($ USD) para calcular el sueldo de ${e.nombre}:`, Number(e.tarifaHora || 0).toFixed(2));
+  if (raw === null) return;
+
+  const val = parseFloat(String(raw).replace(',', '.'));
+  if (Number.isNaN(val) || val < 0) {
+    UIModal.aviso({ titulo: 'Tarifa Inválida', mensaje: 'Ingrese un valor numérico válido mayor o igual a $0.00.', tipo: 'alerta' });
+    return;
+  }
+
+  const tarifa = Math.round(val * 100) / 100;
+  e.tarifaHora = tarifa;
+  if (e.asistenciaDiaria && typeof e.asistenciaDiaria === 'object') {
+    Object.values(e.asistenciaDiaria).forEach(reg => {
+      if (!reg || typeof reg !== 'object') return;
+      reg.tarifaHora = tarifa;
+      const hrs = Number(reg.horasTrabajadas || 0);
+      reg.sueldoCalculado = Math.round(hrs * tarifa * 100) / 100;
+    });
+  }
+
+  if (typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && sesionActiva.empleado.id === e.id) {
+    sesionActiva.empleado.tarifaHora = tarifa;
+    sesionActiva.empleado.asistenciaDiaria = e.asistenciaDiaria;
+    guardarStorage('sesion_activa', sesionActiva);
+  }
+
+  guardarStorage('empleados', empleados, true);
+  renderAdminEmpleados();
+  if (typeof cargarDetalleResumenEmpleado === 'function' && empleadoResumenSeleccionadoId) {
+    cargarDetalleResumenEmpleado(empleadoResumenSeleccionadoId);
+  }
+  if (typeof UIModal !== 'undefined' && nuevaTarifaDirecta === null) {
+    UIModal.aviso({ titulo: 'Valor por Hora Actualizado', mensaje: `Se configuró $${tarifa.toFixed(2)}/hora para ${e.nombre}.`, tipo: 'exito' });
+  }
+}
+
 function cambiarPinEmpleadoAdmin(empId) {
   const e = empleados.find(x => x.id === empId);
   if (!e) return;
@@ -383,12 +430,17 @@ function cambiarPinEmpleadoAdmin(empId) {
   const nuevoPin = prompt(`Ingrese la nueva clave PIN de 4 dígitos para ${e.nombre}:`, e.pin);
   if (nuevoPin === null) return;
 
-  if (!/^\d{4}$/.test(nuevoPin.trim())) {
+  const pinLimpio = nuevoPin.trim();
+  if (!/^\d{4}$/.test(pinLimpio)) {
     UIModal.aviso({ titulo: 'PIN Inválido', mensaje: 'El PIN debe contener exactamente 4 dígitos numéricos.', tipo: 'alerta' });
     return;
   }
+  if (empleados.some(x => x.id !== empId && String(x.pin) === pinLimpio)) {
+    UIModal.aviso({ titulo: 'PIN en Uso', mensaje: 'Ese código PIN ya pertenece a otro empleado. Cada empleado debe tener un PIN único.', tipo: 'alerta' });
+    return;
+  }
 
-  e.pin = nuevoPin.trim();
+  e.pin = pinLimpio;
   guardarStorage('empleados', empleados, true);
   renderAdminEmpleados();
   UIModal.aviso({ titulo: 'PIN Actualizado', mensaje: `Nueva clave asignada a ${e.nombre}.`, tipo: 'exito' });
@@ -408,9 +460,11 @@ function abrirModalNuevoEmpleado() {
   const inpNom = document.getElementById('ae-nombre');
   const inpCar = document.getElementById('ae-cargo');
   const inpPin = document.getElementById('ae-pin');
+  const inpTar = document.getElementById('ae-tarifa-hora');
   if (inpNom) inpNom.value = '';
   if (inpCar) inpCar.value = 'Recepcionista';
   if (inpPin) inpPin.value = '';
+  if (inpTar) inpTar.value = '0.00';
 
   renderCalendarioSemanalEmpleado();
   modal.classList.remove('hidden');
@@ -434,9 +488,11 @@ function abrirModalHorarioEmpleado(empId) {
   const inpNom = document.getElementById('ae-nombre');
   const inpCar = document.getElementById('ae-cargo');
   const inpPin = document.getElementById('ae-pin');
+  const inpTar = document.getElementById('ae-tarifa-hora');
   if (inpNom) inpNom.value = e.nombre || '';
   if (inpCar) inpCar.value = e.cargo || 'Recepcionista';
   if (inpPin) inpPin.value = e.pin || '';
+  if (inpTar) inpTar.value = Number(e.tarifaHora || 0).toFixed(2);
 
   renderCalendarioSemanalEmpleado();
   modal.classList.remove('hidden');
@@ -452,6 +508,8 @@ function guardarNuevoEmpleado() {
   const nombre = (document.getElementById('ae-nombre')?.value || '').trim();
   const cargo = (document.getElementById('ae-cargo')?.value || '').trim() || 'Recepcionista';
   const pin = (document.getElementById('ae-pin')?.value || '').trim();
+  const tarifaVal = parseFloat(document.getElementById('ae-tarifa-hora')?.value || '0');
+  const tarifaHora = (!Number.isNaN(tarifaVal) && tarifaVal >= 0) ? Math.round(tarifaVal * 100) / 100 : 0;
   const horarioNormalizado = normalizarHorarioSemanal(_horarioDraftModal || crearHorarioSemanalVacio());
   const totalHoras = contarHorasHorarioSemanal(horarioNormalizado);
 
@@ -484,6 +542,7 @@ function guardarNuevoEmpleado() {
       empEdit.nombre = nombre;
       empEdit.cargo = cargo;
       empEdit.pin = pin;
+      empEdit.tarifaHora = tarifaHora;
       empEdit.horarioSemanal = horarioNormalizado;
       empEdit.turno = resumenTurno;
 
@@ -491,6 +550,7 @@ function guardarNuevoEmpleado() {
         sesionActiva.empleado.nombre = nombre;
         sesionActiva.empleado.cargo = cargo;
         sesionActiva.empleado.pin = pin;
+        sesionActiva.empleado.tarifaHora = tarifaHora;
         sesionActiva.empleado.horarioSemanal = horarioNormalizado;
         sesionActiva.empleado.turno = resumenTurno;
         sesionActiva.turno = resumenTurno;
@@ -499,6 +559,7 @@ function guardarNuevoEmpleado() {
         const hdrT = document.getElementById('hdr-turno');
         if (hdrE) hdrE.innerText = nombre;
         if (hdrT) hdrT.innerText = resumenTurno;
+        if (typeof actualizarHeaderOperadorUI === 'function') actualizarHeaderOperadorUI();
       }
 
       guardarStorage('empleados', empleados, true);
@@ -525,6 +586,8 @@ function guardarNuevoEmpleado() {
     turno: resumenTurno,
     horarioSemanal: horarioNormalizado,
     pin,
+    tarifaHora,
+    asistenciaDiaria: {},
     color
   };
 

@@ -41,10 +41,18 @@ function actualizarToallasDia(habId, fechaStr, nuevoValor, silencioso = false) {
   hab.toallasPorDia[fechaStr] = cant;
   hab.toallas = cant;
 
+  if (typeof registrarCambioHabitacion === 'function' && !silencioso) {
+    registrarCambioHabitacion(hab, 'TOALLAS', `Toallas (${fechaStr}): ${cant}`);
+  }
+
   // Sincronizar el mapa histórico de toallas por día con el resto de días de la misma estadía
   const vinculados = obtenerRegistrosLinkedEstancia(hab);
   vinculados.forEach(({ fecha, hab: hDia }) => {
     hDia.toallasPorDia = { ...hab.toallasPorDia };
+    hDia.modificadoPor = hab.modificadoPor || null;
+    hDia.horaModificacion = hab.horaModificacion || null;
+    hDia.fechaModificacion = hab.fechaModificacion || null;
+    hDia.historialCambios = [...(hab.historialCambios || [])];
     if (fecha === fechaStr) {
       hDia.toallas = cant;
     }
@@ -139,12 +147,16 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
     hDia.debito = habOrigen.debito;
     hDia.metodoPago = habOrigen.metodoPago;
     hDia.registradoPor = habOrigen.registradoPor;
+    hDia.modificadoPor = habOrigen.modificadoPor || null;
+    hDia.horaModificacion = habOrigen.horaModificacion || null;
+    hDia.fechaModificacion = habOrigen.fechaModificacion || null;
     hDia.turnoRegistro = habOrigen.turnoRegistro;
     hDia.horaRegistro = habOrigen.horaRegistro;
     hDia.horaEntrada = habOrigen.horaEntrada;
     hDia.horaPago = habOrigen.horaPago;
     hDia.cargosBar = [...(habOrigen.cargosBar || [])];
     hDia.cargosLavanderia = [...(habOrigen.cargosLavanderia || [])];
+    hDia.historialCambios = [...(habOrigen.historialCambios || [])];
     hDia.modoFactura = habOrigen.modoFactura;
     hDia.datosFactura = habOrigen.datosFactura ? { ...habOrigen.datosFactura } : null;
     hDia.facturaEmitida = habOrigen.facturaEmitida ? { ...habOrigen.facturaEmitida } : null;

@@ -100,6 +100,7 @@ loadInGlobal('src/modules/admin/admin-cloud-users.js');
 loadInGlobal('src/modules/admin/admin-analytics.js');
 loadInGlobal('src/modules/admin/admin-rooms.js');
 loadInGlobal('src/modules/admin/admin-cashboxes.js');
+loadInGlobal('src/modules/app.js');
 
 console.log('--- INICIANDO SUITE DE PRUEBAS HOTEL NORTE PMS ---');
 
@@ -606,5 +607,104 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(compHtml.includes('id="ae-calendario-grid"') && !compHtml.includes('id="ae-turno"'), 'Modal empleado debe usar calendario ae-calendario-grid sin dropdown ae-turno');
   console.log('✓ Test 19: Templates HTML compilados verificados.');
 
-  console.log('--- TODAS LAS PRUEBAS (19/19) PASARON CON ÉXITO ---');
+  // Test 20: Login exclusivo por PIN (4 dígitos), bloqueo de auto-login y preservación del 1er PIN del día
+  const loginTpl = ComponentLoader.templates['mount-login-modal'] || '';
+  assert(!loginTpl.includes('id="lista-empleados-login"'), 'Pantalla de login no debe mostrar lista previa de selección de empleados');
+  assert(loginTpl.includes('id="dot-0"') && loginTpl.includes('id="dot-3"'), 'Pantalla de login debe mostrar los 4 espacios del PIN');
+
+  sesionActiva = null;
+  window._pinValidadoEnEstaCarga = false;
+  window.postMessage = window.postMessage || (() => {});
+  const mockLoginEl = createEventMock('pantalla-login');
+  mockLoginEl.classList.add('hidden');
+  document.getElementById = (id) => (id === 'pantalla-login' ? mockLoginEl : createMockElement());
+  finalizarArranqueAplicacion();
+  assert.strictEqual(sesionActiva, null, 'Al iniciar sin PIN no debe autologuear al empleado[0]');
+  assert.strictEqual(mockLoginEl.classList.contains('hidden'), false, 'Al iniciar sin PIN debe abrirse #pantalla-login');
+  UIModal.cerrarDesdeFondoModal('pantalla-login');
+  assert.strictEqual(mockLoginEl.classList.contains('hidden'), false, 'No se puede omitir el PIN inicial haciendo clic fuera');
+
+  const empDenis = empleados.find(e => e.pin === '5678');
+  const empCarmen = empleados.find(e => e.pin === '9012');
+  assert(empDenis && empCarmen, 'Deben existir Denis (5678) y Carmen (9012)');
+  const diaPrueba = new Date(2026, 10, 15, 8, 15, 0);
+  const diaPruebaSegundoPin = new Date(2026, 10, 15, 11, 45, 0);
+  iniciarSesion(empDenis, diaPrueba);
+  assert.strictEqual(sesionActiva.empleado.nombre, empDenis.nombre, 'Login por PIN debe autenticar al dueño del PIN');
+  const keyDiaPrueba = obtenerFechaLocalISO(diaPrueba);
+  assert.strictEqual(empDenis.asistenciaDiaria[keyDiaPrueba].horaIngreso, diaPrueba.toISOString(), 'El 1er PIN del día debe fijar horaIngreso');
+
+  iniciarSesion(empDenis, diaPruebaSegundoPin);
+  assert.strictEqual(empDenis.asistenciaDiaria[keyDiaPrueba].horaIngreso, diaPrueba.toISOString(), 'Un segundo PIN el mismo día NO debe sobrescribir la hora de ingreso inicial');
+  assert.strictEqual(empDenis.asistenciaDiaria[keyDiaPrueba].registrosPinCount, 2);
+
+  // Acceso directo con pinActual via verificarPin()
+  pinActual = '9012';
+  verificarPin();
+  assert.strictEqual(sesionActiva.empleado.nombre, empCarmen.nombre, 'verificarPin debe identificar al empleado solo con 4 dígitos');
+  console.log('✓ Test 20: Login exclusivo por PIN (4 dígitos), sin auto-login y 1er PIN como horaIngreso verificados.');
+
+  // Test 21: Trazabilidad por empleado (quién registra cada huésped y quién realiza cambios)
+  iniciarSesion(empDenis, new Date());
+  const habTraz = obtenerHabitacionesDia(FECHA_HOY).find(h => h.id === 8);
+  habTraz.estado = 'ocupada';
+  habTraz.huesped = { nombre: 'Huésped Trazabilidad', cedula: '0109998887', procedencia: 'Cuenca', telefono: '0991112223', obs: '' };
+  habTraz.registradoPor = obtenerOperadorActivoNombre();
+  habTraz.modificadoPor = null;
+  habTraz.historialCambios = [{ tipo: 'CHECK-IN', detalle: 'Registro inicial', empleado: habTraz.registradoPor, fecha: FECHA_HOY, hora: '09:00' }];
+
+  // Cambia PIN a Carmen Rojas para modificar Aseo y Toallas
+  iniciarSesion(empCarmen, new Date());
+  habitacionSeleccionada = habTraz;
+  cambiarEstadoAseoDesdeDetalle(true);
+  actualizarToallasDia(8, FECHA_HOY, 4);
+  assert.strictEqual(habTraz.registradoPor, empDenis.nombre, 'Debe conservar el empleado que registró originalmente al huésped');
+  assert.strictEqual(habTraz.modificadoPor, empCarmen.nombre, 'Debe registrar el nombre del empleado que hizo modificaciones tras cambiar PIN');
+  assert(habTraz.historialCambios.some(c => c.tipo === 'ASEO' && c.empleado === empCarmen.nombre), 'Historial debe atribuir cambio de aseo a Carmen');
+  assert(habTraz.historialCambios.some(c => c.tipo === 'TOALLAS' && c.empleado === empCarmen.nombre), 'Historial debe atribuir toallas a Carmen');
+  assert(contarHuespedesRegistradosPorEmpleado(empDenis) >= 1, 'Debe diferenciar conteo de huéspedes por empleado');
+  console.log('✓ Test 21: Trazabilidad diferenciada por empleado (registro vs modificaciones posteriores) verificada.');
+
+  // Test 22: Botones Guardar Cambios y Reportar Salida (sin Cerrar Turno) cumpliendo Test 14
+  assert(!hdrHtml.includes('Cerrar Turno'), 'Header ya no debe mostrar el botón Cerrar Turno');
+  assert(hdrHtml.includes('Guardar Cambios') && hdrHtml.includes('guardarCambiosOperador()'), 'Header debe incluir botón Guardar Cambios');
+  assert(hdrHtml.includes('Reportar Salida') && hdrHtml.includes('id="btn-marcar-salida-top"'), 'Header debe incluir botón Reportar Salida');
+  assert(hdrHtml.includes('id="btn-pin-operador"'), 'Header debe incluir acceso compacto por PIN');
+  const regAntesGuardar = sesionActiva.registros.length;
+  assert.strictEqual(guardarCambiosOperador(), true);
+  assert.strictEqual(sesionActiva.registros.length, regAntesGuardar + 1, 'Guardar Cambios debe registrar acción bajo empleado activo');
+  console.log('✓ Test 22: Botones Guardar Cambios y Reportar Salida en cabecera verificados.');
+
+  // Test 23: Registrar Salida, cálculo real de horas trabajadas y sueldo en Administración
+  const empSueldo = empleados.find(e => e.pin === '1234');
+  empSueldo.asistenciaDiaria = {};
+  cambiarTarifaHoraEmpleadoAdmin(empSueldo.id, 4.00);
+  const tIngreso = new Date(2026, 10, 16, 8, 0, 0);
+  const tPinMedio = new Date(2026, 10, 16, 10, 0, 0);
+  const tSalida = new Date(2026, 10, 16, 12, 30, 0);
+  iniciarSesion(empSueldo, tIngreso);
+  iniciarSesion(empSueldo, tPinMedio);
+  confirmarCierreSesion(tSalida);
+
+  const fKeySueldo = obtenerFechaLocalISO(tIngreso);
+  const asisSueldo = empSueldo.asistenciaDiaria[fKeySueldo];
+  assert(asisSueldo, 'Debe existir registro de asistencia para el día');
+  assert.strictEqual(asisSueldo.horaIngreso, tIngreso.toISOString(), 'horaIngreso debe corresponder al 1er PIN');
+  assert.strictEqual(asisSueldo.horaSalida, tSalida.toISOString(), 'horaSalida debe corresponder a Registrar Salida');
+  assert.strictEqual(asisSueldo.minutosTrabajados, 270, 'Debe calcular 270 minutos (4h 30m)');
+  assert.strictEqual(asisSueldo.horasTrabajadas, 4.5, 'Debe calcular 4.5 horas trabajadas');
+  assert.strictEqual(asisSueldo.sueldoCalculado, 18.00, 'Con $4.00/h x 4.5h debe calcular $18.00');
+
+  const resumenCalc = calcularEstadisticasAsistenciaEmpleado(empSueldo, 'todo');
+  assert.strictEqual(resumenCalc.totalHoras, 4.5);
+  assert.strictEqual(resumenCalc.totalSueldo, 18.00);
+  assert.strictEqual(turnosHistoricos[0].horaInicio, tIngreso.toISOString(), 'Acta histórica debe reflejar 1er PIN como horaInicio');
+  assert.strictEqual(sesionActiva, null, 'Al registrar salida sesionActiva debe quedar cerrada');
+  console.log('✓ Test 23: Registro de salida, horas reales trabajadas (4.5h) y cálculo de sueldo ($18.00) verificados.');
+
+  if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
+    clearInterval(bookingMonitorInterval);
+  }
+  console.log('--- TODAS LAS PRUEBAS (23/23) PASARON CON ÉXITO ---');
+  process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

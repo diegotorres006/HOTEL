@@ -163,6 +163,7 @@ function renderCuadrados() {
     const niCnt = Number(hab.ninos ?? 0);
 
     if (hab.estado === 'reservada') {
+      const modTxtRes = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
       medio = `
         <div class="flex items-center justify-between text-[11px] text-slate-400">
           <span class="font-bold text-purple-300 truncate">${hab.tipo}</span>
@@ -173,6 +174,7 @@ function renderCuadrados() {
           <span class="text-purple-300 text-[10px] font-semibold">Reserva:</span> ${hab.huesped ? hab.huesped.nombre : 'Huésped Booking'}
         </div>
         <div class="text-[10px] text-purple-200 font-mono truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)</div>
+        ${hab.registradoPor ? `<div class="text-[9.5px] text-purple-300 truncate mt-0.5">Emp: <strong>${hab.registradoPor}</strong>${modTxtRes}</div>` : ''}
         <div class="text-[10px] text-amber-300 font-medium truncate mt-0.5 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Pendiente de Check-in
         </div>
@@ -188,6 +190,7 @@ function renderCuadrados() {
         : ` <span class="ml-1 bg-emerald-950/90 text-emerald-300 border border-emerald-700 px-1 py-0.2 rounded text-[9px] font-semibold">✓ Aseo</span>`;
       const detPers = hab.detallePersonas || `${adCnt} ${adCnt === 1 ? 'adulto' : 'adultos'}${niCnt > 0 ? ' y ' + niCnt + (niCnt === 1 ? ' niño' : ' niños') : ''}`;
       const tarifaTxt = hab.totalEstadia ? ` · $${Number(hab.totalEstadia).toFixed(2)}` : '';
+      const modTxt = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
       medio = `
         <div class="flex items-center justify-between text-[11px] text-slate-400">
           <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>
@@ -197,7 +200,7 @@ function renderCuadrados() {
         <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
         <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
         <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${carBadge}${lavBadge}</div>
-        ${horaEnt ? '<div class="text-[10px] text-slate-300 font-mono truncate mt-0.5">Ent: ' + horaEnt + (hab.registradoPor ? ' · Op: ' + hab.registradoPor : '') + '</div>' : ''}
+        <div class="text-[10px] text-slate-300 font-mono truncate mt-0.5">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
       `;
     } else {
       const cantEst = (hab.estanciasPasadas || []).length;
