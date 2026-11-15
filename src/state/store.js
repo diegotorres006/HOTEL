@@ -56,10 +56,77 @@ if (!configCajas || typeof configCajas.fondoFijoHospedaje !== 'number') {
   configCajas = { ...CONFIG_CAJAS_DEFAULT, ...(configCajas || {}) };
 }
 
+function migrarCatalogoHabitacionesOficial(listaConfig, persistir = false) {
+  if (!Array.isArray(listaConfig) || listaConfig.length === 0) {
+    return DISTRIBUCION_HOTEL_NORTE.map(h => ({ ...h, catalogoVersion: CATALOGO_AUDIO_VERSION_2026 }));
+  }
+
+  let modificado = false;
+  const resultado = listaConfig.map(item => ({ ...item }));
+  const yaMigrado = resultado.some(h => h && h.catalogoVersion === CATALOGO_AUDIO_VERSION_2026);
+  const mapaBase = new Map(DISTRIBUCION_HOTEL_NORTE.map(d => [d.id, d]));
+
+  resultado.forEach(h => {
+    const def = mapaBase.get(h.id);
+    if (typeof h.conBano !== 'boolean') {
+      h.conBano = def ? def.conBano !== false : true;
+      modificado = true;
+    }
+    if (!yaMigrado && h.id === 37 && def) {
+      const esLegacyPdf37 = Number(h.capacidad) === 4 && String(h.descripcionCamas || '').toUpperCase().includes('2 CAMAS DE 2 PLAZAS');
+      if (esLegacyPdf37) {
+        Object.assign(h, {
+          capacidad: def.capacidad,
+          tipo: def.tipo,
+          categoriaFiltro: def.categoriaFiltro,
+          descripcionCamas: def.descripcionCamas,
+          camas: def.camas,
+          tarifa: def.tarifa,
+          conBano: def.conBano
+        });
+        modificado = true;
+      }
+    }
+  });
+
+  if (!yaMigrado) {
+    DISTRIBUCION_HOTEL_NORTE.forEach(def => {
+      if (!resultado.some(h => Number(h.id) === Number(def.id))) {
+        resultado.push({ ...def, catalogoVersion: CATALOGO_AUDIO_VERSION_2026 });
+        modificado = true;
+      }
+    });
+    resultado.forEach(h => {
+      if (h.catalogoVersion !== CATALOGO_AUDIO_VERSION_2026) {
+        h.catalogoVersion = CATALOGO_AUDIO_VERSION_2026;
+        modificado = true;
+      }
+    });
+  }
+
+  const ordenado = typeof ordenarListaHabitacionesCatalogo === 'function'
+    ? ordenarListaHabitacionesCatalogo(resultado)
+    : resultado;
+
+  if (!modificado && ordenado.some((h, idx) => h.id !== resultado[idx]?.id)) {
+    modificado = true;
+  }
+
+  if (modificado && persistir && (typeof _aplicandoSnapshotRemoto === 'undefined' || !_aplicandoSnapshotRemoto)) {
+    habitacionesConfig = ordenado;
+    if (typeof guardarStorage === 'function') {
+      guardarStorage('habitaciones_config', habitacionesConfig, false);
+    }
+  }
+
+  return ordenado;
+}
+
 function obtenerHabitacionesConfig() {
   if (!Array.isArray(habitacionesConfig) || habitacionesConfig.length === 0) {
-    habitacionesConfig = [...DISTRIBUCION_HOTEL_NORTE];
+    habitacionesConfig = DISTRIBUCION_HOTEL_NORTE.map(h => ({ ...h, catalogoVersion: CATALOGO_AUDIO_VERSION_2026 }));
   }
+  habitacionesConfig = migrarCatalogoHabitacionesOficial(habitacionesConfig, true);
   return habitacionesConfig;
 }
 
@@ -91,6 +158,7 @@ function generarHabitacionesParaFecha(fechaStr) {
     descripcionCamas: dist.descripcionCamas,
     camas: dist.camas,
     tarifa: dist.tarifa,
+    conBano: dist.conBano !== false,
     estado: 'libre',
     venceHoy: false,
     huesped: null,
@@ -137,7 +205,8 @@ function obtenerHabitacionesDia(fechaStr) {
     !cached ||
     cached.length !== cfg.length ||
     !cached[0]?.piso ||
-    !cached[0]?.categoriaFiltro
+    !cached[0]?.categoriaFiltro ||
+    cached.some((h, idx) => !cfg[idx] || h.id !== cfg[idx].id || typeof h.conBano !== 'boolean' || (h.id === 37 && h.descripcionCamas !== cfg[idx].descripcionCamas && String(h.descripcionCamas || '').includes('2 CAMAS DE 2 PLAZAS')))
   ) {
     if (cached && Array.isArray(cached) && cached.length > 0) {
       const mapaExistentes = new Map(cached.map(h => [h.id, h]));
@@ -154,6 +223,7 @@ function obtenerHabitacionesDia(fechaStr) {
           existente.descripcionCamas = dist.descripcionCamas;
           existente.camas = dist.camas;
           existente.tarifa = dist.tarifa;
+          existente.conBano = dist.conBano !== false;
           if (!existente.cargosBar) existente.cargosBar = [];
           if (!existente.cargosLavanderia) existente.cargosLavanderia = [];
           if (!existente.cargosPrestamo) existente.cargosPrestamo = [];
@@ -182,7 +252,8 @@ function obtenerHabitacionesDia(fechaStr) {
             descripcionCamas: dist.descripcionCamas,
             camas: dist.camas,
             tarifa: dist.tarifa,
-            estado: 'libre',
+            conBano: dist.conBano !== false,
+    estado: 'libre',
             venceHoy: false,
             huesped: null,
             noches: 1,
@@ -229,6 +300,10 @@ function obtenerHabitacionesDia(fechaStr) {
   // Asegurar compatibilidad para habitaciones ya en caché
   if (Array.isArray(registrosDiarios[fechaStr])) {
     registrosDiarios[fechaStr].forEach(h => {
+      if (typeof h.conBano !== 'boolean') {
+        const dCfg = cfg.find(x => x.id === h.id);
+        h.conBano = dCfg ? dCfg.conBano !== false : true;
+      }
       if (!h.cargosBar) h.cargosBar = [];
       if (!h.cargosLavanderia) h.cargosLavanderia = [];
       if (!h.cargosPrestamo) h.cargosPrestamo = [];

@@ -21,10 +21,11 @@ function poblarSelectHabitacionesBookingModal() {
   const sel = document.getElementById('bk-hab');
   if (!sel) return;
   const habsHoy = obtenerHabitacionesDia(fechaSeleccionada);
-  sel.innerHTML = DISTRIBUCION_HOTEL_NORTE.map(d => {
+  const catalogoHabs = typeof obtenerHabitacionesConfig === 'function' ? obtenerHabitacionesConfig() : DISTRIBUCION_HOTEL_NORTE;
+  sel.innerHTML = catalogoHabs.map(d => {
     const hEstado = habsHoy.find(x => x.id === d.id);
     const estTxt = hEstado && hEstado.estado !== 'libre' ? ` [${hEstado.estado.toUpperCase()}]` : ' [Disponible]';
-    return `<option value="${d.id}" ${d.id === 18 ? 'selected' : ''}>Hab #${d.numero} (${d.pisoCorto}) · ${d.tipo} (${d.capacidad}p) — $${d.tarifa}${estTxt}</option>`;
+    return `<option value="${d.id}" ${d.id === 18 ? 'selected' : ''}>Hab #${d.numero} (${d.pisoCorto}) · ${d.tipo} (${d.capacidad}p · ${d.conBano === false ? 'Sin baño' : 'Con baño'}) — $${d.tarifa}${estTxt}</option>`;
   }).join('');
 
   const fInput = document.getElementById('bk-fecha-ingreso');

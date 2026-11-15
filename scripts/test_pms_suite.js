@@ -108,8 +108,16 @@ loadInGlobal('src/modules/app.js');
 console.log('--- INICIANDO SUITE DE PRUEBAS HOTEL NORTE PMS ---');
 
 // Test 1: Verificar configuración de 35 habitaciones oficiales
-assert.strictEqual(DISTRIBUCION_HOTEL_NORTE.length, 35, 'Debe haber 35 habitaciones oficiales');
-console.log('✓ Test 1: Distribución oficial verificada (35 habitaciones).');
+// Test 1: Verificar configuración de 61 habitaciones oficiales (35 base + 26 audio)
+assert.strictEqual(DISTRIBUCION_HOTEL_NORTE.length, 61, 'Debe haber 61 habitaciones oficiales');
+const resumenInicial = calcularResumenCatalogoHabitaciones(DISTRIBUCION_HOTEL_NORTE);
+assert.strictEqual(resumenInicial.capacidadTotal, 155, 'Capacidad total oficial debe ser 155 personas');
+assert.strictEqual(resumenInicial.pisos.pb.cantidadHabitaciones, 8);
+assert.strictEqual(resumenInicial.pisos.piso1.cantidadHabitaciones, 29);
+assert.strictEqual(resumenInicial.pisos.piso2.cantidadHabitaciones, 21);
+assert.strictEqual(resumenInicial.pisos.piso3.cantidadHabitaciones, 3);
+console.log('✓ Test 1: Distribución oficial verificada (61 habitaciones · 155 personas).');
+// (Nota: Test 1 actualizado a 61 habitaciones)
 
 // Test 2: Cajas duales y fondos fijos ($200 Hospedaje / $50 Bar)
 assert.strictEqual(configCajas.fondoFijoHospedaje, 200, 'Fondo fijo de hospedaje debe ser $200.00');
@@ -1019,9 +1027,98 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 28: Gastos Operativos (Hospedaje/Bar), Anticipos descontados en Nómina, Reversión e Historial verificados.');
 
+  // Test 29: Reconciliación completa de las 27 habitaciones del audio + Migración Legacy 35 -> 61 + Flag conBano
+  const esperadoAudio = [
+    [5, 'pb', 'Individual', 1, 1, 20, false],
+    [6, 'pb', 'Individual', 1, 1, 20, false],
+    [23, 'piso1', 'Matrimonial', 2, 1, 25, false],
+    [24, 'piso1', 'Matrimonial', 2, 1, 25, false],
+    [25, 'piso1', 'Triple', 3, 3, 30, false],
+    [26, 'piso1', 'Individual', 1, 1, 20, false],
+    [27, 'piso1', 'Matrimonial', 2, 1, 25, false],
+    [28, 'piso1', 'Triple', 3, 2, 35, true],
+    [29, 'piso1', 'Individual', 1, 1, 20, false],
+    [30, 'piso1', 'Matrimonial', 2, 1, 25, false],
+    [31, 'piso1', 'Doble Twin', 2, 2, 25, false],
+    [32, 'piso1', 'Doble Twin', 2, 2, 25, false],
+    [33, 'piso1', 'Doble Twin', 2, 2, 25, false],
+    [34, 'piso1', 'Individual', 1, 1, 20, false],
+    [35, 'piso1', 'Individual', 1, 1, 20, false],
+    [36, 'piso1', 'Matrimonial', 2, 1, 25, false],
+    [37, 'piso1', 'Triple', 3, 2, 35, true],
+    [41, 'piso2', 'Matrimonial', 2, 1, 30, true],
+    [42, 'piso2', 'Doble Twin', 2, 2, 30, true],
+    [43, 'piso2', 'Matrimonial', 2, 1, 30, true],
+    [44, 'piso2', 'Cuádruple', 4, 3, 45, true],
+    [45, 'piso2', 'Matrimonial', 2, 1, 30, true],
+    [46, 'piso2', 'Matrimonial', 2, 1, 30, true],
+    [47, 'piso2', 'Triple', 3, 2, 35, true],
+    [48, 'piso2', 'Familiar Quíntuple', 5, 4, 55, true],
+    [49, 'piso2', 'Familiar Quíntuple', 5, 4, 55, true],
+    [50, 'piso2', 'Individual', 1, 1, 20, false]
+  ];
+  esperadoAudio.forEach(([id, pisoId, tipo, cap, camas, tarifa, conBano]) => {
+    const h = DISTRIBUCION_HOTEL_NORTE.find(x => x.id === id);
+    assert(h, `Debe existir la habitación #${id}`);
+    assert.strictEqual(h.pisoId, pisoId, `#${id} pisoId`);
+    assert.strictEqual(h.tipo, tipo, `#${id} tipo`);
+    assert.strictEqual(h.capacidad, cap, `#${id} capacidad`);
+    assert.strictEqual(h.camas, camas, `#${id} camas`);
+    assert.strictEqual(h.tarifa, tarifa, `#${id} tarifa`);
+    assert.strictEqual(h.conBano, conBano, `#${id} conBano`);
+  });
+
+  // Simular migración desde un catálogo legacy de 35 habitaciones con #37 antiguo (Cuádruple 2 camas 2 plazas)
+  const idsNuevas = new Set([5, 6, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50]);
+  const legacy35 = DISTRIBUCION_HOTEL_NORTE
+    .filter(x => !idsNuevas.has(x.id))
+    .map(x => {
+      const copia = { ...x };
+      delete copia.conBano;
+      if (copia.id === 37) {
+        copia.capacidad = 4;
+        copia.tipo = 'Cuádruple';
+        copia.categoriaFiltro = 'cuadruple';
+        copia.descripcionCamas = '2 CAMAS DE 2 PLAZAS';
+        copia.camas = 2;
+        copia.tarifa = 45;
+      }
+      return copia;
+    });
+  assert.strictEqual(legacy35.length, 35);
+  habitacionesConfig = legacy35;
+  const migradas = obtenerHabitacionesConfig();
+  assert.strictEqual(migradas.length, 61, 'La migración automática debe completar las 61 habitaciones');
+  const h37Mig = migradas.find(x => x.id === 37);
+  assert.strictEqual(h37Mig.tipo, 'Triple', 'Hab #37 legacy debe actualizarse a Triple según audio');
+  assert.strictEqual(h37Mig.conBano, true);
+  assert.strictEqual(migradas.find(x => x.id === 50).conBano, false, 'Hab #50 migrada debe quedar Sin baño');
+
+  // Si luego el administrador elimina una habitación tras migrar, no debe reaparecer
+  habitacionesConfig = migradas.filter(x => x.id !== 50);
+  const sin50 = obtenerHabitacionesConfig();
+  assert.strictEqual(sin50.length, 60, 'Ediciones/eliminaciones posteriores del administrador deben respetarse');
+  habitacionesConfig = migradas;
+
+  // Verificar que un día previo cacheado (35 habs) con un huésped activo en #01 incorpora las 26 nuevas sin perder al huésped
+  const fechaMig = '2026-12-20';
+  registrosDiarios[fechaMig] = legacy35.map(d => ({
+    ...d,
+    estado: d.id === 1 ? 'ocupada' : 'libre',
+    huesped: d.id === 1 ? { nombre: 'Huésped Activo Migración', cedula: '0101010101' } : null,
+    pagado: d.id === 1 ? 35 : 0
+  }));
+  const diaMigrado = obtenerHabitacionesDia(fechaMig);
+  assert.strictEqual(diaMigrado.length, 61, 'Registro diario cacheado debe ampliarse a 61 habitaciones');
+  assert.strictEqual(diaMigrado.find(x => x.id === 1).huesped.nombre, 'Huésped Activo Migración', 'Huésped activo no debe perderse en migración');
+  assert.strictEqual(diaMigrado.find(x => x.id === 28).conBano, true, 'Hab #28 debe conservar conBano: true en el día');
+  assert.strictEqual(diaMigrado.find(x => x.id === 25).conBano, false, 'Hab #25 debe conservar conBano: false en el día');
+  assert.strictEqual(ValidadorHotelNorte.verificarDisponibilidadEstadia(50, fechaMig, 1).disponible, true, 'Validador debe aceptar nuevas habitaciones (50)');
+  console.log('✓ Test 29: 27 habitaciones del audio (05-06, 23-37, 41-50), flags de baño y migración 35→61 verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (28/28) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (29/29) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

@@ -283,7 +283,8 @@ function abrirModalCambiarHab() {
 
   const selectEl = document.getElementById('rehab-select-nueva-hab');
   if (selectEl) {
-    selectEl.innerHTML = DISTRIBUCION_HOTEL_NORTE.map(d => {
+    const catalogoHabs = typeof obtenerHabitacionesConfig === 'function' ? obtenerHabitacionesConfig() : DISTRIBUCION_HOTEL_NORTE;
+    selectEl.innerHTML = catalogoHabs.map(d => {
       const hEstado = habsDia.find(x => x.id === d.id);
       const esMisma = d.id === habActual.id;
       let estadoTxt = '';
@@ -311,11 +312,11 @@ function abrirModalCambiarHab() {
       }
 
       return `<option value="${d.id}" ${disabled}>
-        Hab #${d.numero} (${d.pisoCorto}) · ${d.tipo} (${d.capacidad}p) — $${d.tarifa}${estadoTxt}
+        Hab #${d.numero} (${d.pisoCorto}) · ${d.tipo} (${d.capacidad}p · ${d.conBano === false ? 'Sin baño' : 'Con baño'}) — $${d.tarifa}${estadoTxt}
       </option>`;
     }).join('');
 
-    const primerLibre = DISTRIBUCION_HOTEL_NORTE.find(d => {
+    const primerLibre = catalogoHabs.find(d => {
       if (d.id === habActual.id) return false;
       const h = habsDia.find(x => x.id === d.id);
       if (h && h.estado !== 'libre') return false;

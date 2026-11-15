@@ -2,9 +2,9 @@
    HOTEL NORTE — CONFIGURACIÓN GENERAL Y CONSTANTES DEL SISTEMA
    Archivo: src/config/constants.js
    Distribución Oficial según "DISPONIBILIDAD HN.pdf":
-   - 35 Habitaciones Reales
+   - 61 Habitaciones Reales (35 base + 26 nuevas)
    - 4 Pisos (Planta Baja, 1° Piso Alto, 2° Piso Alto, 3° Piso Alto)
-   - Capacidad Total: 100 Personas
+   - Capacidad Total: 155 Personas
    ========================================================================== */
 
 const DISTRIBUCION_HOTEL_NORTE = [
@@ -472,22 +472,143 @@ const DISTRIBUCION_HOTEL_NORTE = [
   }
 ];
 
+const CATALOGO_AUDIO_VERSION_2026 = '2026-11-audio-61h';
+
+const PISOS_META_HOTEL_NORTE = {
+  pb: { piso: 'PLANTA BAJA', pisoCorto: 'Planta Baja', pisoId: 'pb', orden: 1, nombre: 'Planta Baja' },
+  piso1: { piso: 'PRIMER PISO ALTO', pisoCorto: '1° Piso', pisoId: 'piso1', orden: 2, nombre: 'Primer Piso Alto' },
+  piso2: { piso: 'SEGUNDO PISO ALTO', pisoCorto: '2° Piso', pisoId: 'piso2', orden: 3, nombre: 'Segundo Piso Alto' },
+  piso3: { piso: 'TERCER PISO ALTO', pisoCorto: '3° Piso', pisoId: 'piso3', orden: 4, nombre: 'Tercer Piso Alto' }
+};
+
+const TIPOS_META_CATALOGO = {
+  individual: { capacidad: 1, tipo: 'Individual', categoriaFiltro: 'individual' },
+  matrimonial: { capacidad: 2, tipo: 'Matrimonial', categoriaFiltro: 'matrimonial' },
+  doble: { capacidad: 2, tipo: 'Doble Twin', categoriaFiltro: 'doble' },
+  triple: { capacidad: 3, tipo: 'Triple', categoriaFiltro: 'triple' },
+  cuadruple: { capacidad: 4, tipo: 'Cuádruple', categoriaFiltro: 'cuadruple' },
+  quintuple: { capacidad: 5, tipo: 'Familiar Quíntuple', categoriaFiltro: 'quintuple' }
+};
+
+function crearHabitacionCatalogo(numero, pisoId, categoria, descripcionCamas, camas, tarifa, conBano) {
+  const numStr = String(numero).padStart(2, '0');
+  const pMeta = PISOS_META_HOTEL_NORTE[pisoId] || PISOS_META_HOTEL_NORTE.piso1;
+  const tMeta = TIPOS_META_CATALOGO[categoria] || TIPOS_META_CATALOGO.matrimonial;
+  return {
+    numero: numStr,
+    id: parseInt(numStr, 10),
+    piso: pMeta.piso,
+    pisoCorto: pMeta.pisoCorto,
+    pisoId: pMeta.pisoId,
+    capacidad: tMeta.capacidad,
+    tipo: tMeta.tipo,
+    categoriaFiltro: tMeta.categoriaFiltro,
+    descripcionCamas,
+    camas,
+    tarifa,
+    conBano: conBano !== false
+  };
+}
+
+function ordenarListaHabitacionesCatalogo(lista) {
+  if (!Array.isArray(lista)) return [];
+  return [...lista].sort((a, b) => {
+    const oa = PISOS_META_HOTEL_NORTE[a?.pisoId]?.orden || 99;
+    const ob = PISOS_META_HOTEL_NORTE[b?.pisoId]?.orden || 99;
+    if (oa !== ob) return oa - ob;
+    const na = parseInt(a?.numero, 10) || Number(a?.id) || 0;
+    const nb = parseInt(b?.numero, 10) || Number(b?.id) || 0;
+    return na - nb;
+  });
+}
+
+// Actualizar Hab #37 según relevamiento de audio (con baño, matrimonial + individual)
+const _hab37Base = DISTRIBUCION_HOTEL_NORTE.find(x => x.id === 37);
+if (_hab37Base) {
+  Object.assign(_hab37Base, crearHabitacionCatalogo('37', 'piso1', 'triple', '1 CAMA MATRIMONIAL Y 1 INDIVIDUAL', 2, 35, true));
+}
+
+// Normalizar baño privado en base previa y anexar las 26 habitaciones nuevas relevadas
+DISTRIBUCION_HOTEL_NORTE.forEach(h => {
+  if (typeof h.conBano !== 'boolean') h.conBano = true;
+});
+
+[
+  ['05', 'pb', 'individual', '1 CAMA INDIVIDUAL', 1, 20, false],
+  ['06', 'pb', 'individual', '1 CAMA INDIVIDUAL', 1, 20, false],
+  ['23', 'piso1', 'matrimonial', '1 CAMA MATRIMONIAL', 1, 25, false],
+  ['24', 'piso1', 'matrimonial', '1 CAMA MATRIMONIAL', 1, 25, false],
+  ['25', 'piso1', 'triple', '3 CAMAS INDIVIDUALES', 3, 30, false],
+  ['26', 'piso1', 'individual', '1 CAMA INDIVIDUAL', 1, 20, false],
+  ['27', 'piso1', 'matrimonial', '1 CAMA MATRIMONIAL', 1, 25, false],
+  ['28', 'piso1', 'triple', '1 CAMA MATRIMONIAL Y 1 INDIVIDUAL', 2, 35, true],
+  ['29', 'piso1', 'individual', '1 CAMA INDIVIDUAL', 1, 20, false],
+  ['30', 'piso1', 'matrimonial', '1 CAMA MATRIMONIAL', 1, 25, false],
+  ['31', 'piso1', 'doble', '2 CAMAS INDIVIDUALES', 2, 25, false],
+  ['32', 'piso1', 'doble', '2 CAMAS INDIVIDUALES', 2, 25, false],
+  ['33', 'piso1', 'doble', '2 CAMAS INDIVIDUALES', 2, 25, false],
+  ['34', 'piso1', 'individual', '1 CAMA INDIVIDUAL', 1, 20, false],
+  ['35', 'piso1', 'individual', '1 CAMA INDIVIDUAL', 1, 20, false],
+  ['36', 'piso1', 'matrimonial', '1 CAMA MATRIMONIAL', 1, 25, false],
+  ['41', 'piso2', 'matrimonial', '1 CAMA MATRIMONIAL', 1, 30, true],
+  ['42', 'piso2', 'doble', '2 CAMAS INDIVIDUALES', 2, 30, true],
+  ['43', 'piso2', 'matrimonial', '1 CAMA MATRIMONIAL', 1, 30, true],
+  ['44', 'piso2', 'cuadruple', '1 CAMA MATRIMONIAL Y 2 INDIVIDUALES', 3, 45, true],
+  ['45', 'piso2', 'matrimonial', '1 CAMA MATRIMONIAL', 1, 30, true],
+  ['46', 'piso2', 'matrimonial', '1 CAMA MATRIMONIAL', 1, 30, true],
+  ['47', 'piso2', 'triple', '1 CAMA MATRIMONIAL Y 1 INDIVIDUAL', 2, 35, true],
+  ['48', 'piso2', 'quintuple', '1 CAMA MATRIMONIAL Y 3 INDIVIDUALES', 4, 55, true],
+  ['49', 'piso2', 'quintuple', '1 CAMA MATRIMONIAL Y 3 INDIVIDUALES', 4, 55, true],
+  ['50', 'piso2', 'individual', '1 CAMA INDIVIDUAL', 1, 20, false]
+].forEach(([num, pisoId, cat, desc, camas, tarifa, conBano]) => {
+  const numId = parseInt(num, 10);
+  if (!DISTRIBUCION_HOTEL_NORTE.some(x => x.id === numId)) {
+    DISTRIBUCION_HOTEL_NORTE.push(crearHabitacionCatalogo(num, pisoId, cat, desc, camas, tarifa, conBano));
+  }
+});
+
+DISTRIBUCION_HOTEL_NORTE.sort((a, b) => {
+  const oa = PISOS_META_HOTEL_NORTE[a.pisoId]?.orden || 99;
+  const ob = PISOS_META_HOTEL_NORTE[b.pisoId]?.orden || 99;
+  return oa !== ob ? oa - ob : a.id - b.id;
+});
+
+function calcularResumenCatalogoHabitaciones(lista = DISTRIBUCION_HOTEL_NORTE) {
+  const arr = Array.isArray(lista) ? lista : [];
+  const capTotal = arr.reduce((s, h) => s + Number(h.capacidad || 0), 0);
+  const pisos = {};
+  ['pb', 'piso1', 'piso2', 'piso3'].forEach(pid => {
+    const sub = arr.filter(h => h.pisoId === pid);
+    pisos[pid] = {
+      cantidadHabitaciones: sub.length,
+      capacidadTotal: sub.reduce((s, h) => s + Number(h.capacidad || 0), 0)
+    };
+  });
+  const tipos = { todos: arr.length };
+  Object.keys(TIPOS_META_CATALOGO).forEach(tid => {
+    tipos[tid] = arr.filter(h => h.categoriaFiltro === tid).length;
+  });
+  return { totalHabitaciones: arr.length, capacidadTotal: capTotal, pisos, tipos };
+}
+
+const _RESUMEN_CATALOGO_INICIAL = calcularResumenCatalogoHabitaciones(DISTRIBUCION_HOTEL_NORTE);
+
 const PISOS_HOTEL_NORTE = [
-  { id: 'todos', label: 'Todos', nombre: 'Todos los Pisos', cantidadHabitaciones: 35, capacidadTotal: 100 },
-  { id: 'pb', label: 'Planta Baja', nombre: 'Planta Baja', cantidadHabitaciones: 6, capacidadTotal: 18 },
-  { id: 'piso1', label: '1° Piso', nombre: 'Primer Piso Alto', cantidadHabitaciones: 15, capacidadTotal: 51 },
-  { id: 'piso2', label: '2° Piso', nombre: 'Segundo Piso Alto', cantidadHabitaciones: 11, capacidadTotal: 23 },
-  { id: 'piso3', label: '3° Piso', nombre: 'Tercer Piso Alto', cantidadHabitaciones: 3, capacidadTotal: 8 },
+  { id: 'todos', label: 'Todos', nombre: 'Todos los Pisos', cantidadHabitaciones: _RESUMEN_CATALOGO_INICIAL.totalHabitaciones, capacidadTotal: _RESUMEN_CATALOGO_INICIAL.capacidadTotal },
+  { id: 'pb', label: 'Planta Baja', nombre: 'Planta Baja', ..._RESUMEN_CATALOGO_INICIAL.pisos.pb },
+  { id: 'piso1', label: '1° Piso', nombre: 'Primer Piso Alto', ..._RESUMEN_CATALOGO_INICIAL.pisos.piso1 },
+  { id: 'piso2', label: '2° Piso', nombre: 'Segundo Piso Alto', ..._RESUMEN_CATALOGO_INICIAL.pisos.piso2 },
+  { id: 'piso3', label: '3° Piso', nombre: 'Tercer Piso Alto', ..._RESUMEN_CATALOGO_INICIAL.pisos.piso3 },
 ];
 
 const TIPOS_HABITACION_HOTEL_NORTE = [
-  { id: 'todos', label: 'Todos (35)', personas: null },
-  { id: 'individual', label: 'Individual · 1 Pers. (2)', personas: 1 },
-  { id: 'matrimonial', label: 'Matrimonial · 2 Pers. (14)', personas: 2 },
-  { id: 'doble', label: 'Doble Twin · 2 Pers. (1)', personas: 2 },
-  { id: 'triple', label: 'Triple · 3 Pers. (9)', personas: 3 },
-  { id: 'cuadruple', label: 'Cuádruple · 4 Pers. (4)', personas: 4 },
-  { id: 'quintuple', label: 'Quíntuple · 5 Pers. (5)', personas: 5 }
+  { id: 'todos', label: `Todos (${_RESUMEN_CATALOGO_INICIAL.tipos.todos})`, personas: null },
+  { id: 'individual', label: `Individual · 1 Pers. (${_RESUMEN_CATALOGO_INICIAL.tipos.individual})`, personas: 1 },
+  { id: 'matrimonial', label: `Matrimonial · 2 Pers. (${_RESUMEN_CATALOGO_INICIAL.tipos.matrimonial})`, personas: 2 },
+  { id: 'doble', label: `Doble Twin · 2 Pers. (${_RESUMEN_CATALOGO_INICIAL.tipos.doble})`, personas: 2 },
+  { id: 'triple', label: `Triple · 3 Pers. (${_RESUMEN_CATALOGO_INICIAL.tipos.triple})`, personas: 3 },
+  { id: 'cuadruple', label: `Cuádruple · 4 Pers. (${_RESUMEN_CATALOGO_INICIAL.tipos.cuadruple})`, personas: 4 },
+  { id: 'quintuple', label: `Quíntuple · 5 Pers. (${_RESUMEN_CATALOGO_INICIAL.tipos.quintuple})`, personas: 5 }
 ];
 
 const TURNOS_HOTEL_NORTE = {

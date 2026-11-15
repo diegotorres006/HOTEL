@@ -18,7 +18,10 @@ function renderTablaHojaRegistro() {
     if (filtroTipoActivo !== 'todos' && hab.categoriaFiltro !== filtroTipoActivo) return;
 
     const descCamas = hab.descripcionCamas || `${hab.camas} ${hab.camas === 1 ? 'cama' : 'camas'} (${hab.capacidad} pers)`;
-    const descripcionHtml = `<div class="font-semibold text-slate-800">${hab.tipo}</div><div class="text-[10.5px] text-slate-500 font-mono tracking-tight">${descCamas}</div>`;
+    const banoTablaBadge = hab.conBano === false
+      ? '<span class="ml-1 text-[9.5px] font-bold text-amber-700 bg-amber-100 border border-amber-300 px-1 rounded">Sin baño</span>'
+      : '<span class="ml-1 text-[9.5px] font-medium text-emerald-700">Con baño</span>';
+    const descripcionHtml = `<div class="font-semibold text-slate-800">${hab.tipo} ${banoTablaBadge}</div><div class="text-[10.5px] text-slate-500 font-mono tracking-tight">${descCamas}</div>`;
 
     // 1. RENDERIZAR ESTANCIAS PREVIAS COMPLETADAS HOY EN ESTA HABITACIÓN
     if (Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0) {

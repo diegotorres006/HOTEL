@@ -319,7 +319,7 @@
                 <th class="py-3 px-3"># HAB</th>
                 <th class="py-3 px-3">PISO</th>
                 <th class="py-3 px-3">TIPO</th>
-                <th class="py-3 px-3">DOTACIÓN DE CAMAS</th>
+                <th class="py-3 px-3">DOTACIÓN / BAÑO</th>
                 <th class="py-3 px-3 text-center">CAPACIDAD</th>
                 <th class="py-3 px-3 text-right">TARIFA / NOCHE</th>
                 <th class="py-3 px-3 text-right">ACCIONES</th>
@@ -563,6 +563,13 @@
     <div class="text-xs">
       <label class="block font-bold text-slate-400 uppercase text-[10px] mb-1">Descripción de Camas (Dotación)</label>
       <input type="text" id="ah-descripcion-camas" placeholder="Ej: 1 CAMA DE 2 PLAZAS Y 1 INDIVIDUAL" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+    </div>
+    <div class="text-xs">
+      <label class="block font-bold text-slate-400 uppercase text-[10px] mb-1">Servicio Sanitario (Baño)</label>
+      <select id="ah-con-bano" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+        <option value="true">Con Baño Privado</option>
+        <option value="false">Sin Baño Privado (Baño Compartido)</option>
+      </select>
     </div>
     <div class="flex justify-end gap-2 pt-3 border-t border-slate-800 text-xs">
       <button onclick="cerrarModalHabitacionForm()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300">Cancelar</button>

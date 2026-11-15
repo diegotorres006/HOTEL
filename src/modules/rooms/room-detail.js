@@ -11,7 +11,8 @@ function abrirModalDetalle(hab, contexto) {
   const tarifaAplicadaTxt = (hab.huesped && Number(hab.totalEstadia || 0) > 0)
     ? ` · Aplicada: $${Number(hab.totalEstadia).toFixed(2)}`
     : '';
-  document.getElementById('det-hab-tipo').innerText = (hab.piso || '') + ' · ' + hab.tipo + ' (' + (hab.descripcionCamas || '') + ') · Capacidad: ' + (hab.capacidad || hab.camas) + ' pers. · Base $' + hab.tarifa + '.00 / noche' + tarifaAplicadaTxt;
+  const banoDetTxt = hab.conBano === false ? 'Sin baño' : 'Con baño';
+  document.getElementById('det-hab-tipo').innerText = (hab.piso || '') + ' · ' + hab.tipo + ' (' + (hab.descripcionCamas || '') + ' · ' + banoDetTxt + ') · Capacidad: ' + (hab.capacidad || hab.camas) + ' pers. · Base $' + hab.tarifa + '.00 / noche' + tarifaAplicadaTxt;
   document.getElementById('det-huesped-nombre').innerText = hab.huesped?.nombre || '—';
   document.getElementById('det-huesped-ci').innerText = hab.huesped?.cedula || '—';
   document.getElementById('det-huesped-proc').innerText = hab.huesped?.procedencia || '—';

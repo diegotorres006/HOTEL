@@ -224,6 +224,11 @@ function abrirModalCheckin(hab, modo) {
   const esReserva = modo === 'reserva';
   window._cinAutoSyncPagado = true;
   document.getElementById('cin-hab-num').innerText = 'HAB ' + hab.numero;
+  const elHabInfo = document.getElementById('cin-hab-info');
+  if (elHabInfo) {
+    const banoLbl = hab.conBano === false ? 'Sin baño' : 'Con baño';
+    elHabInfo.innerText = `${hab.pisoCorto || ''} · ${hab.tipo} (${hab.descripcionCamas || ''}) · ${banoLbl} · $${Number(hab.tarifa || 0).toFixed(2)}/noche`;
+  }
 
   document.getElementById('cin-modal-titulo').innerText = esReserva ? 'Registro de Reserva Futura' : 'Registro de Ingreso (Check-in)';
 

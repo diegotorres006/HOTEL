@@ -1,8 +1,34 @@
 /* ==========================================================================
    HOTEL NORTE — COMPONENTE DE VISTA RACK DE HABITACIONES
    Archivo: src/components/RoomRackView.js
-   Soporte completo para Distribución Oficial: 35 Habitaciones en 4 Pisos
+   Soporte completo para Distribución Oficial: 61 Habitaciones en 4 Pisos
    ========================================================================== */
+
+function actualizarContadoresCatalogoUI(listaConfig = null) {
+  if (typeof calcularResumenCatalogoHabitaciones !== 'function') return;
+  const cfg = Array.isArray(listaConfig)
+    ? listaConfig
+    : (typeof obtenerHabitacionesConfig === 'function' ? obtenerHabitacionesConfig() : DISTRIBUCION_HOTEL_NORTE);
+  const res = calcularResumenCatalogoHabitaciones(cfg);
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+
+  setTxt('fp-todos', `Todos (${res.totalHabitaciones})`);
+  setTxt('fp-pb', `Planta Baja (${res.pisos.pb?.cantidadHabitaciones ?? 0})`);
+  setTxt('fp-piso1', `1° Piso (${res.pisos.piso1?.cantidadHabitaciones ?? 0})`);
+  setTxt('fp-piso2', `2° Piso (${res.pisos.piso2?.cantidadHabitaciones ?? 0})`);
+  setTxt('fp-piso3', `3° Piso (${res.pisos.piso3?.cantidadHabitaciones ?? 0})`);
+
+  setTxt('ft-todos', `Todos (${res.tipos.todos ?? 0})`);
+  setTxt('ft-individual', `Individual · 1 Pers. (${res.tipos.individual ?? 0})`);
+  setTxt('ft-matrimonial', `Matrimonial · 2 Pers. (${res.tipos.matrimonial ?? 0})`);
+  setTxt('ft-doble', `Doble Twin · 2 Pers. (${res.tipos.doble ?? 0})`);
+  setTxt('ft-triple', `Triple · 3 Pers. (${res.tipos.triple ?? 0})`);
+  setTxt('ft-cuadruple', `Cuádruple · 4 Pers. (${res.tipos.cuadruple ?? 0})`);
+  setTxt('ft-quintuple', `Quíntuple · 5 Pers. (${res.tipos.quintuple ?? 0})`);
+
+  setTxt('planilla-resumen-capacidad', `Hotel Norte · Registro Oficial de Recepción (${res.totalHabitaciones} Habitaciones · Capacidad: ${res.capacidadTotal} Personas)`);
+  setTxt('rehab-total-habs-hint', `Se muestran las ${res.totalHabitaciones} habitaciones del Hotel Norte con su piso, tipo, baño, capacidad y estado actual.`);
+}
 
 function filtrarPiso(pisoId) {
   filtroPisoActivo = pisoId;
@@ -95,14 +121,15 @@ function renderCuadrados() {
 
     if (filtroPisoActivo === 'todos' && hab.pisoId !== ultimoPisoRenderizado) {
       ultimoPisoRenderizado = hab.pisoId;
-      const pisoInfo = PISOS_HOTEL_NORTE.find(p => p.id === hab.pisoId);
+      const habsEnPiso = habs.filter(x => x.pisoId === hab.pisoId);
+      const capEnPiso = habsEnPiso.reduce((s, x) => s + Number(x.capacidad || 0), 0);
       const headerPiso = document.createElement('div');
       headerPiso.className = 'col-span-full mt-4 first:mt-0 mb-1 flex items-center justify-between border-b-2 border-slate-300 pb-1.5 text-slate-800';
       headerPiso.innerHTML = `
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-blue-700"></span>
           <span class="text-xs font-bold uppercase tracking-wider text-slate-900">${hab.piso}</span>
-          <span class="text-[11px] text-slate-500 font-medium">(${pisoInfo ? pisoInfo.cantidadHabitaciones : ''} Habitaciones · Capacidad: ${pisoInfo ? pisoInfo.capacidadTotal : ''} Huéspedes)</span>
+          <span class="text-[11px] text-slate-500 font-medium">(${habsEnPiso.length} Habitaciones · Capacidad: ${capEnPiso} Huéspedes)</span>
         </div>
         <span class="text-[11px] text-slate-600 font-semibold font-mono">Hotel Norte</span>
       `;
@@ -161,6 +188,9 @@ function renderCuadrados() {
     const fSalTxt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fSalRaw) : fSalRaw;
     const adCnt = Number(hab.adultos ?? hab.numHuespedes ?? hab.capacidad ?? 1);
     const niCnt = Number(hab.ninos ?? 0);
+    const banoBadgeCard = hab.conBano === false
+      ? '<span class="text-[8.5px] font-extrabold px-1 py-0.2 rounded bg-amber-950/90 text-amber-300 border border-amber-600/80 uppercase shrink-0">Sin baño</span>'
+      : '<span class="text-[8.5px] font-semibold px-1 py-0.2 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/60 shrink-0">Con baño</span>';
 
     if (hab.estado === 'reservada') {
       const modTxtRes = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
@@ -169,7 +199,7 @@ function renderCuadrados() {
           <span class="font-bold text-purple-300 truncate">${hab.tipo}</span>
           <span class="text-[9px] bg-purple-950 text-purple-300 border border-purple-800 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
         </div>
-        <div class="text-[10px] text-slate-400 font-medium truncate mt-0.5" title="${hab.descripcionCamas}">${hab.descripcionCamas}</div>
+        <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
         <div class="text-xs font-bold text-white truncate mt-1">
           <span class="text-purple-300 text-[10px] font-semibold">Reserva:</span> ${hab.huesped ? hab.huesped.nombre : 'Huésped Booking'}
         </div>
@@ -210,7 +240,7 @@ function renderCuadrados() {
           <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>
           <span class="text-[9px] bg-blue-950 text-blue-300 border border-blue-800 px-1 py-0.2 rounded font-semibold font-mono">${adCnt}A${niCnt > 0 ? '+' + niCnt + 'N' : ''}</span>
         </div>
-        <div class="text-[10px] text-slate-400 font-medium truncate mt-0.5" title="${hab.descripcionCamas}">${hab.descripcionCamas}</div>
+        <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
         <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
         <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
         <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${reembBadge}</div>
@@ -224,7 +254,7 @@ function renderCuadrados() {
           <span class="font-bold text-slate-200 truncate">${hab.tipo}</span>
           <span class="text-[9px] bg-slate-800 text-slate-300 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
         </div>
-        <div class="text-[10px] text-slate-400 font-medium truncate mt-0.5" title="${hab.descripcionCamas}">${hab.descripcionCamas}</div>
+        <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
         <div class="text-xs font-bold text-slate-200 font-mono mt-1">$${hab.tarifa}.00 / noche</div>
         ${ultEst ? '<div class="text-[9.5px] text-emerald-400 font-mono truncate mt-0.5">Desocupada ' + ultEst.horaSalida + ' · Lista</div>' : (hab.registroSalidaPrevio ? '<div class="text-[9px] text-slate-400 font-mono truncate mt-0.5">Sal: ' + hab.registroSalidaPrevio.horaSalida + '</div>' : '')}
       `;
@@ -266,6 +296,7 @@ function renderCuadrados() {
   setElText('count-reservadas', reservadas);
   setElText('count-debito', debito);
   setElText('count-pendientes', pendientes);
+  if (typeof actualizarContadoresCatalogoUI === 'function') actualizarContadoresCatalogoUI();
 
   if (sesionActiva) {
     setElText('top-pagado', '$' + (sesionActiva.totalPagado || 0).toFixed(2));

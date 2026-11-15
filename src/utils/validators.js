@@ -151,7 +151,8 @@ const ValidadorHotelNorte = {
    */
   verificarDisponibilidadEstadia(habId, fechaInicio, noches = 1, codigoBookingExcluir = null, estanciaIdExcluir = null) {
     const idNum = Number(habId);
-    if (!DISTRIBUCION_HOTEL_NORTE.some(d => d.id === idNum)) {
+    const catalogoHabs = typeof obtenerHabitacionesConfig === 'function' ? obtenerHabitacionesConfig() : DISTRIBUCION_HOTEL_NORTE;
+    if (!catalogoHabs.some(d => Number(d.id) === idNum)) {
       return {
         disponible: false,
         motivo: `La habitación con identificador #${habId} no existe en la distribución oficial del Hotel Norte.`
