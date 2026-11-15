@@ -1,0 +1,182 @@
+<!-- ==================== MODAL: GASTOS OPERATIVOS Y ANTICIPOS DE SUELDO ==================== -->
+<div id="modal-gastos" class="fixed inset-0 bg-slate-900/75 hidden items-center justify-center p-4 z-[60]">
+  <div class="bg-white rounded-xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+    <!-- Encabezado -->
+    <div class="bg-slate-900 text-white px-5 py-3.5 flex justify-between items-center border-b border-slate-800 shrink-0">
+      <div>
+        <h3 class="font-bold text-base flex items-center gap-2">
+          Gastos Operativos y Anticipos
+          <span id="gas-turno-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-900/60 text-amber-300 border border-amber-700/70">Turno Activo</span>
+        </h3>
+        <p class="text-[11px] text-slate-400">Descuenta directamente del efectivo de Caja Hospedaje o Caja Bar con trazabilidad completa</p>
+      </div>
+      <button onclick="cerrarModalGastos()" class="text-slate-400 hover:text-white text-xl leading-none px-1">&times;</button>
+    </div>
+
+    <!-- Cuerpo -->
+    <div class="p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Columna Izquierda: Formulario de Registro -->
+      <div class="lg:col-span-5 space-y-3.5">
+        <!-- Selector Tipo: Gasto vs Anticipo -->
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Tipo de Egreso</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="gas-tab-tipo-gasto" onclick="seleccionarTipoEgreso('gasto')"
+              class="py-2 px-3 rounded-lg text-xs font-bold border border-amber-500 bg-amber-50 text-amber-900 transition">
+              Gasto Operativo
+            </button>
+            <button type="button" id="gas-tab-tipo-anticipo" onclick="seleccionarTipoEgreso('anticipo')"
+              class="py-2 px-3 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition">
+              Anticipo Sueldo
+            </button>
+          </div>
+          <input type="hidden" id="gas-tipo" value="gasto">
+        </div>
+
+        <!-- Accesos Rápidos -->
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Plantillas Rápidas</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="aplicarPlantillaGasto('desinfectante')"
+              class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
+              + Desinfectante / Limpieza
+            </button>
+            <button type="button" onclick="aplicarPlantillaGasto('cocacola')"
+              class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 transition">
+              + Factura Coca-Cola (Bar)
+            </button>
+            <button type="button" onclick="aplicarPlantillaGasto('insumos')"
+              class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+              + Insumos Varios
+            </button>
+            <button type="button" onclick="aplicarPlantillaGasto('anticipo')"
+              class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 transition">
+              + Anticipo Empleado
+            </button>
+          </div>
+        </div>
+
+        <!-- Caja de Origen -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="gas-caja" class="block text-[11px] font-bold text-slate-700 mb-1">Caja Origen</label>
+            <select id="gas-caja" onchange="actualizarInfoSaldoCajaGastos()"
+              class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white outline-none focus:border-slate-500">
+              <option value="hospedaje">Caja Hospedaje</option>
+              <option value="bar">Caja Bar</option>
+            </select>
+          </div>
+          <div id="gas-categoria-wrap">
+            <label for="gas-categoria" class="block text-[11px] font-bold text-slate-700 mb-1">Categoría</label>
+            <select id="gas-categoria"
+              class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs bg-white outline-none focus:border-slate-500">
+              <option value="Limpieza e Insumos">Limpieza e Insumos</option>
+              <option value="Proveedores Bar">Proveedores Bar</option>
+              <option value="Suministros / Varios">Suministros / Varios</option>
+              <option value="Mantenimiento">Mantenimiento</option>
+              <option value="Servicios Básicos">Servicios Básicos</option>
+              <option value="Otros">Otros Gastos</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Selector Empleado (solo Anticipo) -->
+        <div id="gas-empleado-wrap" class="hidden bg-purple-50 border border-purple-200 rounded-lg p-3 space-y-1.5">
+          <label for="gas-empleado-id" class="block text-[11px] font-bold text-purple-900">Empleado Beneficiario *</label>
+          <select id="gas-empleado-id"
+            class="w-full px-2.5 py-2 border border-purple-300 rounded-lg text-xs font-semibold bg-white outline-none focus:border-purple-500">
+          </select>
+          <p class="text-[10px] text-purple-700 leading-tight">Se descontará automáticamente del sueldo neto del empleado en Nómina.</p>
+        </div>
+
+        <!-- Concepto / Detalle -->
+        <div>
+          <label for="gas-concepto" class="block text-[11px] font-bold text-slate-700 mb-1">Concepto / Detalle *</label>
+          <input type="text" id="gas-concepto" maxlength="140"
+            placeholder="Ej. Galón desinfectante, Factura Coca-Cola #00123..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:border-slate-500">
+        </div>
+
+        <!-- Monto y Comprobante -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="gas-monto" class="block text-[11px] font-bold text-slate-700 mb-1">Monto USD ($) *</label>
+            <input type="number" id="gas-monto" step="0.01" min="0.01" placeholder="0.00"
+              oninput="actualizarInfoSaldoCajaGastos()"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold text-rose-700 outline-none focus:border-slate-500">
+          </div>
+          <div>
+            <label for="gas-comprobante" class="block text-[11px] font-bold text-slate-700 mb-1">Nº Factura / Recibo</label>
+            <input type="text" id="gas-comprobante" maxlength="60" placeholder="Opcional"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:border-slate-500">
+          </div>
+        </div>
+
+        <!-- Preview de Caja -->
+        <div id="gas-saldo-caja-info" class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[11px] space-y-1">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Efectivo actual en caja:</span>
+            <span id="gas-efectivo-actual" class="font-bold text-slate-800">$0.00</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Quedaría en caja tras egreso:</span>
+            <span id="gas-efectivo-post" class="font-bold text-emerald-700">$0.00</span>
+          </div>
+        </div>
+
+        <button type="button" id="btn-registrar-gasto" onclick="registrarGastoTurno()"
+          class="w-full bg-rose-700 hover:bg-rose-600 text-white font-bold py-2.5 rounded-lg text-xs transition shadow-sm">
+          Registrar Egreso y Descontar de Caja
+        </button>
+      </div>
+
+      <!-- Columna Derecha: Resumen y Bitácora -->
+      <div class="lg:col-span-7 flex flex-col space-y-3">
+        <!-- Tarjetas de Resumen del Turno -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase text-amber-700">Gastos C. Hospedaje</div>
+            <div id="gas-res-hospedaje" class="text-base font-extrabold text-amber-900 mt-0.5">$0.00</div>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase text-sky-700">Gastos C. Bar</div>
+            <div id="gas-res-bar" class="text-base font-extrabold text-sky-900 mt-0.5">$0.00</div>
+          </div>
+          <div class="bg-purple-50 border border-purple-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase text-purple-700">Anticipos Sueldo</div>
+            <div id="gas-res-anticipos" class="text-base font-extrabold text-purple-900 mt-0.5">$0.00</div>
+          </div>
+        </div>
+
+        <!-- Tabs Vista: Turno Actual vs Historial -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+          <div class="flex gap-1.5">
+            <button type="button" id="gas-vista-turno" onclick="cambiarTabVistaGastos('turno')"
+              class="px-3 py-1 rounded-md text-xs font-bold bg-slate-900 text-white transition">
+              Turno Actual
+            </button>
+            <button type="button" id="gas-vista-historial" onclick="cambiarTabVistaGastos('historial')"
+              class="px-3 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+              Historial de Turnos
+            </button>
+          </div>
+          <span id="gas-conteo-lista" class="text-[11px] font-semibold text-slate-500">0 registro(s)</span>
+        </div>
+
+        <!-- Lista de Egresos -->
+        <div id="lista-gastos-modal" class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+          <div class="text-center text-slate-400 text-xs py-8 italic">No hay gastos ni anticipos registrados.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pie -->
+    <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-between items-center shrink-0">
+      <p class="text-[11px] text-slate-500">Todo egreso queda auditado a nombre del operador activo en el sistema.</p>
+      <button type="button" onclick="cerrarModalGastos()"
+        class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-bold transition">
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>

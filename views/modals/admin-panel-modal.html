@@ -202,6 +202,23 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-slate-800/90 border border-purple-700/60 p-3.5 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-[10px] uppercase font-bold text-purple-300 block tracking-wider">Anticipos de Sueldo (Período)</span>
+              <strong id="re-total-anticipos" class="font-mono text-xl font-bold text-rose-400 block mt-1">-$0.00</strong>
+              <span id="re-anticipos-count" class="text-[10px] text-slate-400">0 anticipo(s) registrado(s)</span>
+            </div>
+          </div>
+          <div class="bg-slate-800/90 border border-emerald-500/60 p-3.5 rounded-xl flex items-center justify-between">
+            <div>
+              <span class="text-[10px] uppercase font-bold text-emerald-300 block tracking-wider">Sueldo Neto a Pagar</span>
+              <strong id="re-sueldo-neto" class="font-mono text-xl font-bold text-emerald-300 block mt-1">$0.00</strong>
+              <span class="text-[10px] text-slate-400">Sueldo calculado menos anticipos entregados</span>
+            </div>
+          </div>
+        </div>
+
         <!-- Tabla Diaria de Ingreso (1er PIN), Salida y Sueldo -->
         <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
           <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
@@ -242,7 +259,9 @@
                   <th class="py-2.5 px-3 text-center">DÍAS</th>
                   <th class="py-2.5 px-3 text-right">HORAS REALES</th>
                   <th class="py-2.5 px-3 text-right">VALOR / HORA</th>
-                  <th class="py-2.5 px-3 text-right">SUELDO TOTAL</th>
+                  <th class="py-2.5 px-3 text-right">SUELDO BRUTO</th>
+                  <th class="py-2.5 px-3 text-right">ANTICIPOS</th>
+                  <th class="py-2.5 px-3 text-right">SUELDO NETO</th>
                   <th class="py-2.5 px-3 text-right">HUÉSPEDES REG.</th>
                 </tr>
               </thead>

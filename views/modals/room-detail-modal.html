@@ -127,6 +127,28 @@
       </div>
 
       <!-- Préstamos / Pagos de Pedidos Imputados al Huésped -->
+      <!-- Control: Huésped No Llegó a Dormir / Revisión de Pertenencias -->
+      <div id="det-seccion-ausencia" class="hidden bg-amber-50 p-3 rounded-lg border border-amber-200 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-amber-950">
+            <input type="checkbox" id="det-ausencia-check" onchange="toggleNoLlegoADormirDesdeDetalle(this.checked)" class="rounded border-amber-400 text-amber-700">
+            <span>Huésped no llegó a dormir</span>
+          </label>
+          <span id="det-ausencia-badge" class="hidden px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-amber-200 text-amber-950 border border-amber-400">
+            Pendiente revisar
+          </span>
+        </div>
+        <div id="det-ausencia-revision-wrap" class="hidden pt-1 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-2">
+          <label for="det-ausencia-estado" class="text-[11px] font-semibold text-amber-900">Estado de revisión / cosas:</label>
+          <select id="det-ausencia-estado" onchange="cambiarEstadoRevisionAusenciaDesdeDetalle(this.value)"
+            class="px-2.5 py-1 border border-amber-300 rounded-md text-xs font-semibold bg-white text-slate-800 outline-none focus:border-amber-500">
+            <option value="pendiente_revisar">Pendiente revisar habitación</option>
+            <option value="revisada_sin_cosas">Revisada · Sin cosas dentro</option>
+            <option value="revisada_con_cosas">Revisada · Con cosas / equipaje</option>
+          </select>
+        </div>
+      </div>
+
       <div id="det-seccion-prestamos" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-[10px] uppercase font-bold text-amber-300 block">Préstamos / Pedidos Pagados por Hotel</span>
@@ -135,6 +157,15 @@
         <div id="det-prestamos-lista" class="space-y-1 max-h-28 overflow-y-auto text-[11px] text-slate-600">
           <!-- Lista de préstamos y pagos de pedidos -->
         </div>
+      </div>
+
+      <!-- Reembolsos / Devoluciones Registradas -->
+      <div id="det-seccion-reembolsos" class="hidden bg-rose-50 p-3 rounded-lg border border-rose-200 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-rose-800">Reembolsos / Devoluciones</span>
+          <span id="det-total-reembolsos" class="text-xs font-extrabold text-rose-800">-$0.00</span>
+        </div>
+        <div id="det-lista-reembolsos" class="space-y-1 text-xs"></div>
       </div>
 
       <!-- Consumos de Bar / Frigobar Imputados a la Habitación -->
@@ -184,9 +215,10 @@
         </button>
         <div class="flex gap-2 flex-wrap justify-end">
           <button id="btn-det-hacer-checkin" onclick="iniciarCheckinDesdeDetalleReserva()" class="hidden bg-emerald-700 hover:bg-emerald-600 text-white font-semibold px-3.5 py-2 rounded-lg text-xs transition">Registrar Check-in Ahora</button>
-          <button id="btn-det-cambiar-hab" onclick="cambiarHabitacionDesdeDetalleReserva()" class="hidden bg-purple-700 hover:bg-purple-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Cambiar Habitación Asignada</button>
+          <button id="btn-det-cambiar-hab" onclick="cambiarHabitacionDesdeDetalleReserva()" class="hidden bg-purple-700 hover:bg-purple-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Cambiar Habitación</button>
           <button id="btn-det-agregar-lavanderia" onclick="abrirModalLavanderiaDesdeDetalle()" class="hidden bg-sky-700 hover:bg-sky-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">+ Lavandería</button>
           <button id="btn-det-agregar-prestamo" onclick="abrirModalPrestamoDesdeDetalle()" class="hidden bg-amber-700 hover:bg-amber-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">+ Préstamo / Pedido</button>
+          <button id="btn-det-reembolso" onclick="abrirModalReembolsoDesdeDetalle()" class="hidden bg-rose-700 hover:bg-rose-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Reembolso / Devolución</button>
           <button id="btn-det-extender" onclick="extenderEstadiaModal()" class="hidden bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-2 rounded-lg">Renovar +1 Día</button>
           <button id="btn-det-checkout" onclick="abrirModalCheckout()" class="hidden bg-red-700 hover:bg-red-800 text-white font-semibold px-3.5 py-2 rounded-lg">Registrar Salida (Check-out)</button>
           <button id="btn-det-abonar" onclick="agregarAbonoReservaModal()" class="hidden bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-2 rounded-lg">Registrar Abono</button>

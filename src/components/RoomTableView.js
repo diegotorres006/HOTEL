@@ -122,6 +122,17 @@ function renderTablaHojaRegistro() {
     }
     if (hab.huesped && hab.huesped.obs && hab.huesped.obs.trim()) partesObs.push(hab.huesped.obs.trim());
     if (hab.vieneConCarro && hab.placa) partesObs.push(`Vehículo: ${hab.placa}`);
+    if (esOcupada && hab.noLlegoADormir) {
+      const revMapObs = {
+        pendiente_revisar: 'Pendiente revisar',
+        revisada_sin_cosas: 'Revisada · Sin cosas',
+        revisada_con_cosas: 'Revisada · Con cosas'
+      };
+      partesObs.push(`NO LLEGÓ A DORMIR (${revMapObs[hab.estadoRevisionAusencia] || 'Pendiente revisar'})`);
+    }
+    if (Number(hab.totalReembolsado || 0) > 0) {
+      partesObs.push(`Reembolsos: -$${Number(hab.totalReembolsado).toFixed(2)}`);
+    }
     const prestListObs = Array.isArray(hab.cargosPrestamo) && hab.cargosPrestamo.length > 0 ? hab.cargosPrestamo : [];
     if (prestListObs.length > 0) { partesObs.push(`Préstamos/Pedidos: $${prestListObs.reduce((a, p) => a + Number(p.monto || 0), 0).toFixed(2)}`); }
     if (Array.isArray(hab.cargosLavanderia) && hab.cargosLavanderia.length > 0) {
@@ -144,7 +155,7 @@ function renderTablaHojaRegistro() {
       : '<br><span class="text-[9px] font-medium text-slate-500">' + hab.pisoCorto + ' · ' + hab.capacidad + 'p</span>') + badgeAseoHab;
 
     tr.innerHTML = [
-      '<td class="text-center font-bold font-mono text-slate-900 bg-slate-100 whitespace-nowrap">#' + hab.numero + badgeHab + '</td>',
+      '<td class="text-center font-bold font-mono text-slate-900 bg-slate-100 whitespace-nowrap">#' + hab.numero + badgeHab + ((esOcupada && hab.noLlegoADormir) ? '<br><span class="text-[9px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-1 py-0.2 rounded uppercase">No durmió</span>' : '') + (Number(hab.totalReembolsado || 0) > 0 ? '<br><span class="text-[9px] font-bold text-rose-800 bg-rose-100 border border-rose-300 px-1 py-0.2 rounded">Reemb -$' + Number(hab.totalReembolsado).toFixed(0) + '</span>' : '') + '</td>',
       '<td class="text-left">' + descripcionHtml + '</td>',
       '<td class="text-center font-mono text-slate-800 font-semibold">' + horaEntrada + '</td>',
       '<td class="text-center font-mono text-slate-700">' + contEntrada + '</td>',
@@ -191,6 +202,8 @@ function verDetalleEstanciaPasada(habId, indexEstancia) {
       { etiqueta: 'Registrado por', valor: est.registradoPor || 'Sin Operador' },
       ...(est.modificadoPor ? [{ etiqueta: 'Último cambio por', valor: est.modificadoPor }] : []),
       ...(Array.isArray(est.cargosPrestamo) && est.cargosPrestamo.length > 0 ? [{ etiqueta: 'Préstamos / Pedidos', valor: '$' + est.cargosPrestamo.reduce((a, p) => a + Number(p.monto || 0), 0).toFixed(2) }] : []),
+      ...(Number(est.totalReembolsado || 0) > 0 ? [{ etiqueta: 'Reembolsado', valor: '-$' + Number(est.totalReembolsado).toFixed(2) }] : []),
+      ...(est.estadoEstancia === 'cambio_habitacion' ? [{ etiqueta: 'Traslado', valor: 'Cambió a Hab #' + (est.habitacionDestino || '-') }] : []),
       ...(est.salidaRegistradaPor ? [{ etiqueta: 'Salida registrada por', valor: est.salidaRegistradaPor }] : [])
     ]
   });

@@ -160,6 +160,29 @@
         </div>
       </div>
 
+      <!-- Resumen de Egresos, Anticipos y Reembolsos del Turno -->
+      <div id="cierre-egresos-resumen-wrap" class="hidden border border-rose-200 rounded-xl p-3 bg-rose-50 text-[11px] space-y-1.5">
+        <span class="text-rose-900 text-[10px] uppercase font-bold block">Gastos, Anticipos y Reembolsos del Turno (ya descontados de caja):</span>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="bg-white border border-rose-200 rounded p-2">
+            <span class="text-[10px] text-slate-500 block">Gastos C. Hospedaje</span>
+            <strong id="cierre-gastos-hosp" class="font-mono font-bold text-rose-700">$0.00</strong>
+          </div>
+          <div class="bg-white border border-rose-200 rounded p-2">
+            <span class="text-[10px] text-slate-500 block">Gastos C. Bar</span>
+            <strong id="cierre-gastos-bar" class="font-mono font-bold text-rose-700">$0.00</strong>
+          </div>
+          <div class="bg-white border border-purple-200 rounded p-2">
+            <span class="text-[10px] text-slate-500 block">Anticipos Sueldo</span>
+            <strong id="cierre-anticipos" class="font-mono font-bold text-purple-700">$0.00</strong>
+          </div>
+          <div class="bg-white border border-rose-200 rounded p-2">
+            <span class="text-[10px] text-slate-500 block">Reembolsos Hab.</span>
+            <strong id="cierre-reembolsos" class="font-mono font-bold text-rose-700">$0.00</strong>
+          </div>
+        </div>
+      </div>
+
       <!-- Detalle de Movimientos del Turno -->
       <div class="border border-slate-200 rounded-xl p-3 bg-slate-50">
         <span class="text-slate-500 text-[10px] uppercase font-bold block mb-1">Bitácora de Operaciones del Turno:</span>

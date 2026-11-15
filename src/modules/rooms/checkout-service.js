@@ -104,6 +104,8 @@ function ejecutarSalidaHuespedEfectiva() {
     ninos: habitacionSeleccionada.ninos,
     detallePersonas: habitacionSeleccionada.detallePersonas || '',
     noAseo: Boolean(habitacionSeleccionada.noAseo),
+    noLlegoADormir: Boolean(habitacionSeleccionada.noLlegoADormir),
+    estadoRevisionAusencia: habitacionSeleccionada.estadoRevisionAusencia || '',
     totalEstadia: habitacionSeleccionada.totalEstadia ?? null,
     tarifaCobrada: habitacionSeleccionada.tarifaCobrada ?? null,
     registradoPor: habitacionSeleccionada.registradoPor || (typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : 'Sin Operador'),
@@ -114,6 +116,8 @@ function ejecutarSalidaHuespedEfectiva() {
     cargosBar: [...(habitacionSeleccionada.cargosBar || [])],
     cargosLavanderia: [...(habitacionSeleccionada.cargosLavanderia || [])],
     cargosPrestamo: [...(habitacionSeleccionada.cargosPrestamo || [])],
+    reembolsos: [...(habitacionSeleccionada.reembolsos || [])],
+    totalReembolsado: Number(habitacionSeleccionada.totalReembolsado || 0),
     historialCambios: [...(habitacionSeleccionada.historialCambios || [])],
     estadoEstancia: 'finalizada',
     tarifa: habitacionSeleccionada.tarifa
@@ -146,6 +150,8 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.tarifaCobrada = null;
   habitacionSeleccionada.totalEstadia = null;
   habitacionSeleccionada.noAseo = false;
+  habitacionSeleccionada.noLlegoADormir = false;
+  habitacionSeleccionada.estadoRevisionAusencia = '';
   habitacionSeleccionada.vieneConCarro = false;
   habitacionSeleccionada.placa = '';
   habitacionSeleccionada.observacionesHuesped = '';
@@ -167,6 +173,8 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.cargosBar = [];
   habitacionSeleccionada.cargosLavanderia = [];
   habitacionSeleccionada.cargosPrestamo = [];
+  habitacionSeleccionada.reembolsos = [];
+  habitacionSeleccionada.totalReembolsado = 0;
   habitacionSeleccionada.registradoPor = null;
   habitacionSeleccionada.modificadoPor = null;
   habitacionSeleccionada.horaModificacion = null;

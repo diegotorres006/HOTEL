@@ -120,6 +120,7 @@ function abrirModalDetalle(hab, contexto) {
   const alerta12 = document.getElementById('det-alerta-12pm');
   [avisoPas, avisoRes, alerta12].forEach(el => el.classList.add('hidden'));
 
+  if (typeof renderSeccionAusenciaDetalle === 'function') renderSeccionAusenciaDetalle(hab, contexto);
   const btnLN = document.getElementById('btn-det-lista-negra');
   const btnExt = document.getElementById('btn-det-extender');
   const btnCO = document.getElementById('btn-det-checkout');
@@ -130,7 +131,8 @@ function abrirModalDetalle(hab, contexto) {
   const btnCambiarHab = document.getElementById('btn-det-cambiar-hab');
   const btnLav = document.getElementById('btn-det-agregar-lavanderia');
   const btnPrest = document.getElementById('btn-det-agregar-prestamo');
-  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav, btnPrest].forEach(el => { if (el) el.classList.add('hidden'); });
+  const btnReemb = document.getElementById('btn-det-reembolso');
+  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav, btnPrest, btnReemb].forEach(el => { if (el) el.classList.add('hidden'); });
 
   if (contexto === 'pasado') {
     document.getElementById('det-hab-estado').innerText = 'Archivo Histórico (Solo Lectura)';
@@ -140,8 +142,17 @@ function abrirModalDetalle(hab, contexto) {
     document.getElementById('det-hab-estado').innerText = hab.origenBooking ? 'Habitación Pre-Asignada (Booking.com)' : 'Habitación con Reserva Pendiente';
     avisoRes.classList.remove('hidden');
     if (btnCheckin) btnCheckin.classList.remove('hidden');
-    if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
-    if (btnPrest) btnPrest.classList.remove('hidden');
+
+
+    if (btnPrest) {
+      btnPrest.classList.remove('hidden');
+      if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
+      if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
+  
+  
+    }
+
+
     btnLN.classList.remove('hidden');
     btnAb.classList.remove('hidden');
     btnCan.classList.remove('hidden');
@@ -149,7 +160,15 @@ function abrirModalDetalle(hab, contexto) {
     document.getElementById('det-hab-estado').innerText = pendiente ? 'Verificación de Salida (12:00 PM)' : 'Habitación Ocupada (Check-in Realizado)';
     if (pendiente) alerta12.classList.remove('hidden');
     if (btnLav) btnLav.classList.remove('hidden');
-    if (btnPrest) btnPrest.classList.remove('hidden');
+    if (btnPrest) {
+      btnPrest.classList.remove('hidden');
+      if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
+      if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
+  
+  
+    }
+
+
     if (Number(hab.debito || 0) > 0.05 && btnAb) btnAb.classList.remove('hidden');
     btnLN.classList.remove('hidden');
     btnExt.classList.remove('hidden');
@@ -253,6 +272,7 @@ function abrirModalDetalle(hab, contexto) {
     }
   }
 
+  if (typeof renderSeccionReembolsosDetalle === 'function') renderSeccionReembolsosDetalle(hab);
   document.getElementById('modal-detalle-hab').classList.remove('hidden');
 }
 
@@ -318,6 +338,176 @@ function ajustarToallasDesdeDetalle(delta) {
 function guardarToallasDesdeDetalle(nuevoValor) {
   if (!habitacionSeleccionada || typeof actualizarToallasDia !== 'function') return;
   actualizarToallasDia(habitacionSeleccionada.id, fechaSeleccionada, nuevoValor);
+}
+
+function renderSeccionAusenciaDetalle(hab, contexto) {
+  const sec = document.getElementById('det-seccion-ausencia');
+  if (!sec) return;
+  const mostrar = Boolean(hab && hab.estado === 'ocupada' && hab.huesped);
+  sec.classList.toggle('hidden', !mostrar);
+  if (!mostrar) return;
+
+  const flag = Boolean(hab.noLlegoADormir);
+  const chk = document.getElementById('det-ausencia-check');
+  const revWrap = document.getElementById('det-ausencia-revision-wrap');
+  const sel = document.getElementById('det-ausencia-estado');
+  const badge = document.getElementById('det-ausencia-badge');
+
+  if (chk) {
+    chk.checked = flag;
+    chk.disabled = (contexto === 'pasado');
+  }
+  if (revWrap) revWrap.classList.toggle('hidden', !flag);
+
+  const estadoRev = hab.estadoRevisionAusencia || 'pendiente_revisar';
+  if (sel) {
+    sel.value = ['pendiente_revisar', 'revisada_sin_cosas', 'revisada_con_cosas'].includes(estadoRev)
+      ? estadoRev
+      : 'pendiente_revisar';
+    sel.disabled = (contexto === 'pasado');
+  }
+
+  if (badge) {
+    badge.classList.toggle('hidden', !flag);
+    if (flag) {
+      if (estadoRev === 'revisada_sin_cosas') {
+        badge.innerText = 'Revisada · Sin cosas';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-900 border border-emerald-300';
+      } else if (estadoRev === 'revisada_con_cosas') {
+        badge.innerText = 'Revisada · Con cosas';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-amber-200 text-amber-950 border border-amber-400';
+      } else {
+        badge.innerText = 'No llegó · Pendiente revisar';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-rose-100 text-rose-900 border border-rose-300';
+      }
+    }
+  }
+}
+
+function toggleNoLlegoADormirDesdeDetalle(checked) {
+  if (!habitacionSeleccionada || habitacionSeleccionada.estado !== 'ocupada') return;
+  const flag = Boolean(checked);
+  habitacionSeleccionada.noLlegoADormir = flag;
+  habitacionSeleccionada.estadoRevisionAusencia = flag
+    ? (habitacionSeleccionada.estadoRevisionAusencia || 'pendiente_revisar')
+    : '';
+
+  if (typeof registrarCambioHabitacion === 'function') {
+    registrarCambioHabitacion(
+      habitacionSeleccionada,
+      'AUSENCIA',
+      flag ? 'Marcado: No llegó a dormir (Pendiente revisar)' : 'Desmarcado: Huésped llegó a dormir'
+    );
+  }
+
+  if (typeof obtenerRegistrosLinkedEstancia === 'function') {
+    const vinculados = obtenerRegistrosLinkedEstancia(habitacionSeleccionada);
+    vinculados.forEach(({ hab: hDia }) => {
+      if (hDia !== habitacionSeleccionada) {
+        hDia.noLlegoADormir = flag;
+        hDia.estadoRevisionAusencia = habitacionSeleccionada.estadoRevisionAusencia;
+        hDia.modificadoPor = habitacionSeleccionada.modificadoPor || null;
+        hDia.horaModificacion = habitacionSeleccionada.horaModificacion || null;
+        hDia.fechaModificacion = habitacionSeleccionada.fechaModificacion || null;
+        hDia.historialCambios = [...(habitacionSeleccionada.historialCambios || [])];
+      }
+    });
+  }
+
+  if (typeof registrarAccion === 'function') {
+    registrarAccion(
+      'AUSENCIA',
+      `Hab #${habitacionSeleccionada.numero} (${habitacionSeleccionada.huesped?.nombre || 'Huésped'}): ${flag ? 'No llegó a dormir (Pendiente revisar)' : 'Ausencia desmarcada'}`,
+      habitacionSeleccionada.numero
+    );
+  }
+
+  guardarStorage('registros_diarios', registrosDiarios, true);
+  renderSeccionAusenciaDetalle(habitacionSeleccionada, fechaSeleccionada < FECHA_HOY ? 'pasado' : 'hoy');
+  if (typeof renderCuadrados === 'function') renderCuadrados();
+  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
+    renderTablaHojaRegistro();
+  }
+}
+
+function cambiarEstadoRevisionAusenciaDesdeDetalle(nuevoEstado) {
+  if (!habitacionSeleccionada || habitacionSeleccionada.estado !== 'ocupada') return;
+  const validos = ['pendiente_revisar', 'revisada_sin_cosas', 'revisada_con_cosas'];
+  const estadoFinal = validos.includes(nuevoEstado) ? nuevoEstado : 'pendiente_revisar';
+
+  habitacionSeleccionada.noLlegoADormir = true;
+  habitacionSeleccionada.estadoRevisionAusencia = estadoFinal;
+
+  const etiquetas = {
+    pendiente_revisar: 'Pendiente de revisar habitación',
+    revisada_sin_cosas: 'Revisada · Sin pertenencias dentro',
+    revisada_con_cosas: 'Revisada · Con pertenencias / equipaje dentro'
+  };
+
+  if (typeof registrarCambioHabitacion === 'function') {
+    registrarCambioHabitacion(habitacionSeleccionada, 'REVISIÓN', etiquetas[estadoFinal]);
+  }
+
+  if (typeof obtenerRegistrosLinkedEstancia === 'function') {
+    const vinculados = obtenerRegistrosLinkedEstancia(habitacionSeleccionada);
+    vinculados.forEach(({ hab: hDia }) => {
+      if (hDia !== habitacionSeleccionada) {
+        hDia.noLlegoADormir = true;
+        hDia.estadoRevisionAusencia = estadoFinal;
+        hDia.modificadoPor = habitacionSeleccionada.modificadoPor || null;
+        hDia.horaModificacion = habitacionSeleccionada.horaModificacion || null;
+        hDia.fechaModificacion = habitacionSeleccionada.fechaModificacion || null;
+        hDia.historialCambios = [...(habitacionSeleccionada.historialCambios || [])];
+      }
+    });
+  }
+
+  if (typeof registrarAccion === 'function') {
+    registrarAccion(
+      'REVISIÓN AUSENCIA',
+      `Hab #${habitacionSeleccionada.numero} (${habitacionSeleccionada.huesped?.nombre || 'Huésped'}): ${etiquetas[estadoFinal]}`,
+      habitacionSeleccionada.numero
+    );
+  }
+
+  guardarStorage('registros_diarios', registrosDiarios, true);
+  renderSeccionAusenciaDetalle(habitacionSeleccionada, fechaSeleccionada < FECHA_HOY ? 'pasado' : 'hoy');
+  if (typeof renderCuadrados === 'function') renderCuadrados();
+  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
+    renderTablaHojaRegistro();
+  }
+}
+
+function renderSeccionReembolsosDetalle(hab) {
+  const sec = document.getElementById('det-seccion-reembolsos');
+  const totalEl = document.getElementById('det-total-reembolsos');
+  const listaEl = document.getElementById('det-lista-reembolsos');
+  if (!sec || !totalEl || !listaEl) return;
+
+  const reembolsos = Array.isArray(hab?.reembolsos) ? hab.reembolsos : [];
+  if (reembolsos.length === 0) {
+    sec.classList.add('hidden');
+    listaEl.innerHTML = '';
+    totalEl.innerText = '-$0.00';
+    return;
+  }
+
+  sec.classList.remove('hidden');
+  const totalSum = reembolsos.reduce((s, r) => s + (Number(r.monto) || 0), 0);
+  totalEl.innerText = `-$${Math.max(totalSum, Number(hab.totalReembolsado || 0)).toFixed(2)}`;
+  listaEl.innerHTML = reembolsos.map(r => {
+    const motivoSafe = String(r.motivo || 'Devolución').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const opSafe = String(r.operador || 'Sistema').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `
+      <div class="flex justify-between items-start bg-white px-2.5 py-1.5 rounded border border-rose-200">
+        <div class="min-w-0">
+          <div class="font-semibold text-rose-900">${motivoSafe}</div>
+          <div class="text-[10px] text-slate-500">${r.fecha || ''} · ${r.hora || ''} · ${r.metodo || 'Efectivo'} · Op: ${opSafe}</div>
+        </div>
+        <span class="font-bold text-rose-700 shrink-0 ml-2">-$${Number(r.monto || 0).toFixed(2)}</span>
+      </div>
+    `;
+  }).join('');
 }
 
 function extenderEstadiaModal() {

@@ -27,6 +27,60 @@ function actualizarIndicadoresCajaHeader() {
   if (elHospTot) elHospTot.innerText = '$' + totalGavetaHosp.toFixed(2);
   if (elBarRec) elBarRec.innerText = (recEfectivoBar < 0 ? '-$' + Math.abs(recEfectivoBar).toFixed(2) : '+$' + recEfectivoBar.toFixed(2));
   if (elBarTot) elBarTot.innerText = '$' + totalGavetaBar.toFixed(2);
+  if (typeof actualizarBadgeGastosHeader === 'function') actualizarBadgeGastosHeader();
+}
+
+function registrarEgresoBar(monto) {
+  const m = Number(monto || 0);
+  if (!sesionActiva || m <= 0) return;
+
+  sesionActiva.recaudadoEfectivoBar = Math.round(((sesionActiva.recaudadoEfectivoBar || 0) - m) * 100) / 100;
+  sesionActiva.totalEfectivo = Math.round(((sesionActiva.totalEfectivo || 0) - m) * 100) / 100;
+
+  guardarStorage('sesion_activa', sesionActiva);
+  actualizarIndicadoresCajaHeader();
+}
+
+function revertirEgresoHospedaje(monto) {
+  const m = Number(monto || 0);
+  if (!sesionActiva || m <= 0) return;
+
+  sesionActiva.recaudadoEfectivoHospedaje = Math.round(((sesionActiva.recaudadoEfectivoHospedaje || 0) + m) * 100) / 100;
+  sesionActiva.totalEfectivo = Math.round(((sesionActiva.totalEfectivo || 0) + m) * 100) / 100;
+
+  guardarStorage('sesion_activa', sesionActiva);
+  actualizarIndicadoresCajaHeader();
+}
+
+function revertirEgresoBar(monto) {
+  const m = Number(monto || 0);
+  if (!sesionActiva || m <= 0) return;
+
+  sesionActiva.recaudadoEfectivoBar = Math.round(((sesionActiva.recaudadoEfectivoBar || 0) + m) * 100) / 100;
+  sesionActiva.totalEfectivo = Math.round(((sesionActiva.totalEfectivo || 0) + m) * 100) / 100;
+
+  guardarStorage('sesion_activa', sesionActiva);
+  actualizarIndicadoresCajaHeader();
+}
+
+function registrarEgresoReembolsoHospedaje(monto, metodo = 'Efectivo') {
+  const m = Number(monto || 0);
+  if (!sesionActiva || m <= 0) return;
+
+  sesionActiva.totalPagado = Math.max(0, Math.round(((sesionActiva.totalPagado || 0) - m) * 100) / 100);
+  if (metodo === 'Efectivo') {
+    sesionActiva.recaudadoEfectivoHospedaje = Math.round(((sesionActiva.recaudadoEfectivoHospedaje || 0) - m) * 100) / 100;
+    sesionActiva.totalEfectivo = Math.round(((sesionActiva.totalEfectivo || 0) - m) * 100) / 100;
+  } else if (metodo === 'Transferencia') {
+    sesionActiva.recaudadoTransferenciaHospedaje = Math.round(((sesionActiva.recaudadoTransferenciaHospedaje || 0) - m) * 100) / 100;
+    sesionActiva.totalTransferencia = Math.max(0, Math.round(((sesionActiva.totalTransferencia || 0) - m) * 100) / 100);
+  } else {
+    sesionActiva.recaudadoDatafonoHospedaje = Math.round(((sesionActiva.recaudadoDatafonoHospedaje || 0) - m) * 100) / 100;
+    sesionActiva.totalDatafono = Math.max(0, Math.round(((sesionActiva.totalDatafono || 0) - m) * 100) / 100);
+  }
+
+  guardarStorage('sesion_activa', sesionActiva);
+  actualizarIndicadoresCajaHeader();
 }
 
 function registrarEgresoHospedaje(monto) {

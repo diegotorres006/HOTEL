@@ -61,6 +61,17 @@ function sumarDiasISO(fechaStr, dias) {
   return dt.toISOString().slice(0, 10);
 }
 
+function diffDiasISO(fechaIni, fechaFin) {
+  const f1 = String(fechaIni || '').slice(0, 10);
+  const f2 = String(fechaFin || '').slice(0, 10);
+  if (!f1 || !f2) return 0;
+  const [y1, m1, d1] = f1.split('-').map(Number);
+  const [y2, m2, d2] = f2.split('-').map(Number);
+  const t1 = Date.UTC(y1, m1 - 1, d1);
+  const t2 = Date.UTC(y2, m2 - 1, d2);
+  return Math.round((t2 - t1) / 86400000);
+}
+
 function formatearFechaCortaDMY(fechaISO) {
   if (!fechaISO || typeof fechaISO !== 'string' || !fechaISO.includes('-')) return '—';
   const [y, m, d] = fechaISO.slice(0, 10).split('-');

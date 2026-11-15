@@ -98,12 +98,24 @@ function iniciarCierreTurno() {
   const espBar = fBaseBar + recBar;
 
   setT('cierre-hosp-base', '$' + fBaseHosp.toFixed(2));
-  setT('cierre-hosp-recaudado', (recHosp >= 0 ? '+' : '') + '$' + recHosp.toFixed(2));
+  setT('cierre-hosp-recaudado', (recHosp < 0 ? '-$' : '+$') + Math.abs(recHosp).toFixed(2));
   setT('cierre-hosp-esperado', '$' + espHosp.toFixed(2));
 
   setT('cierre-bar-base', '$' + fBaseBar.toFixed(2));
-  setT('cierre-bar-recaudado', (recBar >= 0 ? '+' : '') + '$' + recBar.toFixed(2));
+  setT('cierre-bar-recaudado', (recBar < 0 ? '-$' : '+$') + Math.abs(recBar).toFixed(2));
   setT('cierre-bar-esperado', '$' + espBar.toFixed(2));
+
+  const gHospCie = Number(sesionActiva.totalGastosHospedaje || 0);
+  const gBarCie = Number(sesionActiva.totalGastosBar || 0);
+  const antCie = Number(sesionActiva.totalAnticipos || 0);
+  const reemCie = Number(sesionActiva.totalReembolsos || 0);
+  setT('cierre-gastos-hosp', '-$' + gHospCie.toFixed(2));
+  setT('cierre-gastos-bar', '-$' + gBarCie.toFixed(2));
+  setT('cierre-anticipos', '-$' + antCie.toFixed(2));
+  setT('cierre-reembolsos', '-$' + reemCie.toFixed(2));
+  const wrapEgCie = document.getElementById('cierre-egresos-resumen-wrap');
+  if (wrapEgCie) wrapEgCie.classList.toggle('hidden', (gHospCie + gBarCie + antCie + reemCie) <= 0);
+
 
   const inpHosp = document.getElementById('cierre-fisico-hospedaje');
   const inpBar = document.getElementById('cierre-fisico-bar');
@@ -215,14 +227,14 @@ function confirmarCierreSesion(fechaHoraOverride = null) {
     },
 
     // Protocolo de Rotación
-    retiroTotalAdministradora: totalRetiroAdmin,
+    retiroTotalAdministradora: Math.max(0, Number(totalRetiroAdmin || 0)),
     fondosFijosRemanentesHotel: totalFondosQuedan,
 
     // Totales globales compatibles
-    totalPagado: sesionActiva.totalPagado,
-    totalEfectivo: fisHosp + fisBar,
-    totalTransferencia: Number(sesionActiva.totalTransferencia || 0),
-    totalDatafono: Number(sesionActiva.totalDatafono || 0),
+    totalPagado: Math.max(0, Number(sesionActiva.totalPagado || 0)),
+    totalEfectivo: Math.max(0, Number((fisHosp + fisBar) || 0)),
+    totalTransferencia: Math.max(0, Number(sesionActiva.totalTransferencia || 0)),
+    totalDatafono: Math.max(0, Number(sesionActiva.totalDatafono || 0)),
     totalDebito: Number(sesionActiva.totalDebito || 0),
     registros: [...sesionActiva.registros]
   };

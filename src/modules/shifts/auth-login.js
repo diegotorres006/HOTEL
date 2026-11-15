@@ -276,6 +276,14 @@ function iniciarSesion(empleado, fechaHoraOverride = null) {
       recaudadoTransferenciaBar: 0,
       recaudadoDatafonoBar: 0,
 
+      // Gastos Operativos, Anticipos y Reembolsos del Turno
+      gastosTurno: [],
+      reembolsosTurno: [],
+      totalGastosHospedaje: 0,
+      totalGastosBar: 0,
+      totalAnticipos: 0,
+      totalReembolsos: 0,
+
       // Compatibilidad global
       totalPagado: 0,
       totalEfectivo: 0,

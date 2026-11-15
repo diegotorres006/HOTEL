@@ -249,6 +249,35 @@ function abrirModalCambiarHab() {
   const fEst = document.getElementById('rehab-fecha-estadia');
   if (fEst) fEst.innerText = fechaSeleccionada;
 
+  const esOcupada = habActual.estado === 'ocupada';
+  const nochesTransferir = esOcupada
+    ? Math.max(
+        1,
+        (typeof diffDiasISO === 'function' && habActual.huesped?.fechaSalida)
+          ? diffDiasISO(fechaSeleccionada, habActual.huesped.fechaSalida)
+          : (Number(habActual.noches) || 1)
+      )
+    : (habActual.origenBooking
+        ? (reservasBooking.find(r => String(r.codigoBooking) === String(habActual.codigoBooking))?.noches || 1)
+        : Math.max(1, Number(habActual.noches) || 1));
+
+  const tarifaWrap = document.getElementById('rehab-tarifa-ajuste-wrap');
+  const selModoTarifa = document.getElementById('rehab-modo-tarifa');
+  const fechaCorteLbl = document.getElementById('rehab-fecha-corte-lbl');
+  const bannerEl = document.getElementById('rehab-banner-info');
+  const btnConf = document.getElementById('rehab-btn-confirmar');
+  if (tarifaWrap) tarifaWrap.classList.toggle('hidden', !esOcupada);
+  if (selModoTarifa) selModoTarifa.value = 'mantener';
+  if (fechaCorteLbl) fechaCorteLbl.innerText = fechaSeleccionada;
+  if (bannerEl) {
+    bannerEl.innerHTML = esOcupada
+      ? `<div class="flex items-center gap-1.5 font-bold text-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Cambio de Habitación en Estadía Activa (${nochesTransferir} noche(s) restantes):</div><p class="text-slate-300 leading-relaxed">Los días anteriores a <strong>${fechaSeleccionada}</strong> permanecerán en la <strong>Hab #${habActual.numero}</strong>. Desde hoy (${fechaSeleccionada}) en adelante el huésped pasará a la nueva habitación y la #${habActual.numero} quedará libre.</p>`
+      : `<div class="flex items-center gap-1.5 font-bold text-purple-300"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>Pre-asignación Tentativa vs. Check-in Oficial:</div><p class="text-slate-300 leading-relaxed">Esta asignación da una idea previa de la habitación que ocupará el huésped y bloquea el espacio en el Rack. Puede cambiarla las veces que necesite. El <strong>Check-in</strong> oficial se realiza al momento de la llegada física del huésped.</p>`;
+  }
+  if (btnConf) {
+    btnConf.innerHTML = `<svg class="w-4 h-4 text-purple-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg> ${esOcupada ? 'Trasladar a Nueva Habitación' : 'Reasignar Habitación'}`;
+  }
+
   const origDesc = document.getElementById('rehab-origen-desc');
   if (origDesc) origDesc.innerText = habActual.origenBooking ? `Booking.com (Reserva #${habActual.codigoBooking || ''})` : 'Reserva Directa PMS';
 
@@ -270,7 +299,15 @@ function abrirModalCambiarHab() {
         estadoTxt = ` [Reservada · ${hEstado.huesped?.nombre ? hEstado.huesped.nombre.slice(0, 16) : 'Pre-asignada'}]`;
         disabled = 'disabled';
       } else {
-        estadoTxt = ' [Disponible]';
+        const dispFut = (typeof ValidadorHotelNorte !== 'undefined' && typeof ValidadorHotelNorte.verificarDisponibilidadEstadia === 'function')
+          ? ValidadorHotelNorte.verificarDisponibilidadEstadia(d.id, fechaSeleccionada, nochesTransferir, habActual.codigoBooking)
+          : { disponible: true };
+        if (!dispFut.disponible) {
+          estadoTxt = ` [Ocupada / Reservada en ${nochesTransferir}d]`;
+          disabled = 'disabled';
+        } else {
+          estadoTxt = ' [Disponible]';
+        }
       }
 
       return `<option value="${d.id}" ${disabled}>
@@ -281,7 +318,11 @@ function abrirModalCambiarHab() {
     const primerLibre = DISTRIBUCION_HOTEL_NORTE.find(d => {
       if (d.id === habActual.id) return false;
       const h = habsDia.find(x => x.id === d.id);
-      return !h || h.estado === 'libre';
+      if (h && h.estado !== 'libre') return false;
+      const dispFut = (typeof ValidadorHotelNorte !== 'undefined' && typeof ValidadorHotelNorte.verificarDisponibilidadEstadia === 'function')
+        ? ValidadorHotelNorte.verificarDisponibilidadEstadia(d.id, fechaSeleccionada, nochesTransferir, habActual.codigoBooking)
+        : { disponible: true };
+      return dispFut.disponible;
     });
     if (primerLibre) {
       selectEl.value = String(primerLibre.id);
@@ -299,6 +340,202 @@ function cerrarModalCambiarHab() {
   document.getElementById('modal-cambiar-hab')?.classList.add('hidden');
 }
 
+function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaSeleccionada, modoTarifa = 'mantener') {
+  if (!habActual || habActual.estado !== 'ocupada') return null;
+  const fechaRef = fechaCambio || fechaSeleccionada || FECHA_HOY;
+  const destId = parseInt(nuevoId, 10);
+  if (!destId || !esHabitacionValidaHotelNorte(destId) || destId === habActual.id) {
+    UIModal.aviso({
+      titulo: 'Selección No Válida',
+      mensaje: 'Seleccione una habitación disponible distinta a la actual.',
+      tipo: 'alerta'
+    });
+    return null;
+  }
+
+  const habsDia = obtenerHabitacionesDia(fechaRef);
+  const habOrigen = habsDia.find(h => h.id === habActual.id) || habActual;
+  const habDestino = habsDia.find(h => h.id === destId);
+  const destinoInfo = DISTRIBUCION_HOTEL_NORTE.find(d => d.id === destId);
+  const origenInfo = DISTRIBUCION_HOTEL_NORTE.find(d => d.id === habOrigen.id);
+
+  if (!habDestino) return null;
+
+  let nochesRestantes = 1;
+  if (typeof diffDiasISO === 'function' && habOrigen.huesped?.fechaSalida) {
+    nochesRestantes = Math.max(1, diffDiasISO(fechaRef, habOrigen.huesped.fechaSalida));
+  } else {
+    nochesRestantes = Math.max(1, Number(habOrigen.noches) || 1);
+  }
+
+  const disp = ValidadorHotelNorte.verificarDisponibilidadEstadia(
+    destId,
+    fechaRef,
+    nochesRestantes,
+    habOrigen.codigoBooking
+  );
+  if (!disp.disponible) {
+    UIModal.aviso({
+      titulo: 'Conflicto de Disponibilidad',
+      mensaje: disp.motivo,
+      tipo: 'alerta'
+    });
+    return null;
+  }
+
+  const tarifaOrig = Number(habOrigen.tarifa || 0);
+  const tarifaFinal = (modoTarifa === 'nueva' && destinoInfo) ? Number(destinoInfo.tarifa) : tarifaOrig;
+  const diffTarifa = modoTarifa === 'nueva' ? (tarifaFinal - tarifaOrig) : 0;
+  const nuevoDebito = Math.max(0, Math.round(((Number(habOrigen.debito) || 0) + diffTarifa) * 100) / 100);
+
+  if (typeof liberarDiasFuturosEstancia === 'function') {
+    liberarDiasFuturosEstancia(habOrigen, fechaRef);
+  }
+
+  habDestino.estado = 'ocupada';
+  habDestino.huesped = habOrigen.huesped
+    ? { ...habOrigen.huesped, fechaCambioHabitacion: fechaRef, habitacionAnterior: habOrigen.numero }
+    : null;
+  habDestino.noches = nochesRestantes;
+  habDestino.tarifa = tarifaFinal;
+  habDestino.pagado = Math.round((Number(habOrigen.pagado) || 0) * 100) / 100;
+  habDestino.debito = nuevoDebito;
+  habDestino.metodoPago = habOrigen.metodoPago || null;
+  habDestino.nota = habOrigen.nota || '';
+  habDestino.controles = Number(habOrigen.controles || 0);
+  habDestino.toallas = Number(habOrigen.toallas || 0);
+  habDestino.toallasPorDia = habOrigen.toallasPorDia ? { ...habOrigen.toallasPorDia } : {};
+  habDestino.noAseo = Boolean(habOrigen.noAseo);
+  habDestino.noLlegoADormir = Boolean(habOrigen.noLlegoADormir);
+  habDestino.estadoRevisionAusencia = habOrigen.estadoRevisionAusencia || '';
+  habDestino.facturaEmitida = habOrigen.facturaEmitida || null;
+  habDestino.cargosBar = [...(habOrigen.cargosBar || [])];
+  habDestino.cargosLavanderia = [...(habOrigen.cargosLavanderia || [])];
+  habDestino.cargosPrestamo = [...(habOrigen.cargosPrestamo || [])];
+  habDestino.reembolsos = [...(habOrigen.reembolsos || [])];
+  habDestino.totalReembolsado = Number(habOrigen.totalReembolsado || 0);
+  habDestino.registradoPor = habOrigen.registradoPor || (typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : 'Sin Operador');
+  habDestino.turnoRegistro = habOrigen.turnoRegistro || null;
+  habDestino.horaRegistro = habOrigen.horaRegistro || null;
+  habDestino.historialCambios = [...(habOrigen.historialCambios || [])];
+  habDestino.origenBooking = Boolean(habOrigen.origenBooking);
+  habDestino.codigoBooking = habOrigen.codigoBooking || null;
+
+  if (typeof registrarCambioHabitacion === 'function') {
+    registrarCambioHabitacion(habDestino, 'CAMBIO HAB', `Traslado desde Hab #${habOrigen.numero} (${nochesRestantes} noche(s) desde ${fechaRef})`);
+  }
+
+  const operadorCambio = typeof obtenerOperadorActivoNombre === 'function'
+    ? obtenerOperadorActivoNombre()
+    : (sesionActiva?.empleado?.nombre || 'Sistema');
+  const horaCambio = typeof obtenerHoraLocalActual === 'function'
+    ? obtenerHoraLocalActual()
+    : formatHora(new Date());
+
+  if (!Array.isArray(habOrigen.estanciasPasadas)) habOrigen.estanciasPasadas = [];
+  habOrigen.estanciasPasadas.push({
+    huesped: habOrigen.huesped?.nombre || 'Huésped',
+    cedula: habOrigen.huesped?.cedula || '-',
+    procedencia: habOrigen.huesped?.procedencia || '-',
+    telefono: habOrigen.huesped?.telefono || '-',
+    numHuespedes: habOrigen.numHuespedes || ((Number(habOrigen.adultos) || 1) + (Number(habOrigen.ninos) || 0)),
+    adultos: Number(habOrigen.adultos || 1),
+    ninos: Number(habOrigen.ninos || 0),
+    noches: Number(habOrigen.noches || 1),
+    tarifa: 0,
+    pagado: 0,
+    debito: 0,
+    estadoEstancia: 'cambio_habitacion',
+    habitacionDestino: habDestino.numero,
+    observaciones: `Traslado activo hacia Hab #${habDestino.numero} (${fechaRef})`,
+    controlesEntrada: Number(habOrigen.controles || 0),
+    toallasEntrada: Number(habOrigen.toallas || 0),
+    controlesSalida: 0,
+    toallasSalida: 0,
+    toallasPorDia: habOrigen.toallasPorDia ? { ...habOrigen.toallasPorDia } : {},
+    horaEntrada: habOrigen.horaEntrada || habOrigen.horaRegistro || '-',
+    horaPago: habOrigen.horaPago || habOrigen.horaRegistro || '-',
+    noAseo: Boolean(habOrigen.noAseo),
+    noLlegoADormir: Boolean(habOrigen.noLlegoADormir),
+    estadoRevisionAusencia: habOrigen.estadoRevisionAusencia || '',
+    registradoPor: habOrigen.registradoPor || 'Sin Operador',
+    salidaRegistradaPor: operadorCambio,
+    horaSalida: horaCambio,
+    modificadoPor: habOrigen.modificadoPor || null,
+    historialCambios: [...(habOrigen.historialCambios || [])],
+    cargosBar: [],
+    cargosLavanderia: [],
+    cargosPrestamo: [],
+    reembolsos: [],
+    totalReembolsado: 0
+  });
+
+  habOrigen.estado = 'libre';
+  habOrigen.huesped = null;
+  habOrigen.noches = 1;
+  habOrigen.tarifa = origenInfo ? Number(origenInfo.tarifa) : tarifaOrig;
+  habOrigen.pagado = 0;
+  habOrigen.debito = 0;
+  habOrigen.metodoPago = null;
+  habOrigen.nota = '';
+  habOrigen.controles = 0;
+  habOrigen.toallas = 0;
+  habOrigen.toallasPorDia = {};
+  habOrigen.noAseo = false;
+  habOrigen.noLlegoADormir = false;
+  habOrigen.estadoRevisionAusencia = '';
+  habOrigen.facturaEmitida = null;
+  habOrigen.cargosBar = [];
+  habOrigen.cargosLavanderia = [];
+  habOrigen.cargosPrestamo = [];
+  habOrigen.reembolsos = [];
+  habOrigen.totalReembolsado = 0;
+  habOrigen.registradoPor = null;
+  habOrigen.turnoRegistro = null;
+  habOrigen.horaRegistro = null;
+  habOrigen.modificadoPor = null;
+  habOrigen.horaModificacion = null;
+  habOrigen.fechaModificacion = null;
+  habOrigen.historialCambios = [];
+  habOrigen.codigoBooking = null;
+  habOrigen.origenBooking = false;
+
+  if (typeof sincronizarEstanciaMultiDia === 'function') {
+    sincronizarEstanciaMultiDia(habDestino, fechaRef, nochesRestantes);
+  }
+
+  registrarAccion(
+    'CAMBIO HABITACION',
+    `Traslado activo: Hab #${habOrigen.numero} -> #${habDestino.numero} (${habDestino.huesped?.nombre || 'Huésped'}) · ${nochesRestantes} noche(s) desde ${fechaRef}`,
+    habDestino.numero
+  );
+
+  guardarStorage('registros_diarios', registrosDiarios, true);
+  if (sesionActiva) guardarStorage('sesion_activa', sesionActiva, true);
+
+  if (typeof cerrarModalCambiarHab === 'function') cerrarModalCambiarHab();
+  if (typeof cerrarModalDetalle === 'function') cerrarModalDetalle();
+  if (typeof renderCuadrados === 'function') renderCuadrados();
+  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
+    renderTablaHojaRegistro();
+  }
+
+  UIModal.aviso({
+    titulo: 'Cambio de Habitación Realizado',
+    subtitulo: `Fecha de traslado: ${fechaRef} · ${nochesRestantes} noche(s) restantes`,
+    mensaje: `El huésped "${habDestino.huesped?.nombre || 'Huésped'}" fue trasladado de la Hab #${habOrigen.numero} a la Hab #${habDestino.numero}. Los días previos en #${habOrigen.numero} se conservan intactos.`,
+    tipo: 'exito',
+    detalles: [
+      { etiqueta: 'Habitación Anterior (Libre hoy)', valor: '#' + habOrigen.numero },
+      { etiqueta: 'Nueva Habitación Activa', valor: `#${habDestino.numero} (${destinoInfo ? destinoInfo.piso : '-'})` },
+      { etiqueta: 'Tarifa Aplicada', valor: `$${Number(tarifaFinal).toFixed(2)}` },
+      { etiqueta: 'Pagado / Saldo', valor: `$${Number(habDestino.pagado).toFixed(2)} / $${Number(habDestino.debito).toFixed(2)}` }
+    ]
+  });
+
+  return habDestino;
+}
+
 function confirmarReasignarHabitacion() {
   if (!habitacionSeleccionada) return;
   const habActual = habitacionSeleccionada;
@@ -311,6 +548,12 @@ function confirmarReasignarHabitacion() {
       mensaje: 'Por favor seleccione una habitación disponible diferente en la lista desplegable.',
       tipo: 'alerta'
     });
+    return;
+  }
+
+  if (habActual.estado === 'ocupada') {
+    const modoTarifa = document.getElementById('rehab-modo-tarifa')?.value === 'nueva' ? 'nueva' : 'mantener';
+    ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaSeleccionada, modoTarifa);
     return;
   }
 

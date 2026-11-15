@@ -42,8 +42,43 @@ function perteneceAPeriodoAsistencia(fechaStr, periodo = 'todo', ahoraRef = new 
   return true;
 }
 
+function calcularAnticiposEmpleadoPeriodo(emp, periodo = 'todo', ahoraRef = new Date()) {
+  if (!emp) return { lista: [], totalAnticipos: 0 };
+  const mapaPorId = new Map();
+  const baseAnt = Array.isArray(emp.anticipos) ? emp.anticipos : [];
+  baseAnt.forEach(a => {
+    if (!a || !perteneceAPeriodoAsistencia(a.fecha, periodo, ahoraRef)) return;
+    mapaPorId.set(a.id || `${a.fecha}-${a.hora}-${a.monto}`, {
+      ...a,
+      monto: Number(a.monto || 0)
+    });
+  });
+
+  if (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.gastosTurno)) {
+    sesionActiva.gastosTurno.forEach(g => {
+      if (!g || g.tipo !== 'anticipo' || g.empleadoId !== emp.id) return;
+      if (!perteneceAPeriodoAsistencia(g.fecha, periodo, ahoraRef)) return;
+      if (!mapaPorId.has(g.id)) {
+        mapaPorId.set(g.id, {
+          id: g.id,
+          fecha: g.fecha,
+          hora: g.hora,
+          monto: Number(g.monto || 0),
+          motivo: g.concepto || 'Anticipo de sueldo',
+          caja: g.caja || 'hospedaje',
+          autorizadoPor: g.operador || 'Sistema'
+        });
+      }
+    });
+  }
+
+  const lista = Array.from(mapaPorId.values());
+  const totalAnticipos = Number(lista.reduce((acc, a) => acc + (Number(a.monto) || 0), 0).toFixed(2));
+  return { lista, totalAnticipos };
+}
+
 function calcularEstadisticasAsistenciaEmpleado(emp, periodo = 'todo', ahoraRef = new Date()) {
-  if (!emp) return { filas: [], diasTrabajados: 0, totalMinutos: 0, totalHoras: 0, totalSueldo: 0, tarifaHora: 0 };
+  if (!emp) return { filas: [], diasTrabajados: 0, totalMinutos: 0, totalHoras: 0, totalSueldo: 0, totalAnticipos: 0, sueldoNeto: 0, anticiposLista: [], tarifaHora: 0 };
   const tarifaEmp = Number(emp.tarifaHora || 0);
   const mapaAsis = (emp.asistenciaDiaria && typeof emp.asistenciaDiaria === 'object') ? emp.asistenciaDiaria : {};
   const fechasSet = new Set(Object.keys(mapaAsis));
@@ -104,6 +139,9 @@ function calcularEstadisticasAsistenciaEmpleado(emp, periodo = 'todo', ahoraRef 
   const totalHorasExact = totalMinutos / 60;
   const totalHoras = Number(totalHorasExact.toFixed(2));
   const totalSueldo = Number(registrosCombinados.reduce((acc, f) => acc + Number(f.sueldoCalculado || 0), 0).toFixed(2));
+  const antData = calcularAnticiposEmpleadoPeriodo(emp, periodo, ahoraRef);
+  const totalAnticipos = antData.totalAnticipos;
+  const sueldoNeto = Math.max(0, Math.round((totalSueldo - totalAnticipos) * 100) / 100);
 
   return {
     filas: registrosCombinados,
@@ -111,6 +149,9 @@ function calcularEstadisticasAsistenciaEmpleado(emp, periodo = 'todo', ahoraRef 
     totalMinutos,
     totalHoras,
     totalSueldo,
+    totalAnticipos,
+    sueldoNeto,
+    anticiposLista: antData.lista,
     tarifaHora: tarifaEmp
   };
 }
@@ -188,6 +229,10 @@ function cargarDetalleResumenEmpleado(empId) {
   setT('re-horas-reales', `${tiempoTextoTotal} (${statsAsis.totalHoras.toFixed(2)} h)`);
   setT('re-tarifa-hora-lbl', `$${statsAsis.tarifaHora.toFixed(2)}/h`);
   setT('re-sueldo-calculado', `$${statsAsis.totalSueldo.toFixed(2)}`);
+  setT('re-total-anticipos', `-$${Number(statsAsis.totalAnticipos || 0).toFixed(2)}`);
+  const antLen = Array.isArray(statsAsis.anticiposLista) ? statsAsis.anticiposLista.length : 0;
+  setT('re-anticipos-count', `${antLen} anticipo(s) registrado(s)`);
+  setT('re-sueldo-neto', `$${Number(statsAsis.sueldoNeto || 0).toFixed(2)}`);
 
   const difEl = document.getElementById('re-diferencia-caja');
   if (difEl) {
@@ -238,7 +283,9 @@ function cargarDetalleResumenEmpleado(empId) {
           <td class="py-2 px-3 text-center font-mono text-white">${st.diasTrabajados}</td>
           <td class="py-2 px-3 text-right font-mono text-sky-300 font-semibold">${tTxt} <span class="text-slate-400 text-[10px]">(${st.totalHoras.toFixed(2)}h)</span></td>
           <td class="py-2 px-3 text-right font-mono text-slate-300">$${st.tarifaHora.toFixed(2)}/h</td>
-          <td class="py-2 px-3 text-right font-mono font-bold text-emerald-400">$${st.totalSueldo.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right font-mono text-slate-200">$${st.totalSueldo.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right font-mono font-semibold text-rose-400">${st.totalAnticipos > 0 ? '-$' + st.totalAnticipos.toFixed(2) : '$0.00'}</td>
+          <td class="py-2 px-3 text-right font-mono font-bold text-emerald-400">$${Number(st.sueldoNeto ?? st.totalSueldo).toFixed(2)}</td>
           <td class="py-2 px-3 text-right font-mono text-purple-300 font-bold">${regCnt}</td>
         </tr>
       `;

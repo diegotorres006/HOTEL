@@ -89,6 +89,16 @@ function abrirModalArqueo() {
   setT('arq-retiro-admin', '$' + totalRetiroAdmin.toFixed(2));
   setT('arq-fondos-remanentes', '$' + totalFondosFijos.toFixed(2) + ` ($${fBaseHosp.toFixed(0)} Hosp + $${fBaseBar.toFixed(0)} Bar)`);
   setT('arq-debito', '$' + Number(sesionActiva.totalDebito || 0).toFixed(2));
+  const gHospArq = Number(sesionActiva.totalGastosHospedaje || 0);
+  const gBarArq = Number(sesionActiva.totalGastosBar || 0);
+  const antArq = Number(sesionActiva.totalAnticipos || 0);
+  const reemArq = Number(sesionActiva.totalReembolsos || 0);
+  setT('arq-gastos-hosp', '-$' + gHospArq.toFixed(2));
+  setT('arq-gastos-bar', '-$' + gBarArq.toFixed(2));
+  setT('arq-anticipos', '-$' + antArq.toFixed(2));
+  setT('arq-reembolsos', '-$' + reemArq.toFixed(2));
+  const wrapEgArq = document.getElementById('arq-egresos-resumen-wrap');
+  if (wrapEgArq) wrapEgArq.classList.toggle('hidden', (gHospArq + gBarArq + antArq + reemArq) <= 0);
 
   document.getElementById('modal-arqueo').classList.remove('hidden');
 }

@@ -137,6 +137,8 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
     hDia.tarifaCobrada = habOrigen.tarifaCobrada ?? null;
     hDia.totalEstadia = habOrigen.totalEstadia ?? null;
     hDia.noAseo = Boolean(habOrigen.noAseo);
+    hDia.noLlegoADormir = Boolean(habOrigen.noLlegoADormir);
+    hDia.estadoRevisionAusencia = habOrigen.estadoRevisionAusencia || '';
     hDia.vieneConCarro = Boolean(habOrigen.vieneConCarro);
     hDia.placa = habOrigen.placa || '';
     hDia.observacionesHuesped = habOrigen.observacionesHuesped || '';
@@ -157,6 +159,8 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
     hDia.cargosBar = [...(habOrigen.cargosBar || [])];
     hDia.cargosLavanderia = [...(habOrigen.cargosLavanderia || [])];
     hDia.cargosPrestamo = [...(habOrigen.cargosPrestamo || [])];
+    hDia.reembolsos = [...(habOrigen.reembolsos || [])];
+    hDia.totalReembolsado = Number(habOrigen.totalReembolsado || 0);
     hDia.historialCambios = [...(habOrigen.historialCambios || [])];
     hDia.modoFactura = habOrigen.modoFactura;
     hDia.datosFactura = habOrigen.datosFactura ? { ...habOrigen.datosFactura } : null;
@@ -185,6 +189,8 @@ function liberarDiasFuturosEstancia(habRef, desdeFechaExclusiva) {
       hDia.tarifaCobrada = null;
       hDia.totalEstadia = null;
       hDia.noAseo = false;
+      hDia.noLlegoADormir = false;
+      hDia.estadoRevisionAusencia = '';
       hDia.vieneConCarro = false;
       hDia.placa = '';
       hDia.observacionesHuesped = '';
@@ -200,6 +206,8 @@ function liberarDiasFuturosEstancia(habRef, desdeFechaExclusiva) {
       hDia.cargosBar = [];
       hDia.cargosLavanderia = [];
       hDia.cargosPrestamo = [];
+      hDia.reembolsos = [];
+      hDia.totalReembolsado = 0;
       hDia.registradoPor = null;
       hDia.venceHoy = false;
     }

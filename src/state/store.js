@@ -32,6 +32,9 @@ if (Array.isArray(empleados)) {
     if (!e.asistenciaDiaria || typeof e.asistenciaDiaria !== 'object') {
       e.asistenciaDiaria = {};
     }
+    if (!Array.isArray(e.anticipos)) {
+      e.anticipos = [];
+    }
     if (typeof e.tarifaHora !== 'number' || Number.isNaN(e.tarifaHora)) {
       e.tarifaHora = Number(e.tarifaHora) || 0;
     }
@@ -98,6 +101,8 @@ function generarHabitacionesParaFecha(fechaStr) {
     ninos: 0,
     detallePersonas: '',
     noAseo: false,
+    noLlegoADormir: false,
+    estadoRevisionAusencia: '',
     vieneConCarro: false,
     placa: '',
     observacionesHuesped: '',
@@ -118,6 +123,8 @@ function generarHabitacionesParaFecha(fechaStr) {
     cargosBar: [],
     cargosLavanderia: [],
     cargosPrestamo: [],
+    reembolsos: [],
+    totalReembolsado: 0,
     estanciasPasadas: [],
     historialCambios: []
   }));
@@ -156,6 +163,10 @@ function obtenerHabitacionesDia(fechaStr) {
           if (typeof existente.adultos !== 'number') existente.adultos = existente.numHuespedes || dist.capacidad;
           if (typeof existente.ninos !== 'number') existente.ninos = 0;
           if (typeof existente.noAseo !== 'boolean') existente.noAseo = false;
+      if (typeof existente.noLlegoADormir !== 'boolean') existente.noLlegoADormir = false;
+      if (typeof existente.estadoRevisionAusencia !== 'string') existente.estadoRevisionAusencia = '';
+      if (!Array.isArray(existente.reembolsos)) existente.reembolsos = [];
+      if (typeof existente.totalReembolsado !== 'number') existente.totalReembolsado = 0;
           if (typeof existente.vieneConCarro !== 'boolean') existente.vieneConCarro = Boolean(existente.placa);
           return existente;
         } else {
@@ -181,6 +192,8 @@ function obtenerHabitacionesDia(fechaStr) {
             ninos: 0,
             detallePersonas: '',
             noAseo: false,
+    noLlegoADormir: false,
+    estadoRevisionAusencia: '',
             vieneConCarro: false,
             placa: '',
             observacionesHuesped: '',
@@ -201,6 +214,8 @@ function obtenerHabitacionesDia(fechaStr) {
             cargosBar: [],
             cargosLavanderia: [],
             cargosPrestamo: [],
+    reembolsos: [],
+    totalReembolsado: 0,
             estanciasPasadas: [],
             historialCambios: []
           };
@@ -224,6 +239,10 @@ function obtenerHabitacionesDia(fechaStr) {
       if (typeof h.adultos !== 'number') h.adultos = h.numHuespedes || h.capacidad || 1;
       if (typeof h.ninos !== 'number') h.ninos = 0;
       if (typeof h.noAseo !== 'boolean') h.noAseo = false;
+      if (typeof h.noLlegoADormir !== 'boolean') h.noLlegoADormir = false;
+      if (typeof h.estadoRevisionAusencia !== 'string') h.estadoRevisionAusencia = '';
+      if (!Array.isArray(h.reembolsos)) h.reembolsos = [];
+      if (typeof h.totalReembolsado !== 'number') h.totalReembolsado = 0;
       if (typeof h.vieneConCarro !== 'boolean') h.vieneConCarro = Boolean(h.placa);
     });
   }
@@ -390,7 +409,7 @@ function registrarCambioHabitacion(hab, tipo, detalle, horaRef = null) {
   return entry;
 }
 
-function registrarAccion(tipo, descripcion, hab = null) {
+function registrarAccion(tipo, descripcion, hab = null, meta = null) {
   if (!sesionActiva) return null;
   const ahora = new Date();
   const registro = {
@@ -399,6 +418,7 @@ function registrarAccion(tipo, descripcion, hab = null) {
     hab,
     hora: ahora.toISOString(),
     empleado: sesionActiva.empleado.nombre,
+    ...(meta && typeof meta === 'object' ? meta : {})
   };
   sesionActiva.registros.push(registro);
   guardarStorage('sesion_activa', sesionActiva);

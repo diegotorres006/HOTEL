@@ -186,6 +186,18 @@ function renderCuadrados() {
       const lavCnt = Array.isArray(hab.cargosLavanderia) ? hab.cargosLavanderia.length : 0;
       const lavBadge = lavCnt > 0 ? ` <span class="ml-1 bg-sky-950 text-sky-300 border border-sky-700 px-1 rounded text-[9px] font-semibold">Lav</span>` : '';
       const prestCnt = Array.isArray(hab.cargosPrestamo) ? hab.cargosPrestamo.length : 0;
+      let ausenciaBadge = '';
+      if (hab.noLlegoADormir) {
+        if (hab.estadoRevisionAusencia === 'revisada_sin_cosas') {
+          ausenciaBadge = ` <span class="ml-1 bg-emerald-900 text-emerald-200 border border-emerald-600 px-1 rounded text-[9px] font-bold">NO DORMIR · Sin cosas</span>`;
+        } else if (hab.estadoRevisionAusencia === 'revisada_con_cosas') {
+          ausenciaBadge = ` <span class="ml-1 bg-amber-900 text-amber-200 border border-amber-500 px-1 rounded text-[9px] font-bold">NO DORMIR · Con cosas</span>`;
+        } else {
+          ausenciaBadge = ` <span class="ml-1 bg-rose-900 text-rose-200 border border-rose-500 px-1 rounded text-[9px] font-bold">NO DORMIR · Revisar</span>`;
+        }
+      }
+      const reembSum = Number(hab.totalReembolsado || 0);
+      const reembBadge = reembSum > 0 ? ` <span class="ml-1 bg-rose-950 text-rose-300 border border-rose-700 px-1 rounded text-[9px] font-semibold">Reemb -$${reembSum.toFixed(0)}</span>` : '';
       const prestBadge = prestCnt > 0 ? ` <span class="ml-1 bg-amber-950 text-amber-300 border border-amber-700 px-1 rounded text-[9px] font-semibold">Prést</span>` : '';
       const aseoBadge = hab.noAseo
         ? ` <span class="ml-1 bg-rose-700 text-white border border-rose-400 px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wide">NO ASEO</span>`
@@ -201,7 +213,7 @@ function renderCuadrados() {
         <div class="text-[10px] text-slate-400 font-medium truncate mt-0.5" title="${hab.descripcionCamas}">${hab.descripcionCamas}</div>
         <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
         <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
-        <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${carBadge}${lavBadge}${prestBadge}</div>
+        <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${reembBadge}</div>
         <div class="text-[10px] text-slate-300 font-mono truncate mt-0.5">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
       `;
     } else {

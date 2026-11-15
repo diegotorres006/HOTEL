@@ -76,6 +76,7 @@ loadInGlobal('src/components/UIModal.js');
 loadInGlobal('src/components/RoomRackView.js');
 loadInGlobal('src/components/RoomTableView.js');
 loadInGlobal('src/modules/shifts/cashbox-service.js');
+loadInGlobal('src/modules/shifts/expenses-service.js');
 loadInGlobal('src/modules/shifts/auth-login.js');
 loadInGlobal('src/modules/shifts/shift-service.js');
 loadInGlobal('src/modules/shifts/shift-close.js');
@@ -83,6 +84,7 @@ loadInGlobal('src/modules/shifts/shift-history.js');
 loadInGlobal('src/modules/rooms/stay-utils.js');
 loadInGlobal('src/modules/rooms/laundry-service.js');
 loadInGlobal('src/modules/rooms/loan-service.js');
+loadInGlobal('src/modules/rooms/refund-service.js');
 loadInGlobal('src/modules/rooms/rooms-navigation.js');
 loadInGlobal('src/modules/rooms/checkin-service.js');
 loadInGlobal('src/modules/rooms/room-detail.js');
@@ -677,6 +679,9 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   pinActual = '9012';
   verificarPin();
   assert.strictEqual(sesionActiva.empleado.nombre, empCarmen.nombre, 'verificarPin debe autenticar al empleado tras seleccionar su panel e ingresar su PIN');
+  const loginModalHtml = fs.readFileSync(path.resolve(__dirname, '../views/modals/login-modal.html'), 'utf8');
+  assert(!loginModalHtml.includes('Seleccione su usuario para ingresar al sistema'), 'Login modal NO debe mostrar el texto "Seleccione su usuario para ingresar al sistema"');
+  assert(!loginModalHtml.includes('PIN · 4 dígitos') && !loginModalHtml.includes('id="login-pin-hora-badge"'), 'Login modal NO debe mostrar la etiqueta "PIN · 4 dígitos"');
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 20: Paneles de empleados + Administradora sobre fondo 4K, sin registro detrás y login por PIN verificados.');
 
@@ -790,9 +795,233 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, cajaHospAntesPrest, 'Al cancelar el huésped en efectivo, Caja Hospedaje recupera el valor prestado');
   console.log('✓ Test 24: Préstamo/pago de pedido al huésped comerciante, egreso de caja y cobro posterior verificados.');
 
+  // Test 25: Huésped no llegó a dormir + estados de revisión de habitación
+  fechaSeleccionada = FECHA_HOY;
+  const habAus = obtenerHabitacionesDia(FECHA_HOY).find(h => h.id === 10);
+  habAus.estado = 'ocupada';
+  habAus.huesped = {
+    nombre: 'Cliente Ausencia',
+    cedula: '0101234567',
+    procedencia: 'Loja',
+    telefono: '0991112223',
+    fechaIngreso: FECHA_HOY,
+    fechaSalida: sumarDiasISO(FECHA_HOY, 2),
+    obs: ''
+  };
+  habAus.noches = 2;
+  habAus.pagado = 40;
+  habAus.debito = 0;
+  sincronizarEstanciaMultiDia(habAus, FECHA_HOY, 2);
+  habitacionSeleccionada = habAus;
+
+  toggleNoLlegoADormirDesdeDetalle(true);
+  assert.strictEqual(habAus.noLlegoADormir, true, 'Debe marcar noLlegoADormir = true');
+  assert.strictEqual(habAus.estadoRevisionAusencia, 'pendiente_revisar', 'Estado inicial al marcar ausencia debe ser pendiente_revisar');
+  const habAusDia2 = obtenerHabitacionesDia(sumarDiasISO(FECHA_HOY, 1)).find(h => h.id === 10);
+  assert.strictEqual(habAusDia2.noLlegoADormir, true, 'Ausencia debe sincronizarse con días siguientes de la estadía');
+  assert.strictEqual(habAusDia2.estadoRevisionAusencia, 'pendiente_revisar');
+
+  cambiarEstadoRevisionAusenciaDesdeDetalle('revisada_sin_cosas');
+  assert.strictEqual(habAus.estadoRevisionAusencia, 'revisada_sin_cosas');
+  assert.strictEqual(habAusDia2.estadoRevisionAusencia, 'revisada_sin_cosas');
+
+  cambiarEstadoRevisionAusenciaDesdeDetalle('revisada_con_cosas');
+  assert.strictEqual(habAus.estadoRevisionAusencia, 'revisada_con_cosas');
+  assert.strictEqual(habAusDia2.estadoRevisionAusencia, 'revisada_con_cosas');
+
+  toggleNoLlegoADormirDesdeDetalle(false);
+  assert.strictEqual(habAus.noLlegoADormir, false, 'Debe permitir desmarcar ausencia');
+  assert.strictEqual(habAus.estadoRevisionAusencia, '');
+  console.log('✓ Test 25: Estado "No llegó a dormir" y los 3 estados de revisión de pertenencias verificados.');
+
+  // Test 26: Cambio de habitación en estadía activa (ayer en 1er Piso #15 -> hoy a Planta Baja #09)
+  const fechaAyerCambio = sumarDiasISO(FECHA_HOY, -1);
+  const h15Ayer = obtenerHabitacionesDia(fechaAyerCambio).find(h => h.id === 15);
+  h15Ayer.estado = 'ocupada';
+  h15Ayer.noches = 3;
+  h15Ayer.tarifa = 25;
+  h15Ayer.pagado = 75;
+  h15Ayer.debito = 0;
+  h15Ayer.noLlegoADormir = false;
+  h15Ayer.cargosLavanderia = [{ id: 'L-CHG-1', total: 5 }];
+  h15Ayer.cargosPrestamo = [{ id: 'P-CHG-1', monto: 10 }];
+  h15Ayer.huesped = {
+    nombre: 'Huésped Traslado',
+    cedula: '0109988776',
+    procedencia: 'Guayaquil',
+    telefono: '0998887776',
+    fechaIngreso: fechaAyerCambio,
+    fechaSalida: sumarDiasISO(fechaAyerCambio, 3),
+    obs: ''
+  };
+  sincronizarEstanciaMultiDia(h15Ayer, fechaAyerCambio, 3);
+
+  fechaSeleccionada = FECHA_HOY;
+  const h15Hoy = obtenerHabitacionesDia(FECHA_HOY).find(h => h.id === 15);
+  assert.strictEqual(h15Hoy.estado, 'ocupada', 'Hab #15 debe iniciar ocupada hoy antes del traslado');
+  const h9DestResult = ejecutarCambioHabitacionActiva(h15Hoy, 9, FECHA_HOY, 'mantener');
+  assert(h9DestResult, 'El cambio de habitación activo debe devolver la habitación destino');
+
+  assert.strictEqual(h15Ayer.estado, 'ocupada', 'El día de ayer en Hab #15 debe conservarse intacto');
+  assert.strictEqual(h15Ayer.huesped.nombre, 'Huésped Traslado');
+  assert.strictEqual(h15Hoy.estado, 'libre', 'Hab #15 debe quedar libre desde hoy en adelante');
+  assert.strictEqual(h15Hoy.huesped, null);
+  assert.strictEqual(h15Hoy.pagado, 0);
+  const lastPas15 = h15Hoy.estanciasPasadas[h15Hoy.estanciasPasadas.length - 1];
+  assert.strictEqual(lastPas15.estadoEstancia, 'cambio_habitacion', 'Hab #15 debe registrar transición de cambio de habitación');
+  assert.strictEqual(lastPas15.habitacionDestino, '09');
+  assert.strictEqual(lastPas15.pagado, 0, 'Transición no debe duplicar ingresos en Hab #15');
+  assert.strictEqual(typeof lastPas15.huesped, 'string', 'Nombre en estanciasPasadas debe ser string plano');
+
+  const h15Manana = obtenerHabitacionesDia(sumarDiasISO(FECHA_HOY, 1)).find(h => h.id === 15);
+  assert.strictEqual(h15Manana.estado, 'libre', 'Días futuros en Hab #15 deben liberarse tras el cambio');
+
+  const h9Hoy = obtenerHabitacionesDia(FECHA_HOY).find(h => h.id === 9);
+  const h9Manana = obtenerHabitacionesDia(sumarDiasISO(FECHA_HOY, 1)).find(h => h.id === 9);
+  const h9Dia3 = obtenerHabitacionesDia(sumarDiasISO(FECHA_HOY, 2)).find(h => h.id === 9);
+  assert.strictEqual(h9Hoy.estado, 'ocupada', 'Planta Baja Hab #09 debe quedar ocupada hoy');
+  assert.strictEqual(h9Hoy.noches, 2, 'Deben transferirse exactamente las 2 noches restantes');
+  assert.strictEqual(h9Hoy.pagado, 75);
+  assert.strictEqual(h9Hoy.cargosLavanderia.length, 1);
+  assert.strictEqual(h9Hoy.cargosPrestamo.length, 1);
+  assert.strictEqual(h9Hoy.huesped.habitacionAnterior, '15');
+  assert.strictEqual(h9Manana.estado, 'ocupada', 'Hab #09 debe continuar ocupada mañana por las noches restantes');
+  assert.strictEqual(h9Dia3.estado, 'libre', 'Hab #09 debe quedar libre después de las noches restantes');
+  console.log('✓ Test 26: Cambio de habitación activa (histórico previo en #15 intacto -> traslado hoy a #09 Planta Baja) verificado.');
+
+  // Test 27: Reembolso / Devolución parcial con cuadre de Caja Hospedaje y Check-out opcional
+  iniciarSesion(empDenis, new Date());
+  const habReem = obtenerHabitacionesDia(FECHA_HOY).find(h => h.id === 17);
+  habReem.estado = 'ocupada';
+  habReem.tarifa = 40;
+  habReem.pagado = 40;
+  habReem.debito = 0;
+  habReem.reembolsos = [];
+  habReem.totalReembolsado = 0;
+  habReem.huesped = {
+    nombre: 'Huésped Reembolso',
+    cedula: '0104445556',
+    procedencia: 'Quito',
+    telefono: '0994445556',
+    fechaIngreso: FECHA_HOY,
+    fechaSalida: sumarDiasISO(FECHA_HOY, 1),
+    obs: ''
+  };
+  registrarIngresoHospedaje(40, 'Efectivo');
+  const recHospAntesReem = sesionActiva.recaudadoEfectivoHospedaje;
+  habitacionSeleccionada = habReem;
+  habitacionReembolsoActual = habReem;
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'reem-monto') el.value = '20.00';
+    if (id === 'reem-metodo') el.value = 'Efectivo';
+    if (id === 'reem-motivo') el.value = 'Salió a las 16:00 (50%)';
+    if (id === 'reem-cerrar-checkout') el.checked = false;
+    return el;
+  };
+  const r1 = confirmarReembolsoHabitacion();
+  assert(r1, 'Debe registrar reembolso parcial del 50%');
+  assert.strictEqual(habReem.pagado, 20, 'Neto pagado de la habitación debe bajar a $20.00');
+  assert.strictEqual(habReem.totalReembolsado, 20);
+  assert.strictEqual(habReem.reembolsos.length, 1);
+  assert.strictEqual(sesionActiva.totalReembolsos, 20);
+  assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, recHospAntesReem - 20, 'Caja Hospedaje debe descontar los $20 devueltos en efectivo');
+
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'reem-monto') el.value = '10.00';
+    if (id === 'reem-metodo') el.value = 'Efectivo';
+    if (id === 'reem-motivo') el.value = 'Devolución adicional con checkout';
+    if (id === 'reem-cerrar-checkout') el.checked = true;
+    return el;
+  };
+  const r2 = confirmarReembolsoHabitacion();
+  assert(r2, 'Debe procesar segundo reembolso con check-out inmediato');
+  assert.strictEqual(habReem.estado, 'libre', 'Con check-out marcado debe liberar la habitación');
+  assert.strictEqual(habReem.estanciasPasadas[habReem.estanciasPasadas.length - 1].totalReembolsado, 30);
+  assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, recHospAntesReem - 30);
+  console.log('✓ Test 27: Reembolso parcial/total con descuento en Caja Hospedaje y Check-out opcional verificado.');
+
+  // Test 28: Gastos Operativos (Caja Hospedaje / Caja Bar), Anticipos de Sueldo y Reversión
+  iniciarSesion(empDenis, new Date());
+  empDenis.anticipos = [];
+  const recHosp0 = sesionActiva.recaudadoEfectivoHospedaje;
+  const recBar0 = sesionActiva.recaudadoEfectivoBar;
+
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'gas-tipo') el.value = 'gasto';
+    if (id === 'gas-caja') el.value = 'hospedaje';
+    if (id === 'gas-categoria') el.value = 'Limpieza e Insumos';
+    if (id === 'gas-concepto') el.value = 'Desinfectante 5L';
+    if (id === 'gas-monto') el.value = '12.50';
+    return el;
+  };
+  const gHosp = registrarGastoTurno();
+  assert(gHosp, 'Debe registrar gasto operativo de Caja Hospedaje');
+  assert.strictEqual(sesionActiva.totalGastosHospedaje, 12.5);
+  assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, recHosp0 - 12.5);
+
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'gas-tipo') el.value = 'gasto';
+    if (id === 'gas-caja') el.value = 'bar';
+    if (id === 'gas-categoria') el.value = 'Proveedores Bar';
+    if (id === 'gas-concepto') el.value = 'Factura Coca-Cola #12';
+    if (id === 'gas-monto') el.value = '18.00';
+    return el;
+  };
+  const gBar = registrarGastoTurno();
+  assert(gBar, 'Debe registrar pago a proveedor desde Caja Bar');
+  assert.strictEqual(sesionActiva.totalGastosBar, 18);
+  assert.strictEqual(sesionActiva.recaudadoEfectivoBar, recBar0 - 18);
+
+  const statsAntesAnt = calcularEstadisticasAsistenciaEmpleado(empDenis, 'todo');
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'gas-tipo') el.value = 'anticipo';
+    if (id === 'gas-caja') el.value = 'hospedaje';
+    if (id === 'gas-empleado-id') el.value = empDenis.id;
+    if (id === 'gas-concepto') el.value = 'Anticipo de quincena';
+    if (id === 'gas-monto') el.value = '10.00';
+    return el;
+  };
+  const gAnt = registrarGastoTurno();
+  assert(gAnt && gAnt.tipo === 'anticipo', 'Debe registrar anticipo al empleado');
+  assert.strictEqual(sesionActiva.totalAnticipos, 10);
+  assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, recHosp0 - 22.5);
+  assert.strictEqual(empDenis.anticipos.length, 1);
+
+  const statsConAnt = calcularEstadisticasAsistenciaEmpleado(empDenis, 'todo');
+  assert.strictEqual(statsConAnt.totalAnticipos, 10);
+  assert.strictEqual(statsConAnt.sueldoNeto, Math.max(0, Math.round((statsAntesAnt.totalSueldo - 10) * 100) / 100), 'Anticipo debe descontarse del sueldo neto en Administración');
+
+  const revOk = eliminarGastoTurno(gAnt.id);
+  assert.strictEqual(revOk, true, 'Debe permitir anular/revertir un anticipo o gasto del turno');
+  assert.strictEqual(sesionActiva.totalAnticipos, 0);
+  assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, recHosp0 - 12.5);
+  assert.strictEqual(empDenis.anticipos.length, 0);
+  const statsPostRev = calcularEstadisticasAsistenciaEmpleado(empDenis, 'todo');
+  assert.strictEqual(statsPostRev.totalAnticipos, 0);
+  assert.strictEqual(statsPostRev.sueldoNeto, statsAntesAnt.totalSueldo);
+
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'cierre-fisico-hospedaje') el.value = '0';
+    if (id === 'cierre-fisico-bar') el.value = '0';
+    return el;
+  };
+  confirmarCierreSesion();
+  assert(turnosHistoricos.length >= 1, 'Debe guardar turno cerrado en turnosHistoricos');
+  assert(turnosHistoricos[0].totalEfectivo >= 0 && turnosHistoricos[0].retiroTotalAdministradora >= 0 && turnosHistoricos[0].totalPagado >= 0, 'Totales no negativos deben cumplir reglas Firestore');
+  const histGastos = obtenerHistorialGastosHistoricos();
+  assert(histGastos.some(g => g.concepto === 'Desinfectante 5L'), 'Gastos registrados en turnos cerrados deben persistir en el historial');
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 28: Gastos Operativos (Hospedaje/Bar), Anticipos descontados en Nómina, Reversión e Historial verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (24/24) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (28/28) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

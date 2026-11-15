@@ -75,6 +75,7 @@
         </div>
       </div>
 
+
       <!-- Acciones -->
       <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
         <button type="button" onclick="cerrarModalAbonoReserva()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold text-xs border border-slate-300 transition">
@@ -108,7 +109,7 @@
 
     <!-- Cuerpo -->
     <div class="p-5 space-y-4">
-      <div class="bg-purple-950/30 border border-purple-800/50 rounded-lg p-3 text-[11px] text-purple-200 space-y-1">
+      <div id="rehab-banner-info" class="bg-purple-950/30 border border-purple-800/50 rounded-lg p-3 text-[11px] text-purple-200 space-y-1">
         <div class="flex items-center gap-1.5 font-bold text-purple-300">
           <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
           Pre-asignación Tentativa vs. Check-in Oficial:
@@ -138,6 +139,20 @@
         </div>
       </div>
 
+      <!-- Modo de Tarifa (solo aplica al trasladar estadía activa) -->
+      <div id="rehab-tarifa-ajuste-wrap" class="hidden bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1.5">
+        <label for="rehab-modo-tarifa" class="block font-bold text-amber-950 text-xs">
+          Tarifa de la Habitación Destino:
+        </label>
+        <select id="rehab-modo-tarifa" class="w-full py-2 px-2.5 bg-white border border-amber-300 rounded-lg text-xs font-semibold text-slate-900 outline-none focus:border-amber-600">
+          <option value="mantener">Mantener tarifa actual del huésped (sin recargo ni diferencia)</option>
+          <option value="nueva">Ajustar a tarifa estándar de la nueva habitación</option>
+        </select>
+        <p class="text-[11px] text-amber-800 leading-snug">
+          Los días anteriores en la habitación actual se conservarán intactos en el historial; el traslado aplica desde <strong id="rehab-fecha-corte-lbl">hoy</strong> en adelante.
+        </p>
+      </div>
+
       <!-- Selector Combobox de Nueva Habitación -->
       <div class="space-y-1.5">
         <label for="rehab-select-nueva-hab" class="block font-bold text-slate-700 text-xs uppercase tracking-wide">
@@ -153,12 +168,13 @@
         </p>
       </div>
 
+
       <!-- Acciones -->
       <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
         <button type="button" onclick="cerrarModalCambiarHab()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold text-xs border border-slate-300 transition">
           Cancelar
         </button>
-        <button type="button" onclick="confirmarReasignarHabitacion()" class="px-4 py-2 bg-purple-700 hover:bg-purple-600 text-white rounded-lg font-semibold text-xs transition shadow-xs flex items-center gap-1.5">
+        <button type="button" id="rehab-btn-confirmar" onclick="confirmarReasignarHabitacion()" class="px-4 py-2 bg-purple-700 hover:bg-purple-600 text-white rounded-lg font-semibold text-xs transition shadow-xs flex items-center gap-1.5">
           <svg class="w-4 h-4 text-purple-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
           Reasignar Habitación
         </button>
