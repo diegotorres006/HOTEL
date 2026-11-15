@@ -126,6 +126,17 @@
         </div>
       </div>
 
+      <!-- Préstamos / Pagos de Pedidos Imputados al Huésped -->
+      <div id="det-seccion-prestamos" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] uppercase font-bold text-amber-300 block">Préstamos / Pedidos Pagados por Hotel</span>
+          <span id="det-prestamos-total" class="font-mono text-xs font-bold text-amber-400"></span>
+        </div>
+        <div id="det-prestamos-lista" class="space-y-1 max-h-28 overflow-y-auto text-[11px] text-slate-600">
+          <!-- Lista de préstamos y pagos de pedidos -->
+        </div>
+      </div>
+
       <!-- Consumos de Bar / Frigobar Imputados a la Habitación -->
       <div id="det-seccion-bar-cargos" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
         <div class="flex items-center justify-between">
@@ -175,6 +186,7 @@
           <button id="btn-det-hacer-checkin" onclick="iniciarCheckinDesdeDetalleReserva()" class="hidden bg-emerald-700 hover:bg-emerald-600 text-white font-semibold px-3.5 py-2 rounded-lg text-xs transition">Registrar Check-in Ahora</button>
           <button id="btn-det-cambiar-hab" onclick="cambiarHabitacionDesdeDetalleReserva()" class="hidden bg-purple-700 hover:bg-purple-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Cambiar Habitación Asignada</button>
           <button id="btn-det-agregar-lavanderia" onclick="abrirModalLavanderiaDesdeDetalle()" class="hidden bg-sky-700 hover:bg-sky-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">+ Lavandería</button>
+          <button id="btn-det-agregar-prestamo" onclick="abrirModalPrestamoDesdeDetalle()" class="hidden bg-amber-700 hover:bg-amber-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">+ Préstamo / Pedido</button>
           <button id="btn-det-extender" onclick="extenderEstadiaModal()" class="hidden bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-2 rounded-lg">Renovar +1 Día</button>
           <button id="btn-det-checkout" onclick="abrirModalCheckout()" class="hidden bg-red-700 hover:bg-red-800 text-white font-semibold px-3.5 py-2 rounded-lg">Registrar Salida (Check-out)</button>
           <button id="btn-det-abonar" onclick="agregarAbonoReservaModal()" class="hidden bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-2 rounded-lg">Registrar Abono</button>

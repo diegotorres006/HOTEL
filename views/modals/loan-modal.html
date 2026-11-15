@@ -1,0 +1,63 @@
+<!-- COMPONENTE MODAL: Cargo de Préstamo / Pago de Pedido a Huésped (views/modals/loan-modal.html) -->
+<div id="modal-prestamo-hab" class="fixed inset-0 z-[115] bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-4">
+  <div class="bg-white border border-slate-300 w-full max-w-md rounded-xl shadow-2xl overflow-hidden text-xs modal-animate-in">
+    <div class="bg-slate-900 px-5 py-4 flex items-center justify-between border-b border-slate-800 text-white">
+      <div class="flex items-center gap-3">
+        <span id="prest-hab-badge" class="bg-amber-700 text-white font-mono font-bold text-sm px-2.5 py-1 rounded">#--</span>
+        <div>
+          <h3 class="font-bold text-white text-sm uppercase tracking-wide">Préstamo / Pago de Pedido</h3>
+          <p id="prest-subtitulo" class="text-[11px] text-slate-400">Débito directo a cuenta del huésped</p>
+        </div>
+      </div>
+      <button onclick="cerrarModalPrestamo()" class="text-slate-400 hover:text-white p-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-4">
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1.5">
+        <div class="flex justify-between items-center">
+          <span class="text-slate-500 font-medium">Huésped Titular:</span>
+          <strong id="prest-huesped-nombre" class="text-slate-900 font-bold"></strong>
+        </div>
+        <div class="flex justify-between items-center text-[11px]">
+          <span class="text-slate-500 font-medium">Saldo Pendiente Actual:</span>
+          <strong id="prest-saldo-actual" class="font-mono text-amber-400 font-bold">$0.00</strong>
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 text-[10px] uppercase mb-1">Valor Pagado por el Hotel ($ USD) *</label>
+        <input type="number" id="prest-monto" step="0.01" min="0.50" max="5000" placeholder="0.00"
+          class="w-full py-2.5 px-3 bg-white border border-slate-300 rounded-lg text-base font-mono font-bold text-amber-400 text-center focus:outline-none">
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 text-[10px] uppercase mb-1.5">Concepto del Pedido / Préstamo *</label>
+        <input type="text" id="prest-concepto" maxlength="160" placeholder="Ej: Pedido recibido (encomienda, proveedor, pago contraentrega)..."
+          class="w-full py-2 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none">
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          <button type="button" onclick="seleccionarConceptoPrestamoRapido('Pedido de encomienda / courier')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Encomienda / Courier</button>
+          <button type="button" onclick="seleccionarConceptoPrestamoRapido('Pago pedido de mercadería (comerciante)')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Pedido Mercadería</button>
+          <button type="button" onclick="seleccionarConceptoPrestamoRapido('Pago contraentrega / domicilio')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Contraentrega</button>
+          <button type="button" onclick="seleccionarConceptoPrestamoRapido('Préstamo directo al huésped')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Préstamo Directo</button>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+        <label for="prest-descontar-caja" class="flex items-start gap-2.5 cursor-pointer select-none">
+          <input type="checkbox" id="prest-descontar-caja" checked class="mt-0.5 w-4 h-4 rounded border-slate-400 text-amber-600 focus:ring-amber-500 cursor-pointer">
+          <div>
+            <span class="block text-xs font-bold text-slate-800">Descontar efectivo entregado de Caja Hospedaje</span>
+            <span class="block text-[10.5px] text-slate-500 leading-snug mt-0.5">El monto pagado sale de Caja Hospedaje y se suma al saldo por cobrar del huésped hasta que lo cancele.</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="cerrarModalPrestamo()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold text-xs border border-slate-300">Cancelar</button>
+        <button type="button" onclick="confirmarCargoPrestamo()" class="px-4 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg font-semibold text-xs">Registrar Préstamo en Habitación</button>
+      </div>
+    </div>
+  </div>
+</div>

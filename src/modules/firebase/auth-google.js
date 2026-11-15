@@ -23,7 +23,10 @@ function mostrarOverlayGoogleAuth(mostrar, errorTexto = '') {
   const btnSalir = document.getElementById('btn-cambiar-cuenta-google');
 
   if (modal) modal.classList.toggle('hidden', !mostrar);
-  if (app) app.classList.toggle('hidden', mostrar);
+  if (app) {
+    const pinOk = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && typeof window !== 'undefined' && window._pinValidadoEnEstaCarga);
+    app.classList.toggle('hidden', mostrar || !pinOk);
+  }
   if (btnSalir) btnSalir.classList.toggle('hidden', !errorTexto);
 
   if (errorTexto) actualizarMensajeAuthGoogle(errorTexto, true);

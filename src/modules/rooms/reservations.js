@@ -126,6 +126,7 @@ function confirmarGuardarAbonoReserva() {
   }
 
   if (sesionActiva) {
+    sesionActiva.totalDebito = Math.max(0, Math.round(((sesionActiva.totalDebito || 0) - valor) * 100) / 100);
     if (valor > 0) {
       registrarIngresoHospedaje(valor, metodo);
     }
@@ -177,6 +178,9 @@ function cancelarReservaModal() {
       hab.noAseo = false;
       hab.detallePersonas = '';
       hab.pagado = 0;
+      hab.cargosBar = [];
+      hab.cargosLavanderia = [];
+      hab.cargosPrestamo = [];
       hab.debito = 0;
       hab.codigoBooking = null;
       hab.origenBooking = false;

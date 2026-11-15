@@ -26,18 +26,20 @@ function finalizarArranqueAplicacion() {
 
   if (sesionActiva && sesionActiva.empleado && window._pinValidadoEnEstaCarga) {
     document.getElementById('pantalla-login').classList.add('hidden');
+    document.getElementById('app-principal').classList.remove('hidden');
     const elEmp = document.getElementById('hdr-empleado'); if (elEmp) elEmp.innerText = sesionActiva.empleado.nombre;
     const elTurno = document.getElementById('hdr-turno'); if (elTurno) elTurno.innerText = sesionActiva.turno;
     const elInicio = document.getElementById('hdr-hora-inicio'); if (elInicio) elInicio.innerText = formatHora(new Date(sesionActiva.horaInicio));
-  } else if (typeof abrirModalLoginEmpleado === 'function') {
-    abrirModalLoginEmpleado();
+  } else {
+    document.getElementById('app-principal').classList.add('hidden');
+    if (typeof abrirModalLoginEmpleado === 'function') {
+      abrirModalLoginEmpleado();
+    }
   }
 
   if (typeof actualizarHeaderOperadorUI === 'function') {
     actualizarHeaderOperadorUI();
   }
-
-  document.getElementById('app-principal').classList.remove('hidden');
 
   actualizarBadgeBookingHeader();
   renderListaEmpleados();

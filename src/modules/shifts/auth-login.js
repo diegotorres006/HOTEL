@@ -3,8 +3,72 @@
    Archivo: src/modules/shifts/auth-login.js
    ========================================================================== */
 
+function escLoginHtml(txt) {
+  return String(txt || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function obtenerInicialesUsuarioLogin(nombre) {
+  const partes = String(nombre || '').trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return 'US';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+}
+
+function obtenerUsuariosLoginDisponibles() {
+  const lista = Array.isArray(empleados) ? [...empleados] : [];
+  const tieneAdmin = lista.some(e => (typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora(e) : String(e?.cargo || '').toLowerCase().includes('admin')));
+  if (!tieneAdmin && Array.isArray(EMPLEADOS_DEFAULT)) {
+    const adminDef = EMPLEADOS_DEFAULT.find(d => d.cargo === 'Administración');
+    if (adminDef) lista.push({ ...adminDef });
+  }
+  return lista;
+}
+
 function renderListaEmpleados() {
-  // Acceso directo exclusivo por PIN de 4 dígitos (se conserva la función por compatibilidad)
+  const cont = document.getElementById('lista-empleados-login');
+  const usuarios = obtenerUsuariosLoginDisponibles();
+  if (cont) {
+    cont.innerHTML = usuarios.map(emp => {
+      const esAdmin = typeof esUsuarioAdministradora === 'function'
+        ? esUsuarioAdministradora(emp)
+        : String(emp.cargo || '').toLowerCase().includes('admin');
+      const iniciales = obtenerInicialesUsuarioLogin(emp.nombre);
+      const idSeg = String(emp.id ?? '').replace(/'/g, "\\'");
+      const activoAhora = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && String(sesionActiva.empleado.id) === String(emp.id));
+      const badgeCargoCls = esAdmin
+        ? 'bg-purple-500/25 text-purple-200 border-purple-400/50'
+        : 'bg-sky-500/20 text-sky-200 border-sky-400/40';
+      const avatarCls = esAdmin
+        ? 'bg-purple-600/35 border-purple-400/50 text-purple-100'
+        : 'bg-sky-600/30 border-sky-400/40 text-white';
+      return `
+        <button type="button" data-login-emp-id="${escLoginHtml(emp.id)}" onclick="seleccionarEmpleadoLogin('${idSeg}')"
+          style="background: rgba(11, 19, 39, 0.80); backdrop-filter: blur(12px);"
+          class="text-left group rounded-2xl border ${activoAhora ? 'border-emerald-400/70 ring-1 ring-emerald-400/40' : 'border-white/20 hover:border-sky-400/80'} p-5 shadow-2xl transition transform hover:-translate-y-0.5 flex flex-col justify-between gap-4 cursor-pointer">
+          <div class="flex items-start justify-between gap-3">
+            <div class="w-11 h-11 rounded-xl border ${avatarCls} flex items-center justify-center font-bold text-sm tracking-wider shrink-0">
+              ${escLoginHtml(iniciales)}
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${badgeCargoCls}">
+              ${escLoginHtml(emp.cargo || 'Recepcionista')}
+            </span>
+          </div>
+          <div>
+            <div class="font-bold text-white text-base leading-snug group-hover:text-sky-200 transition">${escLoginHtml(emp.nombre)}</div>
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-300">
+              <span>${activoAhora ? 'En sesión actual' : 'Clic para ingresar PIN'}</span>
+              <span class="text-sky-300 font-semibold group-hover:translate-x-0.5 transition">Ingresar →</span>
+            </div>
+          </div>
+        </button>
+      `;
+    }).join('');
+  }
   actualizarHeaderOperadorUI();
 }
 
@@ -23,7 +87,31 @@ function actualizarHeaderOperadorUI() {
 }
 
 function seleccionarEmpleadoLogin(id) {
-  empleadoLoginSeleccionado = Array.isArray(empleados) ? empleados.find(e => e.id === id) || null : null;
+  const lista = obtenerUsuariosLoginDisponibles();
+  empleadoLoginSeleccionado = lista.find(e => String(e.id) === String(id)) || null;
+  if (!empleadoLoginSeleccionado) return;
+
+  const esAdmin = typeof esUsuarioAdministradora === 'function'
+    ? esUsuarioAdministradora(empleadoLoginSeleccionado)
+    : String(empleadoLoginSeleccionado.cargo || '').toLowerCase().includes('admin');
+
+  const elInic = document.getElementById('login-emp-iniciales');
+  const elNom = document.getElementById('login-emp-nombre');
+  const elCar = document.getElementById('login-emp-cargo');
+  if (elInic) {
+    elInic.innerText = obtenerInicialesUsuarioLogin(empleadoLoginSeleccionado.nombre);
+    elInic.className = esAdmin
+      ? 'w-14 h-14 rounded-2xl bg-purple-600/35 border border-purple-400/50 flex items-center justify-center font-bold text-lg text-purple-100 tracking-wider'
+      : 'w-14 h-14 rounded-2xl bg-sky-600/30 border border-sky-400/40 flex items-center justify-center font-bold text-lg text-white tracking-wider';
+  }
+  if (elNom) elNom.innerText = empleadoLoginSeleccionado.nombre || 'Usuario';
+  if (elCar) elCar.innerText = empleadoLoginSeleccionado.cargo || 'Recepcionista';
+
+  const vistaGrid = document.getElementById('vista-seleccion-usuario-login');
+  const seccionPin = document.getElementById('seccion-pin');
+  if (vistaGrid) vistaGrid.classList.add('hidden');
+  if (seccionPin) seccionPin.classList.remove('hidden');
+
   pinLimpiar();
 }
 
@@ -37,6 +125,10 @@ function pinLimpiar() {
 function volverSeleccion() {
   empleadoLoginSeleccionado = null;
   pinLimpiar();
+  const vistaGrid = document.getElementById('vista-seleccion-usuario-login');
+  const seccionPin = document.getElementById('seccion-pin');
+  if (vistaGrid) vistaGrid.classList.remove('hidden');
+  if (seccionPin) seccionPin.classList.add('hidden');
 }
 
 function pinPresionar(digito) {
@@ -67,13 +159,26 @@ function actualizarPinDots() {
 
 function verificarPin() {
   if (pinActual.length !== 4) return;
-  const lista = Array.isArray(empleados) ? empleados : [];
-  const empleadoEncontrado = lista.find(e => String(e.pin) === String(pinActual));
+  const lista = obtenerUsuariosLoginDisponibles();
+  let empleadoEncontrado = null;
+  if (empleadoLoginSeleccionado) {
+    if (String(empleadoLoginSeleccionado.pin) === String(pinActual)) {
+      empleadoEncontrado = empleadoLoginSeleccionado;
+    }
+  } else {
+    empleadoEncontrado = lista.find(e => String(e.pin) === String(pinActual)) || null;
+  }
+
   if (empleadoEncontrado) {
     iniciarSesion(empleadoEncontrado);
   } else {
     const errEl = document.getElementById('login-error');
-    if (errEl) errEl.classList.remove('hidden');
+    if (errEl) {
+      errEl.innerText = empleadoLoginSeleccionado
+        ? `Contraseña PIN incorrecta para ${empleadoLoginSeleccionado.nombre}. Verifique e intente nuevamente.`
+        : 'Clave PIN no reconocida. Verifique sus 4 dígitos e intente nuevamente.';
+      errEl.classList.remove('hidden');
+    }
     pinActual = '';
     actualizarPinDots();
   }
@@ -81,25 +186,27 @@ function verificarPin() {
 
 window.addEventListener('keydown', (e) => {
   const loginEl = document.getElementById('pantalla-login');
+  const seccionPin = document.getElementById('seccion-pin');
   if (loginEl && !loginEl.classList.contains('hidden')) {
-    if (e.key >= '0' && e.key <= '9') pinPresionar(e.key);
-    else if (e.key === 'Backspace') pinBorrar();
-    else if (e.key === 'Escape') {
+    const pinVisible = seccionPin && !seccionPin.classList.contains('hidden');
+    if (pinVisible) {
+      if (e.key >= '0' && e.key <= '9') pinPresionar(e.key);
+      else if (e.key === 'Backspace') pinBorrar();
+      else if (e.key === 'Escape') volverSeleccion();
+    } else if (e.key === 'Escape') {
       if (sesionActiva && sesionActiva.empleado && window._pinValidadoEnEstaCarga) {
         cerrarModalLoginEmpleado();
-      } else {
-        pinLimpiar();
       }
     }
   }
 });
 
 function abrirModalLoginEmpleado() {
-  pinLimpiar();
-  const sesionValida = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado);
-  const puedeCancelar = sesionValida && Boolean(window._pinValidadoEnEstaCarga);
+  renderListaEmpleados();
+  volverSeleccion();
+  const sesionValida = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && window._pinValidadoEnEstaCarga);
   const btnCerrar = document.getElementById('btn-cerrar-login-modal');
-  if (btnCerrar) btnCerrar.classList.toggle('hidden', !puedeCancelar);
+  if (btnCerrar) btnCerrar.classList.toggle('hidden', !sesionValida);
 
   const bannerActual = document.getElementById('login-operador-actual-banner');
   const lblActual = document.getElementById('login-nombre-actual');
@@ -127,6 +234,8 @@ function iniciarSesion(empleado, fechaHoraOverride = null) {
     ? empleados.find(e => e.id === empleado.id || (empleado.pin && e.pin === empleado.pin))
     : null) || empleado;
 
+  empleadoLoginSeleccionado = null;
+  pinActual = '';
   window._pinValidadoEnEstaCarga = true;
 
   let registroDia = null;

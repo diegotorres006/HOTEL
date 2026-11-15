@@ -3,6 +3,24 @@
    Archivo: src/modules/shifts/shift-close.js
    ========================================================================== */
 
+function mostrarToastGuardadoAutomatico(nombreEmp, horaStr) {
+  if (typeof document === 'undefined' || !document.body) return;
+  let toast = document.getElementById('toast-guardado-auto');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast-guardado-auto';
+    toast.className = 'fixed bottom-5 right-5 z-[130] bg-emerald-900/95 text-emerald-100 border border-emerald-500/70 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2 transition-opacity duration-300';
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Cambios guardados automáticamente (${horaStr}) · ${nombreEmp}</span>`;
+  toast.classList.remove('hidden', 'opacity-0');
+  if (window._toastGuardadoTimer) clearTimeout(window._toastGuardadoTimer);
+  window._toastGuardadoTimer = setTimeout(() => {
+    toast.classList.add('opacity-0');
+    setTimeout(() => toast.classList.add('hidden'), 260);
+  }, 2400);
+}
+
 function guardarCambiosOperador() {
   if (!sesionActiva || !sesionActiva.empleado) {
     if (typeof abrirModalLoginEmpleado === 'function') abrirModalLoginEmpleado();
@@ -18,27 +36,25 @@ function guardarCambiosOperador() {
     if (typeof ventasBar !== 'undefined') guardarStorage('ventas_bar', ventasBar, true);
     if (typeof baseHistoricaHuespedes !== 'undefined') guardarStorage('huespedes_db', baseHistoricaHuespedes, true);
     if (typeof reservasBooking !== 'undefined') guardarStorage('reservas_booking', reservasBooking, true);
+    if (typeof configCajas !== 'undefined') guardarStorage('config_cajas', configCajas, true);
+    if (typeof habitacionesConfig !== 'undefined') guardarStorage('habitaciones_config', habitacionesConfig, true);
+    if (typeof productosBar !== 'undefined') guardarStorage('productos_bar', productosBar, true);
+    if (typeof turnosHistoricos !== 'undefined') guardarStorage('turnos_historicos', turnosHistoricos, true);
     guardarStorage('sesion_activa', sesionActiva, true);
   }
 
-  const fechaLocal = typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO(ahora) : FECHA_HOY;
-  const regDia = sesionActiva.empleado?.asistenciaDiaria?.[fechaLocal];
-  const ingresoStr = regDia && regDia.horaIngreso ? formatHoraCompleta(new Date(regDia.horaIngreso)) : formatHoraCompleta(new Date(sesionActiva.horaInicio));
-
-  if (typeof UIModal !== 'undefined' && typeof UIModal.aviso === 'function') {
-    UIModal.aviso({
-      titulo: 'Cambios Guardados Correctamente',
-      subtitulo: `Registro respaldado bajo PIN · ${nombreEmp}`,
-      mensaje: `Todos los registros de huéspedes, modificaciones y movimientos realizados quedan guardados a nombre de "${nombreEmp}".`,
-      tipo: 'exito',
-      detalles: [
-        { etiqueta: 'Empleado Responsable', valor: nombreEmp },
-        { etiqueta: 'Hora de Ingreso (1er PIN)', valor: ingresoStr },
-        { etiqueta: 'Hora de Guardado', valor: formatHoraCompleta(ahora) },
-        { etiqueta: 'Movimientos Registrados', valor: String((sesionActiva.registros || []).length) }
-      ]
-    });
+  const horaStr = formatHora(ahora);
+  const btn = document.getElementById('btn-guardar-cambios-top');
+  if (btn && btn.classList) {
+    btn.title = `Último guardado automático: ${horaStr} (${nombreEmp})`;
+    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+    btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Guardado (${horaStr})`;
+    if (window._btnGuardadoTimer) clearTimeout(window._btnGuardadoTimer);
+    window._btnGuardadoTimer = setTimeout(() => {
+      if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+    }, 2200);
   }
+  mostrarToastGuardadoAutomatico(nombreEmp, horaStr);
   return true;
 }
 
@@ -220,6 +236,8 @@ function confirmarCierreSesion(fechaHoraOverride = null) {
 
   const modalCierre = document.getElementById('modal-cierre-sesion');
   if (modalCierre) modalCierre.classList.add('hidden');
+  const appEl = document.getElementById('app-principal');
+  if (appEl) appEl.classList.add('hidden');
   const elEmpCierre = document.getElementById('hdr-empleado'); if (elEmpCierre) elEmpCierre.innerText = 'Sin operador activo';
   const elTurnoCierre = document.getElementById('hdr-turno'); if (elTurnoCierre) elTurnoCierre.innerText = 'Pendiente de PIN';
   const elInicioCierre = document.getElementById('hdr-hora-inicio'); if (elInicioCierre) elInicioCierre.innerText = '—';

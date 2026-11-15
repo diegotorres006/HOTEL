@@ -82,6 +82,7 @@ loadInGlobal('src/modules/shifts/shift-close.js');
 loadInGlobal('src/modules/shifts/shift-history.js');
 loadInGlobal('src/modules/rooms/stay-utils.js');
 loadInGlobal('src/modules/rooms/laundry-service.js');
+loadInGlobal('src/modules/rooms/loan-service.js');
 loadInGlobal('src/modules/rooms/rooms-navigation.js');
 loadInGlobal('src/modules/rooms/checkin-service.js');
 loadInGlobal('src/modules/rooms/room-detail.js');
@@ -384,6 +385,8 @@ assert(!compHtml.includes('placeholder="Cédula o RUC"'), 'Modal D2Fac no debe m
 assert(hdrHtml.includes('En Caja:') && !hdrHtml.includes('En Gaveta:') && !compHtml.includes('en Gaveta'), 'UI debe mostrar En Caja en lugar de En Gaveta');
 assert(!compHtml.includes('id="booking-live-status-badge"') && !compHtml.includes('Sincronización Automática Activa'), 'Modal Booking no debe mostrar badge Sincronización Automática Activa');
 assert(!compHtml.includes('Sincronización en segundo plano'), 'Modal Booking no debe mostrar subtítulo Sincronización en segundo plano');
+assert(!compHtml.includes('Control contable independiente'), 'Modal Arqueo no debe mostrar subtítulo Control contable independiente');
+assert(!compHtml.includes('Turno Asignado:') && !compHtml.includes('Apertura de Turno:') && !compHtml.includes('Hora de Consulta:'), 'Modal Arqueo no debe mostrar Turno Asignado / Apertura de Turno / Hora de Consulta');
 assert(compHtml.includes('id="pantalla-google-auth"') && compHtml.includes('id="btn-login-google"'), 'Debe existir portal de Google Sign-In');
 console.log('✓ Test 14: Limpieza de UI, Cloud Firestore y Portal Google Sign-In verificados.');
 
@@ -607,9 +610,10 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(compHtml.includes('id="ae-calendario-grid"') && !compHtml.includes('id="ae-turno"'), 'Modal empleado debe usar calendario ae-calendario-grid sin dropdown ae-turno');
   console.log('✓ Test 19: Templates HTML compilados verificados.');
 
-  // Test 20: Login exclusivo por PIN (4 dígitos), bloqueo de auto-login y preservación del 1er PIN del día
+  // Test 20: Login con paneles de todos los usuarios (empleados + administradora), fondo 4K sin registro detrás y PIN por usuario
   const loginTpl = ComponentLoader.templates['mount-login-modal'] || '';
-  assert(!loginTpl.includes('id="lista-empleados-login"'), 'Pantalla de login no debe mostrar lista previa de selección de empleados');
+  assert(loginTpl.includes('id="lista-empleados-login"'), 'Pantalla de login debe mostrar paneles de todos los usuarios creados');
+  assert(loginTpl.includes('https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg'), 'Pantalla de login debe usar imagen 4K de fondo');
   assert(loginTpl.includes('id="dot-0"') && loginTpl.includes('id="dot-3"'), 'Pantalla de login debe mostrar los 4 espacios del PIN');
 
   sesionActiva = null;
@@ -617,19 +621,49 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   window.postMessage = window.postMessage || (() => {});
   const mockLoginEl = createEventMock('pantalla-login');
   mockLoginEl.classList.add('hidden');
-  document.getElementById = (id) => (id === 'pantalla-login' ? mockLoginEl : createMockElement());
+  const mockAppEl = createEventMock('app-principal');
+  const mockListaEmpLogin = createMockElement('div');
+  const mockVistaSelLogin = createEventMock('vista-seleccion-usuario-login');
+  mockVistaSelLogin.classList.remove('hidden');
+  const mockSeccionPinLogin = createEventMock('seccion-pin');
+  mockSeccionPinLogin.classList.add('hidden');
+  const mockLoginErr = createEventMock('login-error');
+  document.getElementById = (id) => {
+    if (id === 'pantalla-login') return mockLoginEl;
+    if (id === 'app-principal') return mockAppEl;
+    if (id === 'lista-empleados-login') return mockListaEmpLogin;
+    if (id === 'vista-seleccion-usuario-login') return mockVistaSelLogin;
+    if (id === 'seccion-pin') return mockSeccionPinLogin;
+    if (id === 'login-error') return mockLoginErr;
+    return createMockElement();
+  };
   finalizarArranqueAplicacion();
   assert.strictEqual(sesionActiva, null, 'Al iniciar sin PIN no debe autologuear al empleado[0]');
   assert.strictEqual(mockLoginEl.classList.contains('hidden'), false, 'Al iniciar sin PIN debe abrirse #pantalla-login');
+  assert.strictEqual(mockAppEl.classList.contains('hidden'), true, 'Cuando no se ha ingresado PIN, #app-principal debe permanecer oculto (sin registro detrás)');
+  assert(mockListaEmpLogin.innerHTML.includes('Administradora General'), 'Paneles de login deben incluir a la Administradora');
+  assert(mockListaEmpLogin.innerHTML.includes('Wilson Paredes') && mockListaEmpLogin.innerHTML.includes('Denis Salazar'), 'Paneles de login deben incluir a todos los empleados');
   UIModal.cerrarDesdeFondoModal('pantalla-login');
   assert.strictEqual(mockLoginEl.classList.contains('hidden'), false, 'No se puede omitir el PIN inicial haciendo clic fuera');
+
+  // Al terminar Google Sign-In sin PIN aún ingresado, #app-principal sigue oculto
+  window.HotelNorteAuthGoogle && typeof mostrarOverlayGoogleAuth === 'function' && mostrarOverlayGoogleAuth(false);
+  assert.strictEqual(mockAppEl.classList.contains('hidden'), true, 'Tras Google Auth y antes de PIN, el registro no debe mostrarse detrás');
 
   const empDenis = empleados.find(e => e.pin === '5678');
   const empCarmen = empleados.find(e => e.pin === '9012');
   assert(empDenis && empCarmen, 'Deben existir Denis (5678) y Carmen (9012)');
+  seleccionarEmpleadoLogin(empDenis.id);
+  assert.strictEqual(mockVistaSelLogin.classList.contains('hidden'), true, 'Al hacer clic en un panel de empleado debe ocultarse el grid');
+  assert.strictEqual(mockSeccionPinLogin.classList.contains('hidden'), false, 'Al hacer clic en un panel debe pedir la contraseña PIN');
+  pinActual = '9012'; // PIN de Carmen no debe abrir el panel de Denis
+  verificarPin();
+  assert.strictEqual(sesionActiva, null, 'No debe aceptar el PIN de otro empleado sobre el panel seleccionado');
+
   const diaPrueba = new Date(2026, 10, 15, 8, 15, 0);
   const diaPruebaSegundoPin = new Date(2026, 10, 15, 11, 45, 0);
   iniciarSesion(empDenis, diaPrueba);
+  assert.strictEqual(mockAppEl.classList.contains('hidden'), false, 'Tras ingresar PIN válido debe mostrarse #app-principal');
   assert.strictEqual(sesionActiva.empleado.nombre, empDenis.nombre, 'Login por PIN debe autenticar al dueño del PIN');
   const keyDiaPrueba = obtenerFechaLocalISO(diaPrueba);
   assert.strictEqual(empDenis.asistenciaDiaria[keyDiaPrueba].horaIngreso, diaPrueba.toISOString(), 'El 1er PIN del día debe fijar horaIngreso');
@@ -638,11 +672,13 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(empDenis.asistenciaDiaria[keyDiaPrueba].horaIngreso, diaPrueba.toISOString(), 'Un segundo PIN el mismo día NO debe sobrescribir la hora de ingreso inicial');
   assert.strictEqual(empDenis.asistenciaDiaria[keyDiaPrueba].registrosPinCount, 2);
 
-  // Acceso directo con pinActual via verificarPin()
+  // Al seleccionar Carmen e ingresar su PIN 9012 debe autenticar a Carmen
+  seleccionarEmpleadoLogin(empCarmen.id);
   pinActual = '9012';
   verificarPin();
-  assert.strictEqual(sesionActiva.empleado.nombre, empCarmen.nombre, 'verificarPin debe identificar al empleado solo con 4 dígitos');
-  console.log('✓ Test 20: Login exclusivo por PIN (4 dígitos), sin auto-login y 1er PIN como horaIngreso verificados.');
+  assert.strictEqual(sesionActiva.empleado.nombre, empCarmen.nombre, 'verificarPin debe autenticar al empleado tras seleccionar su panel e ingresar su PIN');
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 20: Paneles de empleados + Administradora sobre fondo 4K, sin registro detrás y login por PIN verificados.');
 
   // Test 21: Trazabilidad por empleado (quién registra cada huésped y quién realiza cambios)
   iniciarSesion(empDenis, new Date());
@@ -671,7 +707,12 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(hdrHtml.includes('Reportar Salida') && hdrHtml.includes('id="btn-marcar-salida-top"'), 'Header debe incluir botón Reportar Salida');
   assert(hdrHtml.includes('id="btn-pin-operador"'), 'Header debe incluir acceso compacto por PIN');
   const regAntesGuardar = sesionActiva.registros.length;
+  let avisoBloqueanteDisparado = false;
+  const origAvisoTest22 = UIModal.aviso;
+  UIModal.aviso = () => { avisoBloqueanteDisparado = true; };
   assert.strictEqual(guardarCambiosOperador(), true);
+  UIModal.aviso = origAvisoTest22;
+  assert.strictEqual(avisoBloqueanteDisparado, false, 'Guardar Cambios debe ejecutarse automáticamente sin abrir modal bloqueante');
   assert.strictEqual(sesionActiva.registros.length, regAntesGuardar + 1, 'Guardar Cambios debe registrar acción bajo empleado activo');
   console.log('✓ Test 22: Botones Guardar Cambios y Reportar Salida en cabecera verificados.');
 
@@ -702,9 +743,56 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(sesionActiva, null, 'Al registrar salida sesionActiva debe quedar cerrada');
   console.log('✓ Test 23: Registro de salida, horas reales trabajadas (4.5h) y cálculo de sueldo ($18.00) verificados.');
 
+  // Test 24: Préstamo / Pago de Pedido a Huésped Comerciante (cargo directo como débito + descuento de caja + cobro)
+  iniciarSesion(empDenis, new Date());
+  const habPrest = obtenerHabitacionesDia(FECHA_HOY).find(h => h.id === 3);
+  habPrest.estado = 'ocupada';
+  habPrest.huesped = { nombre: 'Comerciante Prueba', cedula: '0107776665', procedencia: 'Ambato', telefono: '0987654321', obs: '' };
+  habPrest.pagado = 30.00;
+  habPrest.debito = 0;
+  habPrest.cargosPrestamo = [];
+  sincronizarEstanciaMultiDia(habPrest, FECHA_HOY, 2);
+  habitacionSeleccionada = habPrest;
+  habitacionPrestamoActual = habPrest;
+
+  const cajaHospAntesPrest = sesionActiva.recaudadoEfectivoHospedaje;
+  const debitoSesionAntesPrest = sesionActiva.totalDebito;
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'prest-monto') el.value = '25.00';
+    if (id === 'prest-concepto') el.value = 'Pedido encomienda Servientrega';
+    if (id === 'prest-descontar-caja') el.checked = true;
+    return el;
+  };
+  confirmarCargoPrestamo();
+  assert.strictEqual(habPrest.cargosPrestamo.length, 1, 'Debe registrar el préstamo en cargosPrestamo');
+  assert.strictEqual(habPrest.cargosPrestamo[0].concepto, 'Pedido encomienda Servientrega');
+  assert.strictEqual(habPrest.cargosPrestamo[0].operador, empDenis.nombre);
+  assert.strictEqual(habPrest.debito, 25.00, 'Debe cargar $25.00 como débito al huésped');
+  assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, cajaHospAntesPrest - 25.00, 'Debe descontar $25.00 de Caja Hospedaje al pagarlo');
+  assert.strictEqual(sesionActiva.totalDebito, debitoSesionAntesPrest + 25.00, 'Debe actualizar cuentas por cobrar en sesión');
+
+  const habPrestDia2 = obtenerHabitacionesDia(sumarDiasISO(FECHA_HOY, 1)).find(h => h.id === 3);
+  assert.strictEqual(habPrestDia2.debito, 25.00, 'Préstamo debe propagarse al día 2 de la estadía');
+  assert.strictEqual(habPrestDia2.cargosPrestamo.length, 1);
+
+  // Huésped regresa y paga el préstamo en efectivo vía Abono
+  habitacionSeleccionada = habPrest;
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'abono-monto-input') el.value = '25.00';
+    if (id === 'abono-metodo-pago') el.value = 'Efectivo';
+    if (id === 'abono-obs-input') el.value = 'Paga pedido entregado';
+    return el;
+  };
+  confirmarGuardarAbonoReserva();
+  assert.strictEqual(habPrest.debito, 0, 'Al pagar el abono el débito vuelve a $0.00');
+  assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, cajaHospAntesPrest, 'Al cancelar el huésped en efectivo, Caja Hospedaje recupera el valor prestado');
+  console.log('✓ Test 24: Préstamo/pago de pedido al huésped comerciante, egreso de caja y cobro posterior verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (23/23) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (24/24) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

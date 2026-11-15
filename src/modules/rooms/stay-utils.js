@@ -156,6 +156,7 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
     hDia.horaPago = habOrigen.horaPago;
     hDia.cargosBar = [...(habOrigen.cargosBar || [])];
     hDia.cargosLavanderia = [...(habOrigen.cargosLavanderia || [])];
+    hDia.cargosPrestamo = [...(habOrigen.cargosPrestamo || [])];
     hDia.historialCambios = [...(habOrigen.historialCambios || [])];
     hDia.modoFactura = habOrigen.modoFactura;
     hDia.datosFactura = habOrigen.datosFactura ? { ...habOrigen.datosFactura } : null;
@@ -198,6 +199,7 @@ function liberarDiasFuturosEstancia(habRef, desdeFechaExclusiva) {
       hDia.horaSalida = null;
       hDia.cargosBar = [];
       hDia.cargosLavanderia = [];
+      hDia.cargosPrestamo = [];
       hDia.registradoPor = null;
       hDia.venceHoy = false;
     }

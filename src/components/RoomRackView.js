@@ -185,6 +185,8 @@ function renderCuadrados() {
         : '';
       const lavCnt = Array.isArray(hab.cargosLavanderia) ? hab.cargosLavanderia.length : 0;
       const lavBadge = lavCnt > 0 ? ` <span class="ml-1 bg-sky-950 text-sky-300 border border-sky-700 px-1 rounded text-[9px] font-semibold">Lav</span>` : '';
+      const prestCnt = Array.isArray(hab.cargosPrestamo) ? hab.cargosPrestamo.length : 0;
+      const prestBadge = prestCnt > 0 ? ` <span class="ml-1 bg-amber-950 text-amber-300 border border-amber-700 px-1 rounded text-[9px] font-semibold">Prést</span>` : '';
       const aseoBadge = hab.noAseo
         ? ` <span class="ml-1 bg-rose-700 text-white border border-rose-400 px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wide">NO ASEO</span>`
         : ` <span class="ml-1 bg-emerald-950/90 text-emerald-300 border border-emerald-700 px-1 py-0.2 rounded text-[9px] font-semibold">✓ Aseo</span>`;
@@ -199,7 +201,7 @@ function renderCuadrados() {
         <div class="text-[10px] text-slate-400 font-medium truncate mt-0.5" title="${hab.descripcionCamas}">${hab.descripcionCamas}</div>
         <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
         <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
-        <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${carBadge}${lavBadge}</div>
+        <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${carBadge}${lavBadge}${prestBadge}</div>
         <div class="text-[10px] text-slate-300 font-mono truncate mt-0.5">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
       `;
     } else {

@@ -122,6 +122,8 @@ function renderTablaHojaRegistro() {
     }
     if (hab.huesped && hab.huesped.obs && hab.huesped.obs.trim()) partesObs.push(hab.huesped.obs.trim());
     if (hab.vieneConCarro && hab.placa) partesObs.push(`Vehículo: ${hab.placa}`);
+    const prestListObs = Array.isArray(hab.cargosPrestamo) && hab.cargosPrestamo.length > 0 ? hab.cargosPrestamo : [];
+    if (prestListObs.length > 0) { partesObs.push(`Préstamos/Pedidos: $${prestListObs.reduce((a, p) => a + Number(p.monto || 0), 0).toFixed(2)}`); }
     if (Array.isArray(hab.cargosLavanderia) && hab.cargosLavanderia.length > 0) {
       const sumLav = hab.cargosLavanderia.reduce((a, l) => a + Number(l.total || 0), 0);
       partesObs.push(`Lavandería: ${sumLav.toFixed(2)}`);
@@ -188,6 +190,7 @@ function verDetalleEstanciaPasada(habId, indexEstancia) {
       { etiqueta: 'Horario de Estancia', valor: `${est.horaEntrada} hasta ${est.horaSalida}` },
       { etiqueta: 'Registrado por', valor: est.registradoPor || 'Sin Operador' },
       ...(est.modificadoPor ? [{ etiqueta: 'Último cambio por', valor: est.modificadoPor }] : []),
+      ...(Array.isArray(est.cargosPrestamo) && est.cargosPrestamo.length > 0 ? [{ etiqueta: 'Préstamos / Pedidos', valor: '$' + est.cargosPrestamo.reduce((a, p) => a + Number(p.monto || 0), 0).toFixed(2) }] : []),
       ...(est.salidaRegistradaPor ? [{ etiqueta: 'Salida registrada por', valor: est.salidaRegistradaPor }] : [])
     ]
   });

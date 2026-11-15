@@ -55,10 +55,11 @@ function abrirModalArqueo() {
     abrirModalLoginEmpleado();
     return;
   }
-  document.getElementById('arq-empleado').innerText = sesionActiva.empleado.nombre;
-  document.getElementById('arq-turno').innerText = sesionActiva.turno;
-  document.getElementById('arq-inicio').innerText = formatHoraCompleta(new Date(sesionActiva.horaInicio));
-  document.getElementById('arq-ahora').innerText = formatHoraCompleta(new Date());
+  const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+  setT('arq-empleado', sesionActiva.empleado.nombre);
+  setT('arq-turno', sesionActiva.turno);
+  setT('arq-inicio', formatHoraCompleta(new Date(sesionActiva.horaInicio)));
+  setT('arq-ahora', formatHoraCompleta(new Date()));
 
   const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
   const recEfectivoHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
@@ -70,14 +71,13 @@ function abrirModalArqueo() {
   const gavetaBar = fBaseBar + recEfectivoBar;
   const digBar = Number(sesionActiva.recaudadoTransferenciaBar || 0) + Number(sesionActiva.recaudadoDatafonoBar || 0);
 
-  const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
   setT('arq-hosp-fondo', '$' + fBaseHosp.toFixed(2));
-  setT('arq-hosp-recaudado', (recEfectivoHosp >= 0 ? '+' : '') + '$' + recEfectivoHosp.toFixed(2));
+  setT('arq-hosp-recaudado', (recEfectivoHosp < 0 ? '-$' + Math.abs(recEfectivoHosp).toFixed(2) : '+$' + recEfectivoHosp.toFixed(2)));
   setT('arq-hosp-gaveta', '$' + gavetaHosp.toFixed(2));
   setT('arq-hosp-digitales', '$' + digHosp.toFixed(2));
 
   setT('arq-bar-fondo', '$' + fBaseBar.toFixed(2));
-  setT('arq-bar-recaudado', (recEfectivoBar >= 0 ? '+' : '') + '$' + recEfectivoBar.toFixed(2));
+  setT('arq-bar-recaudado', (recEfectivoBar < 0 ? '-$' + Math.abs(recEfectivoBar).toFixed(2) : '+$' + recEfectivoBar.toFixed(2)));
   setT('arq-bar-gaveta', '$' + gavetaBar.toFixed(2));
   setT('arq-bar-digitales', '$' + digBar.toFixed(2));
 

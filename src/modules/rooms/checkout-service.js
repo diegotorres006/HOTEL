@@ -113,6 +113,7 @@ function ejecutarSalidaHuespedEfectiva() {
     observaciones: habitacionSeleccionada.huesped?.obs || habitacionSeleccionada.observaciones || '',
     cargosBar: [...(habitacionSeleccionada.cargosBar || [])],
     cargosLavanderia: [...(habitacionSeleccionada.cargosLavanderia || [])],
+    cargosPrestamo: [...(habitacionSeleccionada.cargosPrestamo || [])],
     historialCambios: [...(habitacionSeleccionada.historialCambios || [])],
     estadoEstancia: 'finalizada',
     tarifa: habitacionSeleccionada.tarifa
@@ -165,6 +166,7 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.observaciones = '';
   habitacionSeleccionada.cargosBar = [];
   habitacionSeleccionada.cargosLavanderia = [];
+  habitacionSeleccionada.cargosPrestamo = [];
   habitacionSeleccionada.registradoPor = null;
   habitacionSeleccionada.modificadoPor = null;
   habitacionSeleccionada.horaModificacion = null;

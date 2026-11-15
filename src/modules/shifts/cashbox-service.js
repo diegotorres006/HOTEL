@@ -23,10 +23,21 @@ function actualizarIndicadoresCajaHeader() {
   const elBarRec = document.getElementById('hdr-caja-bar-recaudado');
   const elBarTot = document.getElementById('hdr-caja-bar-total');
 
-  if (elHospRec) elHospRec.innerText = (recEfectivoHosp >= 0 ? '+' : '') + '$' + recEfectivoHosp.toFixed(2);
+  if (elHospRec) elHospRec.innerText = (recEfectivoHosp < 0 ? '-$' + Math.abs(recEfectivoHosp).toFixed(2) : '+$' + recEfectivoHosp.toFixed(2));
   if (elHospTot) elHospTot.innerText = '$' + totalGavetaHosp.toFixed(2);
-  if (elBarRec) elBarRec.innerText = (recEfectivoBar >= 0 ? '+' : '') + '$' + recEfectivoBar.toFixed(2);
+  if (elBarRec) elBarRec.innerText = (recEfectivoBar < 0 ? '-$' + Math.abs(recEfectivoBar).toFixed(2) : '+$' + recEfectivoBar.toFixed(2));
   if (elBarTot) elBarTot.innerText = '$' + totalGavetaBar.toFixed(2);
+}
+
+function registrarEgresoHospedaje(monto) {
+  const m = Number(monto || 0);
+  if (!sesionActiva || m <= 0) return;
+
+  sesionActiva.recaudadoEfectivoHospedaje = Math.round(((sesionActiva.recaudadoEfectivoHospedaje || 0) - m) * 100) / 100;
+  sesionActiva.totalEfectivo = Math.round(((sesionActiva.totalEfectivo || 0) - m) * 100) / 100;
+
+  guardarStorage('sesion_activa', sesionActiva);
+  actualizarIndicadoresCajaHeader();
 }
 
 function registrarIngresoHospedaje(monto, metodo) {

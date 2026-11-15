@@ -117,6 +117,7 @@ function generarHabitacionesParaFecha(fechaStr) {
     turnoRegistro: null,
     cargosBar: [],
     cargosLavanderia: [],
+    cargosPrestamo: [],
     estanciasPasadas: [],
     historialCambios: []
   }));
@@ -148,6 +149,7 @@ function obtenerHabitacionesDia(fechaStr) {
           existente.tarifa = dist.tarifa;
           if (!existente.cargosBar) existente.cargosBar = [];
           if (!existente.cargosLavanderia) existente.cargosLavanderia = [];
+          if (!existente.cargosPrestamo) existente.cargosPrestamo = [];
           if (!existente.estanciasPasadas) existente.estanciasPasadas = [];
           if (!existente.toallasPorDia) existente.toallasPorDia = {};
           if (typeof existente.noches !== 'number') existente.noches = 1;
@@ -198,6 +200,7 @@ function obtenerHabitacionesDia(fechaStr) {
             turnoRegistro: null,
             cargosBar: [],
             cargosLavanderia: [],
+            cargosPrestamo: [],
             estanciasPasadas: [],
             historialCambios: []
           };
@@ -213,6 +216,7 @@ function obtenerHabitacionesDia(fechaStr) {
     registrosDiarios[fechaStr].forEach(h => {
       if (!h.cargosBar) h.cargosBar = [];
       if (!h.cargosLavanderia) h.cargosLavanderia = [];
+      if (!h.cargosPrestamo) h.cargosPrestamo = [];
       if (!h.estanciasPasadas) h.estanciasPasadas = [];
       if (!Array.isArray(h.historialCambios)) h.historialCambios = [];
       if (!h.toallasPorDia) h.toallasPorDia = {};

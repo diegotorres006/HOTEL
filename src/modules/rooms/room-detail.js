@@ -129,7 +129,8 @@ function abrirModalDetalle(hab, contexto) {
   const btnCheckin = document.getElementById('btn-det-hacer-checkin');
   const btnCambiarHab = document.getElementById('btn-det-cambiar-hab');
   const btnLav = document.getElementById('btn-det-agregar-lavanderia');
-  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav].forEach(el => { if (el) el.classList.add('hidden'); });
+  const btnPrest = document.getElementById('btn-det-agregar-prestamo');
+  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav, btnPrest].forEach(el => { if (el) el.classList.add('hidden'); });
 
   if (contexto === 'pasado') {
     document.getElementById('det-hab-estado').innerText = 'Archivo Histórico (Solo Lectura)';
@@ -140,6 +141,7 @@ function abrirModalDetalle(hab, contexto) {
     avisoRes.classList.remove('hidden');
     if (btnCheckin) btnCheckin.classList.remove('hidden');
     if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
+    if (btnPrest) btnPrest.classList.remove('hidden');
     btnLN.classList.remove('hidden');
     btnAb.classList.remove('hidden');
     btnCan.classList.remove('hidden');
@@ -147,6 +149,8 @@ function abrirModalDetalle(hab, contexto) {
     document.getElementById('det-hab-estado').innerText = pendiente ? 'Verificación de Salida (12:00 PM)' : 'Habitación Ocupada (Check-in Realizado)';
     if (pendiente) alerta12.classList.remove('hidden');
     if (btnLav) btnLav.classList.remove('hidden');
+    if (btnPrest) btnPrest.classList.remove('hidden');
+    if (Number(hab.debito || 0) > 0.05 && btnAb) btnAb.classList.remove('hidden');
     btnLN.classList.remove('hidden');
     btnExt.classList.remove('hidden');
     btnCO.classList.remove('hidden');
@@ -195,6 +199,34 @@ function abrirModalDetalle(hab, contexto) {
       seccionLav.classList.add('hidden');
       listaLav.innerHTML = '';
       totalLavEl.innerText = '';
+    }
+  }
+
+  // Préstamos y Pagos de Pedidos del Huésped
+  const seccionPrest = document.getElementById('det-seccion-prestamos');
+  const listaPrest = document.getElementById('det-prestamos-lista');
+  const totalPrestEl = document.getElementById('det-prestamos-total');
+  if (seccionPrest && listaPrest && totalPrestEl) {
+    if (Array.isArray(hab.cargosPrestamo) && hab.cargosPrestamo.length > 0) {
+      seccionPrest.classList.remove('hidden');
+      let sumaPrest = 0;
+      listaPrest.innerHTML = hab.cargosPrestamo.map(p => {
+        const m = Number(p.monto || 0);
+        sumaPrest += m;
+        const badgeOrig = p.descontadoCaja
+          ? '<span class="text-amber-400">(Pagado Caja)</span>'
+          : '<span class="text-slate-400">(Cargo externo)</span>';
+        const opTxt = p.operador ? ` · ${p.operador}` : '';
+        return `<div class="flex items-center justify-between border-b border-slate-100 pb-1">
+          <span><strong>${p.concepto || 'Préstamo / Pedido'}</strong> <span class="text-slate-400">(${p.hora || '—'}${opTxt})</span> ${badgeOrig}</span>
+          <strong class="font-mono text-amber-400">$${m.toFixed(2)}</strong>
+        </div>`;
+      }).join('');
+      totalPrestEl.innerText = 'Total Préstamos: $' + sumaPrest.toFixed(2);
+    } else {
+      seccionPrest.classList.add('hidden');
+      listaPrest.innerHTML = '';
+      totalPrestEl.innerText = '';
     }
   }
 
