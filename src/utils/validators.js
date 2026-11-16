@@ -160,15 +160,20 @@ const ValidadorHotelNorte = {
     }
 
     const totalNoches = Math.max(1, Math.min(60, Number(noches) || 1));
-    const baseDate = new Date(`${fechaInicio || FECHA_HOY}T00:00:00`);
-    if (isNaN(baseDate.getTime())) {
+    const baseFechaStr = String(fechaInicio || FECHA_HOY || '').slice(0, 10);
+    const [bY, bM, bD] = baseFechaStr.split('-').map(Number);
+    const baseDate = new Date(bY, bM - 1, bD, 12, 0, 0);
+    const fechaEsInvalida = !/^\d{4}-\d{2}-\d{2}$/.test(baseFechaStr) || isNaN(baseDate.getTime());
+    if (fechaEsInvalida) {
       return { disponible: false, motivo: 'La fecha de inicio de la estancia no es válida.' };
     }
 
     for (let i = 0; i < totalNoches; i++) {
-      const cur = new Date(baseDate);
-      cur.setDate(baseDate.getDate() + i);
-      const fDia = cur.toISOString().slice(0, 10);
+      // Iteración local sin desfase UTC
+      // día i
+      const fDia = typeof sumarDiasISO === 'function'
+        ? sumarDiasISO(baseFechaStr, i)
+        : (() => { const cur = new Date(bY, bM - 1, bD + i, 12, 0, 0); return `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`; })();
 
       const habsFecha = obtenerHabitacionesDia(fDia);
       const hab = habsFecha.find(h => h.id === idNum);

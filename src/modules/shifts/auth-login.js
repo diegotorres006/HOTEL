@@ -73,17 +73,15 @@ function renderListaEmpleados() {
 }
 
 function actualizarHeaderOperadorUI() {
+  const tieneOp = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && sesionActiva.empleado.nombre);
+  const nombre = tieneOp ? sesionActiva.empleado.nombre : 'Sin ingresar';
+  const cargo = tieneOp ? (sesionActiva.empleado.cargo || '') : '';
+
+  const elOpReg = document.getElementById('hdr-operador-registrado');
+  if (elOpReg) elOpReg.innerText = cargo ? `${nombre} (${cargo})` : nombre;
+
   const elPinNombre = document.getElementById('pin-operador-nombre');
-  const elBtnPin = document.getElementById('btn-pin-operador');
-  const nombre = (typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && sesionActiva.empleado.nombre)
-    ? sesionActiva.empleado.nombre
-    : 'Ingresar PIN';
   if (elPinNombre) elPinNombre.innerText = nombre;
-  if (elBtnPin) {
-    elBtnPin.title = (sesionActiva && sesionActiva.empleado)
-      ? `Operador activo: ${nombre}. Clic para cambiar de empleado con PIN de 4 dígitos.`
-      : 'Ingresar PIN personal de 4 dígitos';
-  }
 }
 
 function seleccionarEmpleadoLogin(id) {

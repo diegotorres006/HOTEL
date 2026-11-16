@@ -329,6 +329,16 @@ function cambiarModoVista(modo) {
   if (vistaBar) vistaBar.classList.toggle('hidden', modo !== 'bar');
   if (leyenda) leyenda.classList.toggle('hidden', modo !== 'rack');
 
+  const fEstado = document.getElementById('filtros-habitaciones-estado');
+  const fPisoTipo = document.getElementById('filtros-habitaciones-piso-tipo');
+  const fRow1 = document.getElementById('filter-toolbar-row1');
+  if (fEstado) fEstado.classList.toggle('hidden', modo === 'bar');
+  if (fPisoTipo) fPisoTipo.classList.toggle('hidden', modo === 'bar');
+  if (fRow1) {
+    fRow1.classList.toggle('justify-end', modo === 'bar');
+    fRow1.classList.toggle('justify-between', modo !== 'bar');
+  }
+
   if (modo === 'hoja') {
     if (typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
   } else if (modo === 'bar') {

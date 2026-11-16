@@ -7,8 +7,13 @@
       HN
     </div>
     <div>
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-3 flex-wrap">
         <h1 class="font-bold text-sm tracking-wide uppercase text-white">Hotel Norte</h1>
+        <div id="info-operador-registrado" class="flex items-center gap-1.5 bg-slate-800/80 border border-slate-700/80 rounded-md px-2.5 py-0.5 text-[11px] text-slate-300 select-none" title="Operador autenticado mediante PIN de 4 dígitos">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="text-slate-400">Registrado:</span>
+          <strong id="hdr-operador-registrado" class="text-white font-semibold">Sin ingresar</strong>
+        </div>
       </div>
     </div>
   </div>
@@ -59,10 +64,6 @@
     </div>
 
     <div class="flex items-center gap-1.5">
-      <button id="btn-pin-operador" onclick="abrirModalLoginEmpleado()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5" title="Ingresar PIN personal de 4 dígitos">
-        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-        PIN: <span id="pin-operador-nombre" class="font-semibold text-white">Ingresar</span>
-      </button>
       <button onclick="abrirModalBooking()" class="bg-[#162a4a] hover:bg-[#1e3863] text-sky-200 border border-sky-800/70 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5" title="Sincronización y reservas de Booking.com">
         <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
         Booking.com
@@ -80,7 +81,7 @@
       </button>
       <button onclick="abrirModalArqueo()" class="bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-medium px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
         <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-        Arqueo
+        Cuadre de Caja
       </button>
       <button id="btn-admin-header" onclick="abrirModalAdmin()" style="display: none;" class="hidden bg-[#241a38] hover:bg-[#342452] text-purple-200 border border-purple-800/70 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition items-center gap-1.5" title="Panel de Administración y Gerencia (Stock, Personal, Habitaciones)">
         <svg class="w-3.5 h-3.5 text-purple-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>

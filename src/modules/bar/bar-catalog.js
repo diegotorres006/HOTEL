@@ -42,23 +42,15 @@ function actualizarResumenMetricasBar() {
   setT('bar-stat-total-hoy', '$' + totalVentasMonto.toFixed(2));
   setT('bar-stat-cobrado-caja', '$' + totalRecaudadoCaja.toFixed(2));
   setT('bar-stat-por-cobrar', '$' + totalCargadoHabitaciones.toFixed(2));
-  setT('bar-stat-total-prods', productosBar.length);
 }
 
 /**
  * Botones de categorías para el catálogo
  */
 function renderFiltrosCategoriasBar() {
+  categoriaBarActiva = 'Todos';
   const cont = document.getElementById('bar-filtros-categorias');
-  if (!cont) return;
-
-  cont.innerHTML = CATEGORIAS_BAR.map(cat => {
-    const activa = cat === categoriaBarActiva;
-    const cls = activa
-      ? 'px-3 py-1.5 rounded-lg bg-blue-800 text-white font-bold text-xs border border-blue-600 shadow-2xs transition'
-      : 'px-3 py-1.5 rounded-lg bg-white text-slate-700 font-medium text-xs border border-slate-300 hover:bg-slate-50 transition';
-    return `<button onclick="filtrarCategoriaBar('${cat}')" class="${cls}">${cat}</button>`;
-  }).join('');
+  if (cont) cont.innerHTML = '';
 }
 
 function filtrarCategoriaBar(cat) {

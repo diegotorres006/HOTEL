@@ -4,7 +4,7 @@
    35 Habitaciones Reales · Capacidad 100 Personas · Sin Datos Ficticios
    ========================================================================== */
 
-const FECHA_HOY = new Date().toISOString().slice(0, 10);
+let FECHA_HOY = typeof formatearFechaLocalISO === 'function' ? formatearFechaLocalISO(new Date()) : (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 
 let empleados = cargarStorage('empleados', EMPLEADOS_DEFAULT);
 let turnosHistoricos = cargarStorage('turnos_historicos', TURNOS_HISTORICOS_DEFAULT);

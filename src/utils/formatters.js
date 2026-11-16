@@ -3,6 +3,15 @@
    Archivo: src/utils/formatters.js
    ========================================================================== */
 
+function formatearFechaLocalISO(fechaRef = new Date()) {
+  const d = fechaRef instanceof Date ? fechaRef : new Date(fechaRef);
+  const dt = Number.isNaN(d.getTime()) ? new Date() : d;
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function formatHora(d) {
   if (!d) return '—';
   const dateObj = typeof d === 'string' ? new Date(d) : d;
@@ -29,7 +38,8 @@ function formatHoraCompleta(d) {
 function formatearFechaLegible(f) {
   const dias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-  const d = new Date(f + 'T00:00:00');
+  const [y, m, day] = String(f || formatearFechaLocalISO()).slice(0, 10).split('-').map(Number);
+  const d = new Date(y, m - 1, day, 12, 0, 0);
   return dias[d.getDay()] + ', ' + d.getDate() + ' de ' + meses[d.getMonth()] + ' ' + d.getFullYear();
 }
 
@@ -55,10 +65,10 @@ function nextDay(fechaStr) {
 }
 
 function sumarDiasISO(fechaStr, dias) {
-  const base = (fechaStr || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const base = (fechaStr || formatearFechaLocalISO()).slice(0, 10);
   const [y, m, d] = base.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + (parseInt(dias, 10) || 0)));
-  return dt.toISOString().slice(0, 10);
+  const dt = new Date(y, m - 1, d + (parseInt(dias, 10) || 0), 12, 0, 0);
+  return formatearFechaLocalISO(dt);
 }
 
 function diffDiasISO(fechaIni, fechaFin) {

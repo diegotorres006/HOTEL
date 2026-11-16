@@ -256,6 +256,22 @@ const UIModal = {
     return false;
   },
 
+  cerrarModalesOperativos() {
+    if (typeof document === 'undefined') return;
+    [
+      'modal-checkin', 'modal-detalle-hab', 'modal-abono-reserva',
+      'modal-cambiar-hab', 'modal-checkout', 'modal-cierre-sesion',
+      'modal-venta-bar', 'modal-arqueo', 'modal-d2fac', 'modal-booking',
+      'modal-admin-panel', 'modal-admin-producto-form',
+      'modal-admin-empleado-form', 'modal-admin-hab-form',
+      'modal-lavanderia', 'modal-prestamo-hab', 'modal-gastos',
+      'modal-reembolso-hab', 'modal-historial-turnos',
+      'modal-detalle-turno-especifico', 'modal-aviso-factura'
+    ].forEach(id => {
+      document.getElementById(id)?.classList.add('hidden');
+    });
+  },
+
   inicializarCierreModalesPorFondo() {
     if (typeof document === 'undefined') return;
 

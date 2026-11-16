@@ -56,7 +56,7 @@
   <!-- VISTA 3: VENTAS DE BAR, CAFETERÍA Y FRIGOBAR -->
   <div id="contenedor-vista-bar" class="hidden space-y-4">
     <!-- Métricas Superiores del Bar -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div class="bg-white border border-slate-300 p-4 rounded-xl shadow-2xs">
         <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total Ventas (Hoy)</span>
         <strong id="bar-stat-total-hoy" class="font-mono text-xl font-bold text-slate-900 block mt-1">$0.00</strong>
@@ -72,19 +72,11 @@
         <strong id="bar-stat-por-cobrar" class="font-mono text-xl font-bold text-amber-600 block mt-1">$0.00</strong>
         <span class="text-[10px] text-slate-500 font-medium">Por cobrar al Check-out</span>
       </div>
-      <div class="bg-white border border-slate-300 p-4 rounded-xl shadow-2xs">
-        <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Catálogo Activo</span>
-        <strong id="bar-stat-total-prods" class="font-mono text-xl font-bold text-blue-700 block mt-1">0</strong>
-        <span class="text-[10px] text-slate-500 font-medium">Productos disponibles</span>
-      </div>
     </div>
 
-    <!-- Barra de Filtros de Categorías y Buscador de Productos -->
-    <div class="bg-white border border-slate-300 p-3.5 rounded-xl shadow-2xs flex flex-wrap items-center justify-between gap-3">
-      <div id="bar-filtros-categorias" class="flex items-center gap-1.5 flex-wrap">
-        <!-- Botones dinámicos de categorías -->
-      </div>
-      <div class="relative w-full sm:w-72">
+    <!-- Buscador de Productos del Bar -->
+    <div class="bg-white border border-slate-300 p-3 rounded-xl shadow-2xs flex items-center justify-end">
+      <div class="relative w-full sm:w-80">
         <input type="text" oninput="buscarProductoBar(this.value)" placeholder="Buscar bebida o snack..."
           class="w-full bg-slate-50 border border-slate-300 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600">
         <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>

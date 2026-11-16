@@ -718,12 +718,40 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(!hdrHtml.includes('Cerrar Turno'), 'Header ya no debe mostrar el botón Cerrar Turno');
   assert(hdrHtml.includes('Guardar Cambios') && hdrHtml.includes('guardarCambiosOperador()'), 'Header debe incluir botón Guardar Cambios');
   assert(hdrHtml.includes('Reportar Salida') && hdrHtml.includes('id="btn-marcar-salida-top"'), 'Header debe incluir botón Reportar Salida');
-  assert(hdrHtml.includes('id="btn-pin-operador"'), 'Header debe incluir acceso compacto por PIN');
+  assert(!hdrHtml.includes('id="btn-pin-operador"') && !hdrHtml.includes('PIN: <span'), 'Header no debe mostrar botón PIN junto a Booking');
+  assert(hdrHtml.includes('id="info-operador-registrado"') && hdrHtml.includes('id="hdr-operador-registrado"'), 'Header debe mostrar bloque informativo de operador registrado');
+  assert(hdrHtml.includes('Cuadre de Caja') && !/>\s*Arqueo\s*</.test(hdrHtml), 'Botón Arqueo debe llamarse Cuadre de Caja');
   const regAntesGuardar = sesionActiva.registros.length;
   let avisoBloqueanteDisparado = false;
   const origAvisoTest22 = UIModal.aviso;
   UIModal.aviso = () => { avisoBloqueanteDisparado = true; };
+  const lockAppMock = createEventMock('app-principal');
+  lockAppMock.classList.remove('hidden');
+  const lockLoginMock = createEventMock('pantalla-login');
+  const lockVistaGrid = createEventMock('vista-seleccion-usuario-login');
+  const lockBtnCerrar = createEventMock('btn-cerrar-login-modal');
+  const lockModalArq = createEventMock('modal-arqueo');
+  lockModalArq.classList.remove('hidden');
+  const lockOpReg = createMockElement();
+  document.getElementById = (id) => {
+    if (id === 'app-principal') return lockAppMock;
+    if (id === 'pantalla-login') return lockLoginMock;
+    if (id === 'vista-seleccion-usuario-login') return lockVistaGrid;
+    if (id === 'btn-cerrar-login-modal') return lockBtnCerrar;
+    if (id === 'modal-arqueo') return lockModalArq;
+    if (id === 'hdr-operador-registrado') return lockOpReg;
+    return createMockElement();
+  };
+  actualizarHeaderOperadorUI();
+  assert(lockOpReg.innerText.includes(empCarmen.nombre), 'Bloque informativo debe mostrar el nombre del operador autenticado');
   assert.strictEqual(guardarCambiosOperador(), true);
+  assert.strictEqual(window._pinValidadoEnEstaCarga, false, 'Guardar Cambios debe bloquear la sesión');
+  assert.strictEqual(lockAppMock.classList.contains('hidden'), true, 'Tras Guardar Cambios debe ocultarse #app-principal');
+  assert.strictEqual(lockLoginMock.classList.contains('hidden'), false, 'Tras Guardar Cambios debe volver a la pantalla de selección de empleados');
+  assert.strictEqual(lockBtnCerrar.classList.contains('hidden'), true, 'No debe poderse cerrar el bloqueo sin reingresar PIN');
+  assert.strictEqual(lockModalArq.classList.contains('hidden'), true, 'Guardar Cambios debe cerrar modales operativos abiertos');
+  assert(sesionActiva !== null, 'Guardar Cambios no debe cerrar turno ni marcar salida aún');
+  document.getElementById = (id) => createMockElement();
   UIModal.aviso = origAvisoTest22;
   assert.strictEqual(avisoBloqueanteDisparado, false, 'Guardar Cambios debe ejecutarse automáticamente sin abrir modal bloqueante');
   assert.strictEqual(sesionActiva.registros.length, regAntesGuardar + 1, 'Guardar Cambios debe registrar acción bajo empleado activo');
@@ -1116,9 +1144,48 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(ValidadorHotelNorte.verificarDisponibilidadEstadia(50, fechaMig, 1).disponible, true, 'Validador debe aceptar nuevas habitaciones (50)');
   console.log('✓ Test 29: 27 habitaciones del audio (05-06, 23-37, 41-50), flags de baño y migración 35→61 verificados.');
 
+  // Test 30: Corrección de fecha local (00:00-23:59 sin salto UTC después de las 18h/19h), filtros ocultos en Bar y limpieza Bar/Cuadre
+  assert.strictEqual(formatearFechaLocalISO(new Date(2026, 10, 16, 0, 0, 0)), '2026-11-16', '00:00 local debe permanecer en 16 de nov');
+  assert.strictEqual(formatearFechaLocalISO(new Date(2026, 10, 16, 18, 30, 0)), '2026-11-16', '18:30 local no debe saltar al día siguiente');
+  assert.strictEqual(formatearFechaLocalISO(new Date(2026, 10, 16, 23, 59, 59)), '2026-11-16', '23:59 local debe permanecer en 16 de nov');
+  assert.strictEqual(FECHA_HOY, formatearFechaLocalISO(new Date()), 'FECHA_HOY debe corresponder siempre al día calendario local');
+  assert(formatearFechaLegible('2026-11-16').startsWith('Lunes, 16 de Noviembre'), 'Fecha legible debe corresponder al lunes 16 de noviembre');
+  assert.strictEqual(sumarDiasISO('2026-11-16', 1), '2026-11-17');
+  assert.strictEqual(sumarDiasISO('2026-11-16', -1), '2026-11-15');
+
+  const workHtml = ComponentLoader.templates['mount-main-workspace'] || '';
+  assert(!workHtml.includes('Catálogo Activo') && !workHtml.includes('id="bar-stat-total-prods"'), 'Vista Bar no debe mostrar tarjeta Catálogo Activo');
+  assert(!workHtml.includes('id="bar-filtros-categorias"'), 'Vista Bar no debe mostrar filtro de categorías Todos/Bebidas Frías/Cervezas');
+  const cashModalHtml = ComponentLoader.templates['modal-arqueo'] || compHtml;
+  assert(cashModalHtml.includes('Cuadre de Caja del Turno'), 'Modal de arqueo debe titularse Cuadre de Caja del Turno');
+
+  const fEstadoMock = createEventMock('filtros-habitaciones-estado');
+  const fPisoTipoMock = createEventMock('filtros-habitaciones-piso-tipo');
+  const fRow1Mock = createEventMock('filter-toolbar-row1');
+  const fLeyendaMock = createEventMock('leyenda-plano');
+  fEstadoMock.classList.remove('hidden');
+  fPisoTipoMock.classList.remove('hidden');
+  fLeyendaMock.classList.remove('hidden');
+  document.getElementById = (id) => {
+    if (id === 'filtros-habitaciones-estado') return fEstadoMock;
+    if (id === 'filtros-habitaciones-piso-tipo') return fPisoTipoMock;
+    if (id === 'filter-toolbar-row1') return fRow1Mock;
+    if (id === 'leyenda-plano') return fLeyendaMock;
+    return createMockElement();
+  };
+  cambiarModoVista('bar');
+  assert.strictEqual(fEstadoMock.classList.contains('hidden'), true, 'En Ventas del Bar deben ocultarse filtros de Estado de habitaciones');
+  assert.strictEqual(fPisoTipoMock.classList.contains('hidden'), true, 'En Ventas del Bar deben ocultarse filtros de Piso/Tipo de habitaciones');
+  assert.strictEqual(fLeyendaMock.classList.contains('hidden'), true, 'En Ventas del Bar debe ocultarse leyenda de habitaciones');
+  cambiarModoVista('rack');
+  assert.strictEqual(fEstadoMock.classList.contains('hidden'), false, 'Al volver al Rack deben reaparecer filtros de Estado');
+  assert.strictEqual(fPisoTipoMock.classList.contains('hidden'), false, 'Al volver al Rack deben reaparecer filtros de Piso/Tipo');
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 30: Fecha local 00:00-23:59, bloqueo tras Guardar Cambios, limpieza Bar, Cuadre de Caja y operador informativo verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (29/29) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (30/30) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

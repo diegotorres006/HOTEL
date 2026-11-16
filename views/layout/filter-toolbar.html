@@ -1,8 +1,8 @@
 <!-- COMPONENTE: Barra de Filtros Triple (Estado, Piso y Tipo/Personas) y Selector de Vista (views/layout/filter-toolbar.html) -->
 <section class="bg-white border-b border-slate-200 px-5 py-2.5 space-y-2">
   <!-- Fila 1: Filtro por Estado + Selector de Modo de Vista -->
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-1.5 flex-wrap text-xs">
+  <div id="filter-toolbar-row1" class="flex flex-wrap items-center justify-between gap-3">
+    <div id="filtros-habitaciones-estado" class="flex items-center gap-1.5 flex-wrap text-xs">
       <span class="text-slate-400 font-bold uppercase text-[10px] tracking-wider mr-1">Estado:</span>
       <button onclick="filtrar('todas')" id="f-todas" class="px-2.5 py-1 rounded-md bg-blue-800 text-white border border-blue-600 font-semibold">Todas (<span id="count-todas">35</span>)</button>
       <button onclick="filtrar('pendientes')" id="f-pendientes" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium flex items-center gap-1.5">
@@ -49,7 +49,7 @@
   </div>
 
   <!-- Fila 2: Filtro por Piso + Filtro por Capacidad / Tipo de Habitación -->
-  <div class="flex flex-wrap items-center justify-between gap-3 pt-1.5 border-t border-slate-200/70 text-xs">
+  <div id="filtros-habitaciones-piso-tipo" class="flex flex-wrap items-center justify-between gap-3 pt-1.5 border-t border-slate-200/70 text-xs">
     <!-- Filtros de Pisos Oficiales Hotel Norte -->
     <div class="flex items-center gap-1.5 flex-wrap">
       <span class="text-slate-400 font-bold uppercase text-[10px] tracking-wider mr-1">Piso:</span>

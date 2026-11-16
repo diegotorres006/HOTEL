@@ -16,6 +16,17 @@ function tickReloj() {
   const elRelojLogin = document.getElementById('reloj-login');
   if (elRelojLogin) elRelojLogin.innerText = horaStr;
 
+  const hoyReal = typeof formatearFechaLocalISO === 'function' ? formatearFechaLocalISO(ahora) : FECHA_HOY;
+  if (typeof FECHA_HOY !== 'undefined' && hoyReal !== FECHA_HOY) {
+    const estabaEnHoy = typeof fechaSeleccionada !== 'undefined' && fechaSeleccionada === FECHA_HOY;
+    FECHA_HOY = hoyReal;
+    if (estabaEnHoy && typeof seleccionarFechaDirecta === 'function') {
+      seleccionarFechaDirecta(FECHA_HOY);
+    } else if (typeof actualizarInterfazSegunFecha === 'function') {
+      actualizarInterfazSegunFecha();
+    }
+  }
+
   if (fechaSeleccionada === FECHA_HOY && mm === '00' && ss === '00' && hh === '12') {
     renderCuadrados();
   }

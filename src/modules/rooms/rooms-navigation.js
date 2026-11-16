@@ -4,12 +4,13 @@
    ========================================================================== */
 
 function navegarDia(delta) {
-  const d = new Date(fechaSeleccionada + 'T00:00:00');
-  d.setDate(d.getDate() + delta);
-  seleccionarFechaDirecta(d.toISOString().slice(0, 10));
+  seleccionarFechaDirecta(sumarDiasISO(fechaSeleccionada, delta));
 }
 
 function irAHoy() {
+  if (typeof formatearFechaLocalISO === 'function') {
+    FECHA_HOY = formatearFechaLocalISO(new Date());
+  }
   seleccionarFechaDirecta(FECHA_HOY);
 }
 

@@ -44,17 +44,23 @@ function guardarCambiosOperador() {
   }
 
   const horaStr = formatHora(ahora);
-  const btn = document.getElementById('btn-guardar-cambios-top');
-  if (btn && btn.classList) {
-    btn.title = `Último guardado automático: ${horaStr} (${nombreEmp})`;
-    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
-    btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Guardado (${horaStr})`;
-    if (window._btnGuardadoTimer) clearTimeout(window._btnGuardadoTimer);
-    window._btnGuardadoTimer = setTimeout(() => {
-      if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
-    }, 2200);
-  }
   mostrarToastGuardadoAutomatico(nombreEmp, horaStr);
+
+  // Bloquear sesión tras guardar cambios y regresar a la selección inicial de empleados
+  if (typeof window !== 'undefined') window._pinValidadoEnEstaCarga = false;
+  if (typeof UIModal !== 'undefined' && typeof UIModal.cerrarModalesOperativos === 'function') {
+    UIModal.cerrarModalesOperativos();
+  }
+  if (typeof cambiarModoVista === 'function') {
+    cambiarModoVista('rack');
+  }
+  const appEl = document.getElementById('app-principal');
+  if (appEl) appEl.classList.add('hidden');
+  if (typeof actualizarVisibilidadBotonAdmin === 'function') actualizarVisibilidadBotonAdmin();
+  if (typeof actualizarHeaderOperadorUI === 'function') actualizarHeaderOperadorUI();
+  if (typeof volverSeleccion === 'function') volverSeleccion();
+  if (typeof renderListaEmpleados === 'function') renderListaEmpleados();
+  if (typeof abrirModalLoginEmpleado === 'function') abrirModalLoginEmpleado();
   return true;
 }
 
@@ -246,6 +252,9 @@ function confirmarCierreSesion(fechaHoraOverride = null) {
   guardarStorage('sesion_activa', null);
   if (typeof window !== 'undefined') window._pinValidadoEnEstaCarga = false;
 
+  if (typeof UIModal !== 'undefined' && typeof UIModal.cerrarModalesOperativos === 'function') {
+    UIModal.cerrarModalesOperativos();
+  }
   const modalCierre = document.getElementById('modal-cierre-sesion');
   if (modalCierre) modalCierre.classList.add('hidden');
   const appEl = document.getElementById('app-principal');
