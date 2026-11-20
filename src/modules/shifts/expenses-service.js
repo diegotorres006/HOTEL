@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HOTEL NORTE — GASTOS OPERATIVOS Y ANTICIPOS DE SUELDO
+   HOTEL NORTE — GASTOS HOTEL Y ANTICIPOS DE SUELDO (DESCUENTO EN CAJA HOTEL)
    Archivo: src/modules/shifts/expenses-service.js
    ========================================================================== */
 
@@ -14,7 +14,7 @@ function _escaparHTMLGasto(texto) {
     .replace(/'/g, '&#39;');
 }
 
-function obtenerEfectivoEnCaja(caja) {
+function obtenerEfectivoEnCaja(caja = 'hospedaje') {
   if (!sesionActiva) return 0;
   if (caja === 'bar') {
     const fBar = Number(sesionActiva.fondoInicialBar ?? configCajas?.fondoFijoBar ?? 50);
@@ -38,27 +38,6 @@ function actualizarBadgeGastosHeader() {
   badge.classList.remove('hidden');
 }
 
-function poblarSelectEmpleadosAnticipo() {
-  const sel = document.getElementById('gas-empleado-id');
-  if (!sel) return;
-  const activos = (typeof empleados !== 'undefined' && Array.isArray(empleados))
-    ? empleados.filter(e => e && e.activo !== false)
-    : [];
-
-  if (activos.length === 0) {
-    sel.innerHTML = '<option value="">-- Sin empleados registrados --</option>';
-    return;
-  }
-
-  sel.innerHTML = activos
-    .map(e => `<option value="${_escaparHTMLGasto(e.id)}">${_escaparHTMLGasto(e.nombre)} (${_escaparHTMLGasto(e.rol || 'Personal')})</option>`)
-    .join('');
-
-  if (sesionActiva?.empleado?.id && activos.some(e => e.id === sesionActiva.empleado.id)) {
-    sel.value = sesionActiva.empleado.id;
-  }
-}
-
 function seleccionarTipoEgreso(tipo) {
   const esAnticipo = tipo === 'anticipo';
   const inpTipo = document.getElementById('gas-tipo');
@@ -68,69 +47,46 @@ function seleccionarTipoEgreso(tipo) {
   const btnAnt = document.getElementById('gas-tab-tipo-anticipo');
   if (btnGasto) {
     btnGasto.className = !esAnticipo
-      ? 'py-2 px-3 rounded-lg text-xs font-bold border border-amber-500 bg-amber-50 text-amber-900 transition'
-      : 'py-2 px-3 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition';
+      ? 'py-2 px-3 rounded-lg text-xs font-bold border border-amber-400 bg-amber-900/70 text-amber-100 transition cursor-pointer'
+      : 'py-2 px-3 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer';
   }
   if (btnAnt) {
     btnAnt.className = esAnticipo
-      ? 'py-2 px-3 rounded-lg text-xs font-bold border border-purple-500 bg-purple-50 text-purple-900 transition'
-      : 'py-2 px-3 rounded-lg text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition';
+      ? 'py-2 px-3 rounded-lg text-xs font-bold border border-purple-400 bg-purple-900/75 text-purple-100 transition cursor-pointer'
+      : 'py-2 px-3 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer';
   }
 
-  const empWrap = document.getElementById('gas-empleado-wrap');
-  const catWrap = document.getElementById('gas-categoria-wrap');
-  if (empWrap) empWrap.classList.toggle('hidden', !esAnticipo);
-  if (catWrap) catWrap.classList.toggle('hidden', esAnticipo);
-
-  if (esAnticipo) {
-    poblarSelectEmpleadosAnticipo();
-  }
-  actualizarInfoSaldoCajaGastos();
-}
-
-function aplicarPlantillaGasto(plantilla) {
-  const selCaja = document.getElementById('gas-caja');
-  const selCat = document.getElementById('gas-categoria');
-  const inpConcepto = document.getElementById('gas-concepto');
-  const inpMonto = document.getElementById('gas-monto');
-
-  if (plantilla === 'desinfectante') {
-    seleccionarTipoEgreso('gasto');
-    if (selCaja) selCaja.value = 'hospedaje';
-    if (selCat) selCat.value = 'Limpieza e Insumos';
-    if (inpConcepto) inpConcepto.value = 'Compra de desinfectante / insumos de limpieza';
-  } else if (plantilla === 'cocacola') {
-    seleccionarTipoEgreso('gasto');
-    if (selCaja) selCaja.value = 'bar';
-    if (selCat) selCat.value = 'Proveedores Bar';
-    if (inpConcepto) inpConcepto.value = 'Pago factura Coca-Cola / bebidas bar';
-  } else if (plantilla === 'insumos') {
-    seleccionarTipoEgreso('gasto');
-    if (selCaja) selCaja.value = 'hospedaje';
-    if (selCat) selCat.value = 'Suministros / Varios';
-    if (inpConcepto) inpConcepto.value = 'Compra de insumos varios';
-  } else if (plantilla === 'anticipo') {
-    seleccionarTipoEgreso('anticipo');
-    if (selCaja) selCaja.value = 'hospedaje';
-    if (inpConcepto) inpConcepto.value = 'Anticipo de sueldo';
-  }
+  // En "Anticipar Sueldo" solo pide Cantidad (no pide Detalle ni concepto)
+  const conceptoWrap = document.getElementById('gas-concepto-wrap');
+  if (conceptoWrap) conceptoWrap.classList.toggle('hidden', esAnticipo);
 
   actualizarInfoSaldoCajaGastos();
-  setTimeout(() => inpMonto?.focus(), 60);
 }
 
 function actualizarInfoSaldoCajaGastos() {
-  const caja = document.getElementById('gas-caja')?.value || 'hospedaje';
-  const monto = Math.max(0, parseFloat(document.getElementById('gas-monto')?.value) || 0);
-  const actual = obtenerEfectivoEnCaja(caja);
+  const rawMonto = document.getElementById('gas-monto')?.value;
+  const parsed = parseFloat(rawMonto);
+  const monto = Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 100) / 100 : 0;
+  const actual = obtenerEfectivoEnCaja('hospedaje');
   const post = Math.round((actual - monto) * 100) / 100;
 
   const elActual = document.getElementById('gas-efectivo-actual');
   const elPost = document.getElementById('gas-efectivo-post');
+  const elErr = document.getElementById('gas-error-saldo');
+
   if (elActual) elActual.innerText = `$${actual.toFixed(2)}`;
   if (elPost) {
     elPost.innerText = (post < 0 ? '-$' : '$') + Math.abs(post).toFixed(2);
-    elPost.className = post < 0 ? 'font-bold text-rose-700' : 'font-bold text-emerald-700';
+    elPost.className = post < 0 ? 'font-mono font-bold text-rose-400' : 'font-mono font-bold text-emerald-400';
+  }
+  if (elErr) {
+    if (monto > actual + 0.001) {
+      elErr.innerText = `Fondos insuficientes: solo dispone de $${actual.toFixed(2)} en Caja Hotel.`;
+      elErr.classList.remove('hidden');
+    } else {
+      elErr.innerText = '';
+      elErr.classList.add('hidden');
+    }
   }
 }
 
@@ -144,28 +100,39 @@ function abrirModalGastos() {
     return;
   }
 
+  const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
+  const dialog = document.getElementById('gas-modal-dialog');
+  const colForm = document.getElementById('gas-col-form');
+  const panelHist = document.getElementById('gas-panel-historial-admin');
+
+  if (panelHist) {
+    panelHist.classList.toggle('hidden', !esAdmin);
+    if (panelHist.style) panelHist.style.display = esAdmin ? '' : 'none';
+  }
+  if (dialog) {
+    dialog.classList.toggle('max-w-4xl', esAdmin);
+    dialog.classList.toggle('max-w-md', !esAdmin);
+  }
+  if (colForm) {
+    colForm.classList.toggle('lg:col-span-5', esAdmin);
+    colForm.classList.toggle('lg:col-span-12', !esAdmin);
+  }
+
   vistaGastosTabActual = 'turno';
   seleccionarTipoEgreso('gasto');
-  const selCaja = document.getElementById('gas-caja');
-  const selCat = document.getElementById('gas-categoria');
   const inpConcepto = document.getElementById('gas-concepto');
   const inpMonto = document.getElementById('gas-monto');
-  const inpComp = document.getElementById('gas-comprobante');
-  if (selCaja) selCaja.value = 'hospedaje';
-  if (selCat) selCat.value = 'Limpieza e Insumos';
   if (inpConcepto) inpConcepto.value = '';
   if (inpMonto) inpMonto.value = '';
-  if (inpComp) inpComp.value = '';
 
-  const badge = document.getElementById('gas-turno-badge');
-  if (badge) badge.innerText = `${sesionActiva.empleado.nombre} · ${sesionActiva.turno || 'Turno'}`;
-
-  cambiarTabVistaGastos('turno');
+  if (esAdmin) {
+    cambiarTabVistaGastos('turno');
+  }
   actualizarInfoSaldoCajaGastos();
 
   document.getElementById('modal-gastos')?.classList.remove('hidden');
   document.getElementById('modal-gastos')?.classList.add('flex');
-  setTimeout(() => inpConcepto?.focus(), 100);
+  setTimeout(() => inpMonto?.focus(), 100);
 }
 
 function cerrarModalGastos() {
@@ -182,13 +149,13 @@ function cambiarTabVistaGastos(tab) {
   const btnH = document.getElementById('gas-vista-historial');
   if (btnT) {
     btnT.className = vistaGastosTabActual === 'turno'
-      ? 'px-3 py-1 rounded-md text-xs font-bold bg-slate-900 text-white transition'
-      : 'px-3 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+      ? 'px-3 py-1 rounded-md text-xs font-bold bg-blue-800 text-white border border-blue-500 transition cursor-pointer'
+      : 'px-3 py-1 rounded-md text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer';
   }
   if (btnH) {
     btnH.className = vistaGastosTabActual === 'historial'
-      ? 'px-3 py-1 rounded-md text-xs font-bold bg-slate-900 text-white transition'
-      : 'px-3 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+      ? 'px-3 py-1 rounded-md text-xs font-bold bg-blue-800 text-white border border-blue-500 transition cursor-pointer'
+      : 'px-3 py-1 rounded-md text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer';
   }
   renderListaGastosModal();
 }
@@ -220,17 +187,14 @@ function obtenerHistorialGastosHistoricos() {
 function renderListaGastosModal() {
   const cont = document.getElementById('lista-gastos-modal');
   const elResHosp = document.getElementById('gas-res-hospedaje');
-  const elResBar = document.getElementById('gas-res-bar');
   const elResAnt = document.getElementById('gas-res-anticipos');
   const elConteo = document.getElementById('gas-conteo-lista');
 
   const gastosTurno = Array.isArray(sesionActiva?.gastosTurno) ? sesionActiva.gastosTurno : [];
-  const sumHosp = gastosTurno.filter(g => g.tipo !== 'anticipo' && g.caja !== 'bar').reduce((s, g) => s + (Number(g.monto) || 0), 0);
-  const sumBar = gastosTurno.filter(g => g.tipo !== 'anticipo' && g.caja === 'bar').reduce((s, g) => s + (Number(g.monto) || 0), 0);
+  const sumHosp = gastosTurno.filter(g => g.tipo !== 'anticipo').reduce((s, g) => s + (Number(g.monto) || 0), 0);
   const sumAnt = gastosTurno.filter(g => g.tipo === 'anticipo').reduce((s, g) => s + (Number(g.monto) || 0), 0);
 
   if (elResHosp) elResHosp.innerText = `$${sumHosp.toFixed(2)}`;
-  if (elResBar) elResBar.innerText = `$${sumBar.toFixed(2)}`;
   if (elResAnt) elResAnt.innerText = `$${sumAnt.toFixed(2)}`;
 
   if (!cont) return;
@@ -242,52 +206,58 @@ function renderListaGastosModal() {
   if (elConteo) elConteo.innerText = `${lista.length} registro(s)`;
 
   if (lista.length === 0) {
-    cont.innerHTML = '<div class="text-center text-slate-400 text-xs py-8 italic">No hay gastos ni anticipos registrados en esta vista.</div>';
+    cont.innerHTML = '<div class="text-center text-slate-400 text-xs py-8 italic">No hay gastos ni anticipos registrados.</div>';
     return;
   }
 
   cont.innerHTML = lista.slice().reverse().map(g => {
     const esAnt = g.tipo === 'anticipo';
-    const esBar = g.caja === 'bar';
     const badgeTipo = esAnt
-      ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-purple-100 text-purple-800 border border-purple-200">Anticipo</span>'
-      : (esBar
-        ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-sky-100 text-sky-800 border border-sky-200">Caja Bar</span>'
-        : '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200">Caja Hosp</span>');
+      ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-purple-950 text-purple-200 border border-purple-600">Anticipo</span>'
+      : '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-950 text-amber-200 border border-amber-600">Gastos Hotel</span>';
 
     const empTag = esAnt && g.empleadoNombre
-      ? `<span class="text-[10px] font-semibold text-purple-800"> · Para: ${_escaparHTMLGasto(g.empleadoNombre)}</span>`
-      : '';
-    const compTag = g.comprobante
-      ? `<span class="text-[10px] text-slate-500"> · Doc: ${_escaparHTMLGasto(g.comprobante)}</span>`
+      ? `<span class="text-[10px] font-semibold text-purple-300"> · ${_escaparHTMLGasto(g.empleadoNombre)}</span>`
       : '';
 
     const btnRevertir = g.enTurnoActivo
-      ? `<button type="button" onclick="eliminarGastoTurno('${_escaparHTMLGasto(g.id)}')" class="text-[10px] font-bold text-rose-700 hover:text-rose-900 underline ml-2">Anular</button>`
-      : '<span class="text-[9px] text-slate-400 ml-2">Turno cerrado</span>';
+      ? `<button type="button" onclick="eliminarGastoTurno('${_escaparHTMLGasto(g.id)}')" class="text-[10px] font-bold text-rose-400 hover:text-rose-200 underline ml-2 cursor-pointer">Anular</button>`
+      : '<span class="text-[9px] text-slate-500 ml-2">Turno cerrado</span>';
 
     return `
-      <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 flex items-start justify-between gap-3">
+      <div class="bg-slate-800/75 border border-slate-700 rounded-lg p-2.5 flex items-start justify-between gap-3">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
             ${badgeTipo}
-            <span class="text-[10px] font-semibold text-slate-600">${_escaparHTMLGasto(g.categoria || 'Gasto')}</span>
             ${empTag}
           </div>
-          <div class="text-xs font-bold text-slate-800 break-words">${_escaparHTMLGasto(g.concepto)}</div>
-          <div class="text-[10px] text-slate-500 mt-0.5">
-            ${_escaparHTMLGasto(g.fecha || '')} · ${_escaparHTMLGasto(g.hora || '')} · Op: ${_escaparHTMLGasto(g.operador || 'Sistema')}${compTag}
+          <div class="text-xs font-bold text-white break-words">${_escaparHTMLGasto(g.concepto)}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">
+            ${_escaparHTMLGasto(g.fecha || '')} · ${_escaparHTMLGasto(g.hora || '')} · ${_escaparHTMLGasto(g.operador || 'Sistema')}
           </div>
         </div>
         <div class="text-right shrink-0">
-          <div class="text-sm font-extrabold text-rose-700">-$${Number(g.monto || 0).toFixed(2)}</div>
-          <div class="text-[10px] text-slate-500">${esBar ? 'C. Bar' : 'C. Hosp'}${btnRevertir}</div>
+          <div class="text-sm font-mono font-extrabold text-rose-400">-$${Number(g.monto || 0).toFixed(2)}</div>
+          <div class="text-[10px] text-slate-400">Caja Hotel${btnRevertir}</div>
         </div>
       </div>
     `;
   }).join('');
 }
 
+function resolverEmpleadoEnSesion() {
+  if (!sesionActiva || !sesionActiva.empleado) return null;
+  const listaEmp = typeof empleados !== 'undefined' && Array.isArray(empleados) ? empleados : [];
+  const porId = listaEmp.find(e => e && String(e.id) === String(sesionActiva.empleado.id));
+  if (porId) return porId;
+  const porNom = listaEmp.find(e => e && String(e.nombre || '').toLowerCase() === String(sesionActiva.empleado.nombre || '').toLowerCase());
+  return porNom || sesionActiva.empleado;
+}
+
+/**
+ * Registra un egreso (Gastos Hotel o Anticipar Sueldo) descontando siempre de Caja Hotel
+ * con validaciones estrictas de monto, detalle, fondos disponibles e integridad de caja.
+ */
 function registrarGastoTurno() {
   if (!sesionActiva || !sesionActiva.empleado) {
     UIModal.aviso({
@@ -295,65 +265,86 @@ function registrarGastoTurno() {
       mensaje: 'Debe iniciar turno con su PIN antes de registrar un egreso.',
       tipo: 'alerta'
     });
-    return;
+    return null;
   }
 
   const tipo = document.getElementById('gas-tipo')?.value === 'anticipo' ? 'anticipo' : 'gasto';
-  const caja = document.getElementById('gas-caja')?.value === 'bar' ? 'bar' : 'hospedaje';
-  const categoria = tipo === 'anticipo'
-    ? 'Anticipo de Sueldo'
-    : (document.getElementById('gas-categoria')?.value || 'Otros');
+  const caja = 'hospedaje'; // Siempre Caja Hotel
   const conceptoRaw = (document.getElementById('gas-concepto')?.value || '').replace(/[<>]/g, '').trim();
-  const comprobanteRaw = (document.getElementById('gas-comprobante')?.value || '').replace(/[<>]/g, '').trim();
   const montoRaw = document.getElementById('gas-monto')?.value;
 
+  // 1. Validación estricta de cantidad numérica (> 0, finita, sin NaN)
   const valMonto = ValidadorHotelNorte.sanitizarMonto(montoRaw, 0.01, 50000);
   if (!valMonto.valido) {
     UIModal.aviso({
-      titulo: 'Monto Inválido',
-      mensaje: `Ingrese un monto mayor a $0.00: ${valMonto.error}`,
+      titulo: 'Cantidad Inválida',
+      mensaje: `Ingrese una cantidad válida mayor a $0.00: ${valMonto.error}`,
       tipo: 'alerta'
     });
-    return;
+    return null;
   }
 
+  const monto = Math.round(Number(valMonto.valor) * 100) / 100;
+  if (!Number.isFinite(monto) || monto <= 0) {
+    UIModal.aviso({
+      titulo: 'Cantidad Inválida',
+      mensaje: 'La cantidad ingresada debe ser un número positivo válido.',
+      tipo: 'alerta'
+    });
+    return null;
+  }
+
+  // 2. Validación de detalle para Gastos Hotel y beneficiario automático para Anticipar Sueldo
   let empBeneficiario = null;
   if (tipo === 'anticipo') {
-    const empId = document.getElementById('gas-empleado-id')?.value || '';
-    empBeneficiario = (typeof empleados !== 'undefined' && Array.isArray(empleados))
-      ? empleados.find(e => e.id === empId)
-      : null;
+    empBeneficiario = resolverEmpleadoEnSesion();
     if (!empBeneficiario) {
       UIModal.aviso({
-        titulo: 'Empleado Requerido',
-        mensaje: 'Seleccione el empleado que recibe el anticipo de sueldo.',
+        titulo: 'Usuario No Identificado',
+        mensaje: 'No se pudo identificar al usuario activo para registrar el anticipo.',
         tipo: 'alerta'
       });
-      return;
+      return null;
     }
-  } else if (!conceptoRaw) {
-    UIModal.aviso({
-      titulo: 'Concepto Requerido',
-      mensaje: 'Ingrese el concepto o descripción del gasto operativo.',
-      tipo: 'alerta'
-    });
-    return;
+  } else {
+    const valDet = ValidadorHotelNorte.sanitizarTexto(conceptoRaw, 3, 140);
+    if (!valDet.valido) {
+      UIModal.aviso({
+        titulo: 'Detalle Requerido',
+        mensaje: 'Ingrese un detalle claro del gasto del hotel (mínimo 3 caracteres).',
+        tipo: 'alerta'
+      });
+      return null;
+    }
   }
 
-  const monto = valMonto.valor;
-  const conceptoFinal = conceptoRaw || `Anticipo de sueldo (${empBeneficiario.nombre})`;
+  // 3. Validación de fondos suficientes en Caja Hotel (no puede exceder efectivo físico disponible)
+  const efectivoAntes = obtenerEfectivoEnCaja('hospedaje');
+  if (monto > efectivoAntes + 0.001) {
+    UIModal.aviso({
+      titulo: 'Fondos Insuficientes en Caja Hotel',
+      mensaje: `No puede registrar un egreso de $${monto.toFixed(2)} porque solo dispone de $${efectivoAntes.toFixed(2)} en efectivo en Caja Hotel.`,
+      tipo: 'alerta'
+    });
+    return null;
+  }
+
+  const conceptoFinal = tipo === 'anticipo'
+    ? `Anticipo de sueldo (${empBeneficiario.nombre})`
+    : conceptoRaw;
+  const categoria = tipo === 'anticipo' ? 'Anticipar Sueldo' : 'Gastos Hotel';
   const horaActual = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
-  const fechaReg = typeof fechaSeleccionada === 'string' && fechaSeleccionada ? fechaSeleccionada : FECHA_HOY;
+  const fechaReg = typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO() : FECHA_HOY;
 
   if (!Array.isArray(sesionActiva.gastosTurno)) sesionActiva.gastosTurno = [];
 
   const item = {
-    id: (tipo === 'anticipo' ? 'ANT-' : 'GAS-') + Date.now().toString(36),
+    id: (tipo === 'anticipo' ? 'ANT-' : 'GAS-') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
     tipo,
     caja,
     categoria,
     concepto: conceptoFinal,
-    comprobante: comprobanteRaw,
+    comprobante: '',
     monto,
     fecha: fechaReg,
     hora: horaActual,
@@ -362,10 +353,15 @@ function registrarGastoTurno() {
     operador: sesionActiva.empleado.nombre || 'Recepción'
   };
 
-  if (caja === 'bar') {
-    if (typeof registrarEgresoBar === 'function') registrarEgresoBar(monto);
-  } else {
-    if (typeof registrarEgresoHospedaje === 'function') registrarEgresoHospedaje(monto);
+  // 4. Descontar exactamente de Caja Hotel y verificar invariante contable
+  if (typeof registrarEgresoHospedaje === 'function') {
+    registrarEgresoHospedaje(monto);
+  }
+  const efectivoDespues = obtenerEfectivoEnCaja('hospedaje');
+  const esperado = Math.round((efectivoAntes - monto) * 100) / 100;
+  if (Math.abs(efectivoDespues - esperado) > 0.01) {
+    const fHosp = Number(sesionActiva.fondoInicialHospedaje ?? configCajas?.fondoFijoHospedaje ?? 200);
+    sesionActiva.recaudadoEfectivoHospedaje = Math.round((esperado - fHosp) * 100) / 100;
   }
 
   sesionActiva.gastosTurno.push(item);
@@ -379,22 +375,18 @@ function registrarGastoTurno() {
       hora: item.hora,
       monto: item.monto,
       motivo: item.concepto,
-      caja: item.caja,
-      comprobante: item.comprobante,
+      caja: 'hospedaje',
       autorizadoPor: item.operador,
       turnoId: sesionActiva.id || null
     });
     guardarStorage('empleados', empleados, true);
-  } else if (caja === 'bar') {
-    sesionActiva.totalGastosBar = Math.round(((sesionActiva.totalGastosBar || 0) + monto) * 100) / 100;
   } else {
     sesionActiva.totalGastosHospedaje = Math.round(((sesionActiva.totalGastosHospedaje || 0) + monto) * 100) / 100;
   }
 
-  const labelCaja = caja === 'bar' ? 'Caja Bar' : 'Caja Hospedaje';
   const descBitacora = tipo === 'anticipo'
-    ? `Anticipo a ${empBeneficiario.nombre}: $${monto.toFixed(2)} (${labelCaja}) · ${conceptoFinal}`
-    : `${categoria}: ${conceptoFinal} · $${monto.toFixed(2)} (${labelCaja})${comprobanteRaw ? ' · Doc: ' + comprobanteRaw : ''}`;
+    ? `Anticipo Sueldo (${empBeneficiario.nombre}): -$${monto.toFixed(2)} de Caja Hotel`
+    : `Gasto Hotel: ${conceptoFinal} · -$${monto.toFixed(2)} de Caja Hotel`;
 
   registrarAccion(
     tipo === 'anticipo' ? 'ANTICIPO' : 'GASTO',
@@ -403,6 +395,7 @@ function registrarGastoTurno() {
     { detalleGasto: item }
   );
 
+  // Persistencia inmediata en localStorage + Cloud Firestore
   guardarStorage('sesion_activa', sesionActiva, true);
 
   if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
@@ -411,10 +404,8 @@ function registrarGastoTurno() {
 
   const inpConcepto = document.getElementById('gas-concepto');
   const inpMonto = document.getElementById('gas-monto');
-  const inpComp = document.getElementById('gas-comprobante');
   if (inpConcepto) inpConcepto.value = '';
   if (inpMonto) inpMonto.value = '';
-  if (inpComp) inpComp.value = '';
   actualizarInfoSaldoCajaGastos();
 
   if (typeof renderAdminResumenEmpleados === 'function') {
@@ -423,7 +414,7 @@ function registrarGastoTurno() {
 
   UIModal.aviso({
     titulo: tipo === 'anticipo' ? 'Anticipo Registrado' : 'Gasto Registrado',
-    subtitulo: `${labelCaja} · -$${monto.toFixed(2)}`,
+    subtitulo: `Caja Hotel · -$${monto.toFixed(2)} (Queda: $${obtenerEfectivoEnCaja('hospedaje').toFixed(2)})`,
     mensaje: descBitacora,
     tipo: 'exito'
   });
@@ -447,7 +438,7 @@ function eliminarGastoTurno(gastoId) {
   if (item.tipo === 'anticipo') {
     sesionActiva.totalAnticipos = Math.max(0, Math.round(((sesionActiva.totalAnticipos || 0) - item.monto) * 100) / 100);
     if (item.empleadoId && typeof empleados !== 'undefined' && Array.isArray(empleados)) {
-      const emp = empleados.find(e => e.id === item.empleadoId);
+      const emp = empleados.find(e => String(e.id) === String(item.empleadoId));
       if (emp && Array.isArray(emp.anticipos)) {
         emp.anticipos = emp.anticipos.filter(a => a.id !== item.id);
         guardarStorage('empleados', empleados, true);
@@ -461,10 +452,9 @@ function eliminarGastoTurno(gastoId) {
 
   sesionActiva.gastosTurno.splice(idx, 1);
 
-  const labelCaja = item.caja === 'bar' ? 'Caja Bar' : 'Caja Hospedaje';
   registrarAccion(
     'REVERSIÓN GASTO',
-    `Anulado ${item.tipo === 'anticipo' ? 'anticipo' : 'gasto'}: ${item.concepto} · +$${Number(item.monto || 0).toFixed(2)} devueltos a ${labelCaja}`,
+    `Anulado ${item.tipo === 'anticipo' ? 'anticipo' : 'gasto'}: ${item.concepto} · +$${Number(item.monto || 0).toFixed(2)} devueltos a Caja Hotel`,
     null
   );
 

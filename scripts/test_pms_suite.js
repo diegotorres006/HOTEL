@@ -1002,52 +1002,33 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, recHospAntesReem - 30);
   console.log('✓ Test 27: Reembolso parcial/total con descuento en Caja Hospedaje y Check-out opcional verificado.');
 
-  // Test 28: Gastos Operativos (Caja Hospedaje / Caja Bar), Anticipos de Sueldo y Reversión
+  // Test 28: Gastos Hotel (siempre en Caja Hotel), Anticipar Sueldo (auto-asignado al usuario activo), Reversión e Historial
   iniciarSesion(empDenis, new Date());
   empDenis.anticipos = [];
   const recHosp0 = sesionActiva.recaudadoEfectivoHospedaje;
-  const recBar0 = sesionActiva.recaudadoEfectivoBar;
 
   document.getElementById = (id) => {
     const el = createMockElement();
     if (id === 'gas-tipo') el.value = 'gasto';
-    if (id === 'gas-caja') el.value = 'hospedaje';
-    if (id === 'gas-categoria') el.value = 'Limpieza e Insumos';
     if (id === 'gas-concepto') el.value = 'Desinfectante 5L';
     if (id === 'gas-monto') el.value = '12.50';
     return el;
   };
   const gHosp = registrarGastoTurno();
-  assert(gHosp, 'Debe registrar gasto operativo de Caja Hospedaje');
+  assert(gHosp && gHosp.caja === 'hospedaje', 'Debe registrar gasto del hotel en Caja Hotel');
   assert.strictEqual(sesionActiva.totalGastosHospedaje, 12.5);
   assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, recHosp0 - 12.5);
-
-  document.getElementById = (id) => {
-    const el = createMockElement();
-    if (id === 'gas-tipo') el.value = 'gasto';
-    if (id === 'gas-caja') el.value = 'bar';
-    if (id === 'gas-categoria') el.value = 'Proveedores Bar';
-    if (id === 'gas-concepto') el.value = 'Factura Coca-Cola #12';
-    if (id === 'gas-monto') el.value = '18.00';
-    return el;
-  };
-  const gBar = registrarGastoTurno();
-  assert(gBar, 'Debe registrar pago a proveedor desde Caja Bar');
-  assert.strictEqual(sesionActiva.totalGastosBar, 18);
-  assert.strictEqual(sesionActiva.recaudadoEfectivoBar, recBar0 - 18);
 
   const statsAntesAnt = calcularEstadisticasAsistenciaEmpleado(empDenis, 'todo');
   document.getElementById = (id) => {
     const el = createMockElement();
     if (id === 'gas-tipo') el.value = 'anticipo';
-    if (id === 'gas-caja') el.value = 'hospedaje';
-    if (id === 'gas-empleado-id') el.value = empDenis.id;
-    if (id === 'gas-concepto') el.value = 'Anticipo de quincena';
+    if (id === 'gas-concepto') el.value = '';
     if (id === 'gas-monto') el.value = '10.00';
     return el;
   };
   const gAnt = registrarGastoTurno();
-  assert(gAnt && gAnt.tipo === 'anticipo', 'Debe registrar anticipo al empleado');
+  assert(gAnt && gAnt.tipo === 'anticipo' && gAnt.empleadoId === empDenis.id, 'Debe registrar anticipo automáticamente al usuario logueado sin requerir concepto');
   assert.strictEqual(sesionActiva.totalAnticipos, 10);
   assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, recHosp0 - 22.5);
   assert.strictEqual(empDenis.anticipos.length, 1);
@@ -1077,7 +1058,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   const histGastos = obtenerHistorialGastosHistoricos();
   assert(histGastos.some(g => g.concepto === 'Desinfectante 5L'), 'Gastos registrados en turnos cerrados deben persistir en el historial');
   document.getElementById = (id) => createMockElement();
-  console.log('✓ Test 28: Gastos Operativos (Hospedaje/Bar), Anticipos descontados en Nómina, Reversión e Historial verificados.');
+  console.log('✓ Test 28: Gastos Hotel (Caja Hotel), Anticipar Sueldo automático al usuario logueado, Reversión e Historial verificados.');
 
   // Test 29: Reconciliación completa de las 27 habitaciones del audio + Migración Legacy 35 -> 61 + Flag conBano
   const esperadoAudio = [
@@ -1885,9 +1866,110 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 35: Filtros toggle sin Todas/contadores, etiqueta Tipo:, Aseo minimalista + Momento con Hora de Retirada y validaciones verificados.');
 
+  // Test 36: Modal Gastos simplificado (Gastos Hotel / Anticipar Sueldo, solo Caja Hotel, historial exclusivo Admin, validaciones estrictas de caja)
+  //          y Cuadre de Caja limpio (Usuario, sin Fondo $200/$50, sin Cobros Digitales Bar, sin Total Físico, con Resumen de la Sesión)
+  const expModalHtml36 = fs.readFileSync(path.resolve(__dirname, '../views/modals/expenses-modal.html'), 'utf8');
+  assert(!expModalHtml36.includes('gas-caja') && !expModalHtml36.includes('Caja Origen'), 'Modal Gastos no debe mostrar selector Caja Origen');
+  assert(!expModalHtml36.includes('gas-categoria') && !expModalHtml36.includes('Categoría'), 'Modal Gastos no debe mostrar Categoría');
+  assert(!expModalHtml36.includes('Plantillas Rápidas'), 'Modal Gastos no debe mostrar Plantillas Rápidas');
+  assert(!expModalHtml36.includes('gas-comprobante') && !expModalHtml36.includes('Factura / Recibo'), 'Modal Gastos no debe pedir Nº Factura / Recibo');
+  assert(!expModalHtml36.includes('gas-empleado-id') && !expModalHtml36.includes('Empleado Beneficiario'), 'Anticipo no debe pedir Empleado Beneficiario');
+  assert(!expModalHtml36.includes('gas-turno-badge'), 'Cabecera de Gastos no debe mostrar nombre + días de turno');
+  assert(!expModalHtml36.includes('Descuenta directamente'), 'Modal Gastos no debe mostrar subtítulo redundante');
+  assert(!expModalHtml36.includes('Todo egreso queda auditado'), 'Pie de Gastos no debe mostrar leyenda de auditoría');
+  assert(!expModalHtml36.includes('Monto USD'), 'Debe decir Cantidad y no Monto USD');
+  assert(expModalHtml36.includes('>Cantidad</label>') && expModalHtml36.includes('>Detalle</label>'), 'Debe mostrar Cantidad y Detalle');
+  assert(expModalHtml36.includes('Gastos Hotel') && expModalHtml36.includes('Anticipar Sueldo'), 'Tabs deben llamarse Gastos Hotel y Anticipar Sueldo');
+
+  // Visibilidad del historial de gastos: oculto para recepcionista, visible solo para Administradora
+  const gasDialogMock = createEventMock('gas-modal-dialog');
+  const gasFormMock = createEventMock('gas-col-form');
+  const gasHistMock = createEventMock('gas-panel-historial-admin');
+  gasHistMock.style = {};
+  const gasConceptoWrapMock = createEventMock('gas-concepto-wrap');
+  document.getElementById = (id) => {
+    if (id === 'gas-modal-dialog') return gasDialogMock;
+    if (id === 'gas-col-form') return gasFormMock;
+    if (id === 'gas-panel-historial-admin') return gasHistMock;
+    if (id === 'gas-concepto-wrap') return gasConceptoWrapMock;
+    return createMockElement();
+  };
+
+  iniciarSesion(empDenis, new Date());
+  abrirModalGastos();
+  assert.strictEqual(gasHistMock.classList.contains('hidden'), true, 'Historial de gastos debe estar oculto para recepcionista');
+  assert.strictEqual(gasDialogMock.classList.contains('max-w-md'), true, 'Panel de gastos debe ser compacto (max-w-md) para recepcionista');
+  seleccionarTipoEgreso('anticipo');
+  assert.strictEqual(gasConceptoWrapMock.classList.contains('hidden'), true, 'Anticipar Sueldo debe ocultar el campo Detalle');
+  seleccionarTipoEgreso('gasto');
+  assert.strictEqual(gasConceptoWrapMock.classList.contains('hidden'), false, 'Gastos Hotel debe mostrar el campo Detalle');
+
+  const empAdmin36 = empleados.find(e => esUsuarioAdministradora(e));
+  iniciarSesion(empAdmin36, new Date());
+  abrirModalGastos();
+  assert.strictEqual(gasHistMock.classList.contains('hidden'), false, 'Historial de gastos debe ser visible para Administradora');
+  assert.strictEqual(gasDialogMock.classList.contains('max-w-4xl'), true, 'Panel de gastos se expande (max-w-4xl) para Administradora');
+
+  // Validaciones estrictas de caja en registrarGastoTurno(): no permite exceder efectivo ni montos inválidos ni gastos sin detalle
+  iniciarSesion(empDenis, new Date());
+  const cashAntes36 = obtenerEfectivoEnCaja('hospedaje');
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'gas-tipo') el.value = 'gasto';
+    if (id === 'gas-concepto') el.value = 'Compra exagerada';
+    if (id === 'gas-monto') el.value = String(cashAntes36 + 50);
+    return el;
+  };
+  assert.strictEqual(registrarGastoTurno(), null, 'No debe permitir gastar más del efectivo disponible en Caja Hotel');
+  assert.strictEqual(obtenerEfectivoEnCaja('hospedaje'), cashAntes36, 'Saldo de Caja Hotel debe permanecer intacto tras rechazo');
+
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'gas-tipo') el.value = 'gasto';
+    if (id === 'gas-concepto') el.value = '';
+    if (id === 'gas-monto') el.value = '5.00';
+    return el;
+  };
+  assert.strictEqual(registrarGastoTurno(), null, 'Gastos Hotel no debe permitir guardar sin detalle');
+  assert.strictEqual(obtenerEfectivoEnCaja('hospedaje'), cashAntes36);
+
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'gas-tipo') el.value = 'anticipo';
+    if (id === 'gas-monto') el.value = '-5';
+    return el;
+  };
+  assert.strictEqual(registrarGastoTurno(), null, 'No debe permitir cantidades negativas');
+  assert.strictEqual(obtenerEfectivoEnCaja('hospedaje'), cashAntes36);
+
+  // Cuadre de Caja: etiquetas limpias y Resumen de la Sesión
+  const arqHtml36 = fs.readFileSync(path.resolve(__dirname, '../views/modals/cash-audit-modal.html'), 'utf8');
+  assert(!arqHtml36.includes('Operador Responsable') && arqHtml36.includes('>Usuario:<'), 'Cuadre de Caja debe decir Usuario:');
+  assert(!arqHtml36.includes('Fondo $200') && !arqHtml36.includes('Fondo $50'), 'Cuadre de Caja no debe mostrar pills Fondo $200 / Fondo $50');
+  assert(!arqHtml36.includes('Cobros Digitales Bar'), 'Caja Bar no debe mostrar Cobros Digitales Bar');
+  assert(!arqHtml36.includes('Total Efectivo Físico en Hotel'), 'No debe mostrar Total Efectivo Físico en Hotel');
+  assert(arqHtml36.includes('Cobros Digitales:') && arqHtml36.includes('Recaudado en efectivo:') && arqHtml36.includes('id="arq-resumen-sesion"'), 'Cuadre de Caja debe incluir etiquetas limpias y Resumen de la Sesión');
+
+  // Simular actividad en la sesión (registro habitación #10 por $20 + venta cola por $1.00 + gasto $5.00)
+  registrarAccion('CHECK-IN', 'Hab #10 - María López [1 adulto] (ID: 0106655442) · Sí Aseo · $20.00 Efectivo · Sin factura', '10');
+  registrarAccion('VENTA_BAR', 'Venta Bar: 1x Cola Coca Pequeña ($1.00) · Venta en Barra · Cobrado (Efectivo)', 'BAR');
+  const resumenBoxMock = createMockElement('div');
+  const resumenCountMock = createMockElement('span');
+  document.getElementById = (id) => {
+    if (id === 'arq-resumen-sesion') return resumenBoxMock;
+    if (id === 'arq-resumen-conteo') return resumenCountMock;
+    return createMockElement();
+  };
+  abrirModalArqueo();
+  assert(resumenBoxMock.innerHTML.includes('Registro en habitación #10') && resumenBoxMock.innerHTML.includes('cobrado $20.00'), 'Resumen de sesión debe mostrar el registro de la Hab #10 y monto cobrado');
+  assert(resumenBoxMock.innerHTML.includes('Venta en caja: 1x Cola Coca Pequeña') && resumenBoxMock.innerHTML.includes('cobrado $1.00'), 'Resumen de sesión debe mostrar la venta en caja de la cola y monto cobrado');
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 36: Gastos simplificados (Caja Hotel, validaciones estrictas, historial exclusivo Admin) y Cuadre de Caja con Resumen de Sesión verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (35/35) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (36/36) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

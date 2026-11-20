@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HOTEL NORTE — CONTROL DE RELOJ, BITÁCORA Y ARQUEO DE CAJA
+   HOTEL NORTE — CONTROL DE RELOJ, BITÁCORA Y CUADRE DE CAJA
    Archivo: src/modules/shifts/shift-service.js
    ========================================================================== */
 
@@ -61,6 +61,103 @@ function cerrarModalBitacora() {
   if (modal) modal.classList.add('hidden');
 }
 
+function _escResumenHtml(txt) {
+  return String(txt ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/**
+ * Transforma un registro de actividad de la sesión en una línea clara y directa
+ * para el Resumen de la Sesión dentro de Cuadre de Caja.
+ */
+function formatearLineaResumenSesion(reg) {
+  if (!reg) return null;
+  const tipo = String(reg.tipo || '').toUpperCase();
+  const desc = String(reg.descripcion || '').trim();
+  const horaFmt = reg.hora ? (typeof formatHora === 'function' ? formatHora(new Date(reg.hora)) : String(reg.hora).slice(11, 16)) : '';
+
+  if (tipo === 'CHECK-IN' || tipo === 'RESERVA') {
+    const habNum = reg.hab || (desc.match(/Hab\s*#?(\d+)/i)?.[1] || '');
+    const mNom = desc.match(/Hab\s*#?\d+\s*-\s*([^\[\(·]+)/i);
+    const nomHues = mNom ? mNom[1].trim() : '';
+    const mMonto = desc.match(/\$(\d+(?:\.\d{1,2})?)/);
+    const montoTxt = mMonto ? `cobrado $${Number(mMonto[1]).toFixed(2)}` : '';
+    const pref = tipo === 'RESERVA' ? 'Reserva' : 'Registro';
+    const texto = `${pref} en habitación #${habNum || '—'}${nomHues ? ' (' + nomHues + ')' : ''}${montoTxt ? ' · ' + montoTxt : ''}`;
+    return { texto, hora: horaFmt, color: 'text-emerald-300', badge: tipo === 'RESERVA' ? 'RESERVA' : 'REGISTRO' };
+  }
+
+  if (tipo === 'VENTA_BAR') {
+    // Formato original: "Venta Bar: 2x Cola Coca ($1.50) · Venta en Barra · Cobrado (Efectivo)"
+    const mBar = desc.match(/Venta Bar:\s*(.+?)\s*\(\$(\d+(?:\.\d{1,2})?)\)\s*·\s*([^·]+?)\s*·\s*(.+)$/i);
+    if (mBar) {
+      const prod = mBar[1].trim();
+      const val = Number(mBar[2]).toFixed(2);
+      const dest = mBar[3].trim();
+      const esCuenta = /pendiente|cuenta/i.test(mBar[4]);
+      const texto = esCuenta
+        ? `Venta Bar en ${dest}: ${prod} · pendiente $${val}`
+        : `Venta en caja: ${prod} · cobrado $${val}`;
+      return { texto, hora: horaFmt, color: esCuenta ? 'text-amber-300' : 'text-sky-300', badge: 'BAR' };
+    }
+    return { texto: desc, hora: horaFmt, color: 'text-sky-300', badge: 'BAR' };
+  }
+
+  if (tipo === 'GASTO') {
+    return { texto: desc, hora: horaFmt, color: 'text-rose-300', badge: 'GASTO' };
+  }
+
+  if (tipo === 'ANTICIPO') {
+    return { texto: desc, hora: horaFmt, color: 'text-purple-300', badge: 'ANTICIPO' };
+  }
+
+  if (tipo === 'REVERSIÓN GASTO') {
+    return { texto: desc, hora: horaFmt, color: 'text-amber-300', badge: 'ANULADO' };
+  }
+
+  if (tipo === 'CHECK-OUT') {
+    return { texto: `Salida ${desc}`, hora: horaFmt, color: 'text-teal-300', badge: 'SALIDA' };
+  }
+
+  return { texto: desc || tipo, hora: horaFmt, color: 'text-slate-200', badge: tipo || 'MOV' };
+}
+
+function construirResumenMovimientosSesion(sesion = sesionActiva) {
+  if (!sesion || !Array.isArray(sesion.registros)) return [];
+  return sesion.registros
+    .filter(r => r && r.tipo !== 'INICIO_TURNO' && r.tipo !== 'PIN')
+    .map(formatearLineaResumenSesion)
+    .filter(Boolean);
+}
+
+function renderResumenSesionArqueo() {
+  const cont = document.getElementById('arq-resumen-sesion');
+  const elCount = document.getElementById('arq-resumen-conteo');
+  const items = construirResumenMovimientosSesion(sesionActiva);
+
+  if (elCount) {
+    elCount.innerText = `${items.length} ${items.length === 1 ? 'movimiento' : 'movimientos'}`;
+  }
+  if (!cont) return;
+
+  if (items.length === 0) {
+    cont.innerHTML = '<div class="text-center text-slate-400 text-[11px] py-3 italic">Sin movimientos registrados en esta sesión.</div>';
+    return;
+  }
+
+  cont.innerHTML = items.slice().reverse().map(it => `
+    <div class="flex items-start justify-between gap-2 bg-slate-900/65 border border-slate-700/70 rounded-md px-2.5 py-1.5 text-[11px]">
+      <div class="min-w-0">
+        <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600/70 ${it.color} mr-1.5">${_escResumenHtml(it.badge)}</span>
+        <span class="text-slate-100 font-medium break-words">${_escResumenHtml(it.texto)}</span>
+      </div>
+      <span class="font-mono text-[10px] text-slate-400 shrink-0">${_escResumenHtml(it.hora)}</span>
+    </div>
+  `).join('');
+}
+
 function abrirModalArqueo() {
   if (!sesionActiva) {
     abrirModalLoginEmpleado();
@@ -80,7 +177,6 @@ function abrirModalArqueo() {
   const fBaseBar = Number(configCajas?.fondoFijoBar || 50.00);
   const recEfectivoBar = Number(sesionActiva.recaudadoEfectivoBar || 0);
   const gavetaBar = fBaseBar + recEfectivoBar;
-  const digBar = Number(sesionActiva.recaudadoTransferenciaBar || 0) + Number(sesionActiva.recaudadoDatafonoBar || 0);
 
   setT('arq-hosp-fondo', '$' + fBaseHosp.toFixed(2));
   setT('arq-hosp-recaudado', (recEfectivoHosp < 0 ? '-$' + Math.abs(recEfectivoHosp).toFixed(2) : '+$' + recEfectivoHosp.toFixed(2)));
@@ -90,26 +186,21 @@ function abrirModalArqueo() {
   setT('arq-bar-fondo', '$' + fBaseBar.toFixed(2));
   setT('arq-bar-recaudado', (recEfectivoBar < 0 ? '-$' + Math.abs(recEfectivoBar).toFixed(2) : '+$' + recEfectivoBar.toFixed(2)));
   setT('arq-bar-gaveta', '$' + gavetaBar.toFixed(2));
-  setT('arq-bar-digitales', '$' + digBar.toFixed(2));
 
-  const totalFisico = gavetaHosp + gavetaBar;
   const totalRetiroAdmin = recEfectivoHosp + recEfectivoBar;
-  const totalFondosFijos = fBaseHosp + fBaseBar;
-
-  setT('arq-total-fisico', '$' + totalFisico.toFixed(2));
   setT('arq-retiro-admin', '$' + totalRetiroAdmin.toFixed(2));
-  setT('arq-fondos-remanentes', '$' + totalFondosFijos.toFixed(2) + ` ($${fBaseHosp.toFixed(0)} Hosp + $${fBaseBar.toFixed(0)} Bar)`);
   setT('arq-debito', '$' + Number(sesionActiva.totalDebito || 0).toFixed(2));
+
   const gHospArq = Number(sesionActiva.totalGastosHospedaje || 0);
-  const gBarArq = Number(sesionActiva.totalGastosBar || 0);
   const antArq = Number(sesionActiva.totalAnticipos || 0);
   const reemArq = Number(sesionActiva.totalReembolsos || 0);
   setT('arq-gastos-hosp', '-$' + gHospArq.toFixed(2));
-  setT('arq-gastos-bar', '-$' + gBarArq.toFixed(2));
   setT('arq-anticipos', '-$' + antArq.toFixed(2));
   setT('arq-reembolsos', '-$' + reemArq.toFixed(2));
   const wrapEgArq = document.getElementById('arq-egresos-resumen-wrap');
-  if (wrapEgArq) wrapEgArq.classList.toggle('hidden', (gHospArq + gBarArq + antArq + reemArq) <= 0);
+  if (wrapEgArq) wrapEgArq.classList.toggle('hidden', (gHospArq + antArq + reemArq) <= 0);
+
+  renderResumenSesionArqueo();
 
   document.getElementById('modal-arqueo').classList.remove('hidden');
 }

@@ -137,7 +137,9 @@ function construirExportacionBaseDatos(opciones = {}) {
   const desde = opciones.desde || '';
   const hasta = opciones.hasta || '';
   const fechas = obtenerFechasExportables(desde, hasta);
-  const listaGastos = typeof gastosCaja !== 'undefined' && Array.isArray(gastosCaja) ? gastosCaja : [];
+  const listaGastos = typeof obtenerHistorialGastosHistoricos === 'function'
+    ? obtenerHistorialGastosHistoricos()
+    : (typeof gastosCaja !== 'undefined' && Array.isArray(gastosCaja) ? gastosCaja : []);
   const listaBitacora = typeof bitacora !== 'undefined' && Array.isArray(bitacora) ? bitacora : [];
   const listaHabsCfg = typeof obtenerHabitacionesConfig === 'function' ? obtenerHabitacionesConfig() : (habitacionesConfig || []);
   const listaBar = typeof obtenerProductosBar === 'function' ? obtenerProductosBar() : (productosBar || []);
