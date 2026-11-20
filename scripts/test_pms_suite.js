@@ -2307,9 +2307,77 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 42: Salida animada de todos los modales, transición fluida Gastos↔Anticipo, Reportar Salida unificado y Resumen de Sesión limpio verificados.');
 
+  // Test 43: Información del Huésped (cabecera limpia, aseo/toallas 50/50, contraste ausencia, regla real 12PM, botones glass),
+  //          Cambiar Habitación simplificado con recargo/devolución animado, Préstamo sin check, Cobrar Débito y Agregar +1 Día con débito
+  const detHtml43 = fs.readFileSync(path.resolve(__dirname, '../views/modals/room-detail-modal.html'), 'utf8');
+  const resActHtml43 = fs.readFileSync(path.resolve(__dirname, '../views/modals/reservation-actions-modal.html'), 'utf8');
+  const loanHtml43 = fs.readFileSync(path.resolve(__dirname, '../views/modals/loan-modal.html'), 'utf8');
+
+  assert(detHtml43.includes('>Información del Huésped</h3>') && detHtml43.includes('id="det-hab-tipo" class="hidden'), 'Cabecera de detalle debe decir solo Información del Huésped');
+  assert(detHtml43.includes('id="det-fila-aseo-toallas"') && detHtml43.includes('sm:grid-cols-2'), 'Aseo simple y Toallas deben compartir una fila compacta 50/50');
+  assert(!detHtml43.includes('Por defecto viene en Sí Aseo'), 'Check de aseo debe ser simple sin texto largo');
+  assert(detHtml43.includes('id="det-seccion-ausencia" class="hidden bg-amber-950/55') && detHtml43.includes('text-amber-100'), 'Cuadro Huésped no llegó a dormir debe tener alto contraste legible');
+  assert(detHtml43.includes('hn-glass-action') && detHtml43.includes('id="btn-det-abonar-txt"'), 'Botones de detalle deben usar estilo ejecutivo translúcido hn-glass-action e incluir Cobrar Débito');
+  assert(!resActHtml43.includes('id="rehab-banner-info"'), 'Cambiar Habitación no debe mostrar el recuadro de Cambio de Habitación en Estadía Activa');
+  assert(resActHtml43.includes('text-amber-200') && resActHtml43.includes('Agregar cargo o modificar valor') && resActHtml43.includes('id="rehab-ajuste-valor-wrap" class="hn-smooth-collapse'), 'Cambiar Habitación debe tener título legible y panel animado de recargo/devolución');
+  assert(!loanHtml43.includes('id="prest-descontar-caja"'), 'Préstamo / Pedido no debe mostrar el checkbox de descontar efectivo (siempre descuenta de Caja Hotel)');
+  assert(resActHtml43.includes('id="modal-renovar-estadia"') && resActHtml43.includes('Dejar como Débito'), 'Debe existir modal Agregar +1 Día con opción de dejar como Débito o Cobrado Ahora');
+
+  // Regla real de Verificación de Mediodía (12:00 PM):
+  const origPost12 = global.esPost12PM;
+  global.esPost12PM = () => true;
+  try {
+    const habHoy520 = { estado: 'ocupada', esMomento: false, fechaIngreso: FECHA_HOY, fechaSalida: sumarDiasISO(FECHA_HOY, 1), venceHoy: true };
+    assert.strictEqual(esPendienteVerificacionMediodia(habHoy520, FECHA_HOY), false, 'Huésped registrado HOY (ej. 5:20 PM) con salida mañana NO debe mostrar verificación de mediodía');
+
+    const habAyer1N = { estado: 'ocupada', esMomento: false, fechaIngreso: sumarDiasISO(FECHA_HOY, -1), fechaSalida: FECHA_HOY, venceHoy: true };
+    assert.strictEqual(esPendienteVerificacionMediodia(habAyer1N, FECHA_HOY), true, 'Huésped que se quedó la noche anterior y vence HOY después de las 12 PM SÍ debe mostrar verificación de mediodía');
+
+    const habAyer2N = { estado: 'ocupada', esMomento: false, fechaIngreso: sumarDiasISO(FECHA_HOY, -1), fechaSalida: sumarDiasISO(FECHA_HOY, 1), venceHoy: false };
+    assert.strictEqual(esPendienteVerificacionMediodia(habAyer2N, FECHA_HOY), false, 'Huésped que se quedó ayer pero pagó hasta mañana NO debe mostrar verificación hoy');
+  } finally {
+    global.esPost12PM = origPost12;
+  }
+
+  // Probar Agregar +1 Día sin cobrar -> aumenta totalEstadia y suma a Débito (sin meter efectivo en caja)
+  iniciarSesion(empA42, new Date());
+  const habsTest43 = obtenerHabitacionesDia(FECHA_HOY);
+  const habRen43 = habsTest43.find(h => h.estado === 'libre');
+  habRen43.estado = 'ocupada';
+  habRen43.huesped = { nombre: 'Cliente Prueba Renovación', cedula: '0109988776', procedencia: 'Cuenca', telefono: '0990001112' };
+  habRen43.noches = 1;
+  habRen43.fechaIngreso = FECHA_HOY;
+  habRen43.fechaSalida = sumarDiasISO(FECHA_HOY, 1);
+  habRen43.tarifa = 30;
+  habRen43.tarifaCobrada = 30;
+  habRen43.totalEstadia = 30;
+  habRen43.pagado = 30;
+  habRen43.debito = 0;
+  habitacionSeleccionada = habRen43;
+  const cajaAntesRen43 = obtenerEfectivoEnCaja('hospedaje');
+  confirmarRenovacionEstadia({ monto: 30, cobradoAhora: false });
+  assert.strictEqual(habRen43.noches, 2, 'Agregar +1 Día debe incrementar noches a 2');
+  assert.strictEqual(habRen43.totalEstadia, 60, 'Agregar +1 Día debe aumentar el total de la estadía a $60');
+  assert.strictEqual(habRen43.debito, 30, 'Agregar +1 Día sin cobrar debe dejar $30 en Débito');
+  assert.strictEqual(obtenerEfectivoEnCaja('hospedaje'), cajaAntesRen43, 'Agregar +1 Día como débito no debe sumar efectivo en caja todavía');
+
+  // Probar Cambiar Habitación con "Agregar cargo o modificar valor": recargo a débito y luego devolución
+  const habDestRec43 = habsTest43.find(h => h.estado === 'libre' && h.id !== habRen43.id);
+  const resRec43 = ejecutarCambioHabitacionActiva(habRen43, habDestRec43.id, FECHA_HOY, 'modificar', { tipo: 'recargo', monto: 10, cobradoAhora: false });
+  assert(resRec43 && resRec43.debito === 40 && resRec43.totalEstadia === 70, 'Recargo de $10 en cambio de habitación debe elevar débito a $40 y totalEstadia a $70');
+
+  const habDestDev43 = habsTest43.find(h => h.estado === 'libre' && h.id !== resRec43.id && h.id !== habRen43.id);
+  const cajaAntesDev43 = obtenerEfectivoEnCaja('hospedaje');
+  const resDev43 = ejecutarCambioHabitacionActiva(resRec43, habDestDev43.id, FECHA_HOY, 'modificar', { tipo: 'devolucion', monto: 45 });
+  assert(resDev43 && resDev43.debito === 0 && resDev43.pagado === 25, 'Reducción de $45 debe anular $40 de débito y devolver $5 de lo pagado ($30 -> $25)');
+  assert.strictEqual(obtenerEfectivoEnCaja('hospedaje'), Math.round((cajaAntesDev43 - 5) * 100) / 100, 'Devolución de $5 en cambio de habitación debe descontarse de Caja Hotel');
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 43: Detalle del huésped renovado, regla real 12PM, Cambiar Habitación con recargo/devolución, Préstamo sin check, Cobrar Débito y Agregar +1 Día con débito verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (42/42) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (43/43) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

@@ -190,7 +190,9 @@ function renderTablaHojaRegistro() {
     const descripcionHtml = `<div class="font-semibold text-slate-800">${hab.tipo} ${banoTablaBadge}</div><div class="text-[10.5px] text-slate-400 font-mono tracking-tight">${descCamas}</div>`;
 
     const pasadas = Array.isArray(hab.estanciasPasadas) ? hab.estanciasPasadas : [];
-    const pendiente12 = esHoy && hab.estado === 'ocupada' && hab.venceHoy && post12;
+    const pendiente12 = typeof esPendienteVerificacionMediodia === 'function'
+      ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
+      : false;
 
     const pasaFiltroActual = () => {
       if (filtroActivo === 'libres' && hab.estado !== 'libre' && hab.estado !== 'sucia') return false;

@@ -6,13 +6,24 @@
 function abrirModalAbonoReserva() {
   if (!habitacionSeleccionada) return;
   const hab = habitacionSeleccionada;
+  const esOcupada = hab.estado === 'ocupada';
   const saldoPendiente = Math.max(0, Number(hab.debito || 0));
+  const pagadoActual = Math.max(0, Number(hab.pagado || 0));
 
   const badgeHab = document.getElementById('abono-hab-badge');
   if (badgeHab) badgeHab.innerText = '#' + hab.numero;
 
+  const tituloEl = document.getElementById('abono-titulo-modal');
+  if (tituloEl) tituloEl.innerText = esOcupada ? 'Cobrar Débito Pendiente' : 'Registrar Abono a Reserva';
+
   const subtitulo = document.getElementById('abono-subtitulo');
-  if (subtitulo) subtitulo.innerText = `Hotel Norte · Habitación #${hab.numero} (${hab.tipo})`;
+  if (subtitulo) subtitulo.innerText = esOcupada ? `Habitación #${hab.numero} · Cobro de Saldo` : `Habitación #${hab.numero} · Ingreso de Anticipo`;
+
+  const lblMonto = document.getElementById('abono-lbl-monto');
+  if (lblMonto) lblMonto.innerText = esOcupada ? 'Monto a Cobrar ($ USD):' : 'Monto a Abonar ($ USD):';
+
+  const btnTxt = document.getElementById('abono-btn-confirmar-txt');
+  if (btnTxt) btnTxt.innerText = esOcupada ? 'Registrar Cobro' : 'Registrar Abono';
 
   const titNom = document.getElementById('abono-titular-nombre');
   if (titNom) titNom.innerText = hab.huesped?.nombre || 'Reserva Sin Nombre';
@@ -21,14 +32,18 @@ function abrirModalAbonoReserva() {
   if (descHab) descHab.innerText = `Hab #${hab.numero} (${hab.pisoCorto} · ${hab.tipo} ${hab.capacidad}p)`;
 
   const tTotal = document.getElementById('abono-tarifa-total');
-  if (tTotal) tTotal.innerText = '$' + Number(hab.tarifa || 30).toFixed(2);
+  if (tTotal) tTotal.innerText = '$' + pagadoActual.toFixed(2);
 
   const sPend = document.getElementById('abono-saldo-pendiente');
   if (sPend) sPend.innerText = '$' + saldoPendiente.toFixed(2);
 
   const inpMonto = document.getElementById('abono-monto-input');
   if (inpMonto) {
-    inpMonto.value = saldoPendiente > 0 ? (saldoPendiente >= 10 ? '10.00' : saldoPendiente.toFixed(2)) : '10.00';
+    if (esOcupada && saldoPendiente > 0) {
+      inpMonto.value = saldoPendiente.toFixed(2);
+    } else {
+      inpMonto.value = saldoPendiente > 0 ? (saldoPendiente >= 10 ? '10.00' : saldoPendiente.toFixed(2)) : '10.00';
+    }
   }
 
   const inpObs = document.getElementById('abono-obs-input');
@@ -133,22 +148,31 @@ function confirmarGuardarAbonoReserva() {
     guardarStorage('sesion_activa', sesionActiva);
   }
 
-  const detalleAccion = `Hab #${hab.numero} · Abono $${valor.toFixed(2)} (${metodo}) - ${hab.huesped?.nombre || 'Reserva'}${obs ? ' [' + obs + ']' : ''}`;
+  const esCobroOcupada = hab.estado === 'ocupada';
+  const detalleAccion = esCobroOcupada
+    ? `Hab #${hab.numero} · Cobro de débito $${valor.toFixed(2)} (${metodo}) - ${hab.huesped?.nombre || 'Huésped'}${obs ? ' [' + obs + ']' : ''}`
+    : `Hab #${hab.numero} · Abono $${valor.toFixed(2)} (${metodo}) - ${hab.huesped?.nombre || 'Reserva'}${obs ? ' [' + obs + ']' : ''}`;
   registrarAccion('ABONO', detalleAccion, hab.numero);
   guardarStorage('registros_diarios', registrosDiarios, true);
 
   cerrarModalAbonoReserva();
   cerrarModalDetalle();
   renderCuadrados();
+  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
+    renderTablaHojaRegistro();
+  }
+  if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
 
   UIModal.aviso({
-    titulo: 'Abono Registrado Exitosamente',
+    titulo: esCobroOcupada ? 'Débito Cobrado Exitosamente' : 'Abono Registrado Exitosamente',
     subtitulo: `Habitación #${hab.numero} · Hotel Norte`,
-    mensaje: `Se ha registrado el abono de $${valor.toFixed(2)} (${metodo}) a nombre de ${hab.huesped?.nombre || 'el huésped'}.`,
+    mensaje: esCobroOcupada
+      ? `Se registró el cobro de $${valor.toFixed(2)} (${metodo}) a la Habitación #${hab.numero}. Saldo pendiente: $${hab.debito.toFixed(2)}.`
+      : `Se ha registrado el abono de $${valor.toFixed(2)} (${metodo}) a nombre de ${hab.huesped?.nombre || 'el huésped'}.`,
     tipo: 'exito',
     detalles: [
       { etiqueta: 'Habitación', valor: '#' + hab.numero },
-      { etiqueta: 'Monto Abonado', valor: '$' + valor.toFixed(2) },
+      { etiqueta: esCobroOcupada ? 'Monto Cobrado' : 'Monto Abonado', valor: '$' + valor.toFixed(2) },
       { etiqueta: 'Método de Pago', valor: metodo },
       { etiqueta: 'Saldo Pendiente', valor: '$' + hab.debito.toFixed(2) }
     ]
@@ -232,6 +256,91 @@ function iniciarCheckinDesdeDetalleReserva() {
   }
 }
 
+function actualizarPanelAjusteTarifaCambioHab() {
+  const modo = document.getElementById('rehab-modo-tarifa')?.value || 'mantener';
+  const wrap = document.getElementById('rehab-ajuste-valor-wrap');
+  const esModificar = modo === 'modificar';
+  if (wrap) {
+    wrap.classList.toggle('is-collapsed', !esModificar);
+    if (typeof wrap.setAttribute === 'function') wrap.setAttribute('aria-hidden', esModificar ? 'false' : 'true');
+  }
+  if (esModificar) {
+    actualizarPreviewAjusteCambioHab();
+    setTimeout(() => document.getElementById('rehab-ajuste-monto')?.focus(), 120);
+  }
+}
+
+function seleccionarTipoAjusteCambioHab(tipo) {
+  const esDev = tipo === 'devolucion';
+  const inpTipo = document.getElementById('rehab-ajuste-tipo');
+  if (inpTipo) inpTipo.value = esDev ? 'devolucion' : 'recargo';
+
+  const btnRec = document.getElementById('btn-rehab-tipo-recargo');
+  const btnDev = document.getElementById('btn-rehab-tipo-devolucion');
+  if (btnRec) {
+    btnRec.className = !esDev
+      ? 'py-2 px-2.5 rounded-lg text-xs font-bold border border-emerald-500/70 bg-emerald-950/75 text-emerald-200 transition cursor-pointer'
+      : 'py-2 px-2.5 rounded-lg text-xs font-bold border border-slate-600 bg-slate-900/75 text-slate-300 hover:text-white transition cursor-pointer';
+  }
+  if (btnDev) {
+    btnDev.className = esDev
+      ? 'py-2 px-2.5 rounded-lg text-xs font-bold border border-rose-500/70 bg-rose-950/75 text-rose-200 transition cursor-pointer'
+      : 'py-2 px-2.5 rounded-lg text-xs font-bold border border-slate-600 bg-slate-900/75 text-slate-300 hover:text-white transition cursor-pointer';
+  }
+
+  const lbl = document.getElementById('rehab-ajuste-monto-lbl');
+  if (lbl) lbl.innerText = esDev ? 'Valor a mermar / devolver ($ USD)' : 'Valor a recargar ($ USD)';
+
+  const cobroWrap = document.getElementById('rehab-ajuste-cobro-wrap');
+  if (cobroWrap) {
+    cobroWrap.classList.toggle('is-collapsed', esDev);
+    if (typeof cobroWrap.setAttribute === 'function') cobroWrap.setAttribute('aria-hidden', esDev ? 'true' : 'false');
+  }
+  actualizarPreviewAjusteCambioHab();
+}
+
+function actualizarPreviewAjusteCambioHab() {
+  const hab = habitacionSeleccionada;
+  const preview = document.getElementById('rehab-ajuste-preview');
+  const cobroAhora = Boolean(document.getElementById('rehab-cobro-ahora')?.checked);
+  const metWrap = document.getElementById('rehab-ajuste-metodo-wrap');
+  if (metWrap) {
+    metWrap.classList.toggle('is-collapsed', !cobroAhora);
+    if (typeof metWrap.setAttribute === 'function') metWrap.setAttribute('aria-hidden', cobroAhora ? 'false' : 'true');
+  }
+  if (!preview || !hab) return;
+
+  const tipo = document.getElementById('rehab-ajuste-tipo')?.value || 'recargo';
+  const monto = Math.max(0, Math.round((parseFloat(document.getElementById('rehab-ajuste-monto')?.value) || 0) * 100) / 100);
+  const pagAct = Number(hab.pagado || 0);
+  const debAct = Number(hab.debito || 0);
+
+  if (monto <= 0) {
+    preview.innerText = 'Ingrese el monto del ajuste para ver el resultado.';
+    return;
+  }
+
+  if (tipo === 'recargo') {
+    if (cobroAhora) {
+      preview.innerText = `Recargo +$${monto.toFixed(2)} cobrado ahora · Nuevo Pagado: $${(pagAct + monto).toFixed(2)} · Débito: $${debAct.toFixed(2)}`;
+    } else {
+      preview.innerText = `Recargo +$${monto.toFixed(2)} a cuenta · Pagado: $${pagAct.toFixed(2)} · Nuevo Débito: $${(debAct + monto).toFixed(2)}`;
+    }
+  } else {
+    const descDeb = Math.min(debAct, monto);
+    const devEfectivo = Math.round((monto - descDeb) * 100) / 100;
+    const nuevoPag = Math.max(0, Math.round((pagAct - devEfectivo) * 100) / 100);
+    const nuevoDeb = Math.max(0, Math.round((debAct - descDeb) * 100) / 100);
+    if (devEfectivo > pagAct + 0.001) {
+      preview.innerText = `El monto a devolver ($${devEfectivo.toFixed(2)}) supera lo pagado por el huésped ($${pagAct.toFixed(2)}).`;
+    } else if (devEfectivo > 0) {
+      preview.innerText = `Devolución desde Caja Hotel: -$${devEfectivo.toFixed(2)} · Pagado: $${nuevoPag.toFixed(2)} · Débito: $${nuevoDeb.toFixed(2)}`;
+    } else {
+      preview.innerText = `Descuento al débito: -$${descDeb.toFixed(2)} · Pagado: $${pagAct.toFixed(2)} · Nuevo Débito: $${nuevoDeb.toFixed(2)}`;
+    }
+  }
+}
+
 function abrirModalCambiarHab() {
   if (!habitacionSeleccionada) return;
   const habActual = habitacionSeleccionada;
@@ -263,22 +372,25 @@ function abrirModalCambiarHab() {
 
   const tarifaWrap = document.getElementById('rehab-tarifa-ajuste-wrap');
   const selModoTarifa = document.getElementById('rehab-modo-tarifa');
-  const fechaCorteLbl = document.getElementById('rehab-fecha-corte-lbl');
-  const bannerEl = document.getElementById('rehab-banner-info');
   const btnConf = document.getElementById('rehab-btn-confirmar');
   if (tarifaWrap) tarifaWrap.classList.toggle('hidden', !esOcupada);
   if (selModoTarifa) selModoTarifa.value = 'mantener';
-  if (fechaCorteLbl) fechaCorteLbl.innerText = fechaSeleccionada;
-  if (bannerEl) {
-    bannerEl.innerHTML = esOcupada
-      ? `<div class="flex items-center gap-1.5 font-bold text-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Cambio de Habitación en Estadía Activa (${nochesTransferir} noche(s) restantes):</div><p class="text-slate-300 leading-relaxed">Los días anteriores a <strong>${fechaSeleccionada}</strong> permanecerán en la <strong>Hab #${habActual.numero}</strong>. Desde hoy (${fechaSeleccionada}) en adelante el huésped pasará a la nueva habitación y la #${habActual.numero} quedará libre.</p>`
-      : `<div class="flex items-center gap-1.5 font-bold text-purple-300"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>Pre-asignación Tentativa vs. Check-in Oficial:</div><p class="text-slate-300 leading-relaxed">Esta asignación da una idea previa de la habitación que ocupará el huésped y bloquea el espacio en el Rack. Puede cambiarla las veces que necesite. El <strong>Check-in</strong> oficial se realiza al momento de la llegada física del huésped.</p>`;
-  }
+  const inpAjMonto = document.getElementById('rehab-ajuste-monto');
+  if (inpAjMonto) inpAjMonto.value = '';
+  const radDeb = document.getElementById('rehab-cobro-debito');
+  const radAho = document.getElementById('rehab-cobro-ahora');
+  if (radDeb) radDeb.checked = true;
+  if (radAho) radAho.checked = false;
+  seleccionarTipoAjusteCambioHab('recargo');
+  actualizarPanelAjusteTarifaCambioHab();
+
   if (btnConf) {
-    btnConf.innerHTML = `<svg class="w-4 h-4 text-purple-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg> ${esOcupada ? 'Trasladar a Nueva Habitación' : 'Reasignar Habitación'}`;
+    btnConf.innerHTML = `<svg class="w-4 h-4 text-purple-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg> ${esOcupada ? 'Trasladar Habitación' : 'Reasignar Habitación'}`;
   }
 
+  const origWrap = document.getElementById('rehab-origen-wrap');
   const origDesc = document.getElementById('rehab-origen-desc');
+  if (origWrap) origWrap.classList.toggle('hidden', !habActual.origenBooking);
   if (origDesc) origDesc.innerText = habActual.origenBooking ? `Booking.com (Reserva #${habActual.codigoBooking || ''})` : 'Reserva Directa PMS';
 
   const selectEl = document.getElementById('rehab-select-nueva-hab');
@@ -354,7 +466,7 @@ function cerrarModalCambiarHab() {
   document.getElementById('modal-cambiar-hab')?.classList.add('hidden');
 }
 
-function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaSeleccionada, modoTarifa = 'mantener') {
+function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaSeleccionada, modoTarifa = 'mantener', ajusteValor = null) {
   if (!habActual || habActual.estado !== 'ocupada') return null;
   const fechaRef = fechaCambio || fechaSeleccionada || FECHA_HOY;
   const destId = parseInt(nuevoId, 10);
@@ -399,9 +511,97 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   }
 
   const tarifaOrig = Number(habOrigen.tarifa || 0);
-  const tarifaFinal = (modoTarifa === 'nueva' && destinoInfo) ? Number(destinoInfo.tarifa) : tarifaOrig;
-  const diffTarifa = modoTarifa === 'nueva' ? (tarifaFinal - tarifaOrig) : 0;
-  const nuevoDebito = Math.max(0, Math.round(((Number(habOrigen.debito) || 0) + diffTarifa) * 100) / 100);
+  let tarifaFinal = (modoTarifa === 'nueva' && destinoInfo) ? Number(destinoInfo.tarifa) : tarifaOrig;
+  const diffTarifaNueva = modoTarifa === 'nueva' ? (tarifaFinal - tarifaOrig) : 0;
+  let nuevoPagado = Math.round((Number(habOrigen.pagado) || 0) * 100) / 100;
+  let nuevoDebito = Math.max(0, Math.round(((Number(habOrigen.debito) || 0) + diffTarifaNueva) * 100) / 100);
+  let nuevoTotalEstadia = Number(habOrigen.totalEstadia || (nuevoPagado + Number(habOrigen.debito || 0)) || tarifaOrig);
+  let ajusteResumenTxt = '';
+  let reembolsoCambio = null;
+  let montoDevolverEfectivo = 0;
+
+  if (modoTarifa === 'modificar' && ajusteValor) {
+    const tipoAj = ajusteValor.tipo === 'devolucion' ? 'devolucion' : 'recargo';
+    const montoAj = Math.round((parseFloat(ajusteValor.monto) || 0) * 100) / 100;
+    if (!Number.isFinite(montoAj) || montoAj <= 0) {
+      UIModal.aviso({
+        titulo: 'Valor de Ajuste Requerido',
+        mensaje: 'Ingrese un monto mayor a $0.00 para el recargo o devolución al cambiar de habitación.',
+        tipo: 'alerta'
+      });
+      return null;
+    }
+
+    if (tipoAj === 'recargo') {
+      const cobradoAhora = Boolean(ajusteValor.cobradoAhora);
+      const metAj = ajusteValor.metodoPago === 'Transferencia' ? 'Transferencia' : 'Efectivo';
+      nuevoTotalEstadia = Math.round((nuevoTotalEstadia + montoAj) * 100) / 100;
+      if (cobradoAhora) {
+        nuevoPagado = Math.round((nuevoPagado + montoAj) * 100) / 100;
+        if (typeof registrarIngresoHospedaje === 'function') {
+          registrarIngresoHospedaje(montoAj, metAj);
+        }
+        ajusteResumenTxt = `Recargo +$${montoAj.toFixed(2)} cobrado (${metAj})`;
+      } else {
+        nuevoDebito = Math.round((nuevoDebito + montoAj) * 100) / 100;
+        if (sesionActiva) {
+          sesionActiva.totalDebito = Math.round(((sesionActiva.totalDebito || 0) + montoAj) * 100) / 100;
+        }
+        ajusteResumenTxt = `Recargo +$${montoAj.toFixed(2)} a débito`;
+      }
+    } else {
+      const descDeb = Math.min(nuevoDebito, montoAj);
+      montoDevolverEfectivo = Math.round((montoAj - descDeb) * 100) / 100;
+      if (montoDevolverEfectivo > nuevoPagado + 0.001) {
+        UIModal.aviso({
+          titulo: 'Devolución Excede lo Pagado',
+          mensaje: `No puede devolver $${montoDevolverEfectivo.toFixed(2)} porque el huésped solo ha pagado $${nuevoPagado.toFixed(2)}.`,
+          tipo: 'alerta'
+        });
+        return null;
+      }
+      if (montoDevolverEfectivo > 0 && typeof obtenerEfectivoEnCaja === 'function') {
+        const efDisp = obtenerEfectivoEnCaja('hospedaje');
+        if (montoDevolverEfectivo > efDisp + 0.001) {
+          UIModal.aviso({
+            titulo: 'Fondos Insuficientes en Caja Hotel',
+            mensaje: `Solo dispone de $${efDisp.toFixed(2)} en Caja Hotel para realizar la devolución de $${montoDevolverEfectivo.toFixed(2)}.`,
+            tipo: 'alerta'
+          });
+          return null;
+        }
+      }
+
+      nuevoDebito = Math.max(0, Math.round((nuevoDebito - descDeb) * 100) / 100);
+      nuevoPagado = Math.max(0, Math.round((nuevoPagado - montoDevolverEfectivo) * 100) / 100);
+      nuevoTotalEstadia = Math.max(0, Math.round((nuevoTotalEstadia - montoAj) * 100) / 100);
+      if (descDeb > 0 && sesionActiva) {
+        sesionActiva.totalDebito = Math.max(0, Math.round(((sesionActiva.totalDebito || 0) - descDeb) * 100) / 100);
+      }
+      if (montoDevolverEfectivo > 0) {
+        if (typeof registrarEgresoHospedaje === 'function') {
+          registrarEgresoHospedaje(montoDevolverEfectivo);
+        }
+        if (sesionActiva) {
+          sesionActiva.totalReembolsos = Math.round(((sesionActiva.totalReembolsos || 0) + montoDevolverEfectivo) * 100) / 100;
+        }
+        const horaDev = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
+        const opDev = typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : (sesionActiva?.empleado?.nombre || 'Sistema');
+        reembolsoCambio = {
+          id: 'REEM-' + Date.now().toString(36),
+          fecha: fechaRef,
+          hora: horaDev,
+          monto: montoDevolverEfectivo,
+          metodo: 'Efectivo',
+          motivo: `Ajuste por cambio de habitación (#${habOrigen.numero} -> #${habDestino.numero})`,
+          operador: opDev
+        };
+      }
+      ajusteResumenTxt = montoDevolverEfectivo > 0
+        ? `Reducción -$${montoAj.toFixed(2)} (Devolución Caja Hotel: -$${montoDevolverEfectivo.toFixed(2)})`
+        : `Descuento a débito: -$${descDeb.toFixed(2)}`;
+    }
+  }
 
   if (typeof liberarDiasFuturosEstancia === 'function') {
     liberarDiasFuturosEstancia(habOrigen, fechaRef);
@@ -424,7 +624,8 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   habDestino.horaEntrada = habOrigen.horaEntrada || habOrigen.horaRegistro || null;
   habDestino.horaPago = habOrigen.horaPago || habOrigen.horaRegistro || null;
   habDestino.tarifa = tarifaFinal;
-  habDestino.pagado = Math.round((Number(habOrigen.pagado) || 0) * 100) / 100;
+  habDestino.totalEstadia = nuevoTotalEstadia;
+  habDestino.pagado = nuevoPagado;
   habDestino.debito = nuevoDebito;
   habDestino.metodoPago = habOrigen.metodoPago || null;
   habDestino.nota = habOrigen.nota || '';
@@ -438,8 +639,8 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   habDestino.cargosBar = [...(habOrigen.cargosBar || [])];
   habDestino.cargosLavanderia = [...(habOrigen.cargosLavanderia || [])];
   habDestino.cargosPrestamo = [...(habOrigen.cargosPrestamo || [])];
-  habDestino.reembolsos = [...(habOrigen.reembolsos || [])];
-  habDestino.totalReembolsado = Number(habOrigen.totalReembolsado || 0);
+  habDestino.reembolsos = [...(habOrigen.reembolsos || []), ...(reembolsoCambio ? [reembolsoCambio] : [])];
+  habDestino.totalReembolsado = Math.round((Number(habOrigen.totalReembolsado || 0) + montoDevolverEfectivo) * 100) / 100;
   habDestino.registradoPor = habOrigen.registradoPor || (typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : 'Sin Operador');
   habDestino.turnoRegistro = habOrigen.turnoRegistro || null;
   habDestino.horaRegistro = habOrigen.horaRegistro || null;
@@ -532,12 +733,13 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
 
   registrarAccion(
     'CAMBIO HABITACION',
-    `Traslado activo: Hab #${habOrigen.numero} -> #${habDestino.numero} (${habDestino.huesped?.nombre || 'Huésped'}) · ${nochesRestantes} noche(s) desde ${fechaRef}`,
+    `Traslado activo: Hab #${habOrigen.numero} -> #${habDestino.numero} (${habDestino.huesped?.nombre || 'Huésped'}) · ${nochesRestantes} noche(s) desde ${fechaRef}${ajusteResumenTxt ? ' · ' + ajusteResumenTxt : ''}`,
     habDestino.numero
   );
 
   guardarStorage('registros_diarios', registrosDiarios, true);
   if (sesionActiva) guardarStorage('sesion_activa', sesionActiva, true);
+  if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
 
   if (typeof cerrarModalCambiarHab === 'function') cerrarModalCambiarHab();
   if (typeof cerrarModalDetalle === 'function') cerrarModalDetalle();
@@ -549,12 +751,12 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   UIModal.aviso({
     titulo: 'Cambio de Habitación Realizado',
     subtitulo: `Fecha de traslado: ${fechaRef} · ${nochesRestantes} noche(s) restantes`,
-    mensaje: `El huésped "${habDestino.huesped?.nombre || 'Huésped'}" fue trasladado de la Hab #${habOrigen.numero} a la Hab #${habDestino.numero}. Los días previos en #${habOrigen.numero} se conservan intactos.`,
+    mensaje: `El huésped "${habDestino.huesped?.nombre || 'Huésped'}" fue trasladado de la Hab #${habOrigen.numero} a la Hab #${habDestino.numero}.${ajusteResumenTxt ? ' ' + ajusteResumenTxt + '.' : ''}`,
     tipo: 'exito',
     detalles: [
       { etiqueta: 'Habitación Anterior (Libre hoy)', valor: '#' + habOrigen.numero },
       { etiqueta: 'Nueva Habitación Activa', valor: `#${habDestino.numero} (${destinoInfo ? destinoInfo.piso : '-'})` },
-      { etiqueta: 'Tarifa Aplicada', valor: `$${Number(tarifaFinal).toFixed(2)}` },
+      ...(ajusteResumenTxt ? [{ etiqueta: 'Ajuste de Valor', valor: ajusteResumenTxt }] : [{ etiqueta: 'Tarifa Aplicada', valor: `$${Number(tarifaFinal).toFixed(2)}` }]),
       { etiqueta: 'Pagado / Saldo', valor: `$${Number(habDestino.pagado).toFixed(2)} / $${Number(habDestino.debito).toFixed(2)}` }
     ]
   });
@@ -578,8 +780,18 @@ function confirmarReasignarHabitacion() {
   }
 
   if (habActual.estado === 'ocupada') {
-    const modoTarifa = document.getElementById('rehab-modo-tarifa')?.value === 'nueva' ? 'nueva' : 'mantener';
-    ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaSeleccionada, modoTarifa);
+    const modoRaw = document.getElementById('rehab-modo-tarifa')?.value || 'mantener';
+    const modoTarifa = (modoRaw === 'modificar' || modoRaw === 'nueva') ? modoRaw : 'mantener';
+    let ajusteValor = null;
+    if (modoTarifa === 'modificar') {
+      ajusteValor = {
+        tipo: document.getElementById('rehab-ajuste-tipo')?.value === 'devolucion' ? 'devolucion' : 'recargo',
+        monto: parseFloat(document.getElementById('rehab-ajuste-monto')?.value) || 0,
+        cobradoAhora: Boolean(document.getElementById('rehab-cobro-ahora')?.checked),
+        metodoPago: document.getElementById('rehab-ajuste-metodo')?.value || 'Efectivo'
+      };
+    }
+    ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaSeleccionada, modoTarifa, ajusteValor);
     return;
   }
 

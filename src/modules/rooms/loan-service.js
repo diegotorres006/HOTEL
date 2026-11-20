@@ -73,7 +73,8 @@ function confirmarCargoPrestamo() {
 
   const conceptoRaw = (document.getElementById('prest-concepto')?.value || '').replace(/[<>]/g, '').trim();
   const concepto = conceptoRaw || 'Pago de pedido / préstamo al huésped';
-  const descontarCaja = Boolean(document.getElementById('prest-descontar-caja')?.checked);
+  // Siempre se descuenta automáticamente del efectivo de Caja Hotel
+  const descontarCaja = true;
   const monto = valMonto.valor;
   const horaActual = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
   const operador = typeof obtenerOperadorActivoNombre === 'function'

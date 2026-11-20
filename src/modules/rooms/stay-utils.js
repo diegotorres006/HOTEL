@@ -3,6 +3,25 @@
    Archivo: src/modules/rooms/stay-utils.js
    ========================================================================== */
 
+/**
+ * Determina si una habitación ocupada requiere "Verificación de Mediodía (12:00 PM)".
+ * Regla oficial hotelera:
+ *  - Solo aplica en la fecha actual (HOY) y después de las 12:00 PM.
+ *  - Solo aplica a estadías por noche (no Momentos) cuyo ingreso fue un DÍA ANTERIOR (fechaIngreso < FECHA_HOY)
+ *    y cuya salida corresponde a hoy o ya venció (fechaSalida <= FECHA_HOY).
+ *  - Un huésped que ingresó HOY mismo tiene salida mañana y nunca dispara verificación de mediodía hoy.
+ */
+function esPendienteVerificacionMediodia(hab, fechaRef = (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY)) {
+  if (!hab || hab.estado !== 'ocupada' || hab.esMomento) return false;
+  if (fechaRef !== FECHA_HOY) return false;
+  if (typeof esPost12PM === 'function' && !esPost12PM()) return false;
+  const fIng = String(hab.fechaIngreso || '').trim();
+  const fSal = String(hab.fechaSalida || '').trim();
+  if (fIng && fIng >= FECHA_HOY) return false;
+  if (fSal) return fSal <= FECHA_HOY;
+  return Boolean(hab.venceHoy && fIng && fIng < FECHA_HOY);
+}
+
 function obtenerToallasDia(hab, fechaStr) {
   if (!hab) return 0;
   const mapa = hab.toallasPorDia;
@@ -103,7 +122,7 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
   habOrigen.fechaIngreso = fechaInicio;
   habOrigen.fechaSalida = habOrigen.esMomento ? fechaInicio : sumarDiasISO(fechaInicio, totalNoches);
   habOrigen.esContinuacionEstancia = false;
-  habOrigen.venceHoy = totalNoches === 1;
+  habOrigen.venceHoy = false;
 
   if (!habOrigen.toallasPorDia || typeof habOrigen.toallasPorDia !== 'object') {
     habOrigen.toallasPorDia = {};
@@ -125,7 +144,7 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
     hDia.estado = habOrigen.estado;
     hDia.esContinuacionEstancia = true;
     hDia.estanciaId = habOrigen.estanciaId;
-    hDia.venceHoy = (i === totalNoches - 1);
+    hDia.venceHoy = (fDia >= habOrigen.fechaSalida);
     hDia.noches = totalNoches;
     hDia.fechaIngreso = habOrigen.fechaIngreso;
     hDia.fechaSalida = habOrigen.fechaSalida;

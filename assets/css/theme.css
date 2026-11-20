@@ -238,21 +238,25 @@ header,
 }
 .text-emerald-700,
 .text-emerald-800,
-.text-emerald-900 {
+.text-emerald-900,
+.text-emerald-950 {
   color: #6ee7b7 !important;
 }
 .text-amber-700,
 .text-amber-800,
-.text-amber-900 {
-  color: #fcd34d !important;
+.text-amber-900,
+.text-amber-950 {
+  color: #fde68a !important;
 }
 .text-rose-700,
 .text-rose-800,
-.text-rose-900 {
+.text-rose-900,
+.text-rose-950 {
   color: #fda4af !important;
 }
 .text-purple-700,
 .text-purple-900,
+.text-purple-950,
 .text-indigo-700 {
   color: #d8b4fe !important;
 }

@@ -5,11 +5,11 @@
       <div class="flex items-center gap-3">
         <span id="det-hab-num" class="bg-blue-700 text-white font-mono font-bold text-base px-3 py-1 rounded">#01</span>
         <div>
-          <h3 id="det-hab-estado" class="font-bold text-white text-sm uppercase tracking-wide">Ficha de Habitación</h3>
-          <p id="det-hab-tipo" class="text-xs text-slate-300"></p>
+          <h3 id="det-hab-estado" class="font-bold text-white text-sm uppercase tracking-wide hn-font-serif">Información del Huésped</h3>
+          <p id="det-hab-tipo" class="hidden text-xs text-slate-300"></p>
         </div>
       </div>
-      <button onclick="cerrarModalDetalle()" class="text-slate-400 hover:text-white p-1">
+      <button onclick="cerrarModalDetalle()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
     </div>
@@ -83,36 +83,36 @@
         </div>
       </div>
 
-      <!-- Control de Aseo / Limpieza (Por defecto: Sí Aseo) -->
-      <div id="det-aseo-wrap" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-        <label for="det-no-aseo-check" class="flex items-center gap-2.5 cursor-pointer select-none flex-1 min-w-[200px]">
-          <input type="checkbox" id="det-no-aseo-check" onchange="cambiarEstadoAseoDesdeDetalle(this.checked)"
-            class="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer">
-          <div>
-            <span class="block text-xs font-bold text-slate-800">No desea aseo (No hacer limpieza)</span>
-            <span class="block text-[10px] text-slate-500">Por defecto viene en Sí Aseo. Marque este check si el huésped avisa que no desea limpieza.</span>
-          </div>
-        </label>
-        <span id="det-aseo-badge" class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-300">
-          ✓ Sí Aseo
-        </span>
-      </div>
-
-      <!-- Control Modificable de Toallas por Día -->
-      <div id="det-toallas-dia-wrap" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span class="text-[10px] uppercase font-bold text-slate-500 block">Toallas Solicitadas Hoy (<span id="det-toallas-fecha-lbl" class="font-mono text-sky-300"></span>)</span>
-            <span class="text-[10px] text-slate-400">Se guarda por día sin alterar el registro de días anteriores</span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="ajustarToallasDesdeDetalle(-1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-center">-</button>
-            <input type="number" id="det-toallas-hoy-input" min="0" max="20" value="0" onchange="guardarToallasDesdeDetalle(this.value)"
-              class="towel-stepper-input text-xs py-1">
-            <button type="button" onclick="ajustarToallasDesdeDetalle(1)" class="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-center">+</button>
-          </div>
+      <!-- Fila Compacta 50/50: Aseo Simple (Izquierda) + Toallas del Día (Derecha) -->
+      <div id="det-fila-aseo-toallas" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch">
+        <!-- Mitad Izquierda: Check simple de Aseo -->
+        <div id="det-aseo-wrap" class="hidden bg-slate-50 px-3 py-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+          <label for="det-no-aseo-check" class="flex items-center gap-2 cursor-pointer select-none min-w-0">
+            <input type="checkbox" id="det-no-aseo-check" onchange="cambiarEstadoAseoDesdeDetalle(this.checked)"
+              class="w-4 h-4 rounded border-slate-400 text-rose-500 focus:ring-rose-500 cursor-pointer shrink-0">
+            <span class="text-xs font-bold text-slate-900 truncate">No desea aseo</span>
+          </label>
+          <span id="det-aseo-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-950/90 text-emerald-300 border border-emerald-600/60 shrink-0">
+            ✓ Sí Aseo
+          </span>
         </div>
-        <div id="det-toallas-historial" class="text-[10.5px] font-mono text-slate-400 pt-1 border-t border-slate-200"></div>
+
+        <!-- Mitad Derecha: Toallas del Día -->
+        <div id="det-toallas-dia-wrap" class="hidden bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 flex flex-col justify-center gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[10.5px] uppercase font-bold text-slate-300 block leading-tight">Toallas</span>
+              <span id="det-toallas-fecha-lbl" class="font-mono text-[10px] text-sky-300 block"></span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="ajustarToallasDesdeDetalle(-1)" class="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-[#d4b06a] text-white font-bold text-sm flex items-center justify-center transition cursor-pointer">−</button>
+              <input type="number" id="det-toallas-hoy-input" min="0" max="20" value="0" onchange="guardarToallasDesdeDetalle(this.value)"
+                class="no-number-spinner w-10 h-7 rounded-md bg-slate-950 border border-slate-600 text-center font-mono font-bold text-xs text-white focus:outline-none">
+              <button type="button" onclick="ajustarToallasDesdeDetalle(1)" class="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-[#d4b06a] text-white font-bold text-sm flex items-center justify-center transition cursor-pointer">+</button>
+            </div>
+          </div>
+          <div id="det-toallas-historial" class="hidden text-[9.5px] font-mono text-slate-400 truncate"></div>
+        </div>
       </div>
 
       <!-- Servicio de Lavandería Imputado a la Habitación -->
@@ -127,21 +127,21 @@
       </div>
 
       <!-- Préstamos / Pagos de Pedidos Imputados al Huésped -->
-      <!-- Control: Huésped No Llegó a Dormir / Revisión de Pertenencias -->
-      <div id="det-seccion-ausencia" class="hidden bg-amber-50 p-3 rounded-lg border border-amber-200 space-y-2">
+      <!-- Control: Huésped No Llegó a Dormir / Revisión de Pertenencias (Alto Contraste Ejecutivo) -->
+      <div id="det-seccion-ausencia" class="hidden bg-amber-950/55 p-3 rounded-lg border border-amber-500/45 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-amber-950">
-            <input type="checkbox" id="det-ausencia-check" onchange="toggleNoLlegoADormirDesdeDetalle(this.checked)" class="rounded border-amber-400 text-amber-700">
+          <label for="det-ausencia-check" class="flex items-center gap-2 cursor-pointer text-xs font-bold text-amber-100 select-none">
+            <input type="checkbox" id="det-ausencia-check" onchange="toggleNoLlegoADormirDesdeDetalle(this.checked)" class="w-4 h-4 rounded border-amber-400 text-amber-500 cursor-pointer">
             <span>Huésped no llegó a dormir</span>
           </label>
-          <span id="det-ausencia-badge" class="hidden px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-amber-200 text-amber-950 border border-amber-400">
+          <span id="det-ausencia-badge" class="hidden px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-amber-900/90 text-amber-200 border border-amber-500/70">
             Pendiente revisar
           </span>
         </div>
-        <div id="det-ausencia-revision-wrap" class="hidden pt-1 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-2">
-          <label for="det-ausencia-estado" class="text-[11px] font-semibold text-amber-900">Estado de revisión / cosas:</label>
+        <div id="det-ausencia-revision-wrap" class="hidden pt-2 border-t border-amber-500/30 flex flex-wrap items-center justify-between gap-2">
+          <label for="det-ausencia-estado" class="text-[11px] font-semibold text-amber-200">Estado de revisión / cosas:</label>
           <select id="det-ausencia-estado" onchange="cambiarEstadoRevisionAusenciaDesdeDetalle(this.value)"
-            class="px-2.5 py-1 border border-amber-300 rounded-md text-xs font-semibold bg-white text-slate-800 outline-none focus:border-amber-500">
+            class="px-2.5 py-1 border border-amber-500/50 rounded-md text-xs font-semibold bg-slate-950 text-white outline-none focus:border-amber-400">
             <option value="pendiente_revisar">Pendiente revisar habitación</option>
             <option value="revisada_sin_cosas">Revisada · Sin cosas dentro</option>
             <option value="revisada_con_cosas">Revisada · Con cosas / equipaje</option>
@@ -209,21 +209,77 @@
         </div>
       </div>
 
-      <div id="det-acciones-container" class="pt-3 border-t border-slate-200 flex justify-between items-center">
-        <button id="btn-det-lista-negra" onclick="reportarHuespedListaNegra()" class="text-red-400 hover:text-red-300 font-semibold underline text-[11px]">
-          Reportar Incidencia / Restringir
+      <!-- Acciones Ejecutivas Translúcidas con Brillo y Color (estilo botón Gastos) -->
+      <div id="det-acciones-container" class="pt-3 border-t border-slate-200 space-y-3">
+        <!-- Botón Destacado de Cobro cuando existe Débito / Saldo Pendiente -->
+        <button type="button" id="btn-det-abonar" onclick="agregarAbonoReservaModal()"
+          class="hidden hn-glass-action w-full bg-emerald-950/75 hover:bg-emerald-900/85 text-emerald-200 border border-emerald-500/65 hover:border-emerald-400 font-bold px-4 py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span id="btn-det-abonar-txt">Cobrar Débito</span>
         </button>
-        <div class="flex gap-2 flex-wrap justify-end">
-          <button id="btn-det-hacer-checkin" onclick="iniciarCheckinDesdeDetalleReserva()" class="hidden bg-emerald-700 hover:bg-emerald-600 text-white font-semibold px-3.5 py-2 rounded-lg text-xs transition">Registrar Check-in Ahora</button>
-          <button id="btn-det-cambiar-hab" onclick="cambiarHabitacionDesdeDetalleReserva()" class="hidden bg-purple-700 hover:bg-purple-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition shadow-xs">⇄ Cambiar Habitación</button>
-          <button id="btn-det-agregar-lavanderia" onclick="abrirModalLavanderiaDesdeDetalle()" class="hidden bg-sky-700 hover:bg-sky-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">+ Lavandería</button>
-          <button id="btn-det-agregar-prestamo" onclick="abrirModalPrestamoDesdeDetalle()" class="hidden bg-amber-700 hover:bg-amber-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">+ Préstamo / Pedido</button>
-          <button id="btn-det-reembolso" onclick="abrirModalReembolsoDesdeDetalle()" class="hidden bg-rose-700 hover:bg-rose-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Reembolso / Devolución</button>
-          <button id="btn-det-extender" onclick="extenderEstadiaModal()" class="hidden bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-2 rounded-lg">Renovar +1 Día</button>
-          <button id="btn-det-checkout" onclick="abrirModalCheckout()" class="hidden bg-red-700 hover:bg-red-800 text-white font-semibold px-3.5 py-2 rounded-lg">Registrar Salida (Check-out)</button>
-          <button id="btn-det-abonar" onclick="agregarAbonoReservaModal()" class="hidden bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-3 py-2 rounded-lg">Registrar Abono</button>
-          <button id="btn-det-cancelar-reserva" onclick="cancelarReservaModal()" class="hidden bg-red-700 hover:bg-red-800 text-white font-semibold px-3 py-2 rounded-lg">Anular Reserva</button>
-          <button id="btn-det-cerrar-pasado" onclick="cerrarModalDetalle()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-4 py-2 rounded-lg">Cerrar</button>
+
+        <!-- Cuadrícula Ordenada de Acciones Operativas Translúcidas -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" id="btn-det-hacer-checkin" onclick="iniciarCheckinDesdeDetalleReserva()"
+            class="hidden hn-glass-action bg-emerald-950/70 hover:bg-emerald-900/80 text-emerald-200 border border-emerald-600/60 hover:border-emerald-400 font-semibold px-3 py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span>Registrar Ingreso</span>
+          </button>
+
+          <button type="button" id="btn-det-cambiar-hab" onclick="cambiarHabitacionDesdeDetalleReserva()"
+            class="hidden hn-glass-action bg-purple-950/65 hover:bg-purple-900/75 text-purple-200 border border-purple-500/55 hover:border-purple-400 font-semibold px-3 py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-purple-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            <span>Cambiar Habitación</span>
+          </button>
+
+          <button type="button" id="btn-det-agregar-lavanderia" onclick="abrirModalLavanderiaDesdeDetalle()"
+            class="hidden hn-glass-action bg-sky-950/65 hover:bg-sky-900/75 text-sky-200 border border-sky-500/55 hover:border-sky-400 font-semibold px-3 py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+            <span>Lavandería</span>
+          </button>
+
+          <button type="button" id="btn-det-agregar-prestamo" onclick="abrirModalPrestamoDesdeDetalle()"
+            class="hidden hn-glass-action bg-amber-950/65 hover:bg-amber-900/75 text-amber-200 border border-amber-500/55 hover:border-amber-400 font-semibold px-3 py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span>Préstamo / Pedido</span>
+          </button>
+
+          <button type="button" id="btn-det-extender" onclick="extenderEstadiaModal()"
+            class="hidden hn-glass-action bg-indigo-950/65 hover:bg-indigo-900/75 text-indigo-200 border border-indigo-500/55 hover:border-indigo-400 font-semibold px-3 py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>Agregar +1 Día</span>
+          </button>
+
+          <button type="button" id="btn-det-reembolso" onclick="abrirModalReembolsoDesdeDetalle()"
+            class="hidden hn-glass-action bg-rose-950/65 hover:bg-rose-900/75 text-rose-200 border border-rose-500/55 hover:border-rose-400 font-semibold px-3 py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+            <span>Reembolso</span>
+          </button>
+
+          <button type="button" id="btn-det-cancelar-reserva" onclick="cancelarReservaModal()"
+            class="hidden hn-glass-action bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border border-rose-500/60 hover:border-rose-400 font-semibold px-3 py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <span>Anular Reserva</span>
+          </button>
+        </div>
+
+        <!-- Fila Inferior: Incidencia (izq) y Salida Check-out / Cerrar (der) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700/50">
+          <button type="button" id="btn-det-lista-negra" onclick="reportarHuespedListaNegra()"
+            class="text-rose-400 hover:text-rose-300 font-semibold underline text-[11px] cursor-pointer">
+            Reportar Incidencia / Restringir
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-det-checkout" onclick="abrirModalCheckout()"
+              class="hidden hn-glass-action bg-red-950/80 hover:bg-red-900/90 text-red-100 border border-red-500/70 hover:border-red-400 font-bold px-4 py-2 rounded-lg text-xs transition flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+              <span>Registrar Salida (Check-out)</span>
+            </button>
+            <button type="button" id="btn-det-cerrar-pasado" onclick="cerrarModalDetalle()"
+              class="hidden hn-glass-action bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold px-4 py-2 rounded-lg text-xs transition cursor-pointer">
+              Cerrar
+            </button>
+          </div>
         </div>
       </div>
     </div>

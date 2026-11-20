@@ -217,6 +217,7 @@ const UIModal = {
       'modal-detalle-hab': () => { if (typeof cerrarModalDetalle === 'function') cerrarModalDetalle(); },
       'modal-abono-reserva': () => { if (typeof cerrarModalAbonoReserva === 'function') cerrarModalAbonoReserva(); },
       'modal-cambiar-hab': () => { if (typeof cerrarModalCambiarHab === 'function') cerrarModalCambiarHab(); },
+      'modal-renovar-estadia': () => { if (typeof cerrarModalRenovarEstadia === 'function') cerrarModalRenovarEstadia(); },
       'modal-checkout': () => { if (typeof cerrarModalCheckout === 'function') cerrarModalCheckout(); },
       'modal-cierre-sesion': () => document.getElementById('modal-cierre-sesion')?.classList.add('hidden'),
       'modal-venta-bar': () => { if (typeof cerrarModalVentaRapida === 'function') cerrarModalVentaRapida(); },
@@ -260,7 +261,7 @@ const UIModal = {
     if (typeof document === 'undefined') return;
     [
       'modal-checkin', 'modal-detalle-hab', 'modal-abono-reserva',
-      'modal-cambiar-hab', 'modal-checkout', 'modal-cierre-sesion',
+      'modal-cambiar-hab', 'modal-renovar-estadia', 'modal-checkout', 'modal-cierre-sesion',
       'modal-venta-bar', 'modal-arqueo', 'modal-d2fac', 'modal-booking',
       'modal-admin-panel', 'modal-admin-producto-form',
       'modal-admin-empleado-form', 'modal-admin-hab-form',
@@ -295,6 +296,7 @@ const UIModal = {
       'modal-detalle-hab',
       'modal-abono-reserva',
       'modal-cambiar-hab',
+      'modal-renovar-estadia',
       'modal-checkout',
       'modal-cierre-sesion',
       'modal-venta-bar',

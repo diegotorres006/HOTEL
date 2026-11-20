@@ -4,15 +4,18 @@
    ========================================================================== */
 
 function abrirModalDetalle(hab, contexto) {
-  const post12 = esPost12PM();
-  const pendiente = (fechaSeleccionada === FECHA_HOY) && hab.venceHoy && post12;
+  const pendiente = typeof esPendienteVerificacionMediodia === 'function'
+    ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
+    : false;
 
   document.getElementById('det-hab-num').innerText = '#' + hab.numero;
-  const tarifaAplicadaTxt = (hab.huesped && Number(hab.totalEstadia || 0) > 0)
-    ? ` · Aplicada: $${Number(hab.totalEstadia).toFixed(2)}`
-    : '';
-  const banoDetTxt = hab.conBano === false ? 'Sin baño' : 'Con baño';
-  document.getElementById('det-hab-tipo').innerText = (hab.piso || '') + ' · ' + hab.tipo + ' (' + (hab.descripcionCamas || '') + ' · ' + banoDetTxt + ') · Capacidad: ' + (hab.capacidad || hab.camas) + ' pers. · Base $' + hab.tarifa + '.00 / noche' + tarifaAplicadaTxt;
+  const elTipoDet = document.getElementById('det-hab-tipo');
+  if (elTipoDet) {
+    elTipoDet.innerText = '';
+    elTipoDet.classList.add('hidden');
+  }
+  const elEstDet = document.getElementById('det-hab-estado');
+  if (elEstDet) elEstDet.innerText = 'Información del Huésped';
   document.getElementById('det-huesped-nombre').innerText = hab.huesped?.nombre || '—';
   document.getElementById('det-huesped-ci').innerText = hab.huesped?.cedula || '—';
   document.getElementById('det-huesped-proc').innerText = hab.huesped?.procedencia || '—';
@@ -138,41 +141,38 @@ function abrirModalDetalle(hab, contexto) {
   [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav, btnPrest, btnReemb].forEach(el => { if (el) el.classList.add('hidden'); });
 
   if (contexto === 'pasado') {
-    document.getElementById('det-hab-estado').innerText = 'Archivo Histórico (Solo Lectura)';
     avisoPas.classList.remove('hidden');
     btnCer.classList.remove('hidden');
   } else if (contexto === 'reserva' || hab.estado === 'reservada') {
-    document.getElementById('det-hab-estado').innerText = hab.origenBooking ? 'Habitación Pre-Asignada (Booking.com)' : 'Habitación con Reserva Pendiente';
     avisoRes.classList.remove('hidden');
     if (btnCheckin) btnCheckin.classList.remove('hidden');
-
-
-    if (btnPrest) {
-      btnPrest.classList.remove('hidden');
-      if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
-      if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
-  
-  
-    }
-
+    if (btnPrest) btnPrest.classList.remove('hidden');
+    if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
+    if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
 
     btnLN.classList.remove('hidden');
-    btnAb.classList.remove('hidden');
+    if (btnAb) {
+      btnAb.classList.remove('hidden');
+      const txtAb = document.getElementById('btn-det-abonar-txt');
+      if (txtAb) {
+        const debRes = Number(hab.debito || 0);
+        txtAb.innerText = debRes > 0.05 ? `Registrar Abono / Cobrar ($${debRes.toFixed(2)})` : 'Registrar Abono';
+      }
+    }
     btnCan.classList.remove('hidden');
   } else {
-    document.getElementById('det-hab-estado').innerText = pendiente ? 'Verificación de Salida (12:00 PM)' : 'Habitación Ocupada (Check-in Realizado)';
     if (pendiente) alerta12.classList.remove('hidden');
     if (btnLav) btnLav.classList.remove('hidden');
-    if (btnPrest) {
-      btnPrest.classList.remove('hidden');
-      if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
-      if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
-  
-  
+    if (btnPrest) btnPrest.classList.remove('hidden');
+    if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
+    if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
+
+    const debAct = Number(hab.debito || 0);
+    if (debAct > 0.05 && btnAb) {
+      btnAb.classList.remove('hidden');
+      const txtAb = document.getElementById('btn-det-abonar-txt');
+      if (txtAb) txtAb.innerText = `Cobrar Débito Pendiente ($${debAct.toFixed(2)})`;
     }
-
-
-    if (Number(hab.debito || 0) > 0.05 && btnAb) btnAb.classList.remove('hidden');
     btnLN.classList.remove('hidden');
     btnExt.classList.remove('hidden');
     btnCO.classList.remove('hidden');
@@ -287,11 +287,11 @@ function actualizarBadgeAseoDetalle(noAseo) {
   const badge = document.getElementById('det-aseo-badge');
   if (!badge) return;
   if (noAseo) {
-    badge.innerText = 'NO ASEO (No limpiar)';
-    badge.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-rose-100 text-rose-800 border border-rose-300';
+    badge.innerText = 'NO ASEO';
+    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-rose-950/90 text-rose-300 border border-rose-500/60 shrink-0';
   } else {
-    badge.innerText = '✓ Sí Aseo (Limpiar)';
-    badge.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 border border-emerald-300';
+    badge.innerText = '✓ Sí Aseo';
+    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-950/90 text-emerald-300 border border-emerald-600/60 shrink-0';
   }
 }
 
@@ -375,13 +375,13 @@ function renderSeccionAusenciaDetalle(hab, contexto) {
     if (flag) {
       if (estadoRev === 'revisada_sin_cosas') {
         badge.innerText = 'Revisada · Sin cosas';
-        badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-900 border border-emerald-300';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-emerald-950/90 text-emerald-200 border border-emerald-500/60';
       } else if (estadoRev === 'revisada_con_cosas') {
         badge.innerText = 'Revisada · Con cosas';
-        badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-amber-200 text-amber-950 border border-amber-400';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-amber-900/90 text-amber-200 border border-amber-500/70';
       } else {
         badge.innerText = 'No llegó · Pendiente revisar';
-        badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-rose-100 text-rose-900 border border-rose-300';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-rose-950/90 text-rose-200 border border-rose-500/70';
       }
     }
   }
@@ -513,33 +513,145 @@ function renderSeccionReembolsosDetalle(hab) {
   }).join('');
 }
 
+function toggleMetodoCobroRenovacion(cobradoAhora) {
+  const wrap = document.getElementById('ren-metodo-wrap');
+  if (wrap) {
+    wrap.classList.toggle('is-collapsed', !cobradoAhora);
+    if (typeof wrap.setAttribute === 'function') wrap.setAttribute('aria-hidden', cobradoAhora ? 'false' : 'true');
+  }
+}
+
+function abrirModalRenovarEstadia() {
+  if (!habitacionSeleccionada) return;
+  const hab = habitacionSeleccionada;
+  const nochesActual = Number(hab.noches || 1);
+  const inicio = hab.fechaIngreso || fechaSeleccionada;
+  const nuevaFechaSal = typeof sumarDiasISO === 'function' ? sumarDiasISO(inicio, nochesActual + 1) : '';
+  const valorSugerido = Number(hab.tarifaCobrada || hab.tarifa || 0);
+
+  const setT = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+  setT('ren-hab-badge', '#' + hab.numero);
+  setT('ren-huesped-nombre', hab.huesped?.nombre || 'Huésped Titular');
+  setT('ren-nueva-salida', `${typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(nuevaFechaSal) : nuevaFechaSal} (${nochesActual + 1} noches)`);
+
+  const inpMonto = document.getElementById('ren-monto');
+  if (inpMonto) inpMonto.value = valorSugerido > 0 ? valorSugerido.toFixed(2) : '';
+
+  const radDeb = document.getElementById('ren-cobro-debito');
+  const radAho = document.getElementById('ren-cobro-ahora');
+  if (radDeb) radDeb.checked = true;
+  if (radAho) radAho.checked = false;
+  const selMet = document.getElementById('ren-metodo-pago');
+  if (selMet) selMet.value = 'Efectivo';
+  toggleMetodoCobroRenovacion(false);
+
+  const modal = document.getElementById('modal-renovar-estadia');
+  if (modal) {
+    modal.classList.remove('hidden');
+    setTimeout(() => inpMonto?.focus(), 100);
+  }
+}
+
+function cerrarModalRenovarEstadia() {
+  const modal = document.getElementById('modal-renovar-estadia');
+  if (modal) modal.classList.add('hidden');
+}
+
+function confirmarRenovacionEstadia(opcionesDirectas = null) {
+  if (!habitacionSeleccionada) return null;
+  const hab = habitacionSeleccionada;
+
+  const montoRaw = opcionesDirectas && opcionesDirectas.monto !== undefined
+    ? opcionesDirectas.monto
+    : (document.getElementById('ren-monto')?.value ?? (hab.tarifaCobrada || hab.tarifa || 0));
+  const monto = Math.round((parseFloat(montoRaw) || 0) * 100) / 100;
+  if (!Number.isFinite(monto) || monto <= 0) {
+    UIModal.aviso({
+      titulo: 'Valor de Noche Requerido',
+      mensaje: 'Ingrese un valor mayor a $0.00 para el día adicional.',
+      tipo: 'alerta'
+    });
+    return null;
+  }
+
+  const cobradoAhora = opcionesDirectas && opcionesDirectas.cobradoAhora !== undefined
+    ? Boolean(opcionesDirectas.cobradoAhora)
+    : Boolean(document.getElementById('ren-cobro-ahora')?.checked);
+  const metodoRaw = opcionesDirectas && opcionesDirectas.metodoPago
+    ? opcionesDirectas.metodoPago
+    : (document.getElementById('ren-metodo-pago')?.value || 'Efectivo');
+  const metodo = metodoRaw === 'Transferencia' ? 'Transferencia' : 'Efectivo';
+
+  hab.venceHoy = false;
+  hab.esMomento = false;
+  hab.noches = Number(hab.noches || 1) + 1;
+  const inicio = hab.fechaIngreso || fechaSeleccionada;
+  if (typeof sumarDiasISO === 'function') {
+    hab.fechaSalida = sumarDiasISO(inicio, hab.noches);
+  }
+
+  // Aumentar siempre el valor total de la estadía
+  const totalBasePrev = Number(hab.totalEstadia || ((Number(hab.pagado || 0) + Number(hab.debito || 0)) || hab.tarifa || 0));
+  hab.totalEstadia = Math.round((totalBasePrev + monto) * 100) / 100;
+
+  if (cobradoAhora) {
+    hab.pagado = Math.round(((Number(hab.pagado) || 0) + monto) * 100) / 100;
+    if (typeof registrarIngresoHospedaje === 'function') {
+      registrarIngresoHospedaje(monto, metodo);
+    } else if (sesionActiva) {
+      sesionActiva.totalPagado = Math.round(((sesionActiva.totalPagado || 0) + monto) * 100) / 100;
+      sesionActiva.totalEfectivo = Math.round(((sesionActiva.totalEfectivo || 0) + monto) * 100) / 100;
+      guardarStorage('sesion_activa', sesionActiva);
+    }
+  } else {
+    // Si no se cobró todavía, queda registrado como Débito pendiente de cobro
+    hab.debito = Math.round(((Number(hab.debito) || 0) + monto) * 100) / 100;
+    if (sesionActiva) {
+      sesionActiva.totalDebito = Math.round(((sesionActiva.totalDebito || 0) + monto) * 100) / 100;
+      guardarStorage('sesion_activa', sesionActiva);
+    }
+  }
+
+  const estadoTexto = cobradoAhora ? `Cobrado $${monto.toFixed(2)} (${metodo})` : `Débito pendiente +$${monto.toFixed(2)}`;
+  if (typeof registrarCambioHabitacion === 'function') {
+    registrarCambioHabitacion(hab, 'RENOVACIÓN', `+1 noche · ${estadoTexto}`);
+  }
+  registrarAccion('RENOVACIÓN', `Hab #${hab.numero} renovada +1 día ($${monto.toFixed(2)} · ${cobradoAhora ? 'Cobrado ' + metodo : 'Pendiente / Débito'})`, hab.numero);
+
+  if (typeof sincronizarEstanciaMultiDia === 'function') {
+    sincronizarEstanciaMultiDia(hab, inicio, hab.noches);
+  }
+  guardarStorage('registros_diarios', registrosDiarios, true);
+
+  cerrarModalRenovarEstadia();
+  if (typeof abrirModalDetalle === 'function' && habitacionSeleccionada && habitacionSeleccionada.id === hab.id) {
+    abrirModalDetalle(hab, fechaSeleccionada < FECHA_HOY ? 'pasado' : 'hoy');
+  }
+  renderCuadrados();
+  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
+    renderTablaHojaRegistro();
+  }
+
+  UIModal.aviso({
+    titulo: 'Día Adicional Agregado',
+    subtitulo: `Habitación #${hab.numero} · ${hab.noches} noches`,
+    mensaje: cobradoAhora
+      ? `Se agregó 1 noche adicional y se registró el cobro de $${monto.toFixed(2)} (${metodo}).`
+      : `Se agregó 1 noche adicional (+$${monto.toFixed(2)}). Quedó registrado como saldo pendiente (Débito: $${hab.debito.toFixed(2)}) hasta que el huésped realice el pago.`,
+    tipo: 'exito'
+  });
+
+  return hab;
+}
+
 function extenderEstadiaModal() {
   if (!habitacionSeleccionada) return;
-  habitacionSeleccionada.venceHoy = false;
-  habitacionSeleccionada.noches = Number(habitacionSeleccionada.noches || 1) + 1;
-  const inicio = habitacionSeleccionada.fechaIngreso || fechaSeleccionada;
-  if (typeof sumarDiasISO === 'function') {
-    habitacionSeleccionada.fechaSalida = sumarDiasISO(inicio, habitacionSeleccionada.noches);
+  const modalRen = document.getElementById('modal-renovar-estadia');
+  if (modalRen) {
+    abrirModalRenovarEstadia();
+  } else {
+    confirmarRenovacionEstadia({ cobradoAhora: false });
   }
-  habitacionSeleccionada.pagado = Math.round(((habitacionSeleccionada.pagado || 0) + habitacionSeleccionada.tarifa) * 100) / 100;
-  if (typeof registrarCambioHabitacion === 'function') {
-    registrarCambioHabitacion(habitacionSeleccionada, 'RENOVACIÓN', `+1 noche ($${habitacionSeleccionada.tarifa})`);
-  }
-  registrarAccion('RENOVACIÓN', 'Hab #' + habitacionSeleccionada.numero + ' renovada por 1 día adicional ($' + habitacionSeleccionada.tarifa + ')', habitacionSeleccionada.numero);
-
-  if (typeof registrarIngresoHospedaje === 'function') {
-    registrarIngresoHospedaje(habitacionSeleccionada.tarifa, 'Efectivo');
-  } else if (sesionActiva) {
-    sesionActiva.totalPagado += habitacionSeleccionada.tarifa;
-    sesionActiva.totalEfectivo += habitacionSeleccionada.tarifa;
-    guardarStorage('sesion_activa', sesionActiva);
-  }
-  if (typeof sincronizarEstanciaMultiDia === 'function') {
-    sincronizarEstanciaMultiDia(habitacionSeleccionada, inicio, habitacionSeleccionada.noches);
-  }
-  guardarStorage('registros_diarios', registrosDiarios);
-  cerrarModalDetalle();
-  renderCuadrados();
 }
 
 function reportarHuespedListaNegra() {

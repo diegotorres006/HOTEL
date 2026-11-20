@@ -8,8 +8,8 @@
       <div class="flex items-center gap-3">
         <span id="abono-hab-badge" class="bg-emerald-800 text-white font-mono font-bold text-sm px-2.5 py-1 rounded">#--</span>
         <div>
-          <h3 class="font-bold text-white text-sm uppercase tracking-wide">Registrar Abono a Reserva</h3>
-          <p id="abono-subtitulo" class="text-[11px] text-slate-400">Hotel Norte · Ingreso de Anticipo</p>
+          <h3 id="abono-titulo-modal" class="font-bold text-white text-sm uppercase tracking-wide">Cobrar Débito Pendiente</h3>
+          <p id="abono-subtitulo" class="text-[11px] text-slate-400">Hotel Norte · Cobro de Saldo</p>
         </div>
       </div>
       <button onclick="cerrarModalAbonoReserva()" class="text-slate-400 hover:text-white p-1">
@@ -31,59 +31,57 @@
         </div>
         <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 text-center">
           <div class="bg-white p-2 rounded border border-slate-200">
-            <span class="text-[10px] uppercase font-bold text-slate-500 block">Total Estancia</span>
-            <strong id="abono-tarifa-total" class="font-mono text-slate-800 text-xs"></strong>
+            <span id="abono-lbl-total" class="text-[10px] uppercase font-bold text-slate-500 block">Pagado Hasta Ahora</span>
+            <strong id="abono-tarifa-total" class="font-mono text-emerald-400 text-xs"></strong>
           </div>
           <div class="bg-white p-2 rounded border border-slate-200">
-            <span class="text-[10px] uppercase font-bold text-amber-600 block">Saldo Pendiente</span>
-            <strong id="abono-saldo-pendiente" class="font-mono text-amber-700 text-xs font-bold"></strong>
+            <span class="text-[10px] uppercase font-bold text-amber-400 block">Débito Pendiente</span>
+            <strong id="abono-saldo-pendiente" class="font-mono text-amber-300 text-xs font-bold"></strong>
           </div>
         </div>
       </div>
 
-      <!-- Formulario de Abono -->
+      <!-- Formulario de Cobro / Abono -->
       <div class="space-y-3">
         <div>
-          <label class="block font-bold text-slate-700 text-[11px] uppercase mb-1">Monto a Abonar ($ USD):</label>
+          <label id="abono-lbl-monto" class="block font-bold text-slate-300 text-[11px] uppercase mb-1">Monto a Cobrar ($ USD):</label>
           <div class="relative">
-            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 font-bold font-mono">$</span>
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 font-bold font-mono">$</span>
             <input type="number" id="abono-monto-input" step="0.50" min="0.50"
-              class="w-full pl-7 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-600 shadow-2xs"
+              class="no-number-spinner w-full pl-7 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-600 shadow-2xs"
               placeholder="0.00">
           </div>
           <div class="flex gap-1.5 mt-2">
-            <button type="button" onclick="setMontoAbonoRapido(5)" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-mono font-medium border border-slate-200 transition">+$5</button>
-            <button type="button" onclick="setMontoAbonoRapido(10)" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-mono font-medium border border-slate-200 transition">+$10</button>
-            <button type="button" onclick="setMontoAbonoRapido(20)" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-mono font-medium border border-slate-200 transition">+$20</button>
-            <button type="button" onclick="setMontoAbonoTotalPendiente()" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[11px] font-medium border border-amber-300 transition">Total Pendiente</button>
+            <button type="button" onclick="setMontoAbonoRapido(5)" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-[11px] font-mono font-medium border border-slate-600 transition cursor-pointer">+$5</button>
+            <button type="button" onclick="setMontoAbonoRapido(10)" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-[11px] font-mono font-medium border border-slate-600 transition cursor-pointer">+$10</button>
+            <button type="button" onclick="setMontoAbonoRapido(20)" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-[11px] font-mono font-medium border border-slate-600 transition cursor-pointer">+$20</button>
+            <button type="button" onclick="setMontoAbonoTotalPendiente()" class="px-2.5 py-1 bg-amber-950/80 hover:bg-amber-900/90 text-amber-200 rounded text-[11px] font-semibold border border-amber-500/60 transition cursor-pointer">Total Pendiente</button>
           </div>
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 text-[11px] uppercase mb-1">Método de Pago:</label>
+          <label class="block font-bold text-slate-300 text-[11px] uppercase mb-1">Método de Pago:</label>
           <select id="abono-metodo-pago" class="w-full py-2 px-3 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600 shadow-2xs">
-            <option value="Efectivo" selected>Efectivo (Recepción)</option>
+            <option value="Efectivo" selected>Efectivo en Caja</option>
             <option value="Transferencia">Transferencia Bancaria</option>
-            <option value="Datafast">Datafast / Tarjeta de Débito-Crédito</option>
           </select>
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 text-[11px] uppercase mb-1">Referencia / Comprobante (Opcional):</label>
+          <label class="block font-bold text-slate-300 text-[11px] uppercase mb-1">Referencia / Comprobante (Opcional):</label>
           <input type="text" id="abono-obs-input" placeholder="Referencia o comprobante de pago"
             class="w-full py-2 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-emerald-600 shadow-2xs">
         </div>
       </div>
 
-
       <!-- Acciones -->
       <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
-        <button type="button" onclick="cerrarModalAbonoReserva()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold text-xs border border-slate-300 transition">
+        <button type="button" onclick="cerrarModalAbonoReserva()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-semibold text-xs border border-slate-600 transition cursor-pointer">
           Cancelar
         </button>
-        <button type="button" onclick="confirmarGuardarAbonoReserva()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg font-semibold text-xs transition shadow-xs flex items-center gap-1.5">
+        <button type="button" onclick="confirmarGuardarAbonoReserva()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg font-semibold text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer">
           <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-          Registrar Abono
+          <span id="abono-btn-confirmar-txt">Registrar Cobro</span>
         </button>
       </div>
     </div>
@@ -98,86 +96,190 @@
       <div class="flex items-center gap-3">
         <span id="rehab-hab-actual-badge" class="bg-purple-800 text-white font-mono font-bold text-sm px-2.5 py-1 rounded">#--</span>
         <div>
-          <h3 class="font-bold text-white text-sm uppercase tracking-wide">Reasignar Habitación Asignada</h3>
-          <p class="text-[11px] text-slate-400">Pre-asignación tentativa de reserva · Hotel Norte</p>
+          <h3 class="font-bold text-white text-sm uppercase tracking-wide hn-font-serif">Cambiar Habitación</h3>
         </div>
       </div>
-      <button onclick="cerrarModalCambiarHab()" class="text-slate-400 hover:text-white p-1">
+      <button onclick="cerrarModalCambiarHab()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
     </div>
 
     <!-- Cuerpo -->
-    <div class="p-5 space-y-4">
-      <div id="rehab-banner-info" class="bg-purple-950/30 border border-purple-800/50 rounded-lg p-3 text-[11px] text-purple-200 space-y-1">
-        <div class="flex items-center gap-1.5 font-bold text-purple-300">
-          <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
-          Pre-asignación Tentativa vs. Check-in Oficial:
-        </div>
-        <p class="text-slate-300 leading-relaxed">
-          Esta asignación da una idea previa de la habitación que ocupará el huésped y bloquea el espacio en el Rack. Puede cambiarla las veces que necesite. El <strong>Check-in</strong> oficial se realiza al momento de la llegada física del huésped.
-        </p>
-      </div>
-
-      <!-- Info actual de la reserva -->
+    <div class="p-5 space-y-4 overflow-y-auto max-h-[82vh]">
+      <!-- Info actual resumida -->
       <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2">
         <div class="flex justify-between items-center">
-          <span class="text-slate-500 font-medium">Titular de Reserva:</span>
+          <span class="text-slate-400 font-medium">Huésped:</span>
           <strong id="rehab-titular-nombre" class="text-slate-900 font-bold"></strong>
         </div>
         <div class="flex justify-between items-center">
-          <span class="text-slate-500 font-medium">Habitación Actual:</span>
-          <span id="rehab-hab-actual-desc" class="font-bold text-purple-900 font-mono"></span>
+          <span class="text-slate-400 font-medium">Habitación Actual:</span>
+          <span id="rehab-hab-actual-desc" class="font-bold text-purple-300 font-mono"></span>
         </div>
         <div class="flex justify-between items-center">
-          <span class="text-slate-500 font-medium">Fecha de Estancia:</span>
-          <span id="rehab-fecha-estadia" class="font-mono text-slate-800 font-semibold"></span>
+          <span class="text-slate-400 font-medium">Fecha:</span>
+          <span id="rehab-fecha-estadia" class="font-mono text-slate-200 font-semibold"></span>
         </div>
-        <div class="flex justify-between items-center" id="rehab-origen-wrap">
-          <span class="text-slate-500 font-medium">Origen:</span>
-          <span id="rehab-origen-desc" class="text-slate-800 font-medium"></span>
+        <div class="hidden flex justify-between items-center" id="rehab-origen-wrap">
+          <span class="text-slate-400 font-medium">Origen:</span>
+          <span id="rehab-origen-desc" class="text-slate-200 font-medium"></span>
         </div>
       </div>
 
       <!-- Modo de Tarifa (solo aplica al trasladar estadía activa) -->
-      <div id="rehab-tarifa-ajuste-wrap" class="hidden bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1.5">
-        <label for="rehab-modo-tarifa" class="block font-bold text-amber-950 text-xs">
-          Tarifa de la Habitación Destino:
+      <div id="rehab-tarifa-ajuste-wrap" class="hidden bg-slate-800/75 border border-amber-500/45 rounded-xl p-3.5 space-y-2.5">
+        <label for="rehab-modo-tarifa" class="block font-bold text-amber-200 uppercase tracking-wide text-[10.5px]">
+          Tarifa de la Habitación Destino
         </label>
-        <select id="rehab-modo-tarifa" class="w-full py-2 px-2.5 bg-white border border-amber-300 rounded-lg text-xs font-semibold text-slate-900 outline-none focus:border-amber-600">
+        <select id="rehab-modo-tarifa" onchange="actualizarPanelAjusteTarifaCambioHab()"
+          class="w-full py-2 px-2.5 rounded-lg text-xs font-semibold text-white outline-none">
           <option value="mantener">Mantener tarifa actual del huésped (sin recargo ni diferencia)</option>
-          <option value="nueva">Ajustar a tarifa estándar de la nueva habitación</option>
+          <option value="modificar">Agregar cargo o modificar valor</option>
         </select>
-        <p class="text-[11px] text-amber-800 leading-snug">
-          Los días anteriores en la habitación actual se conservarán intactos en el historial; el traslado aplica desde <strong id="rehab-fecha-corte-lbl">hoy</strong> en adelante.
-        </p>
+
+        <!-- Panel animado fluido para Recargo o Reducción / Devolución -->
+        <div id="rehab-ajuste-valor-wrap" class="hn-smooth-collapse is-collapsed" aria-hidden="true">
+          <div class="hn-smooth-collapse-inner pt-2 space-y-3 border-t border-amber-500/25">
+            <input type="hidden" id="rehab-ajuste-tipo" value="recargo">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-rehab-tipo-recargo" onclick="seleccionarTipoAjusteCambioHab('recargo')"
+                class="py-2 px-2.5 rounded-lg text-xs font-bold border border-emerald-500/70 bg-emerald-950/75 text-emerald-200 transition cursor-pointer">
+                + Recargo / Cobrar más
+              </button>
+              <button type="button" id="btn-rehab-tipo-devolucion" onclick="seleccionarTipoAjusteCambioHab('devolucion')"
+                class="py-2 px-2.5 rounded-lg text-xs font-bold border border-slate-600 bg-slate-900/75 text-slate-300 hover:text-white transition cursor-pointer">
+                − Reducir / Devolución
+              </button>
+            </div>
+
+            <div>
+              <label id="rehab-ajuste-monto-lbl" for="rehab-ajuste-monto" class="block font-bold text-slate-300 uppercase text-[10px] mb-1">
+                Valor a recargar ($ USD)
+              </label>
+              <input type="number" id="rehab-ajuste-monto" step="0.50" min="0" placeholder="0.00" oninput="actualizarPreviewAjusteCambioHab()"
+                class="no-number-spinner w-full py-2 px-3 rounded-lg text-sm font-mono font-bold text-center text-white outline-none">
+            </div>
+
+            <!-- Cómo cobrar el recargo (se colapsa suavemente en modo Devolución) -->
+            <div id="rehab-ajuste-cobro-wrap" class="hn-smooth-collapse">
+              <div class="hn-smooth-collapse-inner space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-amber-500/45 bg-amber-950/40 cursor-pointer text-[11px] font-semibold text-amber-200">
+                    <input type="radio" name="rehab-cobro-opt" id="rehab-cobro-debito" value="debito" checked onchange="actualizarPreviewAjusteCambioHab()">
+                    <span>Dejar como Débito</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-emerald-500/45 bg-emerald-950/40 cursor-pointer text-[11px] font-semibold text-emerald-200">
+                    <input type="radio" name="rehab-cobro-opt" id="rehab-cobro-ahora" value="ahora" onchange="actualizarPreviewAjusteCambioHab()">
+                    <span>Cobrado ahora</span>
+                  </label>
+                </div>
+                <div id="rehab-ajuste-metodo-wrap" class="hn-smooth-collapse is-collapsed" aria-hidden="true">
+                  <div class="hn-smooth-collapse-inner pt-1">
+                    <select id="rehab-ajuste-metodo" class="w-full py-1.5 px-2.5 rounded-lg text-xs font-semibold text-white">
+                      <option value="Efectivo">Efectivo en Caja Hotel</option>
+                      <option value="Transferencia">Transferencia Bancaria</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="rehab-ajuste-preview" class="bg-slate-950/75 border border-slate-700/80 rounded-lg px-3 py-2 text-[11px] text-slate-300 font-mono">
+              Ingrese el monto del ajuste para ver el resultado.
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Selector Combobox de Nueva Habitación -->
       <div class="space-y-1.5">
-        <label for="rehab-select-nueva-hab" class="block font-bold text-slate-700 text-xs uppercase tracking-wide">
-          Seleccionar Nueva Habitación (Combobox):
+        <label for="rehab-select-nueva-hab" class="block font-bold text-slate-300 text-xs uppercase tracking-wide">
+          Seleccionar Nueva Habitación
         </label>
         <div class="relative">
-          <select id="rehab-select-nueva-hab" class="w-full py-2.5 px-3 bg-white border-2 border-purple-300 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:border-purple-600 shadow-2xs font-mono">
+          <select id="rehab-select-nueva-hab" class="w-full py-2.5 px-3 bg-white border-2 border-purple-400/60 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:border-purple-400 shadow-2xs font-mono">
             <!-- Opciones pobladas dinámicamente -->
           </select>
         </div>
-        <p class="text-[11px] text-slate-500">
+        <p class="text-[11px] text-slate-400">
           <span id="rehab-total-habs-hint">Se muestran las 61 habitaciones del Hotel Norte con su piso, tipo, baño, capacidad y estado actual.</span>
         </p>
       </div>
 
-
       <!-- Acciones -->
       <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
-        <button type="button" onclick="cerrarModalCambiarHab()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold text-xs border border-slate-300 transition">
+        <button type="button" onclick="cerrarModalCambiarHab()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-semibold text-xs border border-slate-600 transition cursor-pointer">
           Cancelar
         </button>
-        <button type="button" id="rehab-btn-confirmar" onclick="confirmarReasignarHabitacion()" class="px-4 py-2 bg-purple-700 hover:bg-purple-600 text-white rounded-lg font-semibold text-xs transition shadow-xs flex items-center gap-1.5">
+        <button type="button" id="rehab-btn-confirmar" onclick="confirmarReasignarHabitacion()" class="px-4 py-2 bg-purple-700 hover:bg-purple-600 text-white rounded-lg font-semibold text-xs transition shadow-xs flex items-center gap-1.5 cursor-pointer">
           <svg class="w-4 h-4 text-purple-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-          Reasignar Habitación
+          Trasladar Habitación
         </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. MODAL: Agregar +1 Día / Renovar Estadía -->
+<div id="modal-renovar-estadia" class="fixed inset-0 z-[115] bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-4">
+  <div class="bg-white border border-slate-300 w-full max-w-md rounded-xl shadow-2xl overflow-hidden text-xs modal-animate-in">
+    <div class="bg-slate-900 px-5 py-4 flex items-center justify-between border-b border-slate-800 text-white">
+      <div class="flex items-center gap-3">
+        <span id="ren-hab-badge" class="bg-indigo-800 text-white font-mono font-bold text-sm px-2.5 py-1 rounded">#--</span>
+        <div>
+          <h3 class="font-bold text-white text-sm uppercase tracking-wide hn-font-serif">Agregar +1 Día de Estadía</h3>
+        </div>
+      </div>
+      <button type="button" onclick="cerrarModalRenovarEstadia()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-5 space-y-4">
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1.5">
+        <div class="flex justify-between items-center">
+          <span class="text-slate-400 font-medium">Huésped:</span>
+          <strong id="ren-huesped-nombre" class="text-slate-900 font-bold"></strong>
+        </div>
+        <div class="flex justify-between items-center text-[11px]">
+          <span class="text-slate-400 font-medium">Nueva Fecha de Salida:</span>
+          <strong id="ren-nueva-salida" class="font-mono text-sky-300 font-bold"></strong>
+        </div>
+      </div>
+
+      <div>
+        <label for="ren-monto" class="block font-bold text-slate-300 text-[10.5px] uppercase mb-1">Valor de la Noche Adicional ($ USD)</label>
+        <input type="number" id="ren-monto" step="0.50" min="0.50" placeholder="0.00"
+          class="no-number-spinner w-full py-2.5 px-3 rounded-lg text-base font-mono font-bold text-emerald-400 text-center focus:outline-none">
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2.5">
+        <label class="block font-bold text-slate-300 text-[10px] uppercase">Estado del Cobro</label>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 p-2.5 rounded-lg border border-amber-500/50 bg-amber-950/45 cursor-pointer">
+            <input type="radio" name="ren-cobro-tipo" id="ren-cobro-debito" value="debito" checked onchange="toggleMetodoCobroRenovacion(false)">
+            <span class="font-bold text-amber-300 text-[11px]">Dejar como Débito</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-lg border border-emerald-500/50 bg-emerald-950/45 cursor-pointer">
+            <input type="radio" name="ren-cobro-tipo" id="ren-cobro-ahora" value="ahora" onchange="toggleMetodoCobroRenovacion(true)">
+            <span class="font-bold text-emerald-300 text-[11px]">Cobrado Ahora</span>
+          </label>
+        </div>
+
+        <div id="ren-metodo-wrap" class="hn-smooth-collapse is-collapsed" aria-hidden="true">
+          <div class="hn-smooth-collapse-inner pt-1">
+            <label class="block font-bold text-slate-400 text-[10px] uppercase mb-1">Forma de Pago</label>
+            <select id="ren-metodo-pago" class="w-full py-2 px-2.5 rounded-lg text-xs font-semibold text-white">
+              <option value="Efectivo">Efectivo en Caja Hotel</option>
+              <option value="Transferencia">Transferencia Bancaria</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="cerrarModalRenovarEstadia()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-semibold text-xs border border-slate-600 transition cursor-pointer">Cancelar</button>
+        <button type="button" onclick="confirmarRenovacionEstadia()" class="px-4 py-2 bg-indigo-700 hover:bg-indigo-600 text-white rounded-lg font-bold text-xs transition shadow-sm cursor-pointer">Confirmar +1 Día</button>
       </div>
     </div>
   </div>

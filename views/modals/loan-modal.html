@@ -29,7 +29,7 @@
       <div>
         <label class="block font-bold text-slate-700 text-[10px] uppercase mb-1">Valor Pagado por el Hotel ($ USD) *</label>
         <input type="number" id="prest-monto" step="0.01" min="0.50" max="5000" placeholder="0.00"
-          class="w-full py-2.5 px-3 bg-white border border-slate-300 rounded-lg text-base font-mono font-bold text-amber-400 text-center focus:outline-none">
+          class="no-number-spinner w-full py-2.5 px-3 bg-white border border-slate-300 rounded-lg text-base font-mono font-bold text-amber-400 text-center focus:outline-none">
       </div>
 
       <div>
@@ -44,19 +44,9 @@
         </div>
       </div>
 
-      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
-        <label for="prest-descontar-caja" class="flex items-start gap-2.5 cursor-pointer select-none">
-          <input type="checkbox" id="prest-descontar-caja" checked class="mt-0.5 w-4 h-4 rounded border-slate-400 text-amber-600 focus:ring-amber-500 cursor-pointer">
-          <div>
-            <span class="block text-xs font-bold text-slate-800">Descontar efectivo entregado de Caja Hotel</span>
-            <span class="block text-[10.5px] text-slate-500 leading-snug mt-0.5">El monto pagado sale de Caja Hotel y se suma al saldo por cobrar del huésped hasta que lo cancele.</span>
-          </div>
-        </label>
-      </div>
-
       <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
-        <button type="button" onclick="cerrarModalPrestamo()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold text-xs border border-slate-300">Cancelar</button>
-        <button type="button" onclick="confirmarCargoPrestamo()" class="px-4 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg font-semibold text-xs">Registrar Préstamo en Habitación</button>
+        <button type="button" onclick="cerrarModalPrestamo()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-semibold text-xs border border-slate-600 cursor-pointer">Cancelar</button>
+        <button type="button" onclick="confirmarCargoPrestamo()" class="px-4 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg font-semibold text-xs cursor-pointer">Registrar Préstamo en Habitación</button>
       </div>
     </div>
   </div>

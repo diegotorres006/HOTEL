@@ -238,6 +238,7 @@ header button,
 }
 
 header button::after,
+.hn-glass-action::after,
 #btn-confirmar-ingreso::after,
 #btn-registrar-gasto::after,
 #btn-emitir-directo-d2fac::after,
@@ -245,18 +246,29 @@ header button::after,
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 20%, rgba(243, 223, 174, 0.22) 50%, transparent 80%);
+  background: linear-gradient(115deg, transparent 20%, rgba(243, 223, 174, 0.24) 50%, transparent 80%);
   transform: translateX(-130%);
-  transition: transform 540ms var(--hn-ease-silk);
+  transition: transform 520ms var(--hn-ease-silk);
   pointer-events: none;
 }
 
 header button:hover::after,
+.hn-glass-action:hover::after,
 #btn-confirmar-ingreso:hover::after,
 #btn-registrar-gasto:hover::after,
 #btn-emitir-directo-d2fac:hover::after,
 #modal-venta-bar button[onclick="confirmarVentaRapida()"]:hover::after {
   transform: translateX(130%);
+}
+
+.hn-glass-action {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+.hn-glass-action:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px rgba(0, 0, 0, 0.44), 0 0 0 1px rgba(212, 176, 106, 0.28);
 }
 
 header button:hover,

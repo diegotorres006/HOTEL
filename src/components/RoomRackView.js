@@ -136,7 +136,9 @@ function renderCuadrados() {
   const post12 = esPost12PM();
 
   habs.forEach(hab => {
-    const pendiente12 = esHoy && hab.estado === 'ocupada' && hab.venceHoy && post12;
+    const pendiente12 = typeof esPendienteVerificacionMediodia === 'function'
+      ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
+      : false;
     if (hab.estado === 'libre' || hab.estado === 'sucia') libres++;
     else if (hab.estado === 'reservada') reservadas++;
     else if (hab.estado === 'ocupada') {
@@ -177,7 +179,9 @@ function renderCuadrados() {
     habsEnPisoTotal.forEach(hab => {
       if (filtroTipoActivo !== 'todos' && hab.categoriaFiltro !== filtroTipoActivo) return;
 
-      const pendiente12 = esHoy && hab.estado === 'ocupada' && hab.venceHoy && post12;
+      const pendiente12 = typeof esPendienteVerificacionMediodia === 'function'
+      ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
+      : false;
       let pasaActual = true;
       if (filtroActivo === 'libres' && hab.estado !== 'libre' && hab.estado !== 'sucia') pasaActual = false;
       if (filtroActivo === 'ocupadas' && hab.estado !== 'ocupada') pasaActual = false;
@@ -219,7 +223,9 @@ function renderCuadrados() {
 
     habsVisiblesPiso.forEach(hab => {
       totalRenderizadas++;
-      const pendiente12 = esHoy && hab.estado === 'ocupada' && hab.venceHoy && post12;
+      const pendiente12 = typeof esPendienteVerificacionMediodia === 'function'
+      ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
+      : false;
 
       let matchB1 = false;
       if (busquedaActivosTexto && hab.huesped) {
