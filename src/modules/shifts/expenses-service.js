@@ -56,9 +56,19 @@ function seleccionarTipoEgreso(tipo) {
       : 'py-2 px-3 rounded-lg text-xs font-bold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer';
   }
 
-  // En "Anticipar Sueldo" solo pide Cantidad (no pide Detalle ni concepto)
+  // En "Anticipar Sueldo" solo pide Cantidad (se colapsa Detalle con transición fluida de altura)
   const conceptoWrap = document.getElementById('gas-concepto-wrap');
-  if (conceptoWrap) conceptoWrap.classList.toggle('hidden', esAnticipo);
+  const inpConcepto = document.getElementById('gas-concepto');
+  if (conceptoWrap) {
+    conceptoWrap.classList.remove('hidden');
+    conceptoWrap.classList.toggle('is-collapsed', esAnticipo);
+    if (typeof conceptoWrap.setAttribute === 'function') {
+      conceptoWrap.setAttribute('aria-hidden', esAnticipo ? 'true' : 'false');
+    }
+  }
+  if (inpConcepto) {
+    inpConcepto.tabIndex = esAnticipo ? -1 : 0;
+  }
 
   actualizarInfoSaldoCajaGastos();
 }
@@ -139,7 +149,6 @@ function cerrarModalGastos() {
   const modal = document.getElementById('modal-gastos');
   if (modal) {
     modal.classList.add('hidden');
-    modal.classList.remove('flex');
   }
 }
 

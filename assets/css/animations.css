@@ -25,6 +25,15 @@
   }
 }
 
+@keyframes hnFadeBackdropOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes hnModalGlassReveal {
   0% {
     opacity: 0;
@@ -35,6 +44,19 @@
     opacity: 1;
     transform: translateY(0) scale(1);
     filter: blur(0);
+  }
+}
+
+@keyframes hnModalGlassOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.955);
+    filter: blur(2px);
   }
 }
 
@@ -130,8 +152,46 @@
 }
 
 .modal-animate-in {
-  animation: hnModalGlassReveal 350ms var(--hn-ease-silk) both !important;
+  animation: hnModalGlassReveal 340ms var(--hn-ease-silk) both !important;
   will-change: transform, opacity;
+}
+
+/* Salida suave universal para TODOS los modales y paneles */
+.fixed.inset-0.hn-modal-closing {
+  animation: hnFadeBackdropOut 230ms var(--hn-ease-silk) forwards !important;
+  pointer-events: none !important;
+}
+
+.fixed.inset-0.hn-modal-closing .modal-animate-in {
+  animation: hnModalGlassOut 230ms var(--hn-ease-silk) forwards !important;
+}
+
+/* Colapso / expansión fluida de altura sin cortes bruscos (ej. Gastos Hotel ↔ Anticipar Sueldo) */
+.hn-smooth-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    grid-template-rows 300ms var(--hn-ease-silk),
+    opacity 240ms var(--hn-ease-silk),
+    margin-top 300ms var(--hn-ease-silk),
+    margin-bottom 300ms var(--hn-ease-silk),
+    transform 280ms var(--hn-ease-silk);
+}
+
+.hn-smooth-collapse > .hn-smooth-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.hn-smooth-collapse.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  transform: translateY(-4px);
+  pointer-events: none;
 }
 
 .hn-view-enter {

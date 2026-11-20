@@ -78,9 +78,125 @@
     }, { passive: true });
   }
 
+  const DURACION_SALIDA_MODAL_MS = 230;
+  const _timersCierreModal = new WeakMap();
+
+  function _esBackdropModalAnimable(el) {
+    if (!el || !el.classList || typeof el.querySelector !== 'function') return false;
+    return el.classList.contains('fixed') &&
+      el.classList.contains('inset-0') &&
+      Boolean(el.querySelector('.modal-animate-in'));
+  }
+
+  function _cancelarCierreModal(el, nativeRemove) {
+    if (!el) return;
+    const prevTimer = _timersCierreModal.get(el);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      _timersCierreModal.delete(el);
+    }
+    if (el.classList && el.classList.contains('hn-modal-closing')) {
+      if (nativeRemove) nativeRemove.call(el.classList, 'hn-modal-closing');
+      else el.classList.remove('hn-modal-closing');
+    }
+  }
+
+  function cerrarModalSuave(elOrId, nativeAdd, nativeRemove) {
+    const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+    if (!el || !el.classList) return;
+    const addFn = nativeAdd ? (...c) => nativeAdd.apply(el.classList, c) : (...c) => el.classList.add(...c);
+    const removeFn = nativeRemove ? (...c) => nativeRemove.apply(el.classList, c) : (...c) => el.classList.remove(...c);
+
+    const instant = (el.dataset && el.dataset.hnInstantClose === '1') ||
+      prefiereReducido() ||
+      typeof requestAnimationFrame !== 'function' ||
+      !_esBackdropModalAnimable(el);
+
+    if (instant || el.classList.contains('hidden')) {
+      _cancelarCierreModal(el, nativeRemove);
+      addFn('hidden');
+      return;
+    }
+
+    if (el.classList.contains('hn-modal-closing')) return;
+
+    _cancelarCierreModal(el, nativeRemove);
+    addFn('hn-modal-closing');
+
+    const finalizar = () => {
+      if (_timersCierreModal.get(el)) {
+        clearTimeout(_timersCierreModal.get(el));
+        _timersCierreModal.delete(el);
+      }
+      if (!el.classList.contains('hn-modal-closing')) return;
+      removeFn('hn-modal-closing');
+      addFn('hidden');
+    };
+
+    const timer = setTimeout(finalizar, DURACION_SALIDA_MODAL_MS + 20);
+    _timersCierreModal.set(el, timer);
+  }
+
+  // Interceptor global ligero en navegador: otorga salida animada suave a TODOS los modales al cerrarse
+  if (typeof DOMTokenList !== 'undefined' && typeof Element !== 'undefined' && typeof requestAnimationFrame === 'function' && !DOMTokenList.prototype._hnModalExitHooked) {
+    DOMTokenList.prototype._hnModalExitHooked = true;
+    const _origAdd = DOMTokenList.prototype.add;
+    const _origRemove = DOMTokenList.prototype.remove;
+    const _origToggle = DOMTokenList.prototype.toggle;
+    const _ownerMap = new WeakMap();
+
+    const _origClassListDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'classList');
+    if (_origClassListDesc && typeof _origClassListDesc.get === 'function') {
+      Object.defineProperty(Element.prototype, 'classList', {
+        configurable: true,
+        get() {
+          const list = _origClassListDesc.get.call(this);
+          if (list && !_ownerMap.has(list)) _ownerMap.set(list, this);
+          return list;
+        }
+      });
+    }
+
+    DOMTokenList.prototype.add = function (...tokens) {
+      const el = _ownerMap.get(this);
+      if (el && tokens.includes('hidden') && _esBackdropModalAnimable(el) && !(el.dataset && el.dataset.hnInstantClose === '1') && !prefiereReducido()) {
+        const otros = tokens.filter(t => t !== 'hidden');
+        if (otros.length > 0) _origAdd.apply(this, otros);
+        cerrarModalSuave(el, _origAdd, _origRemove);
+        return;
+      }
+      return _origAdd.apply(this, tokens);
+    };
+
+    DOMTokenList.prototype.remove = function (...tokens) {
+      const el = _ownerMap.get(this);
+      if (el && tokens.includes('hidden')) {
+        _cancelarCierreModal(el, _origRemove);
+      }
+      return _origRemove.apply(this, tokens);
+    };
+
+    DOMTokenList.prototype.toggle = function (token, force) {
+      const el = _ownerMap.get(this);
+      if (el && token === 'hidden' && _esBackdropModalAnimable(el)) {
+        const currentlyHidden = this.contains('hidden') || this.contains('hn-modal-closing');
+        const shouldHide = force === undefined ? !currentlyHidden : Boolean(force);
+        if (shouldHide) {
+          cerrarModalSuave(el, _origAdd, _origRemove);
+          return true;
+        }
+        _cancelarCierreModal(el, _origRemove);
+        _origRemove.call(this, 'hidden');
+        return false;
+      }
+      return force === undefined ? _origToggle.call(this, token) : _origToggle.call(this, token, force);
+    };
+  }
+
   window.HotelNorteMotion = {
     animarEntradaVista,
     animarPulsoValor,
-    crearOndaTactil
+    crearOndaTactil,
+    cerrarModalSuave
   };
 })();

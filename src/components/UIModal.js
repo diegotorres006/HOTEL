@@ -268,7 +268,11 @@ const UIModal = {
       'modal-reembolso-hab', 'modal-historial-turnos',
       'modal-detalle-turno-especifico', 'modal-aviso-factura'
     ].forEach(id => {
-      document.getElementById(id)?.classList.add('hidden');
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (el.dataset) el.dataset.hnInstantClose = '1';
+      el.classList.add('hidden');
+      if (el.dataset) delete el.dataset.hnInstantClose;
     });
   },
 

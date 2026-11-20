@@ -3,7 +3,7 @@
   <div class="bg-white border border-slate-300 w-full max-w-xl rounded-xl shadow-2xl overflow-hidden text-xs modal-animate-in flex flex-col max-h-[92vh]">
     <div class="bg-slate-900 px-6 py-4 flex justify-between items-center text-white shrink-0">
       <div>
-        <h3 class="font-bold text-white text-sm uppercase tracking-wide">Cuadre de Caja del Turno</h3>
+        <h3 class="font-bold text-white text-sm uppercase tracking-wide">Reportar Salida — Cuadre de Caja del Turno</h3>
       </div>
       <button type="button" onclick="cerrarModalArqueo()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -81,12 +81,9 @@
         </div>
       </div>
 
-      <div class="pt-1 flex justify-between gap-2">
-        <button type="button" onclick="cerrarSesionDesdeArqueo()" class="bg-red-800 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg text-xs transition cursor-pointer">
+      <div class="pt-1 flex justify-end">
+        <button type="button" onclick="cerrarSesionDesdeArqueo()" class="w-full bg-red-800 hover:bg-red-700 text-white font-bold px-5 py-2.5 rounded-lg text-xs uppercase tracking-wider transition shadow-sm cursor-pointer">
           Reportar Salida
-        </button>
-        <button type="button" onclick="cerrarModalArqueo()" class="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 hover:border-[#d4b06a] font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
-          Cerrar Ventana
         </button>
       </div>
     </div>

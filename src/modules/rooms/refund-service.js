@@ -72,7 +72,6 @@ function cerrarModalReembolso() {
   const modal = document.getElementById('modal-reembolso-hab');
   if (modal) {
     modal.classList.add('hidden');
-    modal.classList.remove('flex');
   }
 }
 

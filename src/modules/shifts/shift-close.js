@@ -149,8 +149,26 @@ function iniciarCierreTurno() {
 }
 
 function cerrarSesionDesdeArqueo() {
+  if (!sesionActiva || !sesionActiva.empleado) {
+    cerrarModalArqueo();
+    if (typeof abrirModalLoginEmpleado === 'function') abrirModalLoginEmpleado();
+    return;
+  }
+  const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
+  const recHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
+  const espHosp = fBaseHosp + recHosp;
+
+  const fBaseBar = Number(configCajas?.fondoFijoBar || 50.00);
+  const recBar = Number(sesionActiva.recaudadoEfectivoBar || 0);
+  const espBar = fBaseBar + recBar;
+
+  const inpHosp = document.getElementById('cierre-fisico-hospedaje');
+  const inpBar = document.getElementById('cierre-fisico-bar');
+  if (inpHosp) inpHosp.value = espHosp.toFixed(2);
+  if (inpBar) inpBar.value = espBar.toFixed(2);
+
   cerrarModalArqueo();
-  iniciarCierreTurno();
+  confirmarCierreSesion();
 }
 
 function confirmarCierreSesion(fechaHoraOverride = null) {
@@ -167,8 +185,10 @@ function confirmarCierreSesion(fechaHoraOverride = null) {
 
   const inpHosp = document.getElementById('cierre-fisico-hospedaje');
   const inpBar = document.getElementById('cierre-fisico-bar');
-  const fisHosp = Math.max(0, parseFloat(inpHosp?.value) || 0);
-  const fisBar = Math.max(0, parseFloat(inpBar?.value) || 0);
+  const rawHosp = inpHosp && inpHosp.value !== undefined && inpHosp.value !== null ? String(inpHosp.value).trim() : '';
+  const rawBar = inpBar && inpBar.value !== undefined && inpBar.value !== null ? String(inpBar.value).trim() : '';
+  const fisHosp = rawHosp !== '' ? Math.max(0, parseFloat(rawHosp) || 0) : espHosp;
+  const fisBar = rawBar !== '' ? Math.max(0, parseFloat(rawBar) || 0) : espBar;
 
   const difHosp = Math.round((fisHosp - espHosp) * 100) / 100;
   const difBar = Math.round((fisBar - espBar) * 100) / 100;

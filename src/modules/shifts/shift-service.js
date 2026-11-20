@@ -106,14 +106,43 @@ function formatearLineaResumenSesion(reg) {
   }
 
   if (tipo === 'GASTO') {
-    return { texto: desc, hora: horaFmt, color: 'text-rose-300', badge: 'GASTO' };
+    const detG = desc
+      .replace(/^Gasto\s*Hotel:\s*/i, '')
+      .replace(/\s*de\s+Caja\s+Hotel\s*$/i, '')
+      .trim();
+    return { texto: `Gasto: ${detG || desc}`, hora: horaFmt, color: 'text-rose-300', badge: 'GASTO' };
   }
 
   if (tipo === 'ANTICIPO') {
-    return { texto: desc, hora: horaFmt, color: 'text-purple-300', badge: 'ANTICIPO' };
+    const mAnt = desc.match(/(-?\$\d+(?:\.\d{1,2})?)/);
+    const valTxt = mAnt ? mAnt[1] : '';
+    return {
+      texto: valTxt ? `Anticipo de sueldo · ${valTxt}` : 'Anticipo de sueldo',
+      hora: horaFmt,
+      color: 'text-purple-300',
+      badge: 'ANTICIPO'
+    };
   }
 
-  if (tipo === 'REVERSIÓN GASTO') {
+  if (tipo === 'LAVANDERÍA' || tipo === 'LAVANDERIA') {
+    const limpioLav = desc.replace(/\s*\[[^\]]*\]\s*$/, '').trim();
+    return { texto: `Lavandería ${limpioLav}`, hora: horaFmt, color: 'text-cyan-300', badge: 'LAVANDERÍA' };
+  }
+
+  if (tipo === 'ABONO') {
+    return { texto: desc, hora: horaFmt, color: 'text-emerald-300', badge: 'ABONO' };
+  }
+
+  if (tipo === 'PRÉSTAMO / PEDIDO' || tipo === 'PRESTAMO / PEDIDO') {
+    const limpioPr = desc.replace(/\s*\[[^\]]*\]\s*$/, '').trim();
+    return { texto: `Préstamo / Pedido ${limpioPr}`, hora: horaFmt, color: 'text-amber-300', badge: 'PEDIDO' };
+  }
+
+  if (tipo === 'REEMBOLSO') {
+    return { texto: `Reembolso ${desc}`, hora: horaFmt, color: 'text-rose-300', badge: 'REEMBOLSO' };
+  }
+
+  if (tipo === 'REVERSIÓN GASTO' || tipo === 'REVERSION GASTO') {
     return { texto: desc, hora: horaFmt, color: 'text-amber-300', badge: 'ANULADO' };
   }
 
@@ -121,13 +150,47 @@ function formatearLineaResumenSesion(reg) {
     return { texto: `Salida ${desc}`, hora: horaFmt, color: 'text-teal-300', badge: 'SALIDA' };
   }
 
+  if (tipo === 'FACTURA D2FAC' || tipo === 'FACTURA') {
+    return { texto: desc, hora: horaFmt, color: 'text-sky-300', badge: 'FACTURA' };
+  }
+
   return { texto: desc || tipo, hora: horaFmt, color: 'text-slate-200', badge: tipo || 'MOV' };
+}
+
+function esRegistroOperativoParaResumen(reg, nombreUsuarioActual = '') {
+  if (!reg) return false;
+  const tipoNorm = String(reg.tipo || '').trim().toUpperCase();
+  const descNorm = String(reg.descripcion || '').trim();
+
+  // Excluir eventos internos de sesión/PIN/operador/guardado/exportación
+  const tiposExcluidos = new Set([
+    'INICIO_TURNO',
+    'PIN',
+    'INGRESO POR PIN',
+    'CAMBIO DE OPERADOR',
+    'CAMBIO DE OPERADOR (PIN)',
+    'GUARDAR CAMBIOS',
+    'REPORTE DE SALIDA',
+    'EXPORTACION_BD',
+    'EXPORTACION_CSV',
+    'EXPORTACION_CLIENTES'
+  ]);
+  if (tiposExcluidos.has(tipoNorm)) return false;
+  if (/valid[oó]\s+pin|cambio\s+de\s+operador|guard[oó]\s+cambios\s+operativos/i.test(descNorm)) return false;
+
+  // Mostrar únicamente los movimientos realizados por la persona logueada actualmente
+  if (nombreUsuarioActual) {
+    const empReg = String(reg.empleado || '').trim().toLowerCase();
+    if (empReg && empReg !== nombreUsuarioActual) return false;
+  }
+  return true;
 }
 
 function construirResumenMovimientosSesion(sesion = sesionActiva) {
   if (!sesion || !Array.isArray(sesion.registros)) return [];
+  const usuarioActual = String(sesion?.empleado?.nombre || '').trim().toLowerCase();
   return sesion.registros
-    .filter(r => r && r.tipo !== 'INICIO_TURNO' && r.tipo !== 'PIN')
+    .filter(r => esRegistroOperativoParaResumen(r, usuarioActual))
     .map(formatearLineaResumenSesion)
     .filter(Boolean);
 }

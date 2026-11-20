@@ -745,7 +745,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(hdrHtml.includes('Reportar Salida') && hdrHtml.includes('id="btn-marcar-salida-top"'), 'Header debe incluir botón Reportar Salida');
   assert(!hdrHtml.includes('id="btn-pin-operador"') && !hdrHtml.includes('PIN: <span'), 'Header no debe mostrar botón PIN junto a Booking');
   assert(hdrHtml.includes('id="info-operador-registrado"') && hdrHtml.includes('id="hdr-operador-registrado"'), 'Header debe mostrar bloque informativo de operador registrado');
-  assert(hdrHtml.includes('Cuadre de Caja') && !/>\s*Arqueo\s*</.test(hdrHtml), 'Botón Arqueo debe llamarse Cuadre de Caja');
+  assert(!hdrHtml.includes('Cuadre de Caja') && !/>\s*Arqueo\s*</.test(hdrHtml), 'Botón Cuadre de Caja unificado dentro de Reportar Salida');
   const regAntesGuardar = sesionActiva.registros.length;
   let avisoBloqueanteDisparado = false;
   const origAvisoTest22 = UIModal.aviso;
@@ -1901,9 +1901,9 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(gasHistMock.classList.contains('hidden'), true, 'Historial de gastos debe estar oculto para recepcionista');
   assert.strictEqual(gasDialogMock.classList.contains('max-w-md'), true, 'Panel de gastos debe ser compacto (max-w-md) para recepcionista');
   seleccionarTipoEgreso('anticipo');
-  assert.strictEqual(gasConceptoWrapMock.classList.contains('hidden'), true, 'Anticipar Sueldo debe ocultar el campo Detalle');
+  assert.strictEqual(gasConceptoWrapMock.classList.contains('is-collapsed'), true, 'Anticipar Sueldo debe colapsar suavemente el campo Detalle');
   seleccionarTipoEgreso('gasto');
-  assert.strictEqual(gasConceptoWrapMock.classList.contains('hidden'), false, 'Gastos Hotel debe mostrar el campo Detalle');
+  assert.strictEqual(gasConceptoWrapMock.classList.contains('is-collapsed'), false, 'Gastos Hotel debe expandir suavemente el campo Detalle');
 
   const empAdmin36 = empleados.find(e => esUsuarioAdministradora(e));
   iniciarSesion(empAdmin36, new Date());
@@ -2259,9 +2259,57 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 41: Bar sin futuro (barra oculta a recepción, solo historial en días previos para Admin) y Modo Pruebas sin Google verificados.');
 
+  // Test 42: Animación de salida suave en TODOS los modales, transición fluida Gastos↔Anticipo, unificación Cuadre de Caja→Reportar Salida (sin Cerrar Ventana) y Resumen de Sesión filtrado por usuario sin ruido PIN/operador
+  const animCss42 = fs.readFileSync(path.resolve(__dirname, '../assets/css/animations.css'), 'utf8');
+  const motionJs42 = fs.readFileSync(path.resolve(__dirname, '../src/utils/motion.js'), 'utf8');
+  const expHtml42 = fs.readFileSync(path.resolve(__dirname, '../views/modals/expenses-modal.html'), 'utf8');
+  const refHtml42 = fs.readFileSync(path.resolve(__dirname, '../views/modals/refund-modal.html'), 'utf8');
+  const hdrHtml42 = fs.readFileSync(path.resolve(__dirname, '../views/layout/header.html'), 'utf8');
+  const arqHtml42 = fs.readFileSync(path.resolve(__dirname, '../views/modals/cash-audit-modal.html'), 'utf8');
+
+  assert(animCss42.includes('@keyframes hnFadeBackdropOut') && animCss42.includes('@keyframes hnModalGlassOut') && animCss42.includes('.fixed.inset-0.hn-modal-closing'), 'animations.css debe definir animación de salida suave para todos los modales');
+  assert(animCss42.includes('.hn-smooth-collapse') && animCss42.includes('grid-template-rows: 0fr'), 'animations.css debe definir transición fluida de altura para Gastos ↔ Anticipo');
+  assert(motionJs42.includes('cerrarModalSuave') && motionJs42.includes('_hnModalExitHooked'), 'motion.js debe interceptar cierres de modales en navegador para animar su salida');
+  assert(expHtml42.includes('id="gas-concepto-wrap" class="hn-smooth-collapse"') && expHtml42.includes('hidden flex items-center'), 'Modal Gastos debe usar colapso animado y mantener flex durante cierre');
+  assert(refHtml42.includes('modal-animate-in') && refHtml42.includes('hidden flex items-center'), 'Modal Reembolso debe llevar modal-animate-in y flex constante');
+
+  // Unificación Cuadre de Caja -> Reportar Salida (sin botón Cuadre de Caja en header ni Cerrar Ventana en modal)
+  assert(!hdrHtml42.includes('Cuadre de Caja') && hdrHtml42.includes('id="btn-marcar-salida-top" onclick="abrirModalArqueo()"'), 'Header debe tener solo Reportar Salida abriendo el cuadre unificado');
+  assert(!arqHtml42.includes('Cerrar Ventana') && arqHtml42.includes('onclick="cerrarSesionDesdeArqueo()"'), 'Modal de Reportar Salida no debe incluir botón Cerrar Ventana, solo Reportar Salida');
+
+  // Resumen de la Sesión: solo movimientos reales del usuario logueado (sin PIN, cambio de operador, guardar cambios, otros usuarios ni nombre en Anticipo)
+  const empA42 = empleados.find(e => e.cargo !== 'Administración');
+  const empB42 = empleados.find(e => e.cargo !== 'Administración' && e.id !== empA42.id) || adminEmp;
+  iniciarSesion(empA42, new Date());
+  sesionActiva.registros = [
+    { tipo: 'INGRESO POR PIN', descripcion: `${empA42.nombre} validó PIN (Ingreso del día: 08:00)`, hora: new Date().toISOString(), empleado: empA42.nombre },
+    { tipo: 'CAMBIO DE OPERADOR (PIN)', descripcion: `${empA42.nombre} validó PIN`, hora: new Date().toISOString(), empleado: empA42.nombre },
+    { tipo: 'GUARDAR CAMBIOS', descripcion: `${empA42.nombre} guardó cambios operativos bajo su PIN`, hora: new Date().toISOString(), empleado: empA42.nombre },
+    { tipo: 'CHECK-IN', descripcion: 'Hab #12 - Carlos Pérez [2 adultos] · $30.00 Efectivo', hab: '12', hora: new Date().toISOString(), empleado: empA42.nombre },
+    { tipo: 'VENTA_BAR', descripcion: 'Venta Bar: 1x Cola Coca ($1.00) · Venta en Barra · Cobrado (Efectivo)', hab: 'BAR', hora: new Date().toISOString(), empleado: empA42.nombre },
+    { tipo: 'LAVANDERÍA', descripcion: 'Hab #12: 3 prenda(s) (Lavado) · $5.00 [Pagado (Efectivo)]', hab: '12', hora: new Date().toISOString(), empleado: empA42.nombre },
+    { tipo: 'ANTICIPO', descripcion: `Anticipo Sueldo (${empA42.nombre}): -$15.00 de Caja Hotel`, hab: null, hora: new Date().toISOString(), empleado: empA42.nombre },
+    { tipo: 'CHECK-IN', descripcion: 'Hab #20 - Otro Usuario [1 adulto] · $25.00 Efectivo', hab: '20', hora: new Date().toISOString(), empleado: empB42.nombre }
+  ];
+  const resItems42 = construirResumenMovimientosSesion(sesionActiva);
+  assert.strictEqual(resItems42.length, 4, 'Resumen debe mostrar exactamente los 4 movimientos operativos del usuario logueado (sin PIN, sin cambio de operador, sin guardar cambios y sin movimientos de otro empleado)');
+  assert(!resItems42.some(i => /PIN|operador|guardó/i.test(i.texto)), 'Resumen no debe incluir registros de PIN ni cambio de operador');
+  assert(!resItems42.some(i => i.texto.includes('Hab #20') || i.texto.includes('Otro Usuario')), 'Resumen no debe incluir movimientos de otro empleado');
+  const itemAnt42 = resItems42.find(i => i.badge === 'ANTICIPO');
+  assert(itemAnt42 && itemAnt42.texto === 'Anticipo de sueldo · -$15.00' && !itemAnt42.texto.includes(empA42.nombre), 'Anticipo en resumen debe omitir el nombre del empleado logueado');
+
+  // Probar que cerrarSesionDesdeArqueo() ejecuta la salida directamente sin abrir un segundo cuadre
+  const turnosAntes42 = turnosHistoricos.length;
+  cerrarSesionDesdeArqueo();
+  assert.strictEqual(turnosHistoricos.length, turnosAntes42 + 1, 'Reportar Salida desde el modal unificado debe registrar la salida directamente');
+  assert.strictEqual(sesionActiva, null, 'Tras Reportar Salida debe cerrarse la sesión activa');
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 42: Salida animada de todos los modales, transición fluida Gastos↔Anticipo, Reportar Salida unificado y Resumen de Sesión limpio verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (41/41) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (42/42) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

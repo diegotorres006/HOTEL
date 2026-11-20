@@ -1,5 +1,5 @@
 <!-- ==================== MODAL: GASTOS HOTEL Y ANTICIPAR SUELDO ==================== -->
-<div id="modal-gastos" class="fixed inset-0 bg-slate-900/75 hidden items-center justify-center p-4 z-[60]">
+<div id="modal-gastos" class="fixed inset-0 bg-slate-900/75 hidden flex items-center justify-center p-4 z-[60]">
   <div id="gas-modal-dialog" class="bg-white rounded-xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col modal-animate-in">
     <!-- Encabezado -->
     <div class="bg-slate-900 text-white px-5 py-3.5 flex justify-between items-center border-b border-slate-800 shrink-0">
@@ -32,12 +32,14 @@
             class="no-number-spinner w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono font-bold text-rose-400 outline-none focus:border-[#d4b06a]">
         </div>
 
-        <!-- Detalle (visible únicamente en Gastos Hotel; oculto en Anticipar Sueldo) -->
-        <div id="gas-concepto-wrap">
-          <label for="gas-concepto" class="block text-[11px] font-bold text-slate-300 uppercase tracking-wide mb-1">Detalle</label>
-          <input type="text" id="gas-concepto" maxlength="140"
-            placeholder="Describa brevemente en qué se gastó..."
-            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:border-[#d4b06a]">
+        <!-- Detalle (visible únicamente en Gastos Hotel; se pliega con animación fluida en Anticipar Sueldo) -->
+        <div id="gas-concepto-wrap" class="hn-smooth-collapse">
+          <div class="hn-smooth-collapse-inner">
+            <label for="gas-concepto" class="block text-[11px] font-bold text-slate-300 uppercase tracking-wide mb-1">Detalle</label>
+            <input type="text" id="gas-concepto" maxlength="140"
+              placeholder="Describa brevemente en qué se gastó..."
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:border-[#d4b06a]">
+          </div>
         </div>
 
         <!-- Preview de Caja Hotel -->
