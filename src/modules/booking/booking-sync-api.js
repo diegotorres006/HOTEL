@@ -171,8 +171,8 @@ async function forzarSincronizacionPuenteBooking(mostrarModalFeedback = false) {
       indEl.innerText = 'SINCRONIZACIÓN CLOUD / EXTENSIÓN';
       indEl.className = 'font-mono font-bold text-sky-600';
     }
-    sincronizarReservasEnRack(false, []);
     if (mostrarModalFeedback) {
+      sincronizarReservasEnRack(false, []);
       integrarReservasEntrantesBooking([], true);
     }
     return;
@@ -192,11 +192,9 @@ async function forzarSincronizacionPuenteBooking(mostrarModalFeedback = false) {
       }
       if (Array.isArray(data.reservas) && data.reservas.length > 0) {
         integrarReservasEntrantesBooking(data.reservas, mostrarModalFeedback);
-      } else {
+      } else if (mostrarModalFeedback) {
         sincronizarReservasEnRack(false, []);
-        if (mostrarModalFeedback) {
-          integrarReservasEntrantesBooking([], true);
-        }
+        integrarReservasEntrantesBooking([], true);
       }
     }
   } catch (e) {
@@ -205,8 +203,8 @@ async function forzarSincronizacionPuenteBooking(mostrarModalFeedback = false) {
       indEl.innerText = 'MODO LOCAL (Extensión Auto-Sync 65 Días)';
       indEl.className = 'font-mono font-bold text-sky-600';
     }
-    sincronizarReservasEnRack(false, []);
     if (mostrarModalFeedback) {
+      sincronizarReservasEnRack(false, []);
       integrarReservasEntrantesBooking([], true);
     }
   }
@@ -244,9 +242,13 @@ function iniciarEscuchaBookingEnTiempoReal() {
 
   if (bookingMonitorInterval) clearInterval(bookingMonitorInterval);
   forzarSincronizacionPuenteBooking(false);
-  bookingMonitorInterval = setInterval(() => {
-    forzarSincronizacionPuenteBooking(false);
-  }, 4000);
+  const esHostLocal = typeof location !== 'undefined' &&
+    (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+  if (esHostLocal) {
+    bookingMonitorInterval = setInterval(() => {
+      forzarSincronizacionPuenteBooking(false);
+    }, 4000);
+  }
 }
 
 function integrarReservasEntrantesBooking(entrantes = [], mostrarAvisoManual = false) {

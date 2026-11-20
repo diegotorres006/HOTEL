@@ -113,6 +113,8 @@ function crearTarjetaMomentoPasadoRack(hab, est, idx) {
   return card;
 }
 
+let _ultimoContextoAnimacionRack = null;
+
 function renderCuadrados() {
   if (modoVistaActual === 'hoja') {
     if (typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
@@ -120,6 +122,11 @@ function renderCuadrados() {
   const habs = obtenerHabitacionesDia(fechaSeleccionada);
   const grid = document.getElementById('grid-habitaciones');
   if (!grid) return;
+
+  const contextoAnimacion = `${fechaSeleccionada}|${filtroActivo}|${filtroPisoActivo}|${filtroTipoActivo}|${busquedaActivosTexto}`;
+  const animarCascada = _ultimoContextoAnimacionRack !== contextoAnimacion;
+  _ultimoContextoAnimacionRack = contextoAnimacion;
+
   grid.innerHTML = '';
 
   let libres = 0, ocupadas = 0, reservadas = 0, debito = 0, pendientes = 0, totalPag = 0, totalDeb = 0;
@@ -261,8 +268,8 @@ function renderCuadrados() {
 
       const tieneSaldoPendiente = Number(hab.debito || 0) > 0.05;
       const card = document.createElement('div');
-      card.className = 'room-card hn-card-reveal p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : '');
-      if (card.style && typeof card.style.setProperty === 'function') {
+      card.className = 'room-card' + (animarCascada ? ' hn-card-reveal' : '') + ' p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : '');
+      if (animarCascada && card.style && typeof card.style.setProperty === 'function') {
         card.style.setProperty('--hn-delay', `${Math.min(240, (totalRenderizadas - 1) * 10)}ms`);
       }
       card.onclick = () => clickCuadrado(hab.id);
@@ -379,9 +386,11 @@ function renderCuadrados() {
     momentosVisiblesPiso.forEach(({ hab, est, idx }) => {
       totalRenderizadas++;
       const cardMom = crearTarjetaMomentoPasadoRack(hab, est, idx);
-      cardMom.className += ' hn-card-reveal';
-      if (cardMom.style && typeof cardMom.style.setProperty === 'function') {
-        cardMom.style.setProperty('--hn-delay', `${Math.min(260, (totalRenderizadas - 1) * 10)}ms`);
+      if (animarCascada) {
+        cardMom.className += ' hn-card-reveal';
+        if (cardMom.style && typeof cardMom.style.setProperty === 'function') {
+          cardMom.style.setProperty('--hn-delay', `${Math.min(260, (totalRenderizadas - 1) * 10)}ms`);
+        }
       }
       grid.appendChild(cardMom);
     });

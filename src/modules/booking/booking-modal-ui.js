@@ -81,6 +81,9 @@ function sincronizarReservasEnRack(notificarNuevas = false, nuevasLista = []) {
   ordenarReservasBookingCronologicamente();
   const hoyStr = FECHA_HOY;
 
+  const hashPrevioBooking = JSON.stringify(reservasBooking || []);
+  let huboCambioEnRack = false;
+
   reservasBooking.forEach(r => {
     r.huesped = limpiarTextoCorruptoUTF8(r.huesped);
     r.tipoHab = limpiarTextoCorruptoUTF8(r.tipoHab);
@@ -102,6 +105,7 @@ function sincronizarReservasEnRack(notificarNuevas = false, nuevasLista = []) {
               hab.huesped = null;
               hab.pagado = 0;
               hab.debito = 0;
+              huboCambioEnRack = true;
             }
           });
         }
@@ -117,6 +121,8 @@ function sincronizarReservasEnRack(notificarNuevas = false, nuevasLista = []) {
       if (!hab) return;
 
       if (!r.recibido && (hab.estado === 'libre' || hab.codigoBooking === r.codigoBooking)) {
+        const yaIgual = hab.estado === 'reservada' && hab.codigoBooking === r.codigoBooking && hab.huesped && hab.huesped.nombre === r.huesped;
+        if (!yaIgual) huboCambioEnRack = true;
         hab.estado = 'reservada';
         hab.origenBooking = true;
         hab.codigoBooking = r.codigoBooking;
@@ -138,10 +144,13 @@ function sincronizarReservasEnRack(notificarNuevas = false, nuevasLista = []) {
     });
   });
 
-  guardarStorage('reservas_booking', reservasBooking);
-  guardarStorage('registros_diarios', registrosDiarios);
+  const huboCambioBooking = JSON.stringify(reservasBooking || []) !== hashPrevioBooking;
+  if (huboCambioBooking) guardarStorage('reservas_booking', reservasBooking);
+  if (huboCambioEnRack) guardarStorage('registros_diarios', registrosDiarios);
   actualizarBadgeBookingHeader();
-  renderCuadrados();
+  if (huboCambioEnRack || huboCambioBooking || notificarNuevas) {
+    renderCuadrados();
+  }
   renderReservasBooking();
 
   const confirmadasVigentes = reservasBooking.filter(r => !r.recibido && r.estadoBooking !== 'Cancelada' && esReservaVigente(r));

@@ -15,6 +15,52 @@ function toggleCampoPlacaCin(vieneConCarro) {
   if (vieneConCarro && inp) setTimeout(() => inp.focus(), 60);
 }
 
+function cambiarNochesCin(delta) {
+  const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
+  if (esMom) return;
+  const inp = document.getElementById('cin-noches');
+  if (!inp) return;
+  const actual = parseInt(inp.value, 10) || 1;
+  const nuevo = Math.max(1, Math.min(60, actual + delta));
+  inp.value = String(nuevo);
+  recalcularEstadiaCin(true);
+}
+
+function cambiarAdultosCin(delta) {
+  const inpAd = document.getElementById('cin-adultos');
+  const inpNi = document.getElementById('cin-ninos');
+  if (!inpAd) return;
+  const ninos = Math.max(0, Math.min(15, parseInt(inpNi?.value, 10) || 0));
+  const raw = parseInt(inpAd.value, 10);
+  const actual = Number.isNaN(raw) ? 1 : raw;
+  const minAd = ninos > 0 ? 0 : 1;
+  const nuevo = Math.max(minAd, Math.min(15, actual + delta));
+  inpAd.value = String(nuevo);
+  recalcularPersonasCin();
+}
+
+function cambiarNinosCin(delta) {
+  const inpAd = document.getElementById('cin-adultos');
+  const inpNi = document.getElementById('cin-ninos');
+  if (!inpNi) return;
+  const actual = parseInt(inpNi.value, 10) || 0;
+  const nuevo = Math.max(0, Math.min(15, actual + delta));
+  inpNi.value = String(nuevo);
+  if (nuevo === 0 && inpAd && (parseInt(inpAd.value, 10) || 0) < 1) {
+    inpAd.value = '1';
+  }
+  recalcularPersonasCin();
+}
+
+function cambiarToallasCin(delta) {
+  const inp = document.getElementById('cin-toallas');
+  if (!inp) return;
+  const raw = parseInt(inp.value, 10);
+  const actual = Number.isNaN(raw) ? 0 : raw;
+  const nuevo = Math.max(0, Math.min(12, actual + delta));
+  inp.value = String(nuevo);
+}
+
 function recalcularPersonasCin() {
   const inpAd = document.getElementById('cin-adultos');
   const inpNi = document.getElementById('cin-ninos');
@@ -205,8 +251,9 @@ function toggleModoMomentoCin(esMomento) {
 }
 
 function actualizarResumenEstadiaCin() {
-  const adultos = Math.max(1, parseInt(document.getElementById('cin-adultos')?.value, 10) || 1);
   const ninos = Math.max(0, parseInt(document.getElementById('cin-ninos')?.value, 10) || 0);
+  const _rawAdRes = parseInt(document.getElementById('cin-adultos')?.value, 10);
+  const adultos = Math.max(ninos > 0 ? 0 : 1, Number.isNaN(_rawAdRes) ? 1 : _rawAdRes);
   const noches = Math.max(1, parseInt(document.getElementById('cin-noches')?.value, 10) || 1);
   const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
   const horaRet = (document.getElementById('cin-hora-retiro')?.value || '').trim();

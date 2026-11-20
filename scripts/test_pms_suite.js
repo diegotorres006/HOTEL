@@ -2046,9 +2046,65 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 38: Cabecera Registro de Habitaciones limpia y sistema completo de animaciones fluidas inmersivas verificados.');
 
+  // Test 39: Steppers −/+ sin flechas ↑↓ en Noches, Adultos, Niños y Toallas (Controles sin −/+) y fin del parpadeo cada 4 segundos en el Rack
+  const cinHtml39 = fs.readFileSync(path.resolve(__dirname, '../views/modals/checkin-modal.html'), 'utf8');
+  ['cambiarNochesCin(-1)', 'cambiarNochesCin(1)', 'cambiarAdultosCin(-1)', 'cambiarAdultosCin(1)', 'cambiarNinosCin(-1)', 'cambiarNinosCin(1)', 'cambiarToallasCin(-1)', 'cambiarToallasCin(1)'].forEach(fnCall => {
+    assert(cinHtml39.includes(fnCall), `checkin-modal.html debe incluir botón ${fnCall}`);
+  });
+  assert(!cinHtml39.includes('cambiarControlesCin'), 'Controles debe permanecer fijo sin botones −/+');
+  ['cin-noches', 'cin-adultos', 'cin-ninos', 'cin-toallas'].forEach(inpId => {
+    assert(new RegExp(`id="${inpId}"[^>]*no-number-spinner`).test(cinHtml39), `Campo #${inpId} debe llevar clase no-number-spinner`);
+  });
+
+  // Probar comportamiento de cambiarNochesCin, cambiarAdultosCin, cambiarNinosCin y cambiarToallasCin
+  const mocksStep39 = {
+    'cin-noches': Object.assign(createMockElement('input'), { value: '1' }),
+    'cin-adultos': Object.assign(createMockElement('input'), { value: '1' }),
+    'cin-ninos': Object.assign(createMockElement('input'), { value: '0' }),
+    'cin-num-huespedes': Object.assign(createMockElement('input'), { value: '1' }),
+    'cin-toallas': Object.assign(createMockElement('input'), { value: '2' }),
+    'cin-es-momento': Object.assign(createMockElement('input'), { checked: false }),
+    'cin-momento-si': Object.assign(createMockElement('input'), { checked: false })
+  };
+  document.getElementById = (id) => mocksStep39[id] || createMockElement();
+  habitacionSeleccionada = obtenerHabitacionesDia(FECHA_HOY)[0];
+  cambiarNochesCin(1);
+  assert.strictEqual(mocksStep39['cin-noches'].value, '2');
+  cambiarNochesCin(-5);
+  assert.strictEqual(mocksStep39['cin-noches'].value, '1', 'Noches nunca debe bajar de 1');
+
+  cambiarAdultosCin(2);
+  cambiarNinosCin(1);
+  assert.strictEqual(mocksStep39['cin-adultos'].value, '3');
+  assert.strictEqual(mocksStep39['cin-ninos'].value, '1');
+  assert.strictEqual(mocksStep39['cin-num-huespedes'].value, '4', 'Total huéspedes debe actualizarse automáticamente a 4');
+
+  cambiarToallasCin(1);
+  assert.strictEqual(mocksStep39['cin-toallas'].value, '3');
+  cambiarToallasCin(-10);
+  assert.strictEqual(mocksStep39['cin-toallas'].value, '0', 'Toallas no debe bajar de 0');
+
+  // Verificar que renderCuadrados() NO repite animación de entrada cuando no cambió fecha/filtro/búsqueda (elimina parpadeo)
+  const rackRepeat39 = [];
+  const mockGridRepeat39 = { innerHTML: '', appendChild: (el) => rackRepeat39.push(el) };
+  document.getElementById = (id) => (id === 'grid-habitaciones' ? mockGridRepeat39 : createMockElement());
+  renderCuadrados(); // Mismo contexto exacto que al final de Test 38
+  assert.strictEqual(
+    rackRepeat39.filter(el => el.className && el.className.includes('hn-card-reveal')).length,
+    0,
+    'Re-render en el mismo contexto no debe volver a reproducir la cascada de entrada'
+  );
+
+  // Verificar que polling de Booking sin cambios NO dispara renderCuadrados() cada 4s
+  const bookingSyncSrc = fs.readFileSync(path.resolve(__dirname, '../src/modules/booking/booking-sync-api.js'), 'utf8');
+  assert(!bookingSyncSrc.includes('}\n    sincronizarReservasEnRack(false, []);'), 'Error del puente local Booking no debe forzar sincronizarReservasEnRack cada 4s');
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 39: Steppers −/+ en Noches/Adultos/Niños/Toallas (Controles fijos) y eliminación total del re-render cada 4s verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (38/38) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (39/39) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });
