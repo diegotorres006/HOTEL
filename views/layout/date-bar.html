@@ -1,6 +1,6 @@
 <!-- COMPONENTE: Barra de Navegación de Fechas y Franja Contextual (views/layout/date-bar.html) -->
 <div id="barra-fechas" class="bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
-  <button onclick="navegarDia(-1)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition border border-slate-300">
+  <button id="btn-dia-anterior" onclick="navegarDia(-1)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition border border-slate-300">
     <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
     Día Anterior
   </button>
@@ -17,7 +17,7 @@
     </button>
   </div>
 
-  <button onclick="navegarDia(1)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+  <button id="btn-dia-siguiente" onclick="navegarDia(1)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
     Día Siguiente
     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
   </button>

@@ -3,8 +3,75 @@
    Archivo: src/modules/rooms/rooms-navigation.js
    ========================================================================== */
 
+function actualizarVisibilidadBarraFechasPorVista() {
+  const barra = document.getElementById('barra-fechas');
+  const btnAnt = document.getElementById('btn-dia-anterior');
+  const btnSig = document.getElementById('btn-dia-siguiente');
+  const inputFecha = document.getElementById('input-fecha-selector');
+  const esBar = typeof modoVistaActual !== 'undefined' && modoVistaActual === 'bar';
+  const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
+
+  if (!esBar) {
+    if (barra) {
+      barra.classList.remove('hidden');
+      if (barra.style) barra.style.display = '';
+    }
+    if (btnAnt) {
+      btnAnt.classList.remove('hidden');
+      if (btnAnt.style) btnAnt.style.display = '';
+    }
+    if (btnSig) {
+      btnSig.classList.remove('hidden');
+      if (btnSig.style) btnSig.style.display = '';
+    }
+    if (inputFecha && typeof inputFecha.removeAttribute === 'function') {
+      inputFecha.removeAttribute('max');
+    }
+    return;
+  }
+
+  // En vista Bar:
+  // - Recepcionistas: se oculta la barra de fechas por completo (solo ventas del día actual)
+  // - Administradora: se muestra solo navegación a días anteriores (nunca "Día Siguiente" hacia el futuro)
+  if (!esAdmin) {
+    if (barra) {
+      barra.classList.add('hidden');
+      if (barra.style) barra.style.display = 'none';
+    }
+    return;
+  }
+
+  if (barra) {
+    barra.classList.remove('hidden');
+    if (barra.style) barra.style.display = '';
+  }
+  if (btnAnt) {
+    btnAnt.classList.remove('hidden');
+    if (btnAnt.style) btnAnt.style.display = '';
+  }
+  if (btnSig) {
+    const ocultarSiguiente = fechaSeleccionada >= FECHA_HOY;
+    btnSig.classList.toggle('hidden', ocultarSiguiente);
+    if (btnSig.style) btnSig.style.display = ocultarSiguiente ? 'none' : '';
+  }
+  if (inputFecha && typeof inputFecha.setAttribute === 'function') {
+    inputFecha.setAttribute('max', FECHA_HOY);
+  }
+}
+
 function navegarDia(delta) {
-  seleccionarFechaDirecta(sumarDiasISO(fechaSeleccionada, delta));
+  const esBar = typeof modoVistaActual !== 'undefined' && modoVistaActual === 'bar';
+  const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
+  if (esBar && !esAdmin) {
+    seleccionarFechaDirecta(FECHA_HOY);
+    return;
+  }
+  const destino = sumarDiasISO(fechaSeleccionada, delta);
+  if (esBar && destino > FECHA_HOY) {
+    seleccionarFechaDirecta(FECHA_HOY);
+    return;
+  }
+  seleccionarFechaDirecta(destino);
 }
 
 function irAHoy() {
@@ -15,9 +82,20 @@ function irAHoy() {
 }
 
 function seleccionarFechaDirecta(f) {
-  fechaSeleccionada = f;
+  const esBar = typeof modoVistaActual !== 'undefined' && modoVistaActual === 'bar';
+  const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
+  let fechaFinal = f || FECHA_HOY;
+  if (esBar) {
+    if (!esAdmin || fechaFinal > FECHA_HOY) {
+      fechaFinal = FECHA_HOY;
+    }
+  }
+  fechaSeleccionada = fechaFinal;
   actualizarInterfazSegunFecha();
   renderCuadrados();
+  if (esBar && typeof renderVistaBar === 'function') {
+    renderVistaBar();
+  }
 }
 
 function actualizarInterfazSegunFecha() {
@@ -32,6 +110,8 @@ function actualizarInterfazSegunFecha() {
     btnIrHoy.classList.toggle('hidden', esHoy);
     if (btnIrHoy.style) btnIrHoy.style.display = esHoy ? 'none' : '';
   }
+
+  actualizarVisibilidadBarraFechasPorVista();
 
   const btnReservadas = document.getElementById('f-reservadas');
   const btnPendientes = document.getElementById('f-pendientes');

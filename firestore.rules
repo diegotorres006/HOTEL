@@ -7,6 +7,25 @@ service cloud.firestore {
     // Assumed Data Model (Hotel Norte PMS — echelonix-62abe / (default))
     // =========================================================================
     //
+    // [TESTING-PHASE TEMPORARY EXCEPTION — READ-ONLY PUBLIC PREVIEW]
+    // Per explicit user request during the testing/review phase on
+    // https://sistemahotelnorte.web.app, unauthenticated READ (`allow read: if true;`)
+    // is temporarily enabled ONLY on the 5 operational PMS collections:
+    //   1. config_sistema/{docId}
+    //   2. registros_diarios/{fechaId}
+    //   3. huespedes/{huespedId}
+    //   4. turnos_historicos/{turnoId}
+    //   5. ventas_bar/{ventaId}
+    //
+    // ALL writes (create, update, delete) across EVERY collection remain 100%
+    // strictly protected by verified Google Auth + usuarios_autorizados RBAC.
+    // `usuarios_autorizados` and `respaldos_nube` remain strictly private (NO public read).
+    //
+    // PRODUCTION HARDENING CHECKLIST:
+    // Before launching to production or sharing broadly, replace the 5 marked
+    // `allow read: if true;` lines with `allow read: if esOperadorAutorizado();`.
+    // =========================================================================
+    //
     // Collection: usuarios_autorizados
     // Document ID: {emailId} (lowercase verified Google email, 5..254 chars)
     // Fields:
@@ -26,7 +45,7 @@ service cloud.firestore {
     //       - updatedAt: string (required, ISO-8601)
     //       - updatedBy: string (required, == callerEmail())
     //   - When docId in ['habitaciones', 'empleados', 'productos_bar', 'booking_reservas']:
-    //       - items: list (required, max 500 elements; element 0 is map when non-empty)
+    //       - items: list (required, max 500 elements; first & last elements are maps when non-empty)
     //       - updatedAt: string (required, ISO-8601)
     //       - updatedBy: string (required, == callerEmail())
     //   - When docId == 'sesion_activa':
@@ -44,18 +63,48 @@ service cloud.firestore {
     //
     // Collection: huespedes
     // Document ID: {huespedId} (sanitized cedula or nombre, 1..128 chars)
-    // Fields:
-    //   - nombre: string (required, 1..160 chars)
+    // Fields (base + enriched by checkin-service.js & d2fac-client.js):
+    //   - nombre: string (required, 1..200 chars)
     //   - cedula: string | null (optional, 0..40 chars)
-    //   - procedencia: string | null (optional, 0..120 chars)
-    //   - telefono: string | null (optional, 0..40 chars)
+    //   - procedencia: string | null (optional, 0..300 chars)
+    //   - procedenciasHistorial: list<string> | null (optional, max 100 items, <= 300 chars)
+    //   - telefono: string | null (optional, 0..60 chars)
+    //   - telefonosHistorial: list<string> | null (optional, max 100 items, <= 60 chars)
     //   - ruc: string | null (optional, 0..40 chars)
-    //   - razonSocial: string | null (optional, 0..160 chars)
-    //   - correo: string | null (optional, 0..160 chars)
-    //   - direccion: string | null (optional, 0..240 chars)
+    //   - razonSocial: string | null (optional, 0..200 chars)
+    //   - correo: string | null (optional, 0..254 chars)
+    //   - correosHistorial: list<string> | null (optional, max 100 items, <= 254 chars)
+    //   - email: string | null (optional, legacy fallback, 0..254 chars)
+    //   - direccion: string | null (optional, 0..300 chars)
+    //   - telFactura: string | null (optional, 0..60 chars)
+    //   - tipoCliente: string | null (optional, 'empresa' | 'persona' | '')
+    //   - ultimoModoFactura: string | null (optional, 'ninguna' | 'usuario' | 'empresa' | '')
+    //   - vieneConCarro: bool | null (optional)
+    //   - placa: string | null (optional, 0..30 chars)
+    //   - placasRegistradas: list<string> | null (optional, max 50 items, <= 30 chars)
+    //   - observaciones: string | null (optional, 0..1000 chars)
+    //   - notasHistorial: list<map> | null (optional, max 500 items)
+    //   - preferenciaNoAseo: bool | null (optional)
+    //   - primeraFechaVisita: string | null (optional, 0..40 chars)
+    //   - ultimaFechaVisita: string | null (optional, 0..40 chars)
+    //   - ultimaHabitacion: string | null (optional, 0..20 chars)
+    //   - ultimoTipoHabitacion: string | null (optional, 0..80 chars)
+    //   - ultimaTarifa: number | null (optional, 0..1000000)
+    //   - ultimosAdultos: number | null (optional, 0..100)
+    //   - ultimosNinos: number | null (optional, 0..100)
+    //   - ultimasNoches: number | null (optional, 0..1000)
+    //   - ultimoMetodoPago: string | null (optional, 0..60 chars)
+    //   - ultimosControles: number | null (optional, 0..100)
+    //   - ultimasToallas: number | null (optional, 0..100)
+    //   - ultimoOperador: string | null (optional, 0..120 chars)
     //   - visitasPrevias: number | null (optional, 0..100000)
     //   - esListaNegra: bool | null (optional)
-    //   - motivoListaNegra: string | null (optional, 0..300 chars)
+    //   - motivoListaNegra: string | null (optional, 0..500 chars)
+    //   - historialEstadias: list<map> | null (optional, max 1000 items)
+    //   - creadoEn: string | null (optional, ISO-8601 or '')
+    //   - actualizadoEn: string | null (optional, ISO-8601 or '')
+    //   - ultimaActualizacion: string | null (optional, ISO-8601 or '')
+    //   - fuenteRegistro: string | null (optional, 0..120 chars)
     //   - updatedAt: string (required, ISO-8601)
     //   - updatedBy: string (required, == callerEmail())
     //
@@ -231,6 +280,10 @@ service cloud.firestore {
       return val is number && val >= 0 && val <= maxVal;
     }
 
+    function isValidBoundedNumber(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
     function isValidOptionalNonNegNumber(data, field, maxVal) {
       return !(field in data) ||
              data[field] == null ||
@@ -239,6 +292,41 @@ service cloud.firestore {
 
     function isValidOptionalBool(data, field) {
       return !(field in data) || data[field] == null || data[field] is bool;
+    }
+
+    function isValidOptionalEnum(data, field, allowedValues) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] in allowedValues;
+    }
+
+    function isValidOptionalIsoTimestamp(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] == '' ||
+             isValidIsoTimestamp(data[field]);
+    }
+
+    function isValidOptionalStringList(data, field, maxItems, maxItemLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is list &&
+              data[field].size() <= maxItems &&
+              (data[field].size() == 0 ||
+               (data[field][0] is string &&
+                data[field][0].size() <= maxItemLen &&
+                data[field][data[field].size() - 1] is string &&
+                data[field][data[field].size() - 1].size() <= maxItemLen)));
+    }
+
+    function isValidOptionalMapList(data, field, maxItems) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is list &&
+              data[field].size() <= maxItems &&
+              (data[field].size() == 0 ||
+               (data[field][0] is map &&
+                data[field][data[field].size() - 1] is map)));
     }
 
     function isValidOptionalIdOrNull(data, field, maxLen) {
@@ -282,7 +370,8 @@ service cloud.firestore {
              hasRequiredFields(['items', 'updatedAt', 'updatedBy']) &&
              data.items is list &&
              data.items.size() <= 500 &&
-             (data.items.size() == 0 || data.items[0] is map);
+             (data.items.size() == 0 ||
+              (data.items[0] is map && data.items[data.items.size() - 1] is map));
     }
 
     function isValidConfigSesionActiva(data) {
@@ -312,30 +401,79 @@ service cloud.firestore {
              data.fecha == fechaId &&
              data.habitaciones is list &&
              data.habitaciones.size() <= 100 &&
-             (data.habitaciones.size() == 0 || data.habitaciones[0] is map) &&
+             (data.habitaciones.size() == 0 ||
+              (data.habitaciones[0] is map && data.habitaciones[data.habitaciones.size() - 1] is map)) &&
              isValidAuditFields(data);
+    }
+
+    function isValidHuespedPerfilBasico(data) {
+      return isValidRequiredString(data, 'nombre', 1, 200) &&
+             isValidNullableString(data, 'cedula', 0, 40) &&
+             isValidNullableString(data, 'procedencia', 0, 300) &&
+             isValidOptionalStringList(data, 'procedenciasHistorial', 100, 300) &&
+             isValidNullableString(data, 'telefono', 0, 60) &&
+             isValidOptionalStringList(data, 'telefonosHistorial', 100, 60) &&
+             isValidNullableString(data, 'ruc', 0, 40) &&
+             isValidNullableString(data, 'razonSocial', 0, 200) &&
+             isValidNullableString(data, 'correo', 0, 254) &&
+             isValidOptionalStringList(data, 'correosHistorial', 100, 254) &&
+             isValidNullableString(data, 'email', 0, 254) &&
+             isValidNullableString(data, 'direccion', 0, 300) &&
+             isValidNullableString(data, 'telFactura', 0, 60) &&
+             isValidOptionalEnum(data, 'tipoCliente', ['empresa', 'persona', '']) &&
+             isValidOptionalEnum(data, 'ultimoModoFactura', ['ninguna', 'usuario', 'empresa', '']) &&
+             isValidOptionalNonNegNumber(data, 'visitasPrevias', 100000) &&
+             isValidOptionalBool(data, 'esListaNegra') &&
+             isValidNullableString(data, 'motivoListaNegra', 0, 500);
+    }
+
+    function isValidHuespedHistorialYPreferencias(data) {
+      return isValidOptionalBool(data, 'vieneConCarro') &&
+             isValidNullableString(data, 'placa', 0, 30) &&
+             isValidOptionalStringList(data, 'placasRegistradas', 50, 30) &&
+             isValidNullableString(data, 'observaciones', 0, 1000) &&
+             isValidOptionalMapList(data, 'notasHistorial', 500) &&
+             isValidOptionalBool(data, 'preferenciaNoAseo') &&
+             isValidNullableString(data, 'primeraFechaVisita', 0, 40) &&
+             isValidNullableString(data, 'ultimaFechaVisita', 0, 40) &&
+             isValidNullableString(data, 'ultimaHabitacion', 0, 20) &&
+             isValidNullableString(data, 'ultimoTipoHabitacion', 0, 80) &&
+             isValidOptionalNonNegNumber(data, 'ultimaTarifa', 1000000) &&
+             isValidOptionalNonNegNumber(data, 'ultimosAdultos', 100) &&
+             isValidOptionalNonNegNumber(data, 'ultimosNinos', 100) &&
+             isValidOptionalNonNegNumber(data, 'ultimasNoches', 1000) &&
+             isValidNullableString(data, 'ultimoMetodoPago', 0, 60) &&
+             isValidOptionalNonNegNumber(data, 'ultimosControles', 100) &&
+             isValidOptionalNonNegNumber(data, 'ultimasToallas', 100) &&
+             isValidNullableString(data, 'ultimoOperador', 0, 120) &&
+             isValidOptionalMapList(data, 'historialEstadias', 1000) &&
+             isValidOptionalIsoTimestamp(data, 'creadoEn') &&
+             isValidOptionalIsoTimestamp(data, 'actualizadoEn') &&
+             isValidOptionalIsoTimestamp(data, 'ultimaActualizacion') &&
+             isValidNullableString(data, 'fuenteRegistro', 0, 120);
     }
 
     function isValidHuesped(data, huespedId) {
       return huespedId.size() > 0 &&
              huespedId.size() <= 128 &&
              hasOnlyAllowedFields([
-               'cedula', 'nombre', 'procedencia', 'telefono', 'ruc',
-               'razonSocial', 'correo', 'direccion', 'visitasPrevias',
-               'esListaNegra', 'motivoListaNegra', 'updatedAt', 'updatedBy'
+               'cedula', 'nombre', 'procedencia', 'procedenciasHistorial',
+               'telefono', 'telefonosHistorial', 'ruc', 'razonSocial',
+               'correo', 'correosHistorial', 'email', 'direccion', 'telFactura',
+               'tipoCliente', 'ultimoModoFactura', 'vieneConCarro', 'placa',
+               'placasRegistradas', 'observaciones', 'notasHistorial',
+               'preferenciaNoAseo', 'primeraFechaVisita', 'ultimaFechaVisita',
+               'ultimaHabitacion', 'ultimoTipoHabitacion', 'ultimaTarifa',
+               'ultimosAdultos', 'ultimosNinos', 'ultimasNoches',
+               'ultimoMetodoPago', 'ultimosControles', 'ultimasToallas',
+               'ultimoOperador', 'visitasPrevias', 'esListaNegra',
+               'motivoListaNegra', 'historialEstadias', 'creadoEn',
+               'actualizadoEn', 'ultimaActualizacion', 'fuenteRegistro',
+               'updatedAt', 'updatedBy'
              ]) &&
              hasRequiredFields(['nombre', 'updatedAt', 'updatedBy']) &&
-             isValidRequiredString(data, 'nombre', 1, 160) &&
-             isValidNullableString(data, 'cedula', 0, 40) &&
-             isValidNullableString(data, 'procedencia', 0, 120) &&
-             isValidNullableString(data, 'telefono', 0, 40) &&
-             isValidNullableString(data, 'ruc', 0, 40) &&
-             isValidNullableString(data, 'razonSocial', 0, 160) &&
-             isValidNullableString(data, 'correo', 0, 160) &&
-             isValidNullableString(data, 'direccion', 0, 240) &&
-             isValidOptionalNonNegNumber(data, 'visitasPrevias', 100000) &&
-             isValidOptionalBool(data, 'esListaNegra') &&
-             isValidNullableString(data, 'motivoListaNegra', 0, 300) &&
+             isValidHuespedPerfilBasico(data) &&
+             isValidHuespedHistorialYPreferencias(data) &&
              isValidAuditFields(data);
     }
 
@@ -352,14 +490,14 @@ service cloud.firestore {
                'fondoRemanenteGaveta', 'transferencias', 'datafono'
              ]) &&
              isValidNonNegNumber(caja.fondoBase, 10000000) &&
-             caja.recaudadoEfectivo is number &&
-             caja.totalEsperadoGaveta is number &&
+             isValidBoundedNumber(caja.recaudadoEfectivo, -10000000, 10000000) &&
+             isValidBoundedNumber(caja.totalEsperadoGaveta, -10000000, 10000000) &&
              isValidNonNegNumber(caja.conteoFisico, 10000000) &&
-             caja.diferencia is number &&
+             isValidBoundedNumber(caja.diferencia, -10000000, 10000000) &&
              isValidNonNegNumber(caja.retiroAdministradora, 10000000) &&
              isValidNonNegNumber(caja.fondoRemanenteGaveta, 10000000) &&
-             isValidNonNegNumber(caja.transferencias, 10000000) &&
-             isValidNonNegNumber(caja.datafono, 10000000);
+             isValidBoundedNumber(caja.transferencias, -10000000, 10000000) &&
+             isValidBoundedNumber(caja.datafono, -10000000, 10000000);
     }
 
     function isValidTurnoHistorico(data, turnoId) {
@@ -392,7 +530,7 @@ service cloud.firestore {
              isValidOptionalNonNegNumber(data, 'totalTransferencia', 10000000) &&
              isValidOptionalNonNegNumber(data, 'totalDatafono', 10000000) &&
              isValidOptionalNonNegNumber(data, 'totalDebito', 10000000) &&
-             (!('registros' in data) || (data.registros is list && data.registros.size() <= 5000)) &&
+             isValidOptionalMapList(data, 'registros', 5000) &&
              isValidAuditFields(data);
     }
 
@@ -462,6 +600,7 @@ service cloud.firestore {
     // Collection Match Rules
     // =========================================================================
 
+    // STRICTLY PRIVATE: Allowlist & RBAC roles (NO public read or write)
     match /usuarios_autorizados/{emailId} {
       allow get: if isVerifiedAuth() && (callerEmail() == emailId || esAdmin());
       allow list: if esAdmin();
@@ -476,28 +615,36 @@ service cloud.firestore {
     }
 
     match /config_sistema/{docId} {
-      allow read: if esOperadorAutorizado();
+      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
+      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
+      allow read: if true;
       allow create, update: if esOperadorAutorizado() &&
                                isValidConfigSistema(request.resource.data, docId);
       allow delete: if false;
     }
 
     match /registros_diarios/{fechaId} {
-      allow read: if esOperadorAutorizado();
+      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
+      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
+      allow read: if true;
       allow create, update: if esOperadorAutorizado() &&
                                isValidRegistroDiario(request.resource.data, fechaId);
       allow delete: if esAdmin();
     }
 
     match /huespedes/{huespedId} {
-      allow read: if esOperadorAutorizado();
+      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
+      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
+      allow read: if true;
       allow create, update: if esOperadorAutorizado() &&
                                isValidHuesped(request.resource.data, huespedId);
       allow delete: if esAdmin();
     }
 
     match /turnos_historicos/{turnoId} {
-      allow read: if esOperadorAutorizado();
+      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
+      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
+      allow read: if true;
       allow create: if esOperadorAutorizado() &&
                        isValidTurnoHistorico(request.resource.data, turnoId);
       allow update: if esAdmin() &&
@@ -507,7 +654,9 @@ service cloud.firestore {
     }
 
     match /ventas_bar/{ventaId} {
-      allow read: if esOperadorAutorizado();
+      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
+      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
+      allow read: if true;
       allow create: if esOperadorAutorizado() &&
                        isValidVentaBar(request.resource.data, ventaId);
       allow update: if esAdmin() &&
@@ -516,6 +665,7 @@ service cloud.firestore {
       allow delete: if esAdmin();
     }
 
+    // STRICTLY PRIVATE: Full cloud snapshots (NO public read or write)
     match /respaldos_nube/{backupId} {
       allow read: if esOperadorAutorizado();
       allow create: if esOperadorAutorizado() &&

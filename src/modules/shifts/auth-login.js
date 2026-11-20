@@ -316,5 +316,8 @@ function iniciarSesion(empleado, fechaHoraOverride = null) {
   }
   if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
   if (typeof renderCuadrados === 'function') renderCuadrados();
+  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'bar' && typeof renderVistaBar === 'function') {
+    renderVistaBar();
+  }
   if (typeof tickReloj === 'function') tickReloj();
 }

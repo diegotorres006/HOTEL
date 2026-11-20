@@ -2166,9 +2166,102 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
 
   console.log('✓ Test 40: Sin scroll horizontal, Facturación sin salto de altura, sin flechas ↑↓ en montos y BD propia Hotel Norte primero verificados.');
 
+  // Test 41: Bar sin fecha futura (barra oculta a recepcionistas, solo historial pasado para Administradora) y Modo Pruebas sin Google (solo lectura en Firebase)
+  const makeToggleMock = (initClasses = []) => {
+    const s = new Set(initClasses);
+    return {
+      style: {},
+      innerText: '',
+      innerHTML: '',
+      value: '',
+      attributes: {},
+      setAttribute(k, v) { this.attributes[k] = v; },
+      removeAttribute(k) { delete this.attributes[k]; },
+      classList: {
+        add: (...cs) => cs.forEach(c => s.add(c)),
+        remove: (...cs) => cs.forEach(c => s.delete(c)),
+        contains: (c) => s.has(c),
+        toggle: (c, force) => (force === undefined ? (s.has(c) ? (s.delete(c), false) : (s.add(c), true)) : (force ? (s.add(c), true) : (s.delete(c), false)))
+      },
+      appendChild() {}
+    };
+  };
+
+  const mocksBar41 = {
+    'barra-fechas': makeToggleMock(),
+    'btn-dia-anterior': makeToggleMock(),
+    'btn-dia-siguiente': makeToggleMock(),
+    'btn-ir-hoy': makeToggleMock(['hidden']),
+    'input-fecha-selector': makeToggleMock(),
+    'label-dia-semana': makeToggleMock(),
+    'contenedor-vista-bar': makeToggleMock(['hidden']),
+    'grid-habitaciones': makeToggleMock(),
+    'contenedor-tabla-registro': makeToggleMock(['hidden']),
+    'grid-productos-bar': makeToggleMock(),
+    'bar-busqueda-wrap': makeToggleMock(),
+    'bar-metricas-grid': makeToggleMock(['lg:grid-cols-4']),
+    'bar-banner-historico': makeToggleMock(['hidden']),
+    'bar-banner-historico-fecha': makeToggleMock(),
+    'bar-lbl-total-dia': makeToggleMock(),
+    'bar-titulo-tabla-ventas': makeToggleMock(),
+    'tbody-ventas-bar': makeToggleMock()
+  };
+  document.getElementById = (id) => mocksBar41[id] || createMockElement();
+
+  // Caso A: Recepcionista entra a Bar -> barra de fechas completamente oculta y bloqueada a HOY
+  const recep41 = empleados.find(e => e.cargo !== 'Administración');
+  iniciarSesion(recep41);
+  fechaSeleccionada = sumarDiasISO(FECHA_HOY, 1); // estaba mirando mañana en Habitaciones
+  cambiarModoVista('bar');
+  assert.strictEqual(fechaSeleccionada, FECHA_HOY, 'Recepcionista al entrar al Bar debe volver automáticamente a HOY');
+  assert.strictEqual(mocksBar41['barra-fechas'].classList.contains('hidden'), true, 'Recepcionista en Bar no debe ver la barra de fechas');
+  assert.strictEqual(mocksBar41['barra-fechas'].style.display, 'none', 'Barra de fechas debe quedar display:none en Bar para recepcionistas');
+  navegarDia(1);
+  assert.strictEqual(fechaSeleccionada, FECHA_HOY, 'Recepcionista en Bar nunca debe poder navegar al día siguiente');
+  navegarDia(-1);
+  assert.strictEqual(fechaSeleccionada, FECHA_HOY, 'Recepcionista en Bar siempre permanece en el día de hoy');
+
+  // Caso B: Administradora entra a Bar -> ve barra con Día Anterior, SIN Día Siguiente en Hoy
+  iniciarSesion(adminEmp);
+  cambiarModoVista('bar');
+  assert.strictEqual(mocksBar41['barra-fechas'].classList.contains('hidden'), false, 'Administradora en Bar debe ver barra para consultar días anteriores');
+  assert.strictEqual(mocksBar41['btn-dia-anterior'].classList.contains('hidden'), false, 'Administradora en Bar debe ver botón Día Anterior');
+  assert.strictEqual(mocksBar41['btn-dia-siguiente'].classList.contains('hidden'), true, 'Administradora en Bar estando en HOY no debe ver botón Día Siguiente');
+  navegarDia(1);
+  assert.strictEqual(fechaSeleccionada, FECHA_HOY, 'Administradora en Bar tampoco debe poder ir al futuro');
+  assert.strictEqual(mocksBar41['grid-productos-bar'].classList.contains('hidden'), false, 'En HOY el catálogo del Bar debe estar visible');
+
+  // Caso C: Administradora retrocede a Día Anterior en Bar -> se oculta catálogo y buscador, solo muestra registro de ventas histórico
+  navegarDia(-1);
+  assert.strictEqual(fechaSeleccionada, sumarDiasISO(FECHA_HOY, -1), 'Administradora en Bar debe poder consultar Día Anterior');
+  assert.strictEqual(mocksBar41['grid-productos-bar'].classList.contains('hidden'), true, 'En día anterior del Bar el catálogo para vender debe ocultarse');
+  assert.strictEqual(mocksBar41['bar-busqueda-wrap'].classList.contains('hidden'), true, 'En día anterior del Bar el buscador del catálogo debe ocultarse');
+  assert.strictEqual(mocksBar41['bar-banner-historico'].classList.contains('hidden'), false, 'En día anterior del Bar debe mostrarse el banner de Registro Histórico');
+  const prodPrueba41 = productosBar[0];
+  abrirModalVentaRapida(prodPrueba41.id);
+  assert.strictEqual(productoVentaSeleccionado, null, 'No debe permitir abrir modal de venta del Bar en una fecha pasada');
+
+  // Volver a Panel de Habitaciones restaura barra de fechas y Día Siguiente
+  irAHoy();
+  cambiarModoVista('rack');
+  assert.strictEqual(mocksBar41['barra-fechas'].classList.contains('hidden'), false, 'Al salir de Bar vuelve a mostrarse barra de fechas');
+  assert.strictEqual(mocksBar41['btn-dia-siguiente'].classList.contains('hidden'), false, 'Al salir de Bar vuelve a mostrarse Día Siguiente');
+
+  // Verificar configuración de Modo Pruebas sin Google obligatorio (solo lectura en Firebase, escrituras protegidas)
+  assert.strictEqual(FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA, true, 'Modo pruebas con lectura directa sin Google debe estar activo');
+  const loginHtml41 = fs.readFileSync(path.resolve(__dirname, '../views/modals/login-modal.html'), 'utf8');
+  const gAuthHtml41 = fs.readFileSync(path.resolve(__dirname, '../views/modals/google-auth-modal.html'), 'utf8');
+  const bridgeJs41 = fs.readFileSync(path.resolve(__dirname, '../src/modules/firebase/firestore-bridge.js'), 'utf8');
+  assert(loginHtml41.includes('id="btn-google-cloud-opcional"'), 'Login PIN debe ofrecer botón discreto opcional para conectar Google');
+  assert(gAuthHtml41.includes('id="btn-cerrar-google-auth-pruebas"'), 'Modal Google debe permitir volver a modo pruebas sin bloquear');
+  assert(bridgeJs41.includes('if (_cloudSoloLectura || !_cloudHydrated || _aplicandoSnapshotRemoto) return;'), 'Modo solo lectura nunca debe intentar escribir en Cloud Firestore');
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 41: Bar sin futuro (barra oculta a recepción, solo historial en días previos para Admin) y Modo Pruebas sin Google verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (40/40) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (41/41) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

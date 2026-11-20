@@ -14,7 +14,13 @@
           <h2 class="text-base font-bold tracking-tight text-white">Hotel Norte</h2>
         </div>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5">
+        <button type="button" id="btn-google-cloud-opcional" onclick="if (window.HotelNorteAuthGoogle) HotelNorteAuthGoogle.abrirPortalGoogleOpcional()"
+          class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-200 bg-slate-900/80 hover:bg-slate-800 border border-white/15 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+          title="Modo pruebas: viendo datos reales de Firebase (solo lectura). Clic para conectar Google y guardar cambios en la nube.">
+          <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+          <span>Conectar Google</span>
+        </button>
         <span id="reloj-login" class="font-mono text-xs text-slate-200 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-white/15">00:00:00</span>
         <button id="btn-cerrar-login-modal" onclick="cerrarModalLoginEmpleado()" class="hidden text-slate-300 hover:text-white bg-slate-900/70 hover:bg-slate-800 border border-white/15 p-1.5 rounded-lg transition" title="Cancelar cambio de usuario">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>

@@ -15,3 +15,7 @@ const FIREBASE_CONFIG_HOTEL_NORTE = {
 
 const FIREBASE_OWNER_ADMIN_EMAIL = 'juandiegotorresmaldonado49@gmail.com';
 const FIREBASE_HOSTING_URL = 'https://sistemahotelnorte.web.app';
+
+// Fase de pruebas: acceso directo sin pantalla obligatoria de Google (lectura en vivo de Firebase;
+// las escrituras en la nube siguen protegidas exclusivamente para cuentas Google autorizadas).
+const FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA = true;

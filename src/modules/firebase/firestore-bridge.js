@@ -9,6 +9,7 @@ let _fbAuth = null;
 let _fbDb = null;
 let _cloudHydrated = false;
 let _cloudReady = false;
+let _cloudSoloLectura = false;
 let _aplicandoSnapshotRemoto = false;
 let _rolGoogleActual = 'recepcion';
 
@@ -115,13 +116,15 @@ function extraerListaDesdeSnapshot(snap, hashTarget, storageKey, sortFn) {
   return lista;
 }
 
-async function hidratarYSuscribirFirestore() {
+async function hidratarYSuscribirFirestore(opciones = {}) {
   const inst = asegurarInstanciasFirebase();
   if (!inst) return false;
   const { sdk, db } = inst;
+  const soloLectura = Boolean(opciones && opciones.soloLectura);
+  _cloudSoloLectura = soloLectura;
 
   desuscribirListenersFirestore();
-  actualizarUIEstadoCloud('connecting', 'Sincronizando con Cloud Firestore...');
+  actualizarUIEstadoCloud('connecting', soloLectura ? 'Cargando datos en vivo de Hotel Norte (Solo Lectura)...' : 'Sincronizando con Cloud Firestore...');
 
   try {
     const [snapConfig, snapDias, snapHuesp, snapTurnos, snapVentas] = await Promise.all([
@@ -135,7 +138,9 @@ async function hidratarYSuscribirFirestore() {
     _aplicandoSnapshotRemoto = true;
 
     if (snapConfig.empty) {
-      await sembrarEstadoInicialEnFirestore(inst, _hashesSync, obtenerEmailOperadorCloud());
+      if (!soloLectura && inst.auth && inst.auth.currentUser) {
+        await sembrarEstadoInicialEnFirestore(inst, _hashesSync, obtenerEmailOperadorCloud());
+      }
     } else {
       snapConfig.forEach(d => aplicarDocConfigDesdeNube(d.id, d.data()));
 
@@ -164,9 +169,11 @@ async function hidratarYSuscribirFirestore() {
     _cloudHydrated = true;
     _cloudReady = true;
 
-    suscribirTiempoRealFirestore(inst);
+    if (!soloLectura) {
+      suscribirTiempoRealFirestore(inst);
+    }
     refrescarVistasDespuesDeSync();
-    actualizarUIEstadoCloud(navigator.onLine ? 'online' : 'offline');
+    actualizarUIEstadoCloud(navigator.onLine ? 'online' : 'offline', soloLectura ? 'Modo Pruebas (Lectura en Vivo)' : '');
     return true;
   } catch (err) {
     _aplicandoSnapshotRemoto = false;
@@ -177,7 +184,7 @@ async function hidratarYSuscribirFirestore() {
 }
 
 async function sincronizarTablaConFirestore(clave, valor) {
-  if (!_cloudHydrated || _aplicandoSnapshotRemoto) return;
+  if (_cloudSoloLectura || !_cloudHydrated || _aplicandoSnapshotRemoto) return;
   const inst = asegurarInstanciasFirebase();
   if (!inst || !inst.auth.currentUser) return;
   const { sdk, db } = inst;
@@ -261,6 +268,7 @@ window.HotelNorteFirestore = {
   sincronizarTablaConFirestore,
   crearRespaldoManualCloud,
   estaListo: () => _cloudReady && _cloudHydrated,
+  esSoloLectura: () => _cloudSoloLectura,
   obtenerRolGoogle: () => _rolGoogleActual,
   establecerRolGoogle: (r) => { _rolGoogleActual = r; }
 };

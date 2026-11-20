@@ -443,6 +443,18 @@ function cambiarModoVista(modo) {
   if (vistaBar) vistaBar.classList.toggle('hidden', modo !== 'bar');
 
   const esBar = modo === 'bar';
+  const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
+  if (esBar) {
+    if (!esAdmin || fechaSeleccionada > FECHA_HOY) {
+      fechaSeleccionada = FECHA_HOY;
+    }
+  }
+  if (typeof actualizarInterfazSegunFecha === 'function') {
+    actualizarInterfazSegunFecha();
+  } else if (typeof actualizarVisibilidadBarraFechasPorVista === 'function') {
+    actualizarVisibilidadBarraFechasPorVista();
+  }
+
   if (leyenda) {
     leyenda.classList.toggle('hidden', esBar);
     leyenda.classList.toggle('xl:flex', !esBar);

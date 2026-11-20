@@ -10,6 +10,14 @@ let cantidadVentaActual = 1;
  * Apertura del modal rápido para registrar una venta
  */
 function abrirModalVentaRapida(productoId) {
+  if (fechaSeleccionada !== FECHA_HOY) {
+    UIModal.aviso({
+      titulo: 'Solo Ventas del Día Actual',
+      mensaje: 'Las ventas del Bar únicamente se registran en el día de hoy. Regrese a la fecha actual para registrar consumos.',
+      tipo: 'alerta'
+    });
+    return;
+  }
   const prod = productosBar.find(p => p.id === productoId);
   if (!prod) return;
 
@@ -124,6 +132,14 @@ function cambiarEstadoCobroVenta() {
  */
 function confirmarVentaRapida() {
   if (!productoVentaSeleccionado) return;
+  if (fechaSeleccionada !== FECHA_HOY) {
+    UIModal.aviso({
+      titulo: 'Solo Ventas del Día Actual',
+      mensaje: 'No se pueden registrar ventas del Bar en fechas pasadas o futuras.',
+      tipo: 'alerta'
+    });
+    return;
+  }
 
   const inpCant = document.getElementById('mv-cantidad');
   const cant = parseInt(inpCant?.value, 10) || 1;

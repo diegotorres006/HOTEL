@@ -7,6 +7,15 @@
 let _usuariosGoogleAutorizadosCache = [];
 let _authListenerRegistrado = false;
 
+function esModoPruebasLecturaAbierta() {
+  return typeof FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA !== 'undefined' && FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA === true;
+}
+
+function esNavegadorEmbebidoInApp() {
+  if (typeof navigator === 'undefined') return false;
+  return /WhatsApp|FBAN|FBAV|Instagram|Line\/|Twitter|Snapchat/i.test(navigator.userAgent || '');
+}
+
 function actualizarMensajeAuthGoogle(texto, esError = false) {
   const el = document.getElementById('google-auth-estado');
   if (!el) return;
@@ -21,6 +30,7 @@ function mostrarOverlayGoogleAuth(mostrar, errorTexto = '') {
   const modal = document.getElementById('pantalla-google-auth');
   const app = document.getElementById('app-principal');
   const btnSalir = document.getElementById('btn-cambiar-cuenta-google');
+  const btnVolverPruebas = document.getElementById('btn-cerrar-google-auth-pruebas');
 
   if (modal) modal.classList.toggle('hidden', !mostrar);
   if (app) {
@@ -28,20 +38,44 @@ function mostrarOverlayGoogleAuth(mostrar, errorTexto = '') {
     app.classList.toggle('hidden', mostrar || !pinOk);
   }
   if (btnSalir) btnSalir.classList.toggle('hidden', !errorTexto);
+  if (btnVolverPruebas) btnVolverPruebas.classList.toggle('hidden', !esModoPruebasLecturaAbierta());
 
   if (errorTexto) actualizarMensajeAuthGoogle(errorTexto, true);
-  else if (mostrar) actualizarMensajeAuthGoogle('Inicie sesión con su cuenta Google autorizada para conectar con la base de datos en tiempo real.', false);
+  else if (mostrar) actualizarMensajeAuthGoogle('Inicie sesión con su cuenta Google autorizada para guardar cambios en la nube.', false);
+}
+
+function abrirPortalGoogleOpcional() {
+  mostrarOverlayGoogleAuth(true);
+}
+
+function cerrarPortalGoogleOpcional() {
+  if (!esModoPruebasLecturaAbierta()) return;
+  mostrarOverlayGoogleAuth(false);
 }
 
 function actualizarBadgeUsuarioGoogle(user) {
   const lbl = document.getElementById('hdr-google-email');
-  if (!lbl) return;
-  if (user && user.email) {
-    lbl.innerText = user.email;
-    lbl.title = `Cuenta Google verificada (${user.email})`;
-  } else {
-    lbl.innerText = 'Sin sesión Google';
-    lbl.title = '';
+  if (lbl) {
+    if (user && user.email) {
+      lbl.innerText = user.email;
+      lbl.title = `Cuenta Google verificada (${user.email})`;
+    } else {
+      lbl.innerText = 'Sin sesión Google';
+      lbl.title = '';
+    }
+  }
+
+  const btnOpc = document.getElementById('btn-google-cloud-opcional');
+  if (btnOpc) {
+    if (user && user.email) {
+      btnOpc.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span>Cloud Activo</span>';
+      btnOpc.title = `Conectado con Google (${user.email}) — los cambios se guardan en Firebase`;
+      btnOpc.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 bg-emerald-950/75 hover:bg-emerald-900/80 border border-emerald-600/50 px-2.5 py-1.5 rounded-lg transition cursor-pointer';
+    } else if (esModoPruebasLecturaAbierta()) {
+      btnOpc.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span><span>Conectar Google</span>';
+      btnOpc.title = 'Modo pruebas: viendo datos reales de Firebase (solo lectura). Clic para conectar Google y guardar cambios en la nube.';
+      btnOpc.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-200 bg-slate-900/80 hover:bg-slate-800 border border-white/15 px-2.5 py-1.5 rounded-lg transition cursor-pointer';
+    }
   }
 }
 
@@ -93,6 +127,11 @@ async function verificarYAutorizarUsuarioGoogle(inst, user) {
 }
 
 async function iniciarLoginConGoogle() {
+  if (esNavegadorEmbebidoInApp()) {
+    actualizarMensajeAuthGoogle('WhatsApp u otras apps bloquean el acceso de Google en su navegador interno. Abra este enlace en Safari o Chrome para conectar su cuenta Google (o cierre esta ventana para continuar en modo pruebas).', true);
+    return;
+  }
+
   const bridge = window.HotelNorteFirestore;
   const inst = bridge ? bridge.asegurarInstanciasFirebase() : null;
   if (!inst) {
@@ -152,17 +191,32 @@ function inicializarObservadorAuthGoogle(alEstarListoCallback) {
 
     if (!user) {
       bridge.desuscribirListenersFirestore();
+      if (esModoPruebasLecturaAbierta()) {
+        mostrarOverlayGoogleAuth(false);
+        bridge.establecerRolGoogle('lectura_pruebas');
+        await bridge.hidratarYSuscribirFirestore({ soloLectura: true });
+        if (typeof alEstarListoCallback === 'function') {
+          alEstarListoCallback();
+        }
+        return;
+      }
       actualizarUIEstadoCloud('auth-required', 'Requiere inicio de sesión Google');
       mostrarOverlayGoogleAuth(true);
       return;
     }
 
-    mostrarOverlayGoogleAuth(true);
-    actualizarMensajeAuthGoogle(`Verificando permisos de ${user.email}...`, false);
-
     const verif = await verificarYAutorizarUsuarioGoogle(inst, user);
     if (!verif.autorizado) {
       bridge.desuscribirListenersFirestore();
+      if (esModoPruebasLecturaAbierta()) {
+        mostrarOverlayGoogleAuth(false);
+        bridge.establecerRolGoogle('lectura_pruebas');
+        await bridge.hidratarYSuscribirFirestore({ soloLectura: true });
+        if (typeof alEstarListoCallback === 'function') {
+          alEstarListoCallback();
+        }
+        return;
+      }
       actualizarUIEstadoCloud('unauthorized', verif.motivo);
       mostrarOverlayGoogleAuth(true, verif.motivo);
       return;
@@ -170,8 +224,13 @@ function inicializarObservadorAuthGoogle(alEstarListoCallback) {
 
     bridge.establecerRolGoogle(verif.role);
     actualizarMensajeAuthGoogle('Cargando habitaciones, cajas e historial desde Cloud Firestore...', false);
-    const ok = await bridge.hidratarYSuscribirFirestore();
+    const ok = await bridge.hidratarYSuscribirFirestore({ soloLectura: false });
     if (!ok) {
+      if (esModoPruebasLecturaAbierta()) {
+        mostrarOverlayGoogleAuth(false);
+        if (typeof alEstarListoCallback === 'function') alEstarListoCallback();
+        return;
+      }
       mostrarOverlayGoogleAuth(true, 'No se pudo inicializar Cloud Firestore. Verifique conexión o reglas de seguridad.');
       return;
     }
@@ -261,6 +320,10 @@ async function eliminarUsuarioGoogleAutorizado(emailRaw) {
 window.HotelNorteAuthGoogle = {
   iniciarLoginConGoogle,
   cerrarSesionGoogle,
+  abrirPortalGoogleOpcional,
+  cerrarPortalGoogleOpcional,
+  esModoPruebasLecturaAbierta,
+  esNavegadorEmbebidoInApp,
   inicializarObservadorAuthGoogle,
   cargarUsuariosGoogleAutorizados,
   agregarUsuarioGoogleAutorizado,

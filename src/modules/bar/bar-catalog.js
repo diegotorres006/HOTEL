@@ -13,10 +13,58 @@ function renderVistaBar() {
   const contenedor = document.getElementById('contenedor-vista-bar');
   if (!contenedor) return;
 
+  const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
+  if (fechaSeleccionada > FECHA_HOY || (!esAdmin && fechaSeleccionada !== FECHA_HOY)) {
+    fechaSeleccionada = FECHA_HOY;
+    if (typeof actualizarInterfazSegunFecha === 'function') actualizarInterfazSegunFecha();
+  } else if (typeof actualizarVisibilidadBarraFechasPorVista === 'function') {
+    actualizarVisibilidadBarraFechasPorVista();
+  }
+
+  const esDiaPasado = fechaSeleccionada < FECHA_HOY;
+  const gridCatalogo = document.getElementById('grid-productos-bar');
+  const wrapBusqueda = document.getElementById('bar-busqueda-wrap');
+  const gridMetricas = document.getElementById('bar-metricas-grid');
+  const bannerHist = document.getElementById('bar-banner-historico');
+  const bannerFecha = document.getElementById('bar-banner-historico-fecha');
+  const lblTotal = document.getElementById('bar-lbl-total-dia');
+  const tituloTabla = document.getElementById('bar-titulo-tabla-ventas');
+  const fechaLegible = typeof formatearFechaLegible === 'function' ? formatearFechaLegible(fechaSeleccionada) : fechaSeleccionada;
+
+  if (bannerHist) {
+    bannerHist.classList.toggle('hidden', !esDiaPasado);
+    if (bannerHist.style) bannerHist.style.display = esDiaPasado ? '' : 'none';
+  }
+  if (bannerFecha && esDiaPasado) {
+    bannerFecha.innerText = `Ventas registradas el ${fechaLegible} · Solo consulta histórica (no se permite vender en fechas pasadas)`;
+  }
+  if (lblTotal) lblTotal.innerText = esDiaPasado ? 'Total del Día' : 'Total Hoy';
+  if (tituloTabla) {
+    tituloTabla.innerText = esDiaPasado
+      ? `Registro de Ventas del Bar — ${fechaLegible}`
+      : 'Registro de Ventas del Día';
+  }
+  if (wrapBusqueda) {
+    wrapBusqueda.classList.toggle('hidden', esDiaPasado);
+    if (wrapBusqueda.style) wrapBusqueda.style.display = esDiaPasado ? 'none' : '';
+  }
+  if (gridMetricas) {
+    gridMetricas.classList.toggle('lg:grid-cols-3', esDiaPasado);
+    gridMetricas.classList.toggle('lg:grid-cols-4', !esDiaPasado);
+  }
+  if (gridCatalogo) {
+    gridCatalogo.classList.toggle('hidden', esDiaPasado);
+    if (gridCatalogo.style) gridCatalogo.style.display = esDiaPasado ? 'none' : '';
+  }
+
   if (typeof obtenerProductosBar === 'function') obtenerProductosBar();
   actualizarResumenMetricasBar();
   renderFiltrosCategoriasBar();
-  renderCatalogoProductosBar();
+  if (esDiaPasado) {
+    if (gridCatalogo) gridCatalogo.innerHTML = '';
+  } else {
+    renderCatalogoProductosBar();
+  }
   renderHistorialVentasBar();
 }
 

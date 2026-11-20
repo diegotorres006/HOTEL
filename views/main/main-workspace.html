@@ -55,10 +55,22 @@
 
   <!-- VISTA 3: BAR -->
   <div id="contenedor-vista-bar" class="hidden space-y-2.5">
+    <!-- Banner Histórico del Bar (visible únicamente para Administradora en días anteriores) -->
+    <div id="bar-banner-historico" class="hidden hn-floor-banner rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-[#f3dfae] hn-font-serif">Registro Histórico de Ventas del Bar</div>
+          <div id="bar-banner-historico-fecha" class="text-[11px] text-slate-300">Consulta de ventas registradas en fecha anterior (solo lectura)</div>
+        </div>
+      </div>
+      <span class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-950/90 text-amber-300 border border-amber-700/80">Solo Consulta</span>
+    </div>
+
     <!-- Métricas Compactas y Buscador en una sola fila -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 items-stretch">
+    <div id="bar-metricas-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2 items-stretch">
       <div class="bg-white border border-slate-300 px-3 py-2 rounded-lg shadow-2xs flex items-center justify-between gap-2">
-        <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total Hoy</span>
+        <span id="bar-lbl-total-dia" class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total Hoy</span>
         <strong id="bar-stat-total-hoy" class="font-mono text-base font-bold text-slate-900">$0.00</strong>
       </div>
       <div class="bg-white border border-slate-300 px-3 py-2 rounded-lg shadow-2xs flex items-center justify-between gap-2">
@@ -69,7 +81,7 @@
         <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Pendiente de Cobro</span>
         <strong id="bar-stat-por-cobrar" class="font-mono text-base font-bold text-amber-400">$0.00</strong>
       </div>
-      <div class="bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center">
+      <div id="bar-busqueda-wrap" class="bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center">
         <div class="relative w-full">
           <input type="text" id="input-busqueda-bar" oninput="buscarProductoBar(this.value)" placeholder="Buscar producto..."
             class="w-full bg-slate-50 border border-slate-300 rounded-md pl-7 pr-7 py-1 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600">
@@ -90,7 +102,7 @@
     <!-- Historial de Ventas del Día -->
     <div class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-2xs">
       <div class="px-4 py-2 border-b border-slate-200 flex items-center justify-between">
-        <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wide">Registro de Ventas del Día</h4>
+        <h4 id="bar-titulo-tabla-ventas" class="font-bold text-slate-900 text-xs uppercase tracking-wide">Registro de Ventas del Día</h4>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-left">
