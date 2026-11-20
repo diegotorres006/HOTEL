@@ -26,6 +26,13 @@ function actualizarInterfazSegunFecha() {
   if (inputFecha) inputFecha.value = fechaSeleccionada;
   if (lblDia) lblDia.innerText = formatearFechaLegible(fechaSeleccionada);
 
+  const esHoy = fechaSeleccionada === FECHA_HOY;
+  const btnIrHoy = document.getElementById('btn-ir-hoy');
+  if (btnIrHoy) {
+    btnIrHoy.classList.toggle('hidden', esHoy);
+    if (btnIrHoy.style) btnIrHoy.style.display = esHoy ? 'none' : '';
+  }
+
   const btnReservadas = document.getElementById('f-reservadas');
   const btnPendientes = document.getElementById('f-pendientes');
   const leyendaReserva = document.getElementById('leyenda-item-reservada');

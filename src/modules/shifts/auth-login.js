@@ -75,10 +75,12 @@ function renderListaEmpleados() {
 function actualizarHeaderOperadorUI() {
   const tieneOp = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && sesionActiva.empleado.nombre);
   const nombre = tieneOp ? sesionActiva.empleado.nombre : 'Sin ingresar';
-  const cargo = tieneOp ? (sesionActiva.empleado.cargo || '') : '';
+  const rawCargo = tieneOp ? String(sesionActiva.empleado.cargo || '').trim() : '';
+  const cargoNorm = rawCargo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const cargoLabel = cargoNorm === 'administracion' ? 'Administradora' : rawCargo;
 
   const elOpReg = document.getElementById('hdr-operador-registrado');
-  if (elOpReg) elOpReg.innerText = cargo ? `${nombre} (${cargo})` : nombre;
+  if (elOpReg) elOpReg.innerText = cargoLabel ? `${nombre} (${cargoLabel})` : nombre;
 
   const elPinNombre = document.getElementById('pin-operador-nombre');
   if (elPinNombre) elPinNombre.innerText = nombre;

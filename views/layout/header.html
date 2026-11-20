@@ -9,9 +9,7 @@
     <div>
       <div class="flex items-center gap-3 flex-wrap">
         <h1 class="font-bold text-base tracking-[0.12em] uppercase text-[#f3dfae] hn-font-serif">Hotel Norte</h1>
-        <div id="info-operador-registrado" class="flex items-center gap-1.5 bg-slate-800/80 border border-slate-700/80 rounded-md px-2.5 py-0.5 text-[11px] text-slate-300 select-none" title="Operador autenticado mediante PIN de 4 dígitos">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-          <span class="text-slate-400">Registrado:</span>
+        <div id="info-operador-registrado" class="flex items-center bg-slate-800/80 border border-slate-700/80 rounded-md px-2.5 py-0.5 text-[11px] text-slate-200 select-none" title="Operador en sesión">
           <strong id="hdr-operador-registrado" class="text-white font-semibold">Sin ingresar</strong>
         </div>
       </div>
@@ -33,10 +31,10 @@
   <div class="flex items-center gap-3">
     <!-- Cajas Independientes en Vivo: Hospedaje ($200 Base) y Bar ($50 Base) -->
     <div class="hidden xl:flex items-center gap-2 border-l border-slate-800 pl-3">
-      <!-- Caja Hospedaje -->
-      <div class="bg-slate-800/95 border border-slate-700/80 rounded-lg px-2.5 py-1 text-[11px]" title="Caja Hospedaje: Fondo Fijo $200.00 + Recaudado en Turno. Al cerrar, administradora retira recaudación y quedan $200.00 base.">
+      <!-- Caja Hotel -->
+      <div class="bg-slate-800/95 border border-slate-700/80 rounded-lg px-2.5 py-1 text-[11px]" title="Caja Hotel: Fondo Fijo $200.00 + Recaudado en Turno. Al cerrar, administradora retira recaudación y quedan $200.00 base.">
         <div class="flex items-center justify-between gap-3">
-          <span class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Caja Hospedaje</span>
+          <span class="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Caja Hotel</span>
           <span id="hdr-caja-hosp-recaudado" class="text-emerald-400 font-mono font-bold">+$0.00</span>
         </div>
         <div class="flex items-center justify-between gap-2 text-[10px] text-slate-300 font-mono mt-0.5">
@@ -64,14 +62,14 @@
     </div>
 
     <div class="flex items-center gap-1.5">
-      <button onclick="abrirModalBooking()" class="bg-[#162a4a] hover:bg-[#1e3863] text-sky-200 border border-sky-800/70 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5" title="Sincronización y reservas de Booking.com">
+      <button onclick="abrirModalBooking()" class="bg-[#162a4a] hover:bg-[#1e3863] text-sky-200 border border-sky-800/70 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5" title="Sincronización y reservas de Booking">
         <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
-        Booking.com
+        Booking
         <span id="badge-booking-pendientes" class="bg-sky-600 text-white text-[10px] font-mono px-1.5 py-0.2 rounded">0</span>
       </button>
-      <button onclick="abrirModalD2Fac()" class="bg-[#152c4a] hover:bg-[#1d3b63] text-blue-200 border border-blue-700/70 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5" title="Facturación Electrónica D2Fac (0301752861001)">
+      <button onclick="abrirModalD2Fac()" class="bg-[#152c4a] hover:bg-[#1d3b63] text-blue-200 border border-blue-700/70 font-semibold px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5" title="Facturación Electrónica SRI (0301752861001)">
         <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        D2Fac SRI
+        Facturación
         <span class="w-2 h-2 rounded-full bg-emerald-400" title="Conectado a D2Fac: 0301752861001"></span>
       </button>
       <button id="btn-gastos-header" onclick="abrirModalGastos()" class="bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-800/70 font-medium px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5" title="Registrar Gastos Operativos o Anticipos de Sueldo">

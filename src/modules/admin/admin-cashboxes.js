@@ -48,7 +48,7 @@ function guardarConfiguracionCajasAdmin() {
   UIModal.aviso({
     titulo: 'Configuración de Cajas Guardada',
     subtitulo: 'Hotel Norte · Administración',
-    mensaje: `Se han actualizado los fondos fijos maestros: Caja Hospedaje ($${fHosp.toFixed(2)}) y Caja Bar ($${fBar.toFixed(2)}). El cambio rige inmediatamente en el sistema.`,
+    mensaje: `Se han actualizado los fondos fijos maestros: Caja Hotel ($${fHosp.toFixed(2)}) y Caja Bar ($${fBar.toFixed(2)}). El cambio rige inmediatamente en el sistema.`,
     tipo: 'exito'
   });
 }

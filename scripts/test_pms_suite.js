@@ -109,6 +109,7 @@ loadInGlobal('src/modules/admin/admin-cloud-users.js');
 loadInGlobal('src/modules/admin/admin-analytics.js');
 loadInGlobal('src/modules/admin/admin-rooms.js');
 loadInGlobal('src/modules/admin/admin-cashboxes.js');
+loadInGlobal('src/modules/admin/admin-export.js');
 loadInGlobal('src/modules/app.js');
 
 console.log('--- INICIANDO SUITE DE PRUEBAS HOTEL NORTE PMS ---');
@@ -1488,9 +1489,138 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 32: Bar en 4 paneles horizontales (Galletas | Bebidas | Dulces | Aseo), botones verticales compactos, stock=0 y etiquetas limpias verificados.');
 
+  // Test 33: Etiquetas limpias (Registro, Facturación, Booking, Caja Hotel, Nombre (Cargo) sin Registrado/punto verde),
+  //          botón "Ir a Hoy" oculto en fecha actual, momentos al final del mismo piso en el Rack y Exportación Portable de BD
+  const hdrHtml33 = fs.readFileSync(path.resolve(__dirname, '../views/layout/header.html'), 'utf8');
+  assert(!hdrHtml33.includes('D2Fac SRI') && hdrHtml33.includes('Facturación'), 'Botón D2Fac SRI debe llamarse Facturación');
+  assert(!hdrHtml33.includes('Booking.com') && hdrHtml33.includes('\n        Booking\n'), 'Botón Booking.com debe llamarse solo Booking');
+  assert(!hdrHtml33.includes('Caja Hospedaje') && hdrHtml33.includes('Caja Hotel'), 'Caja Hospedaje debe llamarse Caja Hotel en cabecera');
+  assert(!hdrHtml33.includes('Registrado:'), 'Cabecera no debe mostrar la palabra Registrado:');
+  const bloqueOpHdr = hdrHtml33.slice(hdrHtml33.indexOf('id="info-operador-registrado"'), hdrHtml33.indexOf('<!-- Buscador'));
+  assert(!bloqueOpHdr.includes('bg-emerald-400'), 'Cabecera de operador no debe tener el punto verde');
+
+  const tbHtml33 = fs.readFileSync(path.resolve(__dirname, '../views/layout/filter-toolbar.html'), 'utf8');
+  assert(!tbHtml33.includes('Planilla de Registro') && tbHtml33.includes('\n          Registro\n'), 'Pestaña Planilla de Registro debe decir solo Registro');
+  assert(tbHtml33.includes('Momento / Salida'), 'Leyenda del Rack debe incluir Momento / Salida');
+
+  // Formato Nombre (Cargo) en cabecera
+  const hdrOpMock = createMockElement('strong');
+  document.getElementById = (id) => (id === 'hdr-operador-registrado' ? hdrOpMock : createMockElement());
+  const sesionBackup33 = sesionActiva;
+  sesionActiva = { empleado: { id: 1, nombre: 'Juan Diego', cargo: 'Recepcionista' } };
+  actualizarHeaderOperadorUI();
+  assert.strictEqual(hdrOpMock.innerText, 'Juan Diego (Recepcionista)', 'Debe mostrar Nombre (Recepcionista)');
+  sesionActiva = { empleado: { id: 4, nombre: 'Administradora General', cargo: 'Administración' } };
+  actualizarHeaderOperadorUI();
+  assert.strictEqual(hdrOpMock.innerText, 'Administradora General (Administradora)', 'Debe normalizar Administración a (Administradora)');
+  sesionActiva = sesionBackup33;
+
+  // Botón "Ir a Hoy": oculto cuando estoy en hoy, visible en ayer o mañana
+  const btnIrHoyMock = createEventMock('btn-ir-hoy');
+  btnIrHoyMock.style = {};
+  document.getElementById = (id) => (id === 'btn-ir-hoy' ? btnIrHoyMock : createMockElement());
+  fechaSeleccionada = FECHA_HOY;
+  actualizarInterfazSegunFecha();
+  assert.strictEqual(btnIrHoyMock.classList.contains('hidden'), true, 'Botón Ir a Hoy debe estar oculto cuando ya estamos en el día de hoy');
+  assert.strictEqual(btnIrHoyMock.style.display, 'none');
+
+  navegarDia(-1);
+  assert.strictEqual(btnIrHoyMock.classList.contains('hidden'), false, 'Botón Ir a Hoy debe aparecer al ir al día anterior');
+  assert.strictEqual(btnIrHoyMock.style.display, '');
+
+  irAHoy();
+  assert.strictEqual(fechaSeleccionada, FECHA_HOY);
+  assert.strictEqual(btnIrHoyMock.classList.contains('hidden'), true, 'Botón Ir a Hoy debe ocultarse nuevamente al regresar a hoy');
+
+  // Momentos en Panel de Habitaciones (Rack): tarjeta distinguida al final del MISMO PISO (Planta Baja)
+  const fechaRackMom = '2026-12-28';
+  fechaSeleccionada = fechaRackMom;
+  filtroActivo = 'todas';
+  filtroPisoActivo = 'todos';
+  filtroTipoActivo = 'todos';
+  busquedaActivosTexto = '';
+  const habsRackMom = obtenerHabitacionesDia(fechaRackMom);
+  const hab01PB = habsRackMom.find(h => h.numero === '01');
+  assert(hab01PB && hab01PB.pisoId === 'pb', 'Hab #01 debe pertenecer a Planta Baja');
+  hab01PB.estado = 'libre';
+  hab01PB.huesped = null;
+  hab01PB.estanciasPasadas = [{
+    huesped: 'Cliente Momento PB',
+    cedula: '0109988776',
+    procedencia: 'Cuenca',
+    telefono: '0998877665',
+    adultos: 2,
+    ninos: 0,
+    numHuespedes: 2,
+    horaEntrada: '14:00',
+    horaPago: '14:00',
+    horaSalida: '16:30',
+    controlesEntrada: 2,
+    toallasEntrada: 2,
+    controlesSalida: 2,
+    toallasSalida: 2,
+    pagado: 20,
+    debito: 0,
+    registradoPor: 'Juan Diego'
+  }];
+  const rackElems = [];
+  const mockRackGrid = { innerHTML: '', appendChild: (el) => rackElems.push(el) };
+  document.getElementById = (id) => (id === 'grid-habitaciones' ? mockRackGrid : createMockElement());
+  renderCuadrados();
+
+  const idxBannerPB = rackElems.findIndex(el => el.innerHTML && el.innerHTML.includes('PLANTA BAJA'));
+  const idxBannerP1 = rackElems.findIndex(el => el.innerHTML && el.innerHTML.includes('PRIMER PISO ALTO'));
+  const idxHab01Normal = rackElems.findIndex((el, i) => i > idxBannerPB && i < idxBannerP1 && el.innerHTML && el.innerHTML.includes('#01') && !el.className.includes('room-momento-pasado'));
+  const idxHab01Momento = rackElems.findIndex(el => el.className && el.className.includes('room-momento-pasado') && el.getAttribute('data-momento-hab') === '01');
+  assert(idxBannerPB >= 0 && idxBannerP1 > idxBannerPB, 'Debe existir banner Planta Baja seguido de 1° Piso');
+  assert(idxHab01Normal > idxBannerPB && idxHab01Normal < idxHab01Momento, 'Hab #01 normal debe permanecer en su orden en Planta Baja');
+  assert.strictEqual(idxHab01Momento, idxBannerP1 - 1, 'Tarjeta distinguida del momento de Hab #01 debe aparecer AL FINAL de Planta Baja, justo antes de 1° Piso');
+  assert(rackElems[idxHab01Momento].innerHTML.includes('Cliente Momento PB') && rackElems[idxHab01Momento].innerHTML.includes('MOMENTO · SALIDA'), 'Tarjeta distinguida debe mostrar huésped y badge MOMENTO · SALIDA');
+
+  // Exportación completa y portable de Base de Datos clasificada por días (JSON + CSV)
+  const hab02PB = habsRackMom.find(h => h.numero === '02');
+  hab02PB.estado = 'ocupada';
+  hab02PB.huesped = { nombre: 'Huésped Activo Export', cedula: '0102030405', procedencia: 'Quito', telefono: '0990001112', obs: 'Ok' };
+  hab02PB.adultos = 2;
+  hab02PB.ninos = 1;
+  hab02PB.pagado = 35;
+  hab02PB.debito = 0;
+
+  const expData = construirExportacionBaseDatos({ desde: fechaRackMom, hasta: fechaRackMom });
+  assert.strictEqual(expData.metadata.sistema, 'Hotel Norte PMS');
+  assert.strictEqual(expData.registroPorDias.length, 1, 'Filtro de rango debe devolver el día exacto');
+  const diaExp = expData.registroPorDias[0];
+  assert.strictEqual(diaExp.fecha, fechaRackMom);
+  assert.strictEqual(diaExp.resumen.momentosSalidasCount, 1, 'Debe clasificar 1 momento/salida en el día');
+  assert.strictEqual(diaExp.resumen.habitacionesOcupadasCount, 1, 'Debe clasificar 1 habitación ocupada activa en el día');
+  assert.strictEqual(diaExp.habitacionesOcupadas.length, 2, 'Debe listar ambas ocupaciones (momento #01 + activa #02)');
+  assert(diaExp.habitacionesOcupadas.some(x => x.habitacionNumero === '01' && x.tipoRegistro === 'momento_salida' && x.huesped.nombre === 'Cliente Momento PB'));
+  assert(diaExp.habitacionesOcupadas.some(x => x.habitacionNumero === '02' && x.tipoRegistro === 'estancia_activa' && x.huesped.nombre === 'Huésped Activo Export'));
+  assert(expData.catalogosYRespaldoCompleto.habitacionesConfig.length === 61, 'Respaldo portable debe incluir las 61 habitaciones');
+  assert(Array.isArray(expData.catalogosYRespaldoCompleto.productosBar), 'Respaldo portable debe incluir el catálogo del Bar');
+
+  const csvOcup = construirCSVExportacionOcupacionDias({ desde: fechaRackMom, hasta: fechaRackMom });
+  assert(csvOcup.startsWith('\uFEFFFecha,Tipo Registro,Habitacion,'), 'CSV debe llevar BOM UTF-8 y encabezados estándar');
+  assert(csvOcup.includes('Cliente Momento PB') && csvOcup.includes('Huésped Activo Export'), 'CSV debe contener todos los registros ocupados del día');
+
+  const csvBar = construirCSVExportacionBar();
+  assert(csvBar.startsWith('\uFEFFFecha,Hora,Producto,'), 'CSV de ventas del Bar debe llevar BOM UTF-8 y encabezados');
+
+  // Verificar pestaña Respaldo & Exportar en Panel Admin
+  const rowsExpPreview = [];
+  const mockTbodyExp = { innerHTML: '', appendChild: (tr) => rowsExpPreview.push(tr) };
+  document.getElementById = (id) => (id === 'tbody-admin-export-dias' ? mockTbodyExp : createMockElement());
+  cambiarTabAdmin('respaldo');
+  assert(rowsExpPreview.length > 0, 'Vista previa clasificada por días debe renderizar filas');
+  assert(rowsExpPreview.some(r => r.innerHTML.includes(fechaRackMom) && r.innerHTML.includes('#01') && r.innerHTML.includes('#02')), 'Vista previa debe mostrar qué habitaciones estuvieron ocupadas ese día');
+
+  fechaSeleccionada = FECHA_HOY;
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 33: Etiquetas limpias (Registro, Facturación, Booking, Caja Hotel, Nombre+Cargo), Ir a Hoy condicional, momentos al final del piso y Exportación Portable de BD verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (32/32) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (33/33) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

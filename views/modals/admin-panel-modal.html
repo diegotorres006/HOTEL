@@ -39,6 +39,10 @@
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           Cajas & Fondos Fijos
         </button>
+        <button id="tab-btn-respaldo" onclick="cambiarTabAdmin('respaldo')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Respaldo & Exportar
+        </button>
       </div>
 
       <button onclick="cerrarModalAdmin()" class="text-slate-400 hover:text-white p-1 transition" title="Cerrar panel">
@@ -353,7 +357,7 @@
             <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
               <div class="flex items-center gap-2">
                 <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
-                <strong class="text-emerald-400 font-bold uppercase text-xs">Caja de Hospedaje</strong>
+                <strong class="text-emerald-400 font-bold uppercase text-xs">Caja Hotel</strong>
               </div>
 
             </div>
@@ -361,7 +365,7 @@
               Dinero base en efectivo que siempre permanece en la gaveta de recepción. Al cerrar turno, la administradora retira las ganancias recaudadas y este valor queda intacto para el siguiente turno.
             </p>
             <div class="pt-2">
-              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Monto Fondo Fijo Hospedaje ($ USD):</label>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Monto Fondo Fijo Caja Hotel ($ USD):</label>
               <div class="relative max-w-xs">
                 <span class="absolute left-3 top-2.5 text-slate-400 font-bold">$</span>
                 <input type="number" id="admin-fondo-hospedaje" step="5" min="0" value="200"
@@ -391,6 +395,101 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- ==================================================================== -->
+      <!-- PESTAÑA 6: RESPALDO Y EXPORTACIÓN PORTABLE DE BASE DE DATOS          -->
+      <!-- ==================================================================== -->
+      <div id="admin-content-respaldo" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+          <div>
+            <h3 class="text-sm font-bold text-white uppercase tracking-wide">Respaldo y Exportación Completa de Base de Datos</h3>
+            <p class="text-xs text-slate-400">Extraiga toda la información del hotel clasificada por días (habitaciones ocupadas, momentos/salidas, reservas, bar y catálogos) en formatos portables JSON y Excel/CSV para respaldo o migración.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="flex items-center gap-1.5 text-slate-300">
+              <span class="text-[10px] uppercase font-bold text-slate-400">Desde:</span>
+              <input type="date" id="exp-fecha-desde" onchange="renderAdminRespaldo()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-mono">
+            </label>
+            <label class="flex items-center gap-1.5 text-slate-300">
+              <span class="text-[10px] uppercase font-bold text-slate-400">Hasta:</span>
+              <input type="date" id="exp-fecha-hasta" onchange="renderAdminRespaldo()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-mono">
+            </label>
+            <button type="button" onclick="document.getElementById('exp-fecha-desde').value='';document.getElementById('exp-fecha-hasta').value='';renderAdminRespaldo();" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-semibold transition">
+              Todo el historial
+            </button>
+          </div>
+        </div>
+
+        <!-- Métricas de Base de Datos -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Días Registrados</span>
+            <strong id="exp-stat-dias" class="text-xl font-mono font-bold text-white">0</strong>
+          </div>
+          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Ocupaciones / Momentos</span>
+            <strong id="exp-stat-ocupaciones" class="text-xl font-mono font-bold text-sky-400">0</strong>
+          </div>
+          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Ventas del Bar</span>
+            <strong id="exp-stat-bar" class="text-xl font-mono font-bold text-emerald-400">0</strong>
+          </div>
+          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Turnos Cerrados</span>
+            <strong id="exp-stat-turnos" class="text-xl font-mono font-bold text-purple-300">0</strong>
+          </div>
+        </div>
+
+        <!-- Botones de Exportación Portable -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button type="button" onclick="exportarBaseDatosJSON()" class="text-left bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs">
+            <div class="flex items-center justify-between">
+              <strong class="text-emerald-200 text-xs font-bold uppercase tracking-wide">Base de Datos Completa (JSON)</strong>
+              <span class="text-[10px] font-mono bg-emerald-900 text-emerald-200 px-2 py-0.5 rounded">.JSON</span>
+            </div>
+            <span class="text-[11px] text-slate-300 leading-snug">Archivo portable completo clasificado por días + habitaciones, personal, bar, turnos y gastos. Ideal para migrar a otra plataforma.</span>
+          </button>
+
+          <button type="button" onclick="exportarOcupacionDiasCSV()" class="text-left bg-sky-950/70 hover:bg-sky-900/80 border border-sky-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs">
+            <div class="flex items-center justify-between">
+              <strong class="text-sky-200 text-xs font-bold uppercase tracking-wide">Ocupación por Días (Excel / CSV)</strong>
+              <span class="text-[10px] font-mono bg-sky-900 text-sky-200 px-2 py-0.5 rounded">.CSV</span>
+            </div>
+            <span class="text-[11px] text-slate-300 leading-snug">Detalle día por día de todas las habitaciones ocupadas, momentos/check-outs, huéspedes, tarifas y pagos. Abre directo en Excel.</span>
+          </button>
+
+          <button type="button" onclick="exportarBarCSV()" class="text-left bg-purple-950/70 hover:bg-purple-900/80 border border-purple-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs">
+            <div class="flex items-center justify-between">
+              <strong class="text-purple-200 text-xs font-bold uppercase tracking-wide">Ventas del Bar (Excel / CSV)</strong>
+              <span class="text-[10px] font-mono bg-purple-900 text-purple-200 px-2 py-0.5 rounded">.CSV</span>
+            </div>
+            <span class="text-[11px] text-slate-300 leading-snug">Historial completo de ventas del Bar clasificadas por fecha, producto, destino, monto y recepcionista.</span>
+          </button>
+        </div>
+
+        <!-- Tabla Resumen por Días -->
+        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
+          <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200">Vista Previa Clasificada por Días</h4>
+            <span class="text-[11px] text-slate-400">Habitaciones ocupadas, momentos/salidas y recaudación diaria</span>
+          </div>
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-slate-950/70 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
+                <th class="py-2.5 px-3">FECHA</th>
+                <th class="py-2.5 px-3">HABITACIONES OCUPADAS</th>
+                <th class="py-2.5 px-3 text-center">MOMENTOS / SALIDAS</th>
+                <th class="py-2.5 px-3 text-center">RESERVAS</th>
+                <th class="py-2.5 px-3 text-right">RECAUDADO</th>
+                <th class="py-2.5 px-3 text-right">POR COBRAR</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-admin-export-dias">
+              <!-- Filas dinámicas por día -->
+            </tbody>
+          </table>
         </div>
       </div>
 

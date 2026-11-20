@@ -56,6 +56,75 @@ function filtrarTipo(tipoId) {
   renderCuadrados();
 }
 
+/**
+ * Construye una tarjeta distinguida de color teal/turquesa para representar
+ * un alquiler del momento / estancia finalizada al final del mismo piso en el Rack.
+ */
+function crearTarjetaMomentoPasadoRack(hab, est, idx) {
+  const tieneDebito = Number(est.debito || 0) > 0.05;
+  const pagadoVal = Number(est.pagado || 0);
+  const debitoVal = Number(est.debito || 0);
+  const adCnt = Number(est.adultos ?? est.numHuespedes ?? 1);
+  const niCnt = Number(est.ninos ?? 0);
+  const codigoPers = adCnt > 0 && niCnt > 0 ? `${adCnt}A+${niCnt}N` : (adCnt > 0 ? `${adCnt}A` : `${niCnt}N`);
+
+  let matchBusq = false;
+  if (busquedaActivosTexto) {
+    matchBusq =
+      String(est.huesped || '').toLowerCase().includes(busquedaActivosTexto) ||
+      String(est.cedula || '').includes(busquedaActivosTexto) ||
+      String(hab.numero || '').includes(busquedaActivosTexto);
+  }
+
+  const card = document.createElement('div');
+  card.setAttribute('data-momento-hab', String(hab.numero));
+  card.setAttribute('data-momento-piso', String(hab.pisoId || ''));
+  card.className = 'room-card room-momento-pasado p-3 cursor-pointer flex flex-col justify-between min-h-[110px]'
+    + (matchBusq ? ' ring-2 ring-teal-300' : '')
+    + (tieneDebito ? ' ring-1 ring-amber-400/90' : '');
+  card.onclick = () => {
+    if (typeof verDetalleEstanciaPasada === 'function') verDetalleEstanciaPasada(hab.id, idx);
+  };
+
+  const etiquetaSalida = (hab.estanciasPasadas && hab.estanciasPasadas.length > 1)
+    ? `${idx + 1}ª SALIDA`
+    : 'MOMENTO · SALIDA';
+  const badge = `<span class="bg-teal-900/95 text-teal-200 border border-teal-400/80 text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wide">${etiquetaSalida}</span>`;
+
+  const estadoTexto = est.estadoEstancia === 'cambio_habitacion'
+    ? `Trasladado a #${est.habitacionDestino || '-'}`
+    : 'Estancia finalizada';
+
+  const pieDerecha = tieneDebito
+    ? `<span class="text-amber-300 bg-amber-950/90 border border-amber-600 px-1.5 py-0.5 rounded font-bold font-mono text-[10px]">Debe $${debitoVal.toFixed(2)}</span>`
+    : `<span class="text-teal-200 font-mono font-bold text-[10px]">Pagado: $${pagadoVal.toFixed(2)}</span>`;
+
+  card.innerHTML = `
+    <div class="flex items-center justify-between pb-1 border-b border-teal-500/30">
+      <div class="flex items-center gap-1.5">
+        <span class="font-bold text-xs font-mono text-teal-100">#${hab.numero}</span>
+        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-teal-950/90 text-teal-300 border border-teal-600/70 uppercase">${hab.pisoCorto}</span>
+      </div>
+      ${badge}
+    </div>
+    <div class="my-1.5">
+      <div class="flex items-center justify-between text-[11px] text-teal-200/80">
+        <span class="font-bold text-teal-200 truncate">${hab.tipo}</span>
+        <span class="text-[9px] bg-teal-950/90 text-teal-200 border border-teal-700/80 px-1 py-0.2 rounded font-semibold font-mono">${codigoPers}</span>
+      </div>
+      <div class="text-xs font-bold text-white truncate mt-1">${est.huesped || 'Huésped'}</div>
+      <div class="text-[10px] text-teal-200 font-mono font-semibold truncate mt-0.5">Ent: ${est.horaEntrada || '—'} → Sal: ${est.horaSalida || '—'}</div>
+      <div class="text-[10px] text-slate-300 font-mono truncate mt-0.5">Emp: <strong class="text-amber-300">${est.registradoPor || '—'}</strong></div>
+    </div>
+    <div class="flex items-center justify-between text-[10px] pt-1 border-t border-teal-500/30">
+      <span class="text-teal-300/90 font-medium text-[10px] truncate">${estadoTexto}</span>
+      ${pieDerecha}
+    </div>
+  `;
+
+  return card;
+}
+
 function renderCuadrados() {
   if (modoVistaActual === 'hoja') {
     if (typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
@@ -95,194 +164,228 @@ function renderCuadrados() {
     totalDeb += (hab.debito || 0);
   });
 
-  let ultimoPisoRenderizado = null;
+  // Agrupar por piso preservando el orden oficial para colocar los momentos/salidas al final del mismo piso
+  const pisosOrden = [];
+  habs.forEach(h => {
+    if (!pisosOrden.includes(h.pisoId)) pisosOrden.push(h.pisoId);
+  });
+
   let totalRenderizadas = 0;
 
-  habs.forEach(hab => {
-    if (filtroPisoActivo !== 'todos' && hab.pisoId !== filtroPisoActivo) return;
-    if (filtroTipoActivo !== 'todos' && hab.categoriaFiltro !== filtroTipoActivo) return;
+  pisosOrden.forEach(pisoId => {
+    if (filtroPisoActivo !== 'todos' && pisoId !== filtroPisoActivo) return;
 
-    const pendiente12 = esHoy && hab.estado === 'ocupada' && hab.venceHoy && post12;
-    if (filtroActivo === 'libres' && hab.estado !== 'libre' && hab.estado !== 'sucia') return;
-    if (filtroActivo === 'ocupadas' && hab.estado !== 'ocupada') return;
-    if (filtroActivo === 'reservadas' && hab.estado !== 'reservada') return;
-    if (filtroActivo === 'debito' && !(Number(hab.debito || 0) > 0.05)) return;
-    if (filtroActivo === 'pendientes' && !pendiente12) return;
+    const habsEnPisoTotal = habs.filter(x => x.pisoId === pisoId);
+    const habsVisiblesPiso = [];
+    const momentosVisiblesPiso = [];
 
-    totalRenderizadas++;
+    habsEnPisoTotal.forEach(hab => {
+      if (filtroTipoActivo !== 'todos' && hab.categoriaFiltro !== filtroTipoActivo) return;
 
-    let matchB1 = false;
-    if (busquedaActivosTexto && hab.huesped) {
-      matchB1 =
-        hab.huesped.nombre.toLowerCase().includes(busquedaActivosTexto) ||
-        hab.huesped.cedula.includes(busquedaActivosTexto) ||
-        hab.numero.includes(busquedaActivosTexto);
-    }
+      const pendiente12 = esHoy && hab.estado === 'ocupada' && hab.venceHoy && post12;
+      let pasaActual = true;
+      if (filtroActivo === 'libres' && hab.estado !== 'libre' && hab.estado !== 'sucia') pasaActual = false;
+      if (filtroActivo === 'ocupadas' && hab.estado !== 'ocupada') pasaActual = false;
+      if (filtroActivo === 'reservadas' && hab.estado !== 'reservada') pasaActual = false;
+      if (filtroActivo === 'debito' && !(Number(hab.debito || 0) > 0.05)) pasaActual = false;
+      if (filtroActivo === 'pendientes' && !pendiente12) pasaActual = false;
 
-    if (filtroPisoActivo === 'todos' && hab.pisoId !== ultimoPisoRenderizado) {
-      ultimoPisoRenderizado = hab.pisoId;
-      const habsEnPiso = habs.filter(x => x.pisoId === hab.pisoId);
-      const capEnPiso = habsEnPiso.reduce((s, x) => s + Number(x.capacidad || 0), 0);
+      if (pasaActual) habsVisiblesPiso.push(hab);
+
+      // Tarjetas distinguidas para momentos / estancias finalizadas de esta habitación en el mismo piso
+      if (Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0) {
+        hab.estanciasPasadas.forEach((est, idx) => {
+          const pasaMomento =
+            filtroActivo === 'todas' ||
+            (filtroActivo === 'debito' && Number(est.debito || 0) > 0.05);
+          if (pasaMomento) {
+            momentosVisiblesPiso.push({ hab, est, idx });
+          }
+        });
+      }
+    });
+
+    if (habsVisiblesPiso.length === 0 && momentosVisiblesPiso.length === 0) return;
+
+    if (filtroPisoActivo === 'todos' && habsEnPisoTotal.length > 0) {
+      const capEnPiso = habsEnPisoTotal.reduce((s, x) => s + Number(x.capacidad || 0), 0);
       const headerPiso = document.createElement('div');
       headerPiso.className = 'col-span-full mt-4 first:mt-0 mb-1 flex items-center justify-between px-3.5 py-2 rounded-lg hn-floor-banner';
       headerPiso.innerHTML = `
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-[#d4b06a] shadow-xs"></span>
-          <span class="text-xs font-bold uppercase tracking-widest text-[#f3dfae] hn-font-serif">${hab.piso}</span>
-          <span class="text-[11px] text-slate-500 font-medium">(${habsEnPiso.length} Habitaciones · Capacidad: ${capEnPiso} Huéspedes)</span>
+          <span class="text-xs font-bold uppercase tracking-widest text-[#f3dfae] hn-font-serif">${habsEnPisoTotal[0].piso}</span>
+          <span class="text-[11px] text-slate-500 font-medium">(${habsEnPisoTotal.length} Habitaciones · Capacidad: ${capEnPiso} Huéspedes)</span>
         </div>
         <span class="text-[11px] text-[#d4b06a] font-semibold tracking-wider uppercase hn-font-serif">Hotel Norte</span>
       `;
       grid.appendChild(headerPiso);
     }
 
-    let stateClass = 'room-libre', badge = '';
-    if (matchB1) {
-      stateClass = 'ring-2 ring-blue-500 bg-blue-950/90 border-l-4 border-l-blue-400';
-      badge = '<span class="bg-blue-700 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Localizado</span>';
-    } else if (pendiente12) {
-      stateClass = 'room-pendiente';
-      badge = '<span class="bg-amber-950/90 text-amber-300 border border-amber-700 text-[9px] font-bold px-1.5 py-0.5 rounded">12:00 PM</span>';
-    } else if (hab.estado === 'reservada') {
-      stateClass = 'room-reservada';
-      badge = hab.origenBooking
-        ? '<span class="bg-purple-950 text-purple-200 border border-purple-400 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide shadow-xs">PRE-ASIGNADA BOOKING</span>'
-        : '<span class="bg-indigo-950 text-indigo-200 border border-indigo-400 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide shadow-xs">RESERVA PENDIENTE</span>';
-    } else if (hab.estado === 'ocupada') {
-      stateClass = esPasado ? 'room-pasado' : 'room-ocupada';
-      badge = esPasado
-        ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded">Cerrado</span>'
-        : (hab.origenBooking
-            ? '<span class="bg-blue-600 text-white border border-blue-400 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs">OCUPADA (CHECK-IN)</span>'
-            : '<span class="bg-blue-600 text-white border border-blue-400 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs">OCUPADA (CHECK-IN)</span>');
-    } else if (hab.estado === 'sucia') {
-      hab.estado = 'libre';
-      stateClass = esPasado ? 'room-pasado' : 'room-libre';
-      badge = esPasado
-        ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
-        : (esFuturo
-            ? '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
-            : '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">Disponible</span>');
-    } else {
-      const cantEst = (hab.estanciasPasadas || []).length;
-      stateClass = esPasado ? 'room-pasado' : 'room-libre';
-      badge = esPasado
-        ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
-        : (cantEst > 0
-            ? `<span class="bg-emerald-950 text-emerald-300 border border-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-2xs">${cantEst}x hoy · Libre</span>`
-            : (esFuturo
-                ? '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
-                : '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">Disponible</span>'));
-    }
+    habsVisiblesPiso.forEach(hab => {
+      totalRenderizadas++;
+      const pendiente12 = esHoy && hab.estado === 'ocupada' && hab.venceHoy && post12;
 
-    const tieneSaldoPendiente = Number(hab.debito || 0) > 0.05;
-    const card = document.createElement('div');
-    card.className = 'room-card p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : '');
-    card.onclick = () => clickCuadrado(hab.id);
-
-    const horaEnt = hab.horaEntrada || hab.horaRegistro || '';
-    let medio = '';
-
-    const nNoches = Number(hab.noches || 1);
-    const fSalRaw = hab.fechaSalida || (typeof sumarDiasISO === 'function' ? sumarDiasISO(hab.fechaIngreso || fechaSeleccionada, nNoches) : '');
-    const fSalTxt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fSalRaw) : fSalRaw;
-    const adCnt = Number(hab.adultos ?? hab.numHuespedes ?? hab.capacidad ?? 1);
-    const niCnt = Number(hab.ninos ?? 0);
-    const banoBadgeCard = hab.conBano === false
-      ? '<span class="text-[8.5px] font-extrabold px-1 py-0.2 rounded bg-amber-950/90 text-amber-300 border border-amber-600/80 uppercase shrink-0">Sin baño</span>'
-      : '<span class="text-[8.5px] font-semibold px-1 py-0.2 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/60 shrink-0">Con baño</span>';
-
-    if (hab.estado === 'reservada') {
-      const modTxtRes = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
-      medio = `
-        <div class="flex items-center justify-between text-[11px] text-slate-400">
-          <span class="font-bold text-purple-300 truncate">${hab.tipo}</span>
-          <span class="text-[9px] bg-purple-950 text-purple-300 border border-purple-800 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
-        </div>
-        <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
-        <div class="text-xs font-bold text-white truncate mt-1">
-          <span class="text-purple-300 text-[10px] font-semibold">Reserva:</span> ${hab.huesped ? hab.huesped.nombre : 'Huésped Booking'}
-        </div>
-        <div class="text-[10px] text-purple-200 font-mono truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)</div>
-        ${hab.registradoPor ? `<div class="text-[9.5px] text-purple-300 truncate mt-0.5">Emp: <strong>${hab.registradoPor}</strong>${modTxtRes}</div>` : ''}
-        <div class="text-[10px] text-amber-300 font-medium truncate mt-0.5 flex items-center gap-1">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Pendiente de Check-in
-        </div>
-      `;
-    } else if (hab.huesped) {
-      const carBadge = (hab.vieneConCarro && hab.placa)
-        ? ` <span class="ml-1 bg-slate-950/90 text-amber-300 border border-amber-700/80 px-1 rounded text-[9px] font-mono">${hab.placa}</span>`
-        : '';
-      const lavCnt = Array.isArray(hab.cargosLavanderia) ? hab.cargosLavanderia.length : 0;
-      const lavBadge = lavCnt > 0 ? ` <span class="ml-1 bg-sky-950 text-sky-300 border border-sky-700 px-1 rounded text-[9px] font-semibold">Lav</span>` : '';
-      const prestCnt = Array.isArray(hab.cargosPrestamo) ? hab.cargosPrestamo.length : 0;
-      let ausenciaBadge = '';
-      if (hab.noLlegoADormir) {
-        if (hab.estadoRevisionAusencia === 'revisada_sin_cosas') {
-          ausenciaBadge = ` <span class="ml-1 bg-emerald-900 text-emerald-200 border border-emerald-600 px-1 rounded text-[9px] font-bold">NO DORMIR · Sin cosas</span>`;
-        } else if (hab.estadoRevisionAusencia === 'revisada_con_cosas') {
-          ausenciaBadge = ` <span class="ml-1 bg-amber-900 text-amber-200 border border-amber-500 px-1 rounded text-[9px] font-bold">NO DORMIR · Con cosas</span>`;
-        } else {
-          ausenciaBadge = ` <span class="ml-1 bg-rose-900 text-rose-200 border border-rose-500 px-1 rounded text-[9px] font-bold">NO DORMIR · Revisar</span>`;
-        }
+      let matchB1 = false;
+      if (busquedaActivosTexto && hab.huesped) {
+        matchB1 =
+          hab.huesped.nombre.toLowerCase().includes(busquedaActivosTexto) ||
+          hab.huesped.cedula.includes(busquedaActivosTexto) ||
+          hab.numero.includes(busquedaActivosTexto);
       }
-      const reembSum = Number(hab.totalReembolsado || 0);
-      const reembBadge = reembSum > 0 ? ` <span class="ml-1 bg-rose-950 text-rose-300 border border-rose-700 px-1 rounded text-[9px] font-semibold">Reemb -$${reembSum.toFixed(0)}</span>` : '';
-      const prestBadge = prestCnt > 0 ? ` <span class="ml-1 bg-amber-950 text-amber-300 border border-amber-700 px-1 rounded text-[9px] font-semibold">Prést</span>` : '';
-      const aseoBadge = hab.noAseo
-        ? ` <span class="ml-1 bg-rose-700 text-white border border-rose-400 px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wide">NO ASEO</span>`
-        : ` <span class="ml-1 bg-emerald-950/90 text-emerald-300 border border-emerald-700 px-1 py-0.2 rounded text-[9px] font-semibold">✓ Aseo</span>`;
-      const detPers = hab.detallePersonas || `${adCnt} ${adCnt === 1 ? 'adulto' : 'adultos'}${niCnt > 0 ? ' y ' + niCnt + (niCnt === 1 ? ' niño' : ' niños') : ''}`;
-      const tarifaTxt = hab.totalEstadia ? ` · $${Number(hab.totalEstadia).toFixed(2)}` : '';
-      const modTxt = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
-      medio = `
-        <div class="flex items-center justify-between text-[11px] text-slate-400">
-          <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>
-          <span class="text-[9px] bg-blue-950 text-blue-200 border border-blue-700/80 px-1 py-0.2 rounded font-semibold font-mono">${adCnt > 0 && niCnt > 0 ? adCnt + 'A+' + niCnt + 'N' : (adCnt > 0 ? adCnt + 'A' : niCnt + 'N')}</span>
+
+      let stateClass = 'room-libre', badge = '';
+      if (matchB1) {
+        stateClass = 'ring-2 ring-blue-500 bg-blue-950/90 border-l-4 border-l-blue-400';
+        badge = '<span class="bg-blue-700 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Localizado</span>';
+      } else if (pendiente12) {
+        stateClass = 'room-pendiente';
+        badge = '<span class="bg-amber-950/90 text-amber-300 border border-amber-700 text-[9px] font-bold px-1.5 py-0.5 rounded">12:00 PM</span>';
+      } else if (hab.estado === 'reservada') {
+        stateClass = 'room-reservada';
+        badge = hab.origenBooking
+          ? '<span class="bg-purple-950 text-purple-200 border border-purple-400 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide shadow-xs">PRE-ASIGNADA BOOKING</span>'
+          : '<span class="bg-indigo-950 text-indigo-200 border border-indigo-400 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide shadow-xs">RESERVA PENDIENTE</span>';
+      } else if (hab.estado === 'ocupada') {
+        stateClass = esPasado ? 'room-pasado' : 'room-ocupada';
+        badge = esPasado
+          ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded">Cerrado</span>'
+          : '<span class="bg-blue-600 text-white border border-blue-400 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs">OCUPADA (CHECK-IN)</span>';
+      } else if (hab.estado === 'sucia') {
+        hab.estado = 'libre';
+        stateClass = esPasado ? 'room-pasado' : 'room-libre';
+        badge = esPasado
+          ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
+          : (esFuturo
+              ? '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
+              : '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">Disponible</span>');
+      } else {
+        const cantEst = (hab.estanciasPasadas || []).length;
+        stateClass = esPasado ? 'room-pasado' : 'room-libre';
+        badge = esPasado
+          ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
+          : (cantEst > 0
+              ? `<span class="bg-emerald-950 text-emerald-300 border border-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-2xs">${cantEst}x hoy · Libre</span>`
+              : (esFuturo
+                  ? '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
+                  : '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">Disponible</span>'));
+      }
+
+      const tieneSaldoPendiente = Number(hab.debito || 0) > 0.05;
+      const card = document.createElement('div');
+      card.className = 'room-card p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : '');
+      card.onclick = () => clickCuadrado(hab.id);
+
+      const horaEnt = hab.horaEntrada || hab.horaRegistro || '';
+      let medio = '';
+
+      const nNoches = Number(hab.noches || 1);
+      const fSalRaw = hab.fechaSalida || (typeof sumarDiasISO === 'function' ? sumarDiasISO(hab.fechaIngreso || fechaSeleccionada, nNoches) : '');
+      const fSalTxt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fSalRaw) : fSalRaw;
+      const adCnt = Number(hab.adultos ?? hab.numHuespedes ?? hab.capacidad ?? 1);
+      const niCnt = Number(hab.ninos ?? 0);
+      const banoBadgeCard = hab.conBano === false
+        ? '<span class="text-[8.5px] font-extrabold px-1 py-0.2 rounded bg-amber-950/90 text-amber-300 border border-amber-600/80 uppercase shrink-0">Sin baño</span>'
+        : '<span class="text-[8.5px] font-semibold px-1 py-0.2 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/60 shrink-0">Con baño</span>';
+
+      if (hab.estado === 'reservada') {
+        const modTxtRes = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
+        medio = `
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span class="font-bold text-purple-300 truncate">${hab.tipo}</span>
+            <span class="text-[9px] bg-purple-950 text-purple-300 border border-purple-800 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
+          <div class="text-xs font-bold text-white truncate mt-1">
+            <span class="text-purple-300 text-[10px] font-semibold">Reserva:</span> ${hab.huesped ? hab.huesped.nombre : 'Huésped Booking'}
+          </div>
+          <div class="text-[10px] text-purple-200 font-mono truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)</div>
+          ${hab.registradoPor ? `<div class="text-[9.5px] text-purple-300 truncate mt-0.5">Emp: <strong>${hab.registradoPor}</strong>${modTxtRes}</div>` : ''}
+          <div class="text-[10px] text-amber-300 font-medium truncate mt-0.5 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Pendiente de Check-in
+          </div>
+        `;
+      } else if (hab.huesped) {
+        const carBadge = (hab.vieneConCarro && hab.placa)
+          ? ` <span class="ml-1 bg-slate-950/90 text-amber-300 border border-amber-700/80 px-1 rounded text-[9px] font-mono">${hab.placa}</span>`
+          : '';
+        const lavCnt = Array.isArray(hab.cargosLavanderia) ? hab.cargosLavanderia.length : 0;
+        const lavBadge = lavCnt > 0 ? ` <span class="ml-1 bg-sky-950 text-sky-300 border border-sky-700 px-1 rounded text-[9px] font-semibold">Lav</span>` : '';
+        const prestCnt = Array.isArray(hab.cargosPrestamo) ? hab.cargosPrestamo.length : 0;
+        let ausenciaBadge = '';
+        if (hab.noLlegoADormir) {
+          if (hab.estadoRevisionAusencia === 'revisada_sin_cosas') {
+            ausenciaBadge = ` <span class="ml-1 bg-emerald-900 text-emerald-200 border border-emerald-600 px-1 rounded text-[9px] font-bold">NO DORMIR · Sin cosas</span>`;
+          } else if (hab.estadoRevisionAusencia === 'revisada_con_cosas') {
+            ausenciaBadge = ` <span class="ml-1 bg-amber-900 text-amber-200 border border-amber-500 px-1 rounded text-[9px] font-bold">NO DORMIR · Con cosas</span>`;
+          } else {
+            ausenciaBadge = ` <span class="ml-1 bg-rose-900 text-rose-200 border border-rose-500 px-1 rounded text-[9px] font-bold">NO DORMIR · Revisar</span>`;
+          }
+        }
+        const reembSum = Number(hab.totalReembolsado || 0);
+        const reembBadge = reembSum > 0 ? ` <span class="ml-1 bg-rose-950 text-rose-300 border border-rose-700 px-1 rounded text-[9px] font-semibold">Reemb -$${reembSum.toFixed(0)}</span>` : '';
+        const prestBadge = prestCnt > 0 ? ` <span class="ml-1 bg-amber-950 text-amber-300 border border-amber-700 px-1 rounded text-[9px] font-semibold">Prést</span>` : '';
+        const aseoBadge = hab.noAseo
+          ? ` <span class="ml-1 bg-rose-700 text-white border border-rose-400 px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wide">NO ASEO</span>`
+          : ` <span class="ml-1 bg-emerald-950/90 text-emerald-300 border border-emerald-700 px-1 py-0.2 rounded text-[9px] font-semibold">✓ Aseo</span>`;
+        const detPers = hab.detallePersonas || `${adCnt} ${adCnt === 1 ? 'adulto' : 'adultos'}${niCnt > 0 ? ' y ' + niCnt + (niCnt === 1 ? ' niño' : ' niños') : ''}`;
+        const tarifaTxt = hab.totalEstadia ? ` · $${Number(hab.totalEstadia).toFixed(2)}` : '';
+        const modTxt = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
+        medio = `
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>
+            <span class="text-[9px] bg-blue-950 text-blue-200 border border-blue-700/80 px-1 py-0.2 rounded font-semibold font-mono">${adCnt > 0 && niCnt > 0 ? adCnt + 'A+' + niCnt + 'N' : (adCnt > 0 ? adCnt + 'A' : niCnt + 'N')}</span>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
+          <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
+          <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
+          <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${reembBadge}</div>
+          <div class="flex items-center justify-between gap-1 mt-1">
+            <div class="text-[10px] text-slate-300 font-mono truncate">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
+            ${!esPasado ? `<button type="button" onclick="event.stopPropagation(); abrirCambioHabitacionDirecto(${hab.id})" class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-900/90 hover:bg-purple-700 text-purple-100 border border-purple-500/70 transition" title="Cambiar a este huésped a otra habitación disponible">⇄ Cambiar</button>` : ''}
+          </div>
+        `;
+      } else {
+        const cantEst = (hab.estanciasPasadas || []).length;
+        const ultEst = cantEst > 0 ? hab.estanciasPasadas[cantEst - 1] : null;
+        medio = `
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span class="font-bold text-slate-200 truncate">${hab.tipo}</span>
+            <span class="text-[9px] bg-slate-800 text-slate-300 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
+          <div class="text-xs font-bold text-slate-200 font-mono mt-1">$${hab.tarifa}.00 / noche</div>
+          ${ultEst ? '<div class="text-[9.5px] text-emerald-400 font-mono truncate mt-0.5">Desocupada ' + ultEst.horaSalida + ' · Lista</div>' : (hab.registroSalidaPrevio ? '<div class="text-[9px] text-slate-400 font-mono truncate mt-0.5">Sal: ' + hab.registroSalidaPrevio.horaSalida + '</div>' : '')}
+        `;
+      }
+
+      const recHabHoy = (hab.estanciasPasadas || []).reduce((acc, e) => acc + Number(e.pagado || 0), 0) + Number(hab.pagado || 0);
+
+      const pie = hab.estado === 'reservada'
+        ? `<span class="text-purple-300 font-medium text-[10px]">Sin Check-in (Pre-asignada)</span>
+           <span class="text-emerald-400 font-mono font-bold">$${hab.tarifa}.00</span>`
+        : `<span class="text-slate-400 font-medium text-[10px]">${hab.camas} ${hab.camas === 1 ? 'cama' : 'camas'} (${hab.capacidad}p)</span>
+           ${hab.debito > 0 ? '<span class="text-amber-400 bg-amber-950/80 border border-amber-700 px-1.5 py-0.5 rounded font-bold font-mono text-[10px]">Debe $' + hab.debito + '</span>' : (recHabHoy > 0 ? '<span class="text-emerald-400 font-mono font-bold text-[10px]">Hoy: $' + recHabHoy.toFixed(2) + '</span>' : (hab.facturaEmitida ? '<span class="text-sky-300 font-mono text-[9px] font-bold">FAC</span>' : ''))}`;
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between pb-1 border-b border-slate-200/60">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-xs font-mono text-white">#${hab.numero}</span>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900/75 text-sky-200 border border-slate-600/80 uppercase">${hab.pisoCorto}</span>
+          </div>
+          ${badge}
         </div>
-        <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
-        <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
-        <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
-        <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${reembBadge}</div>
-        <div class="flex items-center justify-between gap-1 mt-1">
-          <div class="text-[10px] text-slate-300 font-mono truncate">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
-          ${!esPasado ? `<button type="button" onclick="event.stopPropagation(); abrirCambioHabitacionDirecto(${hab.id})" class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-900/90 hover:bg-purple-700 text-purple-100 border border-purple-500/70 transition" title="Cambiar a este huésped a otra habitación disponible">⇄ Cambiar</button>` : ''}
-        </div>
+        <div class="my-1.5">${medio}</div>
+        <div class="flex items-center justify-between text-[10px] pt-1 border-t border-slate-200/80">${pie}</div>
       `;
-    } else {
-      const cantEst = (hab.estanciasPasadas || []).length;
-      const ultEst = cantEst > 0 ? hab.estanciasPasadas[cantEst - 1] : null;
-      medio = `
-        <div class="flex items-center justify-between text-[11px] text-slate-400">
-          <span class="font-bold text-slate-200 truncate">${hab.tipo}</span>
-          <span class="text-[9px] bg-slate-800 text-slate-300 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
-        </div>
-        <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
-        <div class="text-xs font-bold text-slate-200 font-mono mt-1">$${hab.tarifa}.00 / noche</div>
-        ${ultEst ? '<div class="text-[9.5px] text-emerald-400 font-mono truncate mt-0.5">Desocupada ' + ultEst.horaSalida + ' · Lista</div>' : (hab.registroSalidaPrevio ? '<div class="text-[9px] text-slate-400 font-mono truncate mt-0.5">Sal: ' + hab.registroSalidaPrevio.horaSalida + '</div>' : '')}
-      `;
-    }
+      grid.appendChild(card);
+    });
 
-    const recHabHoy = (hab.estanciasPasadas || []).reduce((acc, e) => acc + Number(e.pagado || 0), 0) + Number(hab.pagado || 0);
-
-    const pie = hab.estado === 'reservada'
-      ? `<span class="text-purple-300 font-medium text-[10px]">Sin Check-in (Pre-asignada)</span>
-         <span class="text-emerald-400 font-mono font-bold">$${hab.tarifa}.00</span>`
-      : `<span class="text-slate-400 font-medium text-[10px]">${hab.camas} ${hab.camas === 1 ? 'cama' : 'camas'} (${hab.capacidad}p)</span>
-         ${hab.debito > 0 ? '<span class="text-amber-400 bg-amber-950/80 border border-amber-700 px-1.5 py-0.5 rounded font-bold font-mono text-[10px]">Debe $' + hab.debito + '</span>' : (recHabHoy > 0 ? '<span class="text-emerald-400 font-mono font-bold text-[10px]">Hoy: $' + recHabHoy.toFixed(2) + '</span>' : (hab.facturaEmitida ? '<span class="text-sky-300 font-mono text-[9px] font-bold">FAC</span>' : ''))}`;
-
-    card.innerHTML = `
-      <div class="flex items-center justify-between pb-1 border-b border-slate-200/60">
-        <div class="flex items-center gap-1.5">
-          <span class="font-bold text-xs font-mono text-white">#${hab.numero}</span>
-          <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900/75 text-sky-200 border border-slate-600/80 uppercase">${hab.pisoCorto}</span>
-        </div>
-        ${badge}
-      </div>
-      <div class="my-1.5">${medio}</div>
-      <div class="flex items-center justify-between text-[10px] pt-1 border-t border-slate-200/80">${pie}</div>
-    `;
-    grid.appendChild(card);
+    // Al final de este MISMO piso: agregar las tarjetas distinguidas de momentos / estancias ya finalizadas hoy
+    momentosVisiblesPiso.forEach(({ hab, est, idx }) => {
+      totalRenderizadas++;
+      grid.appendChild(crearTarjetaMomentoPasadoRack(hab, est, idx));
+    });
   });
 
   if (totalRenderizadas === 0) {

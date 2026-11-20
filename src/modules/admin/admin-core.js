@@ -69,7 +69,7 @@ function cerrarModalAdmin() {
  */
 function cambiarTabAdmin(tabId) {
   tabAdminActivo = tabId;
-  const tabs = ['inventario', 'empleados', 'resumen', 'habitaciones', 'cajas'];
+  const tabs = ['inventario', 'empleados', 'resumen', 'habitaciones', 'cajas', 'respaldo'];
   
   tabs.forEach(t => {
     const btn = document.getElementById('tab-btn-' + t);
@@ -89,4 +89,5 @@ function cambiarTabAdmin(tabId) {
   else if (tabId === 'resumen') renderAdminResumenEmpleados();
   else if (tabId === 'habitaciones') renderAdminHabitaciones();
   else if (tabId === 'cajas') renderAdminCajas();
+  else if (tabId === 'respaldo' && typeof renderAdminRespaldo === 'function') renderAdminRespaldo();
 }

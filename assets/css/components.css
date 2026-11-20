@@ -55,6 +55,20 @@
   background: rgba(12, 18, 32, 0.80) !important;
   opacity: 0.88;
 }
+.room-momento-pasado {
+  border-left: 5px solid #14b8a6 !important;
+  border-top: 1px solid rgba(45, 212, 191, 0.52) !important;
+  border-right: 1px solid rgba(45, 212, 191, 0.52) !important;
+  border-bottom: 1px solid rgba(45, 212, 191, 0.52) !important;
+  background: rgba(11, 48, 52, 0.88) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(20, 184, 166, 0.14);
+}
+.room-momento-pasado:hover {
+  border-color: #2dd4bf !important;
+  background: rgba(15, 62, 66, 0.94) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(45, 212, 191, 0.35);
+}
 
 /* Animaciones de alertas y modales ejecutivos */
 .alerta-corporativa {
