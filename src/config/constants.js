@@ -631,34 +631,66 @@ const EMPLEADOS_DEFAULT = [
   { id: 4, nombre: 'Administradora General', cargo: 'Administración', pin: '0000', turno: TURNOS_HOTEL_NORTE.SUPERVISION, color: 'bg-purple-900', tarifaHora: 0, asistenciaDiaria: {} },
 ];
 
+const CATALOGO_BAR_VERSION_2026 = '2026-11-bar-42p';
+
 const CATEGORIAS_BAR = [
   'Todos',
-  'Bebidas Frías',
-  'Cervezas y Licores',
-  'Cafetería y Calientes',
-  'Snacks y Golosinas'
+  'Bebidas',
+  'Galletas',
+  'Dulces',
+  'Aseo'
 ];
 
+
 const PRODUCTOS_BAR_DEFAULT = [
-  { id: 1, codigo: 'BAR-001', nombre: 'Agua Sin Gas (500ml)', categoria: 'Bebidas Frías', precio: 1.00, stock: 40, icon: '💧' },
-  { id: 2, codigo: 'BAR-002', nombre: 'Agua Güitig con Gas (500ml)', categoria: 'Bebidas Frías', precio: 1.50, stock: 35, icon: '🫧' },
-  { id: 3, codigo: 'BAR-003', nombre: 'Coca Cola Regular (350ml)', categoria: 'Bebidas Frías', precio: 1.50, stock: 30, icon: '🥤' },
-  { id: 4, codigo: 'BAR-004', nombre: 'Coca Cola Sin Azúcar (350ml)', categoria: 'Bebidas Frías', precio: 1.50, stock: 25, icon: '🥤' },
-  { id: 5, codigo: 'BAR-005', nombre: 'Sprite / Fanta (350ml)', categoria: 'Bebidas Frías', precio: 1.50, stock: 20, icon: '🥤' },
-  { id: 6, codigo: 'BAR-006', nombre: 'Cerveza Club Premium (330ml)', categoria: 'Cervezas y Licores', precio: 2.50, stock: 28, icon: '🍺' },
-  { id: 7, codigo: 'BAR-007', nombre: 'Cerveza Pilsener (330ml)', categoria: 'Cervezas y Licores', precio: 2.25, stock: 32, icon: '🍺' },
-  { id: 8, codigo: 'BAR-008', nombre: 'Cerveza Corona Extra (355ml)', categoria: 'Cervezas y Licores', precio: 3.50, stock: 18, icon: '🍻' },
-  { id: 9, codigo: 'BAR-009', nombre: 'Gatorade Frutas / Mora (500ml)', categoria: 'Bebidas Frías', precio: 2.00, stock: 20, icon: '⚡' },
-  { id: 10, codigo: 'BAR-010', nombre: 'Red Bull Energy Drink (250ml)', categoria: 'Bebidas Frías', precio: 3.50, stock: 15, icon: '⚡' },
-  { id: 11, codigo: 'BAR-011', nombre: 'Café Americano Pasado', categoria: 'Cafetería y Calientes', precio: 1.50, stock: 50, icon: '☕' },
-  { id: 12, codigo: 'BAR-012', nombre: 'Café con Leche / Capuchino', categoria: 'Cafetería y Calientes', precio: 2.00, stock: 40, icon: '☕' },
-  { id: 13, codigo: 'BAR-013', nombre: 'Té Aromático / Manzanilla', categoria: 'Cafetería y Calientes', precio: 1.25, stock: 30, icon: '🫖' },
-  { id: 14, codigo: 'BAR-014', nombre: 'Sandwich Mixto Caliente', categoria: 'Cafetería y Calientes', precio: 3.00, stock: 15, icon: '🥪' },
-  { id: 15, codigo: 'BAR-015', nombre: 'Papas Ruffles / Lays', categoria: 'Snacks y Golosinas', precio: 1.25, stock: 25, icon: '🥔' },
-  { id: 16, codigo: 'BAR-016', nombre: 'Doritos Queso Atrevido', categoria: 'Snacks y Golosinas', precio: 1.25, stock: 20, icon: '🧀' },
-  { id: 17, codigo: 'BAR-017', nombre: 'Chocolates Manicho / Galak', categoria: 'Snacks y Golosinas', precio: 1.00, stock: 30, icon: '🍫' },
-  { id: 18, codigo: 'BAR-018', nombre: 'Galletas Oreo Original', categoria: 'Snacks y Golosinas', precio: 1.00, stock: 25, icon: '🍪' }
+  // BEBIDAS (24)
+  { id: 1,  codigo: 'BEB-01', nombre: 'Cola Coca Pequeña',      categoria: 'Bebidas',  precio: 0.75, stock: 20, icon: '🥤', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 2,  codigo: 'BEB-02', nombre: 'Cola Coca Litro',        categoria: 'Bebidas',  precio: 1.50, stock: 20, icon: '🥤', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 3,  codigo: 'BEB-03', nombre: 'Cola Sprite Pequeña',    categoria: 'Bebidas',  precio: 0.75, stock: 20, icon: '🥤', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 4,  codigo: 'BEB-04', nombre: 'Cola Sprite Litro',      categoria: 'Bebidas',  precio: 1.50, stock: 20, icon: '🥤', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 5,  codigo: 'BEB-05', nombre: 'Cola Fiora Pequeña',     categoria: 'Bebidas',  precio: 0.75, stock: 20, icon: '🥤', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 6,  codigo: 'BEB-06', nombre: 'Cola Fiora Litro',       categoria: 'Bebidas',  precio: 1.50, stock: 20, icon: '🥤', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 7,  codigo: 'BEB-07', nombre: 'Cola Fanta Pequeña',     categoria: 'Bebidas',  precio: 0.75, stock: 20, icon: '🍊', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 8,  codigo: 'BEB-08', nombre: 'Cola Fanta Litro',       categoria: 'Bebidas',  precio: 1.50, stock: 20, icon: '🍊', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 9,  codigo: 'BEB-09', nombre: 'Agua 1/2 Litro',         categoria: 'Bebidas',  precio: 0.75, stock: 25, icon: '💧', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 10, codigo: 'BEB-10', nombre: 'Agua Litro',             categoria: 'Bebidas',  precio: 1.00, stock: 25, icon: '💧', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 11, codigo: 'BEB-11', nombre: 'Agua Galón',             categoria: 'Bebidas',  precio: 2.00, stock: 15, icon: '🚰', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 12, codigo: 'BEB-12', nombre: 'Jugo Natura',            categoria: 'Bebidas',  precio: 1.00, stock: 20, icon: '🧃', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 13, codigo: 'BEB-13', nombre: 'Power Litro',            categoria: 'Bebidas',  precio: 1.50, stock: 20, icon: '⚡', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 14, codigo: 'BEB-14', nombre: 'Power Pequeño',          categoria: 'Bebidas',  precio: 1.00, stock: 20, icon: '⚡', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 15, codigo: 'BEB-15', nombre: 'Fuze Tea',               categoria: 'Bebidas',  precio: 1.00, stock: 20, icon: '🧋', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 16, codigo: 'BEB-16', nombre: 'Caffe Lato',             categoria: 'Bebidas',  precio: 2.00, stock: 20, icon: '☕', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 17, codigo: 'BEB-17', nombre: 'Cerveza Pilsener',       categoria: 'Bebidas',  precio: 2.00, stock: 25, icon: '🍺', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 18, codigo: 'BEB-18', nombre: 'Cerveza Corona',         categoria: 'Bebidas',  precio: 3.00, stock: 20, icon: '🍻', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 19, codigo: 'BEB-19', nombre: 'Monster',                categoria: 'Bebidas',  precio: 3.00, stock: 15, icon: '⚡', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 20, codigo: 'BEB-20', nombre: 'Cerveza Club',           categoria: 'Bebidas',  precio: 2.00, stock: 25, icon: '🍺', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 21, codigo: 'BEB-21', nombre: 'Leche Toni',             categoria: 'Bebidas',  precio: 1.25, stock: 20, icon: '🥛', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 22, codigo: 'BEB-22', nombre: 'Coca Lata',              categoria: 'Bebidas',  precio: 2.00, stock: 20, icon: '🥫', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 23, codigo: 'BEB-23', nombre: 'Toni Mix',               categoria: 'Bebidas',  precio: 1.25, stock: 20, icon: '🥛', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 24, codigo: 'BEB-24', nombre: 'Toni Bebible',           categoria: 'Bebidas',  precio: 1.25, stock: 20, icon: '🥛', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  // GALLETAS (7)
+  { id: 25, codigo: 'GAL-01', nombre: 'Galletas Ricas',         categoria: 'Galletas', precio: 0.75, stock: 20, icon: '🍪', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 26, codigo: 'GAL-02', nombre: 'Galletas Daisy',         categoria: 'Galletas', precio: 1.25, stock: 20, icon: '🍪', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 27, codigo: 'GAL-03', nombre: 'Galletas Oreo',          categoria: 'Galletas', precio: 0.75, stock: 20, icon: '🍪', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 28, codigo: 'GAL-04', nombre: 'Galletas Amor',          categoria: 'Galletas', precio: 1.25, stock: 20, icon: '🍪', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 29, codigo: 'GAL-05', nombre: 'Taco Vainilla / Sal',    categoria: 'Galletas', precio: 1.00, stock: 20, icon: '🥨', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 30, codigo: 'GAL-06', nombre: 'Papa Grande',            categoria: 'Galletas', precio: 1.25, stock: 20, icon: '🥔', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 31, codigo: 'GAL-07', nombre: 'Papa Pequeña - Chifle',  categoria: 'Galletas', precio: 0.80, stock: 20, icon: '🥔', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  // DULCES (6)
+  { id: 32, codigo: 'DUL-01', nombre: 'Manichos',               categoria: 'Dulces',   precio: 0.75, stock: 25, icon: '🍫', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 33, codigo: 'DUL-02', nombre: 'Galak',                  categoria: 'Dulces',   precio: 0.75, stock: 25, icon: '🍫', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 34, codigo: 'DUL-03', nombre: 'Chupetes',               categoria: 'Dulces',   precio: 0.25, stock: 30, icon: '🍭', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 35, codigo: 'DUL-04', nombre: 'Maní Dulce / Sal',       categoria: 'Dulces',   precio: 0.50, stock: 25, icon: '🥜', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 36, codigo: 'DUL-05', nombre: 'Chifle Sal',             categoria: 'Dulces',   precio: 0.50, stock: 25, icon: '🍌', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 37, codigo: 'DUL-06', nombre: 'Chifle Dulce',           categoria: 'Dulces',   precio: 0.50, stock: 25, icon: '🍌', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  // ASEO (5)
+  { id: 38, codigo: 'ASE-01', nombre: 'Pasta Dental',           categoria: 'Aseo',     precio: 1.00, stock: 20, icon: '🪥', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 39, codigo: 'ASE-02', nombre: 'Cepillo Dental',         categoria: 'Aseo',     precio: 1.00, stock: 20, icon: '🪥', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 40, codigo: 'ASE-03', nombre: 'Desodorante Grande',     categoria: 'Aseo',     precio: 3.00, stock: 15, icon: '🧴', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 41, codigo: 'ASE-04', nombre: 'Rasuradora',             categoria: 'Aseo',     precio: 1.75, stock: 20, icon: '🪒', catalogoVersion: CATALOGO_BAR_VERSION_2026 },
+  { id: 42, codigo: 'ASE-05', nombre: 'Naipe',                  categoria: 'Aseo',     precio: 1.50, stock: 15, icon: '🃏', catalogoVersion: CATALOGO_BAR_VERSION_2026 }
 ];
+
 
 // Sin datos ficticios ni huéspedes simulados
 const TURNOS_HISTORICOS_DEFAULT = [];

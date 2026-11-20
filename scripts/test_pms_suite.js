@@ -1316,9 +1316,93 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   fechaSeleccionada = FECHA_HOY;
   console.log('✓ Test 31: Check-in limpio, diseño ejecutivo 4K, Planilla (cabeceras, 1A+1N, Imprimir al final, EXTRAS) y botón directo Cambiar Habitación verificados.');
 
+  // Test 32: Inventario oficial del Bar (42 productos en 4 categorías: Bebidas, Galletas, Dulces, Aseo) + migración automática desde catálogo anterior
+  assert.deepStrictEqual(CATEGORIAS_BAR, ['Todos', 'Bebidas', 'Galletas', 'Dulces', 'Aseo'], 'Categorías del bar deben ser Bebidas, Galletas, Dulces y Aseo');
+  assert.strictEqual(PRODUCTOS_BAR_DEFAULT.length, 42, 'Debe haber exactamente 42 productos oficiales del bar');
+  const conteoCatsBar = {
+    Bebidas: PRODUCTOS_BAR_DEFAULT.filter(p => p.categoria === 'Bebidas').length,
+    Galletas: PRODUCTOS_BAR_DEFAULT.filter(p => p.categoria === 'Galletas').length,
+    Dulces: PRODUCTOS_BAR_DEFAULT.filter(p => p.categoria === 'Dulces').length,
+    Aseo: PRODUCTOS_BAR_DEFAULT.filter(p => p.categoria === 'Aseo').length
+  };
+  assert.deepStrictEqual(conteoCatsBar, { Bebidas: 24, Galletas: 7, Dulces: 6, Aseo: 5 });
+
+  const preciosClaveBar = [
+    ['Cola Coca Pequeña', 'Bebidas', 0.75],
+    ['Cola Coca Litro', 'Bebidas', 1.50],
+    ['Agua 1/2 Litro', 'Bebidas', 0.75],
+    ['Agua Galón', 'Bebidas', 2.00],
+    ['Caffe Lato', 'Bebidas', 2.00],
+    ['Cerveza Corona', 'Bebidas', 3.00],
+    ['Monster', 'Bebidas', 3.00],
+    ['Coca Lata', 'Bebidas', 2.00],
+    ['Toni Mix', 'Bebidas', 1.25],
+    ['Toni Bebible', 'Bebidas', 1.25],
+    ['Galletas Ricas', 'Galletas', 0.75],
+    ['Galletas Daisy', 'Galletas', 1.25],
+    ['Galletas Oreo', 'Galletas', 0.75],
+    ['Galletas Amor', 'Galletas', 1.25],
+    ['Taco Vainilla / Sal', 'Galletas', 1.00],
+    ['Papa Grande', 'Galletas', 1.25],
+    ['Papa Pequeña - Chifle', 'Galletas', 0.80],
+    ['Manichos', 'Dulces', 0.75],
+    ['Galak', 'Dulces', 0.75],
+    ['Chupetes', 'Dulces', 0.25],
+    ['Maní Dulce / Sal', 'Dulces', 0.50],
+    ['Chifle Sal', 'Dulces', 0.50],
+    ['Chifle Dulce', 'Dulces', 0.50],
+    ['Pasta Dental', 'Aseo', 1.00],
+    ['Cepillo Dental', 'Aseo', 1.00],
+    ['Desodorante Grande', 'Aseo', 3.00],
+    ['Rasuradora', 'Aseo', 1.75],
+    ['Naipe', 'Aseo', 1.50]
+  ];
+  preciosClaveBar.forEach(([nom, cat, prec]) => {
+    const prod = PRODUCTOS_BAR_DEFAULT.find(p => p.nombre === nom);
+    assert(prod, `Debe existir el producto "${nom}"`);
+    assert.strictEqual(prod.categoria, cat, `"${nom}" debe estar en categoría ${cat}`);
+    assert.strictEqual(prod.precio, prec, `"${nom}" debe costar $${prec}`);
+  });
+
+  // Simular migración automática desde catálogo ficticio antiguo (18 items sin catalogoVersion)
+  productosBar = [
+    { id: 1, codigo: 'BAR-001', nombre: 'Agua Sin Gas (500ml)', categoria: 'Bebidas Frías', precio: 1.00, stock: 40 },
+    { id: 18, codigo: 'BAR-018', nombre: 'Galletas Oreo Original', categoria: 'Snacks y Golosinas', precio: 1.00, stock: 25 }
+  ];
+  const barMigrado = obtenerProductosBar();
+  assert.strictEqual(barMigrado.length, 42, 'Migración debe cargar los 42 productos oficiales del bar');
+  assert(barMigrado.some(p => p.nombre === 'Coca Lata' && p.precio === 2.00));
+  assert(barMigrado.some(p => p.nombre === 'Naipe' && p.precio === 1.50));
+
+  // Verificar que ediciones/eliminaciones posteriores de la administradora se respetan tras migrar
+  productosBar = barMigrado.filter(p => p.nombre !== 'Naipe');
+  assert.strictEqual(obtenerProductosBar().length, 41, 'No debe volver a sobrescribir tras ya estar migrado');
+  productosBar = barMigrado;
+
+  // Verificar render agrupado por las 4 categorías en Ventas del Bar y opciones en modal Admin
+  const barGridItems = [];
+  const mockBarGrid = { innerHTML: '', appendChild: (el) => barGridItems.push(el) };
+  document.getElementById = (id) => (id === 'grid-productos-bar' ? mockBarGrid : createMockElement());
+  busquedaBarTexto = '';
+  renderCatalogoProductosBar();
+  assert.strictEqual(barGridItems.length, 46, 'Debe renderizar 4 banners de categoría + 42 tarjetas de producto');
+  ['Bebidas', 'Galletas', 'Dulces', 'Aseo'].forEach(cat => {
+    assert(barGridItems.some(el => el.innerHTML && el.innerHTML.includes(`>${cat}<`)), `Debe mostrar encabezado de categoría ${cat}`);
+  });
+  const adminModalHtmlBar = fs.readFileSync(path.resolve(__dirname, '../views/modals/admin-panel-modal.html'), 'utf8');
+  assert(
+    adminModalHtmlBar.includes('<option value="Bebidas">Bebidas</option>') &&
+    adminModalHtmlBar.includes('<option value="Galletas">Galletas</option>') &&
+    adminModalHtmlBar.includes('<option value="Dulces">Dulces</option>') &&
+    adminModalHtmlBar.includes('<option value="Aseo">Aseo</option>'),
+    'Selector de categoría en Admin debe tener las 4 categorías oficiales'
+  );
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 32: Inventario oficial del Bar (42 productos en Bebidas/Galletas/Dulces/Aseo), precios exactos y migración verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (31/31) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (32/32) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

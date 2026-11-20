@@ -13,6 +13,7 @@ function renderVistaBar() {
   const contenedor = document.getElementById('contenedor-vista-bar');
   if (!contenedor) return;
 
+  if (typeof obtenerProductosBar === 'function') obtenerProductosBar();
   actualizarResumenMetricasBar();
   renderFiltrosCategoriasBar();
   renderCatalogoProductosBar();
@@ -24,7 +25,7 @@ function renderVistaBar() {
  */
 function actualizarResumenMetricasBar() {
   const ventasHoy = ventasBar.filter(v => v.fecha === fechaSeleccionada);
-  
+
   let totalRecaudadoCaja = 0;
   let totalCargadoHabitaciones = 0;
   let totalVentasMonto = 0;
@@ -44,9 +45,6 @@ function actualizarResumenMetricasBar() {
   setT('bar-stat-por-cobrar', '$' + totalCargadoHabitaciones.toFixed(2));
 }
 
-/**
- * Botones de categorías para el catálogo
- */
 function renderFiltrosCategoriasBar() {
   categoriaBarActiva = 'Todos';
   const cont = document.getElementById('bar-filtros-categorias');
@@ -65,71 +63,102 @@ function buscarProductoBar(texto) {
 }
 
 /**
- * Renderizado de tarjetas de catálogo para Recepción
+ * Renderizado de tarjetas de catálogo agrupadas por las 4 categorías oficiales
+ * (Bebidas, Galletas, Dulces, Aseo)
  */
 function renderCatalogoProductosBar() {
   const grid = document.getElementById('grid-productos-bar');
   if (!grid) return;
   grid.innerHTML = '';
 
-  const prods = productosBar.filter(p => {
+  const listaBar = typeof obtenerProductosBar === 'function' ? obtenerProductosBar() : productosBar;
+  const prods = listaBar.filter(p => {
     if (categoriaBarActiva !== 'Todos' && p.categoria !== categoriaBarActiva) return false;
-    if (busquedaBarTexto && !p.nombre.toLowerCase().includes(busquedaBarTexto) && !p.codigo.toLowerCase().includes(busquedaBarTexto)) return false;
+    if (
+      busquedaBarTexto &&
+      !String(p.nombre || '').toLowerCase().includes(busquedaBarTexto) &&
+      !String(p.codigo || '').toLowerCase().includes(busquedaBarTexto) &&
+      !String(p.categoria || '').toLowerCase().includes(busquedaBarTexto)
+    ) {
+      return false;
+    }
     return true;
   });
 
   if (prods.length === 0) {
     grid.innerHTML = `
       <div class="col-span-full py-12 text-center bg-slate-50 border border-slate-300 rounded-xl text-slate-500 text-xs">
-        No se encontraron productos que coincidan con el filtro seleccionado.
+        No se encontraron productos que coincidan con la búsqueda ingresada.
       </div>
     `;
     return;
   }
 
-  prods.forEach(p => {
-    const sinStock = p.stock <= 0;
-    const stockClass = sinStock 
-      ? 'bg-red-950/80 text-red-300 border border-red-800' 
-      : (p.stock <= 5 ? 'bg-amber-950/80 text-amber-300 border border-amber-800' : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800');
+  const ordenOficial = ['Bebidas', 'Galletas', 'Dulces', 'Aseo'];
+  const categoriasPresentes = [
+    ...ordenOficial.filter(cat => prods.some(p => p.categoria === cat)),
+    ...[...new Set(prods.map(p => p.categoria))].filter(cat => !ordenOficial.includes(cat))
+  ];
 
-    const card = document.createElement('div');
-    card.className = 'bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between shadow-2xs hover:border-slate-400 transition ' + (sinStock ? 'opacity-70' : '');
+  categoriasPresentes.forEach(cat => {
+    const prodsCat = prods.filter(p => p.categoria === cat);
+    if (prodsCat.length === 0) return;
 
-    card.innerHTML = `
-      <div>
-        <div class="flex items-center justify-between gap-2 mb-2">
-          <span class="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">${p.codigo}</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${stockClass}">
-            ${sinStock ? 'Agotado' : `Stock: ${p.stock} u.`}
-          </span>
-        </div>
-        <div class="flex items-start gap-2.5 mb-2">
-          <div class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-lg shrink-0 select-none">
-            ${p.icon || '📦'}
-          </div>
-          <div>
-            <h4 class="font-bold text-slate-900 text-xs leading-snug line-clamp-2">${p.nombre}</h4>
-            <span class="text-[10.5px] text-slate-500 font-medium block mt-0.5">${p.categoria}</span>
-          </div>
-        </div>
+    const headerCat = document.createElement('div');
+    headerCat.className = 'col-span-full mt-3 first:mt-0 mb-0.5 flex items-center justify-between px-3.5 py-2 rounded-lg hn-floor-banner';
+    headerCat.innerHTML = `
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#d4b06a] shadow-xs"></span>
+        <span class="text-xs font-bold uppercase tracking-widest text-[#f3dfae] hn-font-serif">${cat}</span>
       </div>
-
-      <div class="pt-3 border-t border-slate-200 mt-2">
-        <div class="flex items-baseline justify-between mb-2.5">
-          <span class="text-[10px] uppercase font-bold text-slate-400">Precio Fijo:</span>
-          <strong class="font-mono text-base font-bold text-slate-900">$${Number(p.precio).toFixed(2)}</strong>
-        </div>
-
-        <button onclick="abrirModalVentaRapida(${p.id})" ${sinStock ? 'disabled' : ''}
-          class="w-full ${sinStock ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-blue-700 hover:bg-blue-600 text-white active:scale-98'} font-bold py-2 px-3 rounded-lg flex items-center justify-center gap-2 text-xs transition shadow-2xs">
-          <span class="text-sm font-black leading-none">+</span>
-          ${sinStock ? 'Sin Stock Disponible' : 'Registrar Venta'}
-        </button>
-      </div>
+      <span class="text-[11px] text-[#d4b06a] font-semibold tracking-wider uppercase hn-font-serif">Bar · Hotel Norte</span>
     `;
+    grid.appendChild(headerCat);
 
-    grid.appendChild(card);
+    prodsCat.forEach(p => {
+      const sinStock = p.stock <= 0;
+      const stockClass = sinStock
+        ? 'bg-red-950/80 text-red-300 border border-red-800'
+        : (p.stock <= 5 ? 'bg-amber-950/80 text-amber-300 border border-amber-800' : 'bg-emerald-950/80 text-emerald-300 border border-emerald-800');
+
+      const card = document.createElement('div');
+      card.className = 'bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between shadow-2xs hover:border-[#d4b06a] transition ' + (sinStock ? 'opacity-70' : '');
+
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">${p.codigo}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${stockClass}">
+              ${sinStock ? 'Agotado' : `Stock: ${p.stock} u.`}
+            </span>
+          </div>
+          <div class="flex items-start gap-2.5 mb-2">
+            <div class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-lg shrink-0 select-none">
+              ${p.icon || '📦'}
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-900 text-xs leading-snug line-clamp-2">${p.nombre}</h4>
+              <span class="text-[10.5px] text-[#d4b06a] font-medium block mt-0.5">${p.categoria}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 mt-2">
+          <div class="flex items-baseline justify-between mb-2.5">
+            <span class="text-[10px] uppercase font-bold text-slate-400">Precio Fijo:</span>
+            <strong class="font-mono text-base font-bold text-slate-900">$${Number(p.precio).toFixed(2)}</strong>
+          </div>
+
+          <button onclick="abrirModalVentaRapida(${p.id})" ${sinStock ? 'disabled' : ''}
+            class="w-full ${sinStock ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-blue-700 hover:bg-blue-600 text-white active:scale-98'} font-bold py-2 px-3 rounded-lg flex items-center justify-center gap-2 text-xs transition shadow-2xs">
+            <span class="text-sm font-black leading-none">+</span>
+            ${sinStock ? 'Sin Stock Disponible' : 'Registrar Venta'}
+          </button>
+        </div>
+      `;
+
+      grid.appendChild(card);
+    });
   });
 }
 

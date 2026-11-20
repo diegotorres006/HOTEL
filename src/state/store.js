@@ -48,7 +48,48 @@ if (sesionActiva) {
   if (sesionActiva.empleado?.turno) sesionActiva.empleado.turno = normalizarTurnoOficial(sesionActiva.empleado.turno);
 }
 
-let productosBar = cargarStorage('productos_bar', PRODUCTOS_BAR_DEFAULT);
+function migrarCatalogoBarOficial(listaActual, persistir = false) {
+  if (typeof CATALOGO_BAR_VERSION_2026 === 'undefined' || !Array.isArray(PRODUCTOS_BAR_DEFAULT)) {
+    return Array.isArray(listaActual) ? listaActual : [];
+  }
+  if (!Array.isArray(listaActual) || listaActual.length === 0) {
+    const nuevo = PRODUCTOS_BAR_DEFAULT.map(p => ({ ...p, catalogoVersion: CATALOGO_BAR_VERSION_2026 }));
+    if (persistir && (typeof _aplicandoSnapshotRemoto === 'undefined' || !_aplicandoSnapshotRemoto)) {
+      productosBar = nuevo;
+      if (typeof guardarStorage === 'function') guardarStorage('productos_bar', productosBar, true);
+    }
+    return nuevo;
+  }
+
+  const yaMigrado = listaActual.some(p => p && p.catalogoVersion === CATALOGO_BAR_VERSION_2026);
+  if (yaMigrado) return listaActual;
+
+  // Conservar únicamente productos personalizados ajenos al catálogo ficticio inicial anterior
+  const catsLegacy = new Set(['Bebidas Frías', 'Cervezas y Licores', 'Cafetería y Calientes', 'Snacks y Golosinas']);
+  const personalizados = listaActual
+    .filter(p => p && !catsLegacy.has(p.categoria) && !(typeof p.codigo === 'string' && /^BAR-0(0[1-9]|1[0-8])$/.test(p.codigo)))
+    .map(p => ({ ...p, catalogoVersion: CATALOGO_BAR_VERSION_2026 }));
+
+  const resultado = [
+    ...PRODUCTOS_BAR_DEFAULT.map(p => ({ ...p, catalogoVersion: CATALOGO_BAR_VERSION_2026 })),
+    ...personalizados.filter(c => !PRODUCTOS_BAR_DEFAULT.some(d => d.nombre.toLowerCase() === String(c.nombre || '').toLowerCase()))
+  ];
+
+  if (persistir && (typeof _aplicandoSnapshotRemoto === 'undefined' || !_aplicandoSnapshotRemoto)) {
+    productosBar = resultado;
+    if (typeof guardarStorage === 'function') {
+      guardarStorage('productos_bar', productosBar, true);
+    }
+  }
+  return resultado;
+}
+
+function obtenerProductosBar() {
+  productosBar = migrarCatalogoBarOficial(productosBar, true);
+  return productosBar;
+}
+
+let productosBar = migrarCatalogoBarOficial(cargarStorage('productos_bar', PRODUCTOS_BAR_DEFAULT), false);
 let ventasBar = cargarStorage('ventas_bar', []);
 let habitacionesConfig = cargarStorage('habitaciones_config', DISTRIBUCION_HOTEL_NORTE);
 let configCajas = cargarStorage('config_cajas', CONFIG_CAJAS_DEFAULT);

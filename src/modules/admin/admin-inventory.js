@@ -10,7 +10,8 @@ function renderAdminInventario() {
 
   const busq = (document.getElementById('busq-admin-bar')?.value || '').trim().toLowerCase();
 
-  const prods = productosBar.filter(p => {
+  const listaBar = typeof obtenerProductosBar === 'function' ? obtenerProductosBar() : productosBar;
+  const prods = listaBar.filter(p => {
     if (!busq) return true;
     return p.nombre.toLowerCase().includes(busq) || p.codigo.toLowerCase().includes(busq);
   });
@@ -83,7 +84,7 @@ function abrirModalNuevoProducto() {
   document.getElementById('ap-prod-id').value = '';
   document.getElementById('ap-prod-codigo').value = 'BAR-' + String(productosBar.length + 1).padStart(3, '0');
   document.getElementById('ap-prod-nombre').value = '';
-  document.getElementById('ap-prod-categoria').value = 'Bebidas Frías';
+  document.getElementById('ap-prod-categoria').value = 'Bebidas';
   document.getElementById('ap-prod-precio').value = '1.50';
   document.getElementById('ap-prod-stock').value = '20';
   document.getElementById('ap-prod-icono').value = '🥤';
@@ -138,6 +139,7 @@ function guardarProductoAdmin() {
       p.precio = precio;
       p.stock = stock;
       p.icon = icon;
+      if (typeof CATALOGO_BAR_VERSION_2026 !== 'undefined') p.catalogoVersion = CATALOGO_BAR_VERSION_2026;
     }
   } else {
     const nuevo = {
@@ -147,7 +149,8 @@ function guardarProductoAdmin() {
       categoria,
       precio,
       stock,
-      icon
+      icon,
+      ...(typeof CATALOGO_BAR_VERSION_2026 !== 'undefined' ? { catalogoVersion: CATALOGO_BAR_VERSION_2026 } : {})
     };
     productosBar.push(nuevo);
   }
