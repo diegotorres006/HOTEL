@@ -636,11 +636,11 @@ function abrirModalCheckin(hab, modo) {
   document.getElementById('cin-hab-num').innerText = 'HAB ' + hab.numero;
   const elHabInfo = document.getElementById('cin-hab-info');
   if (elHabInfo) {
-    const banoLbl = hab.conBano === false ? 'Sin baño' : 'Con baño';
-    elHabInfo.innerText = `${hab.pisoCorto || ''} · ${hab.tipo} (${hab.descripcionCamas || ''}) · ${banoLbl} · $${Number(hab.tarifa || 0).toFixed(2)}/noche`;
+    elHabInfo.innerText = '';
+    elHabInfo.classList.add('hidden');
   }
 
-  document.getElementById('cin-modal-titulo').innerText = esReserva ? 'Registro de Reserva Futura' : 'Registro de Ingreso (Check-in)';
+  document.getElementById('cin-modal-titulo').innerText = 'Registro de Habitaciones';
 
   document.getElementById('cin-aviso-futuro').classList.toggle('hidden', !esReserva);
   if (esReserva) document.getElementById('cin-aviso-fecha-texto').innerText = formatearFechaLegible(fechaSeleccionada);

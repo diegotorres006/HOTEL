@@ -33,7 +33,7 @@ function renderListaEmpleados() {
   const cont = document.getElementById('lista-empleados-login');
   const usuarios = obtenerUsuariosLoginDisponibles();
   if (cont) {
-    cont.innerHTML = usuarios.map(emp => {
+    cont.innerHTML = usuarios.map((emp, idxEmp) => {
       const esAdmin = typeof esUsuarioAdministradora === 'function'
         ? esUsuarioAdministradora(emp)
         : String(emp.cargo || '').toLowerCase().includes('admin');
@@ -48,8 +48,8 @@ function renderListaEmpleados() {
         : 'bg-sky-600/30 border-sky-400/40 text-white';
       return `
         <button type="button" data-login-emp-id="${escLoginHtml(emp.id)}" onclick="seleccionarEmpleadoLogin('${idSeg}')"
-          style="background: rgba(11, 19, 39, 0.80); backdrop-filter: blur(12px);"
-          class="text-left group rounded-2xl border ${activoAhora ? 'border-emerald-400/70 ring-1 ring-emerald-400/40' : 'border-white/20 hover:border-sky-400/80'} p-5 shadow-2xl transition transform hover:-translate-y-0.5 flex flex-col justify-between gap-4 cursor-pointer">
+          style="background: rgba(11, 19, 39, 0.80); backdrop-filter: blur(12px); --hn-delay: ${idxEmp * 60}ms;"
+          class="text-left group rounded-2xl border ${activoAhora ? 'border-emerald-400/70 ring-1 ring-emerald-400/40' : 'border-white/20 hover:border-sky-400/80'} p-5 shadow-2xl transition flex flex-col justify-between gap-4 cursor-pointer">
           <div class="flex items-start justify-between gap-3">
             <div class="w-11 h-11 rounded-xl border ${avatarCls} flex items-center justify-center font-bold text-sm tracking-wider shrink-0">
               ${escLoginHtml(iniciales)}

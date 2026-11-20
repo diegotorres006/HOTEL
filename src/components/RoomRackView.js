@@ -261,7 +261,10 @@ function renderCuadrados() {
 
       const tieneSaldoPendiente = Number(hab.debito || 0) > 0.05;
       const card = document.createElement('div');
-      card.className = 'room-card p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : '');
+      card.className = 'room-card hn-card-reveal p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : '');
+      if (card.style && typeof card.style.setProperty === 'function') {
+        card.style.setProperty('--hn-delay', `${Math.min(240, (totalRenderizadas - 1) * 10)}ms`);
+      }
       card.onclick = () => clickCuadrado(hab.id);
 
       const horaEnt = hab.horaEntrada || hab.horaRegistro || '';
@@ -375,7 +378,12 @@ function renderCuadrados() {
     // Al final de este MISMO piso: agregar las tarjetas distinguidas de momentos / estancias ya finalizadas hoy
     momentosVisiblesPiso.forEach(({ hab, est, idx }) => {
       totalRenderizadas++;
-      grid.appendChild(crearTarjetaMomentoPasadoRack(hab, est, idx));
+      const cardMom = crearTarjetaMomentoPasadoRack(hab, est, idx);
+      cardMom.className += ' hn-card-reveal';
+      if (cardMom.style && typeof cardMom.style.setProperty === 'function') {
+        cardMom.style.setProperty('--hn-delay', `${Math.min(260, (totalRenderizadas - 1) * 10)}ms`);
+      }
+      grid.appendChild(cardMom);
     });
   });
 
@@ -450,7 +458,11 @@ function cambiarModoVista(modo) {
 
   if (modo === 'hoja') {
     if (typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
+    if (window.HotelNorteMotion && tablaHoja) window.HotelNorteMotion.animarEntradaVista(tablaHoja);
   } else if (modo === 'bar') {
     if (typeof renderVistaBar === 'function') renderVistaBar();
+    if (window.HotelNorteMotion && vistaBar) window.HotelNorteMotion.animarEntradaVista(vistaBar);
+  } else if (window.HotelNorteMotion && gridHab) {
+    window.HotelNorteMotion.animarEntradaVista(gridHab);
   }
 }

@@ -23,10 +23,18 @@ function actualizarIndicadoresCajaHeader() {
   const elBarRec = document.getElementById('hdr-caja-bar-recaudado');
   const elBarTot = document.getElementById('hdr-caja-bar-total');
 
-  if (elHospRec) elHospRec.innerText = (recEfectivoHosp < 0 ? '-$' + Math.abs(recEfectivoHosp).toFixed(2) : '+$' + recEfectivoHosp.toFixed(2));
-  if (elHospTot) elHospTot.innerText = '$' + totalGavetaHosp.toFixed(2);
-  if (elBarRec) elBarRec.innerText = (recEfectivoBar < 0 ? '-$' + Math.abs(recEfectivoBar).toFixed(2) : '+$' + recEfectivoBar.toFixed(2));
-  if (elBarTot) elBarTot.innerText = '$' + totalGavetaBar.toFixed(2);
+  const actualizarConPulso = (el, texto) => {
+    if (!el) return;
+    const cambio = el.innerText && el.innerText !== texto;
+    el.innerText = texto;
+    if (cambio && typeof window !== 'undefined' && window.HotelNorteMotion) {
+      window.HotelNorteMotion.animarPulsoValor(el);
+    }
+  };
+  actualizarConPulso(elHospRec, recEfectivoHosp < 0 ? '-$' + Math.abs(recEfectivoHosp).toFixed(2) : '+$' + recEfectivoHosp.toFixed(2));
+  actualizarConPulso(elHospTot, '$' + totalGavetaHosp.toFixed(2));
+  actualizarConPulso(elBarRec, recEfectivoBar < 0 ? '-$' + Math.abs(recEfectivoBar).toFixed(2) : '+$' + recEfectivoBar.toFixed(2));
+  actualizarConPulso(elBarTot, '$' + totalGavetaBar.toFixed(2));
   if (typeof actualizarBadgeGastosHeader === 'function') actualizarBadgeGastosHeader();
 }
 

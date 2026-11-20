@@ -125,7 +125,7 @@ function renderCatalogoProductosBar() {
   };
   const estaFiltrado = Boolean(busquedaBarTexto) || categoriasPresentes.length === 1;
 
-  categoriasPresentes.forEach(cat => {
+  categoriasPresentes.forEach((cat, idxCat) => {
     const prodsCat = prods.filter(p => p.categoria === cat);
     if (prodsCat.length === 0) return;
 
@@ -136,6 +136,7 @@ function renderCatalogoProductosBar() {
     if (panel.style && typeof panel.style.setProperty === 'function') {
       panel.style.setProperty('--bar-cols-lg', String(cfg.lg));
       panel.style.setProperty('--bar-cols-xl', String(cfg.xl));
+      panel.style.setProperty('--hn-delay', `${idxCat * 55}ms`);
     }
 
     const headerCat = document.createElement('div');

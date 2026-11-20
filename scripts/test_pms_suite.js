@@ -76,6 +76,7 @@ loadInGlobal('src/modules/firebase/auth-google.js');
 loadInGlobal('src/utils/formatters.js');
 loadInGlobal('src/utils/storage.js');
 loadInGlobal('src/utils/validators.js');
+loadInGlobal('src/utils/motion.js');
 loadInGlobal('src/state/store.js');
 loadInGlobal('src/components/ComponentLoader.js');
 loadInGlobal('src/components/UIModal.js');
@@ -2005,9 +2006,49 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 37: Modal Venta de Bar sin redundancias, contraste ejecutivo global (Facturación, vacíos, 4 capas) y slots de logo verificados.');
 
+  // Test 38: Cabecera limpia "Registro de Habitaciones" (sin subtítulo de planta/camas/precio) y sistema de animaciones fluidas inmersivas
+  const cinHtml38 = fs.readFileSync(path.resolve(__dirname, '../views/modals/checkin-modal.html'), 'utf8');
+  assert(cinHtml38.includes('>Registro de Habitaciones</h3>'), 'Cabecera del modal Check-in debe decir Registro de Habitaciones');
+  assert(cinHtml38.includes('id="cin-hab-info" class="hidden"'), 'Subtítulo de descripción de habitación en cabecera Check-in debe estar oculto');
+
+  const titCinMock = createMockElement('h3');
+  const infoCinMock = createEventMock('cin-hab-info');
+  document.getElementById = (id) => {
+    if (id === 'cin-modal-titulo') return titCinMock;
+    if (id === 'cin-hab-info') return infoCinMock;
+    return createMockElement();
+  };
+  const hab38 = obtenerHabitacionesDia(FECHA_HOY)[0];
+  abrirModalCheckin(hab38, 'checkin');
+  assert.strictEqual(titCinMock.innerText, 'Registro de Habitaciones', 'abrirModalCheckin debe fijar el título a Registro de Habitaciones');
+  assert.strictEqual(infoCinMock.innerText, '', 'abrirModalCheckin no debe llenar descripción de planta/camas/precio debajo del título');
+  assert.strictEqual(infoCinMock.classList.contains('hidden'), true);
+
+  const animCss38 = fs.readFileSync(path.resolve(__dirname, '../assets/css/animations.css'), 'utf8');
+  assert(animCss38.includes('--hn-ease-silk') && animCss38.includes('hnModalGlassReveal') && animCss38.includes('hnCardCascade') && animCss38.includes('hnRippleWave') && animCss38.includes('prefers-reduced-motion'), 'animations.css debe incluir todas las animaciones fluidas y respeto de accesibilidad');
+
+  const idxHtml38 = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  assert(idxHtml38.includes('./assets/css/animations.css') && idxHtml38.includes('./src/utils/motion.js'), 'index.html debe cargar animations.css y motion.js');
+  assert(window.HotelNorteMotion && typeof window.HotelNorteMotion.animarEntradaVista === 'function' && typeof window.HotelNorteMotion.animarPulsoValor === 'function', 'Motor HotelNorteMotion debe estar disponible');
+
+  // Verificar clases y retrasos en cascada en tarjetas del Rack
+  const rackCasc38 = [];
+  const mockGrid38 = { innerHTML: '', appendChild: (el) => rackCasc38.push(el) };
+  document.getElementById = (id) => (id === 'grid-habitaciones' ? mockGrid38 : createMockElement());
+  filtroActivo = 'todas';
+  filtroPisoActivo = 'todos';
+  filtroTipoActivo = 'todos';
+  renderCuadrados();
+  const cardsConCascada = rackCasc38.filter(el => el.className && el.className.includes('hn-card-reveal'));
+  assert(cardsConCascada.length >= 61, 'Todas las tarjetas del Rack deben entrar con animación en cascada hn-card-reveal');
+  assert(cardsConCascada[1].style.getPropertyValue('--hn-delay') === '10ms', 'Tarjetas deben escalonarse con retrasos progresivos suaves');
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 38: Cabecera Registro de Habitaciones limpia y sistema completo de animaciones fluidas inmersivas verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (37/37) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (38/38) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

@@ -2,16 +2,15 @@
 <div id="modal-checkin" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
   <div class="bg-white border border-slate-300 w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] modal-animate-in">
 
-    <div class="bg-slate-900 px-6 py-4 flex justify-between items-center text-white">
+    <div class="bg-slate-900 px-6 py-4 flex justify-between items-center text-white border-b border-slate-800">
       <div class="flex items-center gap-3">
         <span id="cin-hab-num" class="bg-blue-700 text-white font-mono font-bold text-base px-3 py-1 rounded">HAB 01</span>
         <div>
-          <h3 id="cin-modal-titulo" class="font-bold text-white text-sm uppercase tracking-wide">Registro de Huésped (Check-in)</h3>
-          <p id="cin-hab-info" class="text-[11px] text-slate-300 font-medium"></p>
-
+          <h3 id="cin-modal-titulo" class="font-bold text-white text-sm uppercase tracking-wider hn-font-serif">Registro de Habitaciones</h3>
+          <p id="cin-hab-info" class="hidden"></p>
         </div>
       </div>
-      <button onclick="cerrarModalCheckin()" class="text-slate-400 hover:text-white p-1 transition">
+      <button type="button" onclick="cerrarModalCheckin()" class="text-slate-400 hover:text-white p-1 transition cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
     </div>
@@ -147,7 +146,7 @@
             </label>
           </div>
         </div>
-        <div id="cin-placa-wrap" class="hidden">
+        <div id="cin-placa-wrap" class="hidden hn-expand-reveal">
           <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Placa del Vehículo</label>
           <input type="text" id="cin-placa" maxlength="12" placeholder="Número de placa"
             class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 font-mono uppercase focus:outline-none">
@@ -210,7 +209,7 @@
             </div>
           </div>
 
-          <div id="cin-momento-hora-wrap" class="hidden pt-2 border-t border-slate-200 space-y-1.5">
+          <div id="cin-momento-hora-wrap" class="hidden hn-expand-reveal pt-2 border-t border-slate-200 space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label for="cin-hora-retiro" class="font-bold text-teal-300 uppercase text-[10px] tracking-wide">Hora de Retirada (Hoy)</label>
               <div class="flex items-center gap-1">
@@ -293,7 +292,7 @@
         <input type="hidden" id="cin-modo-factura" value="ninguna">
         <input type="checkbox" id="cin-toggle-factura" class="hidden">
 
-        <div id="cin-factura-fields" class="hidden pt-3 border-t border-slate-200 space-y-3">
+        <div id="cin-factura-fields" class="hidden hn-expand-reveal pt-3 border-t border-slate-200 space-y-3">
           <div id="cin-banner-modo-factura" class="bg-blue-950/60 border border-blue-800/80 px-3 py-2 rounded text-[11px] text-blue-200 flex items-center justify-between">
             <span id="cin-texto-modo-factura">Emitiendo con datos personales del huésped alojado.</span>
             <button type="button" onclick="consultarClienteD2FacEnVivo()" class="bg-blue-800 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-[10px] font-semibold transition">

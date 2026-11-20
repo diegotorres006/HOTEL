@@ -1,0 +1,386 @@
+/* ==========================================================================
+   HOTEL NORTE — SISTEMA DE ANIMACIONES FLUIDAS Y MICRO-INTERACCIONES
+   Archivo: assets/css/animations.css
+   Ritmo equilibrado (260ms–420ms), curvas físicas suaves (Silk & Spring)
+   y respuesta táctil inmersiva acelerada por GPU.
+   ========================================================================== */
+
+:root {
+  --hn-ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  --hn-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --hn-dur-fast: 220ms;
+  --hn-dur-base: 320ms;
+  --hn-dur-slow: 420ms;
+}
+
+/* ==========================================================================
+   1. KEYFRAMES CORE (ENTRADA EN CASCADA, CRISTAL FLOTANTE, ONDA Y PULSO)
+   ========================================================================== */
+@keyframes hnFadeBackdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hnModalGlassReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.955);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes hnCardCascade {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hnPanelRise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hnViewEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hnExpandReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes hnRippleWave {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+@keyframes hnValuePop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.12);
+    text-shadow: 0 0 14px rgba(212, 176, 106, 0.72);
+  }
+  100% {
+    transform: scale(1);
+    text-shadow: none;
+  }
+}
+
+@keyframes hnPinPop {
+  0% {
+    transform: scale(0.75);
+    box-shadow: 0 0 0 0 rgba(212, 176, 106, 0.65);
+  }
+  65% {
+    transform: scale(1.24);
+    box-shadow: 0 0 0 6px rgba(212, 176, 106, 0);
+  }
+  100% {
+    transform: scale(1.15);
+    box-shadow: 0 0 10px rgba(212, 176, 106, 0.35);
+  }
+}
+
+/* ==========================================================================
+   2. MODALES, BACKDROPS Y SECCIONES DESPLEGABLES
+   ========================================================================== */
+.fixed.inset-0:not(.hidden) {
+  animation: hnFadeBackdrop 260ms var(--hn-ease-silk) both;
+}
+
+.modal-animate-in {
+  animation: hnModalGlassReveal 350ms var(--hn-ease-silk) both !important;
+  will-change: transform, opacity;
+}
+
+.hn-view-enter {
+  animation: hnViewEnter 320ms var(--hn-ease-silk) both;
+}
+
+.hn-expand-reveal:not(.hidden) {
+  transform-origin: top center;
+  animation: hnExpandReveal 280ms var(--hn-ease-silk) both;
+}
+
+/* ==========================================================================
+   3. BOTONES VIVOS: ELEVACIÓN MAGNÉTICA, BRILLO CHAMPÁN Y RESPUESTA TÁCTIL
+   ========================================================================== */
+button {
+  position: relative;
+  transition:
+    transform 240ms var(--hn-ease-silk),
+    box-shadow 260ms var(--hn-ease-silk),
+    background-color 220ms var(--hn-ease-silk),
+    border-color 220ms var(--hn-ease-silk),
+    color 200ms var(--hn-ease-silk),
+    filter 220ms var(--hn-ease-silk);
+}
+
+button:not(:disabled):hover {
+  transform: translateY(-1.5px);
+}
+
+button:not(:disabled):active {
+  transform: translateY(0) scale(0.965);
+  transition-duration: 110ms;
+}
+
+/* Brillo diagonal dorado sutil en botones ejecutivos principales */
+header button,
+#btn-confirmar-ingreso,
+#btn-registrar-gasto,
+#btn-emitir-directo-d2fac,
+#modal-venta-bar button[onclick="confirmarVentaRapida()"],
+.bar-prod-btn {
+  overflow: hidden;
+}
+
+header button::after,
+#btn-confirmar-ingreso::after,
+#btn-registrar-gasto::after,
+#btn-emitir-directo-d2fac::after,
+#modal-venta-bar button[onclick="confirmarVentaRapida()"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 20%, rgba(243, 223, 174, 0.22) 50%, transparent 80%);
+  transform: translateX(-130%);
+  transition: transform 540ms var(--hn-ease-silk);
+  pointer-events: none;
+}
+
+header button:hover::after,
+#btn-confirmar-ingreso:hover::after,
+#btn-registrar-gasto:hover::after,
+#btn-emitir-directo-d2fac:hover::after,
+#modal-venta-bar button[onclick="confirmarVentaRapida()"]:hover::after {
+  transform: translateX(130%);
+}
+
+header button:hover,
+#btn-confirmar-ingreso:hover,
+#btn-registrar-gasto:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(212, 176, 106, 0.24);
+}
+
+/* ==========================================================================
+   4. TARJETAS DE HABITACIONES (CASCADA + ILUMINACIÓN INTERACTIVA AL PUNTERO)
+   ========================================================================== */
+.room-card {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 280ms var(--hn-ease-silk),
+    box-shadow 300ms var(--hn-ease-silk),
+    border-color 240ms var(--hn-ease-silk),
+    background-color 260ms var(--hn-ease-silk) !important;
+  will-change: transform;
+}
+
+.room-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(243, 223, 174, 0.12),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 280ms var(--hn-ease-silk);
+  pointer-events: none;
+}
+
+.room-card:hover::before {
+  opacity: 1;
+}
+
+.room-card:hover {
+  transform: translateY(-3px) scale(1.012) !important;
+}
+
+.room-card:active {
+  transform: translateY(-1px) scale(0.985) !important;
+  transition-duration: 120ms !important;
+}
+
+.hn-card-reveal {
+  animation: hnCardCascade 340ms var(--hn-ease-silk) var(--hn-delay, 0ms) both;
+}
+
+/* ==========================================================================
+   5. BAR: PANELES POR CATEGORÍA Y BOTONES CON MICRO-VIDA EN ÍCONOS
+   ========================================================================== */
+.bar-category-panel {
+  animation: hnPanelRise 380ms var(--hn-ease-silk) var(--hn-delay, 0ms) both;
+  transition: border-color 280ms var(--hn-ease-silk), box-shadow 300ms var(--hn-ease-silk);
+}
+
+.bar-category-panel:hover {
+  border-color: rgba(212, 176, 106, 0.54);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.46);
+}
+
+.bar-prod-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 240ms var(--hn-ease-spring),
+    border-color 220ms var(--hn-ease-silk),
+    background-color 220ms var(--hn-ease-silk),
+    box-shadow 260ms var(--hn-ease-silk) !important;
+}
+
+.bar-prod-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    110px circle at var(--mx, 50%) var(--my, 35%),
+    rgba(243, 223, 174, 0.16),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 240ms var(--hn-ease-silk);
+  pointer-events: none;
+}
+
+.bar-prod-btn:hover::before {
+  opacity: 1;
+}
+
+.bar-prod-btn:hover {
+  transform: translateY(-2.5px) scale(1.025) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(212, 176, 106, 0.32) !important;
+}
+
+.bar-prod-btn > span:first-child {
+  display: inline-block;
+  transition: transform 280ms var(--hn-ease-spring);
+}
+
+.bar-prod-btn:hover > span:first-child {
+  transform: translateY(-2px) scale(1.16);
+}
+
+/* ==========================================================================
+   6. TABLAS, FILTROS, LOGIN, PIN, LOGO Y EFECTO ONDA DORADA (RIPPLE)
+   ========================================================================== */
+.sheet-table tbody tr,
+#tbody-ventas-bar tr,
+#tbody-admin-inventario tr,
+#tbody-admin-empleados tr,
+#tbody-admin-export-dias tr {
+  transition: background-color 200ms var(--hn-ease-silk), box-shadow 220ms var(--hn-ease-silk);
+}
+
+.sheet-table tbody tr:hover,
+#tbody-ventas-bar tr:hover {
+  box-shadow: inset 3px 0 0 var(--hn-accent-gold);
+}
+
+#lista-empleados-login > button {
+  position: relative;
+  overflow: hidden;
+  animation: hnPanelRise 380ms var(--hn-ease-silk) var(--hn-delay, 0ms) both;
+}
+
+#lista-empleados-login > button:hover {
+  transform: translateY(-4px) scale(1.015);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 176, 106, 0.35);
+}
+
+.pin-dot.filled {
+  animation: hnPinPop 280ms var(--hn-ease-spring) both;
+}
+
+.hn-brand-logo {
+  transition: transform 280ms var(--hn-ease-spring), box-shadow 280ms var(--hn-ease-silk), border-color 260ms var(--hn-ease-silk);
+}
+
+.hn-brand-logo:hover {
+  transform: scale(1.06);
+  border-color: #f3dfae;
+  box-shadow: 0 0 16px rgba(212, 176, 106, 0.36);
+}
+
+.hn-value-pop {
+  display: inline-block;
+  animation: hnValuePop 420ms var(--hn-ease-silk) both;
+}
+
+.hn-ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(243, 223, 174, 0.45) 0%, rgba(212, 176, 106, 0.16) 55%, transparent 72%);
+  animation: hnRippleWave 520ms var(--hn-ease-silk) forwards;
+  z-index: 2;
+}
+
+/* Labels interactivos (radios/checks tipo tarjeta) */
+label:has(> input[type="radio"]),
+label:has(> input[type="checkbox"]) {
+  transition:
+    transform 220ms var(--hn-ease-silk),
+    border-color 220ms var(--hn-ease-silk),
+    background-color 220ms var(--hn-ease-silk),
+    box-shadow 220ms var(--hn-ease-silk);
+}
+
+label:has(> input[type="radio"]):active,
+label:has(> input[type="checkbox"]):active {
+  transform: scale(0.985);
+}
+
+/* Respeto por accesibilidad de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
