@@ -9,13 +9,19 @@ const assert = require('assert');
 
 // 1. Simular entorno DOM básico
 function createMockElement(tag = 'div') {
+  const attrs = {};
+  const styleObj = {
+    setProperty: (k, v) => { styleObj[k] = String(v); },
+    getPropertyValue: (k) => styleObj[k] || ''
+  };
+  const children = [];
   return {
     tagName: tag.toUpperCase(),
     value: '',
     innerText: '',
     innerHTML: '',
     className: '',
-    style: {},
+    style: styleObj,
     classList: {
       add: () => {},
       remove: () => {},
@@ -24,15 +30,15 @@ function createMockElement(tag = 'div') {
     },
     focus: () => {},
     checked: false,
-    setAttribute: () => {},
-    removeAttribute: () => {},
-    getAttribute: () => '',
+    setAttribute: (k, v) => { attrs[k] = String(v); },
+    removeAttribute: (k) => { delete attrs[k]; },
+    getAttribute: (k) => attrs[k] || '',
     dataset: {},
-    appendChild: (c) => c,
+    appendChild: (c) => { children.push(c); return c; },
     removeChild: (c) => c,
     addEventListener: () => {},
     onclick: null,
-    children: []
+    children
   };
 }
 
@@ -1404,21 +1410,40 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(obtenerProductosBar().length, 41, 'No debe volver a sobrescribir tras ya estar migrado');
   productosBar = barMigrado;
 
-  // Verificar render compacto sin códigos, sin stock y sin repetir categoría dentro de los botones
-  const barGridItems = [];
-  const mockBarGrid = { innerHTML: '', appendChild: (el) => barGridItems.push(el) };
+  // Verificar render horizontal en 4 cuadros grandes (Galletas | Bebidas | Dulces | Aseo) con botones compactos verticales sin código/stock/categoría repetida
+  const barPanels = [];
+  const mockBarGrid = { innerHTML: '', appendChild: (el) => barPanels.push(el) };
   document.getElementById = (id) => (id === 'grid-productos-bar' ? mockBarGrid : createMockElement());
   busquedaBarTexto = '';
   renderCatalogoProductosBar();
-  assert.strictEqual(barGridItems.length, 46, 'Debe renderizar 4 banners de categoría + 42 botones compactos');
-  const bannersBar = barGridItems.filter(el => el.tagName === 'DIV');
-  const botonesBar = barGridItems.filter(el => el.tagName === 'BUTTON');
-  assert.strictEqual(bannersBar.length, 4, 'Debe haber 4 banners de categoría');
-  assert.strictEqual(botonesBar.length, 42, 'Debe haber 42 botones compactos de producto');
-  ['Bebidas', 'Galletas', 'Dulces', 'Aseo'].forEach(cat => {
-    assert(bannersBar.some(el => el.innerHTML && el.innerHTML.includes(`>${cat}<`)), `Debe mostrar encabezado de categoría ${cat}`);
+  assert.strictEqual(barPanels.length, 4, 'Debe renderizar exactamente 4 cuadros grandes de categoría en fila');
+  assert.deepStrictEqual(
+    barPanels.map(p => p.getAttribute('data-categoria')),
+    ['Galletas', 'Bebidas', 'Dulces', 'Aseo'],
+    'El orden horizontal de los cuadros debe ser Galletas (izq), Bebidas (centro), Dulces (der), Aseo (extremo der)'
+  );
+  assert.deepStrictEqual(
+    barPanels.map(p => p.style.getPropertyValue('--bar-cols-xl')),
+    ['3', '8', '2', '2'],
+    'Proporciones xl deben sumar 15 columnas (3+8+2+2) para equilibrar exactamente 3 filas por cuadro'
+  );
+  const botonesBar = [];
+  const conteoPorPanel = {};
+  barPanels.forEach(panel => {
+    const cat = panel.getAttribute('data-categoria');
+    assert.strictEqual(panel.tagName, 'SECTION');
+    assert(panel.className.includes('bar-category-panel'));
+    assert.strictEqual(panel.children.length, 2, 'Cada cuadro debe tener cabecera + grilla interna de botones');
+    assert(panel.children[0].innerHTML.includes(`>${cat}<`), `Cabecera del cuadro debe mostrar ${cat}`);
+    const btnsPanel = panel.children[1].children;
+    conteoPorPanel[cat] = btnsPanel.length;
+    btnsPanel.forEach(btn => botonesBar.push(btn));
   });
+  assert.deepStrictEqual(conteoPorPanel, { Galletas: 7, Bebidas: 24, Dulces: 6, Aseo: 5 }, 'Cada cuadro debe contener exactamente sus productos');
+  assert.strictEqual(botonesBar.length, 42, 'Debe haber 42 botones compactos en total dentro de los 4 cuadros');
   botonesBar.forEach(btn => {
+    assert.strictEqual(btn.tagName, 'BUTTON');
+    assert(btn.className.includes('bar-prod-btn'));
     assert(!/BEB-\d+|GAL-\d+|DUL-\d+|ASE-\d+/.test(btn.innerHTML), 'Los botones del Bar no deben mostrar códigos de producto');
     assert(!/Stock:|Agotado|Sin Stock/i.test(btn.innerHTML), 'Los botones del Bar no deben mostrar stock ni estado agotado');
     assert(!/>(Bebidas|Galletas|Dulces|Aseo)</.test(btn.innerHTML), 'Los botones del Bar no deben repetir la categoría dentro del botón');
@@ -1432,16 +1457,21 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(barHistRows.length > 0, 'Debe renderizar filas de historial de ventas del bar');
   assert(!/\(BEB-\d+\)|\(GAL-\d+\)|\(DUL-\d+\)|\(ASE-\d+\)/.test(barHistRows[0].innerHTML), 'El historial del bar no debe mostrar códigos entre paréntesis');
 
-  // Verificar textos limpios en vistas HTML: pestaña "Bar", "Registro de Ventas del Día", columna "DESTINO" y modal sin código/stock
+  // Verificar textos limpios y layout horizontal CSS
   const filterToolbarHtmlBar = fs.readFileSync(path.resolve(__dirname, '../views/layout/filter-toolbar.html'), 'utf8');
   assert(!filterToolbarHtmlBar.includes('Ventas del Bar'), 'Pestaña superior debe decir solo "Bar" y no "Ventas del Bar"');
   assert(filterToolbarHtmlBar.includes('id="btn-vista-bar"') && filterToolbarHtmlBar.includes('\n          Bar\n'), 'Botón #btn-vista-bar debe mostrar solo "Bar"');
 
   const workspaceHtmlBar = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
+  assert(workspaceHtmlBar.includes('id="grid-productos-bar" class="bar-categories-row"'), 'El catálogo del Bar debe usar el contenedor horizontal bar-categories-row');
   assert(workspaceHtmlBar.includes('Registro de Ventas del Día'), 'Debe mantener el título Registro de Ventas del Día');
   assert(!workspaceHtmlBar.includes('Detalle de consumos y cobranzas del turno'), 'No debe mostrar subtítulo bajo Registro de Ventas del Día');
   assert(!workspaceHtmlBar.includes('DESTINO / ENTREGA'), 'Columna no debe decir DESTINO / ENTREGA');
   assert(workspaceHtmlBar.includes('>DESTINO</th>'), 'Columna debe decir únicamente DESTINO');
+
+  const componentsCssBar = fs.readFileSync(path.resolve(__dirname, '../assets/css/components.css'), 'utf8');
+  assert(componentsCssBar.includes('.bar-categories-row') && componentsCssBar.includes('flex-direction: row') && componentsCssBar.includes('flex-wrap: nowrap'), 'CSS debe disponer los paneles de categorías en una sola fila horizontal');
+  assert(componentsCssBar.includes('.bar-prod-btn') && componentsCssBar.includes('min-height: 86px'), 'Botones del Bar deben ser compactos y verticales');
 
   const barSaleModalHtml = fs.readFileSync(path.resolve(__dirname, '../views/modals/bar-sale-modal.html'), 'utf8');
   assert(barSaleModalHtml.includes('id="mv-prod-codigo" class="hidden"'), 'Código en modal de venta rápida debe estar oculto');
@@ -1456,7 +1486,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
     'Selector de categoría en Admin debe tener las 4 categorías oficiales'
   );
   document.getElementById = (id) => createMockElement();
-  console.log('✓ Test 32: Inventario oficial del Bar (42 productos, stock=0), vista Bar compacta/visual y etiquetas limpias verificados.');
+  console.log('✓ Test 32: Bar en 4 paneles horizontales (Galletas | Bebidas | Dulces | Aseo), botones verticales compactos, stock=0 y etiquetas limpias verificados.');
 
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);

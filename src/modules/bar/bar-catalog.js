@@ -63,8 +63,9 @@ function buscarProductoBar(texto) {
 }
 
 /**
- * Renderizado de botones compactos de catálogo agrupados por las 4 categorías
- * oficiales (Bebidas, Galletas, Dulces, Aseo) sin códigos, stock ni etiquetas repetidas.
+ * Renderizado horizontal en cuadros grandes por categoría:
+ * Galletas (izquierda) | Bebidas (centro) | Dulces (derecha) | Aseo (extremo derecho)
+ * Con botones verticales compactos (ícono, nombre y precio) sin códigos, stock ni etiquetas repetidas.
  */
 function renderCatalogoProductosBar() {
   const grid = document.getElementById('grid-productos-bar');
@@ -86,48 +87,71 @@ function renderCatalogoProductosBar() {
 
   if (prods.length === 0) {
     grid.innerHTML = `
-      <div class="col-span-full py-10 text-center bg-slate-50 border border-slate-300 rounded-xl text-slate-500 text-xs">
+      <div class="w-full py-10 text-center bg-slate-50 border border-slate-300 rounded-xl text-slate-500 text-xs">
         No se encontraron productos que coincidan con la búsqueda ingresada.
       </div>
     `;
     return;
   }
 
-  const ordenOficial = ['Bebidas', 'Galletas', 'Dulces', 'Aseo'];
+  // Orden horizontal solicitado: Galletas a la izquierda, Bebidas al medio, Dulces y Aseo a la derecha
+  const ordenHorizontal = ['Galletas', 'Bebidas', 'Dulces', 'Aseo'];
   const categoriasPresentes = [
-    ...ordenOficial.filter(cat => prods.some(p => p.categoria === cat)),
-    ...[...new Set(prods.map(p => p.categoria))].filter(cat => !ordenOficial.includes(cat))
+    ...ordenHorizontal.filter(cat => prods.some(p => p.categoria === cat)),
+    ...[...new Set(prods.map(p => p.categoria))].filter(cat => !ordenHorizontal.includes(cat))
   ];
+
+  // Proporciones de columnas internas: 3 + 8 + 2 + 2 = 15 en xl (3 filas exactas por cuadro) y 2 + 6 + 2 + 2 = 12 en lg
+  const colsPorCategoria = {
+    Galletas: { lg: 2, xl: 3 },
+    Bebidas:  { lg: 6, xl: 8 },
+    Dulces:   { lg: 2, xl: 2 },
+    Aseo:     { lg: 2, xl: 2 }
+  };
+  const estaFiltrado = Boolean(busquedaBarTexto) || categoriasPresentes.length === 1;
 
   categoriasPresentes.forEach(cat => {
     const prodsCat = prods.filter(p => p.categoria === cat);
     if (prodsCat.length === 0) return;
 
+    const cfg = colsPorCategoria[cat] || { lg: 2, xl: 2 };
+    const panel = document.createElement('section');
+    panel.className = 'bar-category-panel';
+    panel.setAttribute('data-categoria', cat);
+    if (panel.style && typeof panel.style.setProperty === 'function') {
+      panel.style.setProperty('--bar-cols-lg', String(cfg.lg));
+      panel.style.setProperty('--bar-cols-xl', String(cfg.xl));
+    }
+
     const headerCat = document.createElement('div');
-    headerCat.className = 'col-span-full mt-2 first:mt-0 mb-0.5 flex items-center gap-2 px-3 py-1 rounded-md hn-floor-banner';
+    headerCat.className = 'hn-floor-banner bar-category-header';
     headerCat.innerHTML = `
-      <span class="w-2 h-2 rounded-full bg-[#d4b06a] shadow-xs"></span>
-      <span class="text-[11px] font-bold uppercase tracking-widest text-[#f3dfae] hn-font-serif">${cat}</span>
+      <span class="w-2 h-2 rounded-full bg-[#d4b06a] shadow-xs shrink-0"></span>
+      <span class="text-[11px] font-bold uppercase tracking-widest text-[#f3dfae] hn-font-serif truncate">${cat}</span>
     `;
-    grid.appendChild(headerCat);
+    panel.appendChild(headerCat);
+
+    const gridCat = document.createElement('div');
+    gridCat.className = estaFiltrado ? 'bar-category-grid bar-category-grid-filtered' : 'bar-category-grid';
 
     prodsCat.forEach(p => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute('onclick', `abrirModalVentaRapida(${p.id})`);
       btn.title = `${p.nombre} — $${Number(p.precio).toFixed(2)}`;
-      btn.className = 'bg-white border border-slate-200 rounded-lg px-2.5 py-2 flex flex-col justify-between gap-1 text-left shadow-2xs hover:border-[#d4b06a] hover:bg-slate-100 active:scale-95 transition cursor-pointer group';
+      btn.className = 'bar-prod-btn group';
 
       btn.innerHTML = `
-        <div class="w-full flex items-center justify-between gap-1">
-          <span class="text-base leading-none select-none">${p.icon || '📦'}</span>
-          <strong class="font-mono text-xs font-extrabold text-emerald-400 group-hover:text-[#f3dfae] transition">$${Number(p.precio).toFixed(2)}</strong>
-        </div>
-        <span class="font-bold text-slate-900 text-[11px] leading-tight line-clamp-2 w-full">${p.nombre}</span>
+        <span class="text-lg leading-none select-none">${p.icon || '📦'}</span>
+        <span class="bar-prod-name">${p.nombre}</span>
+        <strong class="font-mono text-[11px] font-extrabold text-emerald-400 group-hover:text-[#f3dfae] transition">$${Number(p.precio).toFixed(2)}</strong>
       `;
 
-      grid.appendChild(btn);
+      gridCat.appendChild(btn);
     });
+
+    panel.appendChild(gridCat);
+    grid.appendChild(panel);
   });
 }
 

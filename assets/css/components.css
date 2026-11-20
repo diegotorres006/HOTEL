@@ -100,3 +100,127 @@
   border-color: #f3dfae;
   transform: scale(1.15);
 }
+
+/* ==========================================================================
+   BAR — PANELES POR CATEGORÍA EN FILA HORIZONTAL (Galletas | Bebidas | Dulces | Aseo)
+   ========================================================================== */
+.bar-categories-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.bar-category-panel {
+  background: rgba(10, 17, 32, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 176, 106, 0.34);
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+
+.bar-category-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.6rem;
+  border-radius: 0.45rem;
+  margin-bottom: 0.45rem;
+}
+
+.bar-category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  align-content: start;
+}
+
+.bar-category-grid-filtered {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 106px)) !important;
+}
+
+.bar-prod-btn {
+  background: rgba(15, 25, 46, 0.90);
+  border: 1px solid rgba(212, 176, 106, 0.28);
+  border-radius: 0.55rem;
+  padding: 0.45rem 0.25rem;
+  min-height: 86px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.22rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  width: 100%;
+  min-width: 0;
+}
+
+.bar-prod-btn:hover {
+  border-color: #d4b06a;
+  background: rgba(25, 40, 70, 0.96);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(212, 176, 106, 0.22);
+}
+
+.bar-prod-btn:active {
+  transform: scale(0.96);
+}
+
+.bar-prod-name {
+  font-size: 10px;
+  font-weight: 700;
+  color: #f5f7fb;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+  width: 100%;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .bar-categories-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .bar-category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .bar-categories-row {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+  .bar-category-panel {
+    flex: var(--bar-cols-lg, 2) 1 0%;
+  }
+  .bar-category-grid {
+    grid-template-columns: repeat(var(--bar-cols-lg, 2), minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .bar-category-panel {
+    flex: var(--bar-cols-xl, 2) 1 0%;
+  }
+  .bar-category-grid {
+    grid-template-columns: repeat(var(--bar-cols-xl, 2), minmax(0, 1fr));
+  }
+  .bar-prod-name {
+    font-size: 10.5px;
+  }
+}
