@@ -101,6 +101,12 @@ header,
   background-color: var(--hn-bg-elevated) !important;
   color: var(--hn-text-primary) !important;
 }
+.hover\:bg-slate-50:hover,
+.hover\:bg-slate-100:hover,
+.hover\:bg-slate-200:hover {
+  background-color: rgba(28, 42, 70, 0.94) !important;
+  color: var(--hn-text-primary) !important;
+}
 .bg-slate-200\/70 {
   background-color: rgba(16, 28, 48, 0.9) !important;
   color: #cbd5e1 !important;

@@ -1618,9 +1618,166 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 33: Etiquetas limpias (Registro, Facturación, Booking, Caja Hotel, Nombre+Cargo), Ir a Hoy condicional, momentos al final del piso y Exportación Portable de BD verificados.');
 
+  // Test 34: Modal Bar simplificado (sin spinner ↑↓, hover legible, sin método pago/duplicado -> siempre Efectivo en barra o Pendiente en Hab),
+  //          X en buscador Bar, "Pendiente de Cobro", leyenda oculta en Bar (incl. xl:flex) y BD completa de clientes (teléfono + todo el historial)
+  const barModal34 = fs.readFileSync(path.resolve(__dirname, '../views/modals/bar-sale-modal.html'), 'utf8');
+  assert(barModal34.includes('no-number-spinner'), 'Cantidad en modal Bar debe ocultar flechas nativas ↑↓ con .no-number-spinner');
+  assert(!barModal34.includes('hover:bg-slate-50'), 'Modal Bar no debe usar hover:bg-slate-50 que oculta texto blanco');
+  assert(!barModal34.includes('Forma de Liquidación y Cobro'), 'Modal Bar no debe repetir la sección Forma de Liquidación y Cobro');
+  assert(!barModal34.includes('mv-metodo-pago') && !barModal34.includes('Método de Pago'), 'Modal Bar no debe mostrar selector de Método de Pago');
+  assert(barModal34.includes('Cargar a Habitación') && barModal34.includes('Venta en Barra') && barModal34.includes('Efectivo'), 'Debe ofrecer elección única Habitación vs Barra en Efectivo');
+
+  const compCss34 = fs.readFileSync(path.resolve(__dirname, '../assets/css/components.css'), 'utf8');
+  assert(compCss34.includes('.no-number-spinner::-webkit-inner-spin-button') && compCss34.includes('appearance: textfield'), 'CSS debe suprimir flechas nativas de input number');
+  const themeCss34 = fs.readFileSync(path.resolve(__dirname, '../assets/css/theme.css'), 'utf8');
+  assert(themeCss34.includes('.hover\\:bg-slate-50:hover'), 'theme.css debe proteger contraste en hover sobre tema oscuro');
+
+  const ws34 = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
+  assert(!ws34.includes('A Habitaciones') && ws34.includes('>Pendiente de Cobro<'), 'Indicador del Bar debe decir Pendiente de Cobro en lugar de A Habitaciones');
+  assert(ws34.includes('id="input-busqueda-bar"') && ws34.includes('id="btn-limpiar-busqueda-bar"') && ws34.includes('limpiarBusquedaBar()'), 'Buscador del Bar debe tener botón X para limpiar');
+
+  // Probar botón X de limpieza en buscador del Bar
+  const inpBusqBarMock = createMockElement('input');
+  const btnLimpiarBarMock = createEventMock('btn-limpiar-busqueda-bar');
+  btnLimpiarBarMock.style = {};
+  document.getElementById = (id) => {
+    if (id === 'input-busqueda-bar') return inpBusqBarMock;
+    if (id === 'btn-limpiar-busqueda-bar') return btnLimpiarBarMock;
+    return createMockElement();
+  };
+  inpBusqBarMock.value = 'Oreo';
+  buscarProductoBar('Oreo');
+  assert.strictEqual(busquedaBarTexto, 'oreo');
+  assert.strictEqual(btnLimpiarBarMock.classList.contains('hidden'), false, 'Botón X debe aparecer al escribir en buscador del Bar');
+  limpiarBusquedaBar();
+  assert.strictEqual(inpBusqBarMock.value, '', 'limpiarBusquedaBar() debe vaciar el input');
+  assert.strictEqual(busquedaBarTexto, '', 'limpiarBusquedaBar() debe limpiar el filtro activo');
+  assert.strictEqual(btnLimpiarBarMock.classList.contains('hidden'), true, 'Botón X debe ocultarse al quedar vacío');
+
+  // Probar venta unificada en Barra => siempre cobrada en Efectivo
+  const prodOreo = productosBar.find(p => p.nombre === 'Galletas Oreo');
+  assert(prodOreo, 'Debe existir Galletas Oreo');
+  productoVentaSeleccionado = prodOreo;
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'mv-cantidad') el.value = '2';
+    if (id === 'mv-dest-hab') el.checked = false;
+    return el;
+  };
+  confirmarVentaRapida();
+  assert.strictEqual(ventasBar[0].estadoPago, 'pagado', 'Venta en Barra debe quedar pagada de inmediato');
+  assert.strictEqual(ventasBar[0].metodoPago, 'Efectivo', 'Venta en Barra debe registrarse siempre en Efectivo');
+
+  // Probar ocultamiento efectivo de #leyenda-plano en vista Bar (removiendo xl:flex y aplicando display:none) y visibilidad en rack/hoja
+  const leyMock34 = createEventMock('leyenda-plano');
+  leyMock34.classList.add('xl:flex');
+  leyMock34.style = {};
+  document.getElementById = (id) => (id === 'leyenda-plano' ? leyMock34 : createMockElement());
+  cambiarModoVista('bar');
+  assert.strictEqual(leyMock34.classList.contains('hidden'), true, 'Leyenda debe ocultarse en vista Bar');
+  assert.strictEqual(leyMock34.classList.contains('xl:flex'), false, 'Debe quitar xl:flex en vista Bar para evitar que Tailwind la muestre en pantallas grandes');
+  assert.strictEqual(leyMock34.style.display, 'none', 'Debe aplicar display:none en vista Bar');
+  cambiarModoVista('hoja');
+  assert.strictEqual(leyMock34.classList.contains('hidden'), false, 'Leyenda debe volver a mostrarse en Registro');
+  assert.strictEqual(leyMock34.classList.contains('xl:flex'), true);
+  cambiarModoVista('rack');
+  assert.strictEqual(leyMock34.classList.contains('hidden'), false, 'Leyenda debe mostrarse en Panel de Habitaciones');
+
+  // Base de datos completa de clientes: guardar teléfono + todos los datos y autocompletar al reingresar cédula
+  const cedTestCli = '0107788991';
+  baseHistoricaHuespedes = baseHistoricaHuespedes.filter(x => x.cedula !== cedTestCli);
+  const cli1 = guardarOActualizarClienteEnBD({
+    cedula: cedTestCli,
+    nombre: 'Carlos Andrade',
+    procedencia: 'Guayaquil',
+    telefono: '0991234567',
+    correo: 'carlos@ejemplo.com',
+    direccion: 'Av. 9 de Octubre',
+    vieneConCarro: true,
+    placa: 'ABC-1234',
+    noAseo: true,
+    observaciones: 'Prefiere almohada extra',
+    fechaIngreso: '2026-11-20',
+    fechaSalida: '2026-11-21',
+    horaEntrada: '15:00',
+    habitacionNumero: '12',
+    tipoHabitacion: 'Matrimonial',
+    noches: 1,
+    adultos: 2,
+    ninos: 0,
+    tarifa: 30,
+    pagado: 30,
+    debito: 0,
+    metodoPago: 'Efectivo',
+    controlesEntrada: 2,
+    toallasEntrada: 2,
+    operador: 'Juan Diego'
+  });
+  assert(cli1 && cli1.telefono === '0991234567' && cli1.placa === 'ABC-1234' && cli1.preferenciaNoAseo === true);
+  assert.strictEqual(cli1.historialEstadias.length, 1);
+
+  // Al volver a escribir la cédula, debe cargar automáticamente nombre, procedencia, TELÉFONO, placa, correo y observaciones
+  const cinMocks34 = {};
+  ['cin-cedula-badge', 'alerta-lista-negra', 'notif-cliente-frecuente', 'btn-confirmar-ingreso', 'cin-nombre', 'cin-procedencia', 'cin-telefono', 'cin-obs', 'cin-placa', 'cin-ruc', 'cin-razon', 'cin-correo', 'cin-direccion', 'cin-tel-factura', 'frecuente-detalle']
+    .forEach(id => { cinMocks34[id] = createMockElement(); });
+  document.getElementById = (id) => cinMocks34[id] || createMockElement();
+  window._ultimaCedulaCheckin = '';
+  procesarBusquedaCedula(cedTestCli);
+  assert.strictEqual(cinMocks34['cin-nombre'].value, 'Carlos Andrade');
+  assert.strictEqual(cinMocks34['cin-procedencia'].value, 'Guayaquil');
+  assert.strictEqual(cinMocks34['cin-telefono'].value, '0991234567', 'Teléfono guardado debe cargarse automáticamente al ingresar la cédula');
+  assert.strictEqual(cinMocks34['cin-placa'].value, 'ABC-1234', 'Placa previa debe recordarse');
+  assert.strictEqual(cinMocks34['cin-obs'].value, 'Prefiere almohada extra', 'Observaciones previas deben recordarse');
+  assert.strictEqual(cinMocks34['cin-correo'].value, 'carlos@ejemplo.com');
+
+  // Segunda visita con teléfono adicional y nueva placa debe conservar historial completo sin borrar datos previos
+  const cli2 = guardarOActualizarClienteEnBD({
+    cedula: cedTestCli,
+    nombre: 'Carlos Andrade',
+    procedencia: 'Guayaquil',
+    telefono: '0987654321',
+    vieneConCarro: true,
+    placa: 'XYZ-9876',
+    observaciones: 'Llegó temprano',
+    fechaIngreso: '2026-11-25',
+    habitacionNumero: '08',
+    noches: 2,
+    tarifa: 60,
+    pagado: 60,
+    debito: 0,
+    operador: 'Juan Diego'
+  });
+  assert.strictEqual(cli2.visitasPrevias, 2);
+  assert.strictEqual(cli2.telefono, '0987654321');
+  assert.deepStrictEqual(cli2.telefonosHistorial, ['0991234567', '0987654321'], 'Debe conservar historial de teléfonos del cliente');
+  assert.deepStrictEqual(cli2.placasRegistradas, ['ABC-1234', 'XYZ-9876'], 'Debe conservar historial de placas');
+  assert.strictEqual(cli2.historialEstadias.length, 2);
+  assert.strictEqual(cli2.notasHistorial.length, 2);
+
+  // Consolidación de check-out en perfil del cliente + exportación CSV de clientes
+  registrarCheckoutEnClienteBD({ numero: '08', tipo: 'Matrimonial' }, {
+    cedula: cedTestCli,
+    huesped: 'Carlos Andrade',
+    horaSalida: '11:45',
+    controlesSalida: 2,
+    toallasSalida: 2,
+    pagado: 60,
+    debito: 0,
+    cargosBar: [{ producto: 'Coca Lata', total: 2 }],
+    salidaRegistradaPor: 'Juan Diego'
+  });
+  assert.strictEqual(cli2.historialEstadias[1].horaSalida, '11:45', 'Check-out debe quedar guardado en historial del cliente');
+
+  const csvClientes = construirCSVExportacionClientes();
+  assert(csvClientes.startsWith('\uFEFFCedula,Nombre,Telefono Principal,'), 'CSV de clientes debe tener BOM UTF-8 y encabezados completos');
+  assert(csvClientes.includes('0107788991') && csvClientes.includes('0991234567 / 0987654321') && csvClientes.includes('ABC-1234 / XYZ-9876'), 'CSV de clientes debe exportar teléfonos, placas y notas acumuladas');
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 34: Modal Bar simplificado (sin ↑↓, hover legible, Efectivo/Habitación), X buscador, Pendiente de Cobro, leyenda oculta en Bar y BD completa de clientes verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (33/33) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (34/34) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

@@ -38,7 +38,7 @@ function abrirModalVentaRapida(productoId) {
       selectHab.innerHTML = '<option value="" disabled selected>No hay habitaciones ocupadas con huéspedes alojados</option>';
     } else {
       selectHab.innerHTML = habsOcupadas.map(h => {
-        return `<option value="${h.id}">Hab #${h.numero} · ${h.huesped.nombre} (Debito actual: $${Number(h.debito || 0).toFixed(2)})</option>`;
+        return `<option value="${h.id}">Hab #${h.numero} · ${h.huesped.nombre} (Débito actual: $${Number(h.debito || 0).toFixed(2)})</option>`;
       }).join('');
     }
   }
@@ -91,35 +91,32 @@ function recalcularSubtotalVenta() {
   if (el) el.innerText = '$' + subtotal.toFixed(2);
 }
 
+/**
+ * Elección unificada:
+ * - habitacion => siempre Pendiente de cobro (a la cuenta de la habitación)
+ * - barra      => siempre Cobro inmediato en Efectivo (Caja Bar)
+ */
 function cambiarDestinoVenta(destino) {
   const bloqueHab = document.getElementById('mv-bloque-habitacion');
-  const optCuenta = document.getElementById('mv-pago-cuenta');
-  const optInmediato = document.getElementById('mv-pago-inmediato');
+  const resumenEl = document.getElementById('mv-resumen-cobro');
 
   if (destino === 'habitacion') {
     if (bloqueHab) bloqueHab.classList.remove('hidden');
-    if (optCuenta) {
-      optCuenta.disabled = false;
-      optCuenta.checked = true;
+    if (resumenEl) {
+      resumenEl.innerText = 'Pendiente de cobro en cuenta de habitación';
+      resumenEl.className = 'text-[11px] text-amber-300 font-medium';
     }
-    cambiarEstadoCobroVenta('pendiente');
   } else {
     if (bloqueHab) bloqueHab.classList.add('hidden');
-    if (optCuenta) {
-      optCuenta.disabled = true;
+    if (resumenEl) {
+      resumenEl.innerText = 'Cobro inmediato · Efectivo en Caja Bar';
+      resumenEl.className = 'text-[11px] text-emerald-300 font-medium';
     }
-    if (optInmediato) optInmediato.checked = true;
-    cambiarEstadoCobroVenta('pagado');
   }
 }
 
-function cambiarEstadoCobroVenta(estado) {
-  const bloqueMetodo = document.getElementById('mv-bloque-metodo-pago');
-  if (estado === 'pagado') {
-    if (bloqueMetodo) bloqueMetodo.classList.remove('hidden');
-  } else {
-    if (bloqueMetodo) bloqueMetodo.classList.add('hidden');
-  }
+function cambiarEstadoCobroVenta() {
+  // Mantenido por compatibilidad: el cobro se determina automáticamente por el destino.
 }
 
 /**
@@ -136,7 +133,7 @@ function confirmarVentaRapida() {
     return;
   }
 
-  const esDestHabitacion = document.getElementById('mv-dest-hab')?.checked;
+  const esDestHabitacion = Boolean(document.getElementById('mv-dest-hab')?.checked);
   const habs = obtenerHabitacionesDia(fechaSeleccionada);
   let habObj = null;
 
@@ -149,8 +146,9 @@ function confirmarVentaRapida() {
     }
   }
 
-  const esPendientePago = document.getElementById('mv-pago-cuenta')?.checked;
-  const metodoPago = esPendientePago ? 'Cuenta de Habitación' : (document.getElementById('mv-metodo-pago')?.value || 'Efectivo');
+  // Regla simplificada: Cargar a Habitación = pendiente de cobro; Venta en Barra = cobro inmediato en Efectivo
+  const esPendientePago = esDestHabitacion;
+  const metodoPago = esPendientePago ? 'Cuenta de Habitación' : 'Efectivo';
   const totalVenta = cant * Number(productoVentaSeleccionado.precio);
   const ahora = new Date();
   const horaStr = ahora.toTimeString().slice(0, 5);
@@ -189,7 +187,7 @@ function confirmarVentaRapida() {
   ventasBar.unshift(nuevaVenta);
   guardarStorage('ventas_bar', ventasBar, true);
 
-  // 3. Imputar a habitación si es a crédito
+  // 3. Imputar a habitación (pendiente de cobro)
   if (esDestHabitacion && habObj) {
     if (!habObj.cargosBar) habObj.cargosBar = [];
     habObj.cargosBar.push({
@@ -201,14 +199,10 @@ function confirmarVentaRapida() {
       hora: horaStr,
       fecha: fechaSeleccionada,
       operador: operadorNombre,
-      estadoPago: esPendientePago ? 'pendiente' : 'pagado'
+      estadoPago: 'pendiente'
     });
 
-    if (esPendientePago) {
-      habObj.debito = Number((Number(habObj.debito || 0) + totalVenta).toFixed(2));
-    } else {
-      habObj.pagado = Number((Number(habObj.pagado || 0) + totalVenta).toFixed(2));
-    }
+    habObj.debito = Number((Number(habObj.debito || 0) + totalVenta).toFixed(2));
     if (typeof registrarCambioHabitacion === 'function') {
       registrarCambioHabitacion(habObj, 'BAR', `${cant}x ${productoVentaSeleccionado.nombre} ($${totalVenta.toFixed(2)})`, horaStr);
     }
@@ -229,14 +223,14 @@ function confirmarVentaRapida() {
     guardarStorage('registros_diarios', registrosDiarios, true);
   }
 
-  // 4. Si fue pagado de inmediato, sumar a la Caja Bar del turno activo
+  // 4. Si fue venta en barra, sumar directo en Efectivo a Caja Bar del turno activo
   if (!esPendientePago && sesionActiva) {
-    registrarIngresoBar(totalVenta, metodoPago);
+    registrarIngresoBar(totalVenta, 'Efectivo');
   }
 
   // 5. Registrar en bitácora de auditoría
   const nombreProd = productoVentaSeleccionado.nombre;
-  const descAuditoria = `Venta Bar: ${cant}x ${nombreProd} ($${totalVenta.toFixed(2)}) · ${nuevaVenta.destino} · ${nuevaVenta.estadoPago === 'pendiente' ? 'A Cuenta' : 'Cobrado (' + metodoPago + ')'}`;
+  const descAuditoria = `Venta Bar: ${cant}x ${nombreProd} ($${totalVenta.toFixed(2)}) · ${nuevaVenta.destino} · ${esPendientePago ? 'Pendiente de Cobro' : 'Cobrado (Efectivo)'}`;
   registrarAccion('VENTA_BAR', descAuditoria, habObj ? habObj.numero : 'BAR');
 
   cerrarModalVentaRapida();
@@ -248,8 +242,8 @@ function confirmarVentaRapida() {
     titulo: 'Venta Registrada Exitosamente',
     subtitulo: `${cant}x ${nombreProd} ($${totalVenta.toFixed(2)})`,
     mensaje: esPendientePago
-      ? `Se cargó el monto a la cuenta de la Habitación #${habObj.numero} (${habObj.huesped.nombre}). Su saldo deudor aumentó en $${totalVenta.toFixed(2)}.`
-      : `El valor de $${totalVenta.toFixed(2)} fue cobrado de inmediato mediante ${metodoPago} y asentado en caja.`,
+      ? `Se cargó el consumo a la Habitación #${habObj.numero} (${habObj.huesped.nombre}) como pendiente de cobro ($${totalVenta.toFixed(2)}).`
+      : `El valor de $${totalVenta.toFixed(2)} fue cobrado en Efectivo y asentado en Caja Bar.`,
     tipo: 'exito'
   });
 }

@@ -126,6 +126,10 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.estanciasPasadas.push(estanciaFinalizada);
   habitacionSeleccionada.registroSalidaPrevio = estanciaFinalizada;
 
+  if (typeof registrarCheckoutEnClienteBD === 'function') {
+    registrarCheckoutEnClienteBD(habitacionSeleccionada, estanciaFinalizada);
+  }
+
   habitacionSeleccionada.horaSalida = horaSal;
   habitacionSeleccionada.controlesSalida = cDevueltos;
   habitacionSeleccionada.toallasSalida = tDevueltas;

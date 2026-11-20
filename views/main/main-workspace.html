@@ -66,14 +66,18 @@
         <strong id="bar-stat-cobrado-caja" class="font-mono text-base font-bold text-emerald-400">$0.00</strong>
       </div>
       <div class="bg-white border border-slate-300 px-3 py-2 rounded-lg shadow-2xs flex items-center justify-between gap-2">
-        <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">A Habitaciones</span>
+        <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Pendiente de Cobro</span>
         <strong id="bar-stat-por-cobrar" class="font-mono text-base font-bold text-amber-400">$0.00</strong>
       </div>
       <div class="bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center">
         <div class="relative w-full">
-          <input type="text" oninput="buscarProductoBar(this.value)" placeholder="Buscar producto..."
-            class="w-full bg-slate-50 border border-slate-300 rounded-md pl-7 pr-2.5 py-1 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600">
-          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input type="text" id="input-busqueda-bar" oninput="buscarProductoBar(this.value)" placeholder="Buscar producto..."
+            class="w-full bg-slate-50 border border-slate-300 rounded-md pl-7 pr-7 py-1 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600">
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <button type="button" id="btn-limpiar-busqueda-bar" onclick="limpiarBusquedaBar()" title="Limpiar búsqueda"
+            class="hidden absolute right-1.5 top-1 w-5 h-5 rounded-md text-slate-400 hover:text-white hover:bg-slate-700 flex items-center justify-center text-xs font-bold transition cursor-pointer">
+            ✕
+          </button>
         </div>
       </div>
     </div>

@@ -59,7 +59,22 @@ function filtrarCategoriaBar(cat) {
 
 function buscarProductoBar(texto) {
   busquedaBarTexto = (texto || '').trim().toLowerCase();
+  const btnLimpiar = document.getElementById('btn-limpiar-busqueda-bar');
+  if (btnLimpiar) {
+    const tieneTexto = Boolean(texto && String(texto).length > 0);
+    btnLimpiar.classList.toggle('hidden', !tieneTexto);
+    if (btnLimpiar.style) btnLimpiar.style.display = tieneTexto ? 'flex' : 'none';
+  }
   renderCatalogoProductosBar();
+}
+
+function limpiarBusquedaBar() {
+  const inp = document.getElementById('input-busqueda-bar');
+  if (inp) {
+    inp.value = '';
+    if (typeof inp.focus === 'function') inp.focus();
+  }
+  buscarProductoBar('');
 }
 
 /**

@@ -144,20 +144,266 @@ function procesarBusquedaCedula(cedula) {
     btnConf.innerText = 'Autorizar Ingreso Bajo Responsabilidad';
     return;
   }
-  badge.innerText = 'CLIENTE REGISTRADO (' + c.visitasPrevias + ' estancias)';
+  badge.innerText = 'CLIENTE REGISTRADO (' + (c.visitasPrevias || 1) + ' estancias)';
   badge.classList.remove('hidden');
   badge.className = 'absolute right-3 top-2.5 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700';
-  document.getElementById('cin-nombre').value = c.nombre;
-  document.getElementById('cin-procedencia').value = c.procedencia;
-  document.getElementById('cin-telefono').value = c.telefono;
-  if (c.ruc) {
-    document.getElementById('cin-ruc').value = c.ruc;
-    document.getElementById('cin-razon').value = c.razonSocial || '';
-    document.getElementById('cin-correo').value = c.correo || '';
-    document.getElementById('cin-direccion').value = c.direccion || '';
+  document.getElementById('cin-nombre').value = c.nombre || '';
+  document.getElementById('cin-procedencia').value = c.procedencia || '';
+  document.getElementById('cin-telefono').value = c.telefono || '';
+  if (c.observaciones && document.getElementById('cin-obs')) {
+    document.getElementById('cin-obs').value = c.observaciones;
   }
-  document.getElementById('frecuente-detalle').innerText = 'Datos cargados automáticamente. ' + c.visitasPrevias + ' registros previos sin incidencias.';
+  if (c.placa && document.getElementById('cin-placa')) {
+    document.getElementById('cin-placa').value = c.placa;
+  }
+  if (c.ruc || c.correo || c.direccion || c.razonSocial || c.telFactura) {
+    if (document.getElementById('cin-ruc')) document.getElementById('cin-ruc').value = c.ruc || c.cedula || '';
+    if (document.getElementById('cin-razon')) document.getElementById('cin-razon').value = c.razonSocial || c.nombre || '';
+    if (document.getElementById('cin-correo')) document.getElementById('cin-correo').value = c.correo || '';
+    if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = c.direccion || c.procedencia || 'CUENCA';
+    if (document.getElementById('cin-tel-factura')) document.getElementById('cin-tel-factura').value = c.telFactura || c.telefono || '';
+  }
+  const extrasFrec = [];
+  if (c.telefono) extrasFrec.push('Tel: ' + c.telefono);
+  if (c.placa) extrasFrec.push('Placa previa: ' + c.placa);
+  if (c.ultimaHabitacion) extrasFrec.push('Última Hab: #' + c.ultimaHabitacion);
+  const detalleExtras = extrasFrec.length > 0 ? ' · ' + extrasFrec.join(' · ') : '';
+  document.getElementById('frecuente-detalle').innerText = 'Datos cargados de su base de clientes (' + (c.visitasPrevias || 1) + ' estancia(s) previa(s))' + detalleExtras + '.';
   notifFrec.classList.remove('hidden');
+
+  if (!c.nombre || !c.procedencia) {
+    consultarCedulaEnD2FacParaCheckin(cedula);
+  }
+}
+
+/**
+ * Guarda o enriquece el perfil completo de un cliente en baseHistoricaHuespedes
+ * (localStorage + Cloud Firestore colección "huespedes"), conservando TODO lo registrado:
+ * teléfono, procedencia, facturación, vehículo/placa, preferencias, observaciones e historial de estadías.
+ */
+function guardarOActualizarClienteEnBD(datos) {
+  const ci = String(datos?.cedula || '').trim();
+  if (!ci) return null;
+
+  const agregarUnico = (arr, val) => {
+    const lista = Array.isArray(arr) ? [...arr] : [];
+    const limpio = String(val || '').trim();
+    if (limpio && !lista.includes(limpio)) lista.push(limpio);
+    return lista;
+  };
+
+  const ahoraISO = new Date().toISOString();
+  const fechaVisita = datos.fechaIngreso || fechaSeleccionada || FECHA_HOY;
+  const telLimpio = String(datos.telefono || '').trim();
+  const procLimpia = String(datos.procedencia || '').trim();
+  const correoLimpio = String(datos.correo || '').trim();
+  const dirLimpia = String(datos.direccion || '').trim();
+  const telFacLimpio = String(datos.telFactura || '').trim();
+  const placaLimpia = String(datos.placa || '').trim().toUpperCase();
+  const obsLimpia = String(datos.observaciones || '').trim();
+
+  const registroEstadia = {
+    fechaIngreso: fechaVisita,
+    fechaSalida: datos.fechaSalida || fechaVisita,
+    horaEntrada: datos.horaEntrada || '',
+    horaPago: datos.horaPago || '',
+    horaSalida: datos.horaSalida || '',
+    habitacion: String(datos.habitacionNumero || ''),
+    tipoHabitacion: datos.tipoHabitacion || '',
+    noches: Number(datos.noches || 1),
+    adultos: Number(datos.adultos ?? 1),
+    ninos: Number(datos.ninos ?? 0),
+    tarifa: Number(datos.tarifa || 0),
+    pagado: Number(datos.pagado || 0),
+    debito: Number(datos.debito || 0),
+    metodoPago: datos.metodoPago || 'Efectivo',
+    controlesEntrada: datos.controlesEntrada ?? 0,
+    toallasEntrada: datos.toallasEntrada ?? 0,
+    vieneConCarro: Boolean(datos.vieneConCarro),
+    placa: placaLimpia,
+    noAseo: Boolean(datos.noAseo),
+    observaciones: obsLimpia,
+    modoFactura: datos.modoFactura || 'ninguna',
+    operador: datos.operador || '',
+    tipoRegistro: datos.esReserva ? 'reserva' : 'checkin',
+    registradoEn: ahoraISO
+  };
+
+  let cliente = baseHistoricaHuespedes.find(c => String(c.cedula || '').trim() === ci);
+  if (!cliente) {
+    cliente = {
+      cedula: ci,
+      nombre: datos.nombre || '',
+      procedencia: procLimpia,
+      procedenciasHistorial: procLimpia ? [procLimpia] : [],
+      telefono: telLimpio,
+      telefonosHistorial: telLimpio ? [telLimpio] : [],
+      ruc: datos.modoFactura === 'empresa' && datos.ruc ? datos.ruc : (datos.ruc || ci),
+      razonSocial: datos.modoFactura === 'empresa' && datos.razonSocial ? datos.razonSocial : (datos.razonSocial || datos.nombre || ''),
+      correo: correoLimpio,
+      correosHistorial: correoLimpio ? [correoLimpio] : [],
+      direccion: dirLimpia || procLimpia,
+      telFactura: telFacLimpio || telLimpio,
+      ultimoModoFactura: datos.modoFactura || 'ninguna',
+      vieneConCarro: Boolean(datos.vieneConCarro),
+      placa: placaLimpia,
+      placasRegistradas: placaLimpia ? [placaLimpia] : [],
+      observaciones: obsLimpia,
+      notasHistorial: obsLimpia ? [{ fecha: fechaVisita, nota: obsLimpia, operador: datos.operador || '' }] : [],
+      preferenciaNoAseo: Boolean(datos.noAseo),
+      primeraFechaVisita: fechaVisita,
+      ultimaFechaVisita: fechaVisita,
+      ultimaHabitacion: String(datos.habitacionNumero || ''),
+      ultimoTipoHabitacion: datos.tipoHabitacion || '',
+      ultimaTarifa: Number(datos.tarifa || 0),
+      ultimosAdultos: Number(datos.adultos ?? 1),
+      ultimosNinos: Number(datos.ninos ?? 0),
+      ultimasNoches: Number(datos.noches || 1),
+      ultimoMetodoPago: datos.metodoPago || 'Efectivo',
+      ultimosControles: datos.controlesEntrada ?? 0,
+      ultimasToallas: datos.toallasEntrada ?? 0,
+      ultimoOperador: datos.operador || '',
+      visitasPrevias: 1,
+      esListaNegra: false,
+      historialEstadias: [registroEstadia],
+      creadoEn: ahoraISO,
+      actualizadoEn: ahoraISO
+    };
+    baseHistoricaHuespedes.push(cliente);
+  } else {
+    if (datos.nombre) cliente.nombre = datos.nombre;
+    if (procLimpia) {
+      cliente.procedencia = procLimpia;
+      cliente.procedenciasHistorial = agregarUnico(cliente.procedenciasHistorial, procLimpia);
+    }
+    if (telLimpio) {
+      cliente.telefono = telLimpio;
+      cliente.telefonosHistorial = agregarUnico(cliente.telefonosHistorial, telLimpio);
+    }
+    if (correoLimpio) {
+      cliente.correo = correoLimpio;
+      cliente.correosHistorial = agregarUnico(cliente.correosHistorial, correoLimpio);
+    }
+    if (dirLimpia) cliente.direccion = dirLimpia;
+    if (telFacLimpio) cliente.telFactura = telFacLimpio;
+    if (datos.modoFactura && datos.modoFactura !== 'ninguna') {
+      cliente.ultimoModoFactura = datos.modoFactura;
+      if (datos.ruc) cliente.ruc = datos.ruc;
+      if (datos.razonSocial) cliente.razonSocial = datos.razonSocial;
+    }
+    cliente.vieneConCarro = Boolean(datos.vieneConCarro);
+    if (placaLimpia) {
+      cliente.placa = placaLimpia;
+      cliente.placasRegistradas = agregarUnico(cliente.placasRegistradas, placaLimpia);
+    }
+    if (obsLimpia) {
+      cliente.observaciones = obsLimpia;
+      if (!Array.isArray(cliente.notasHistorial)) cliente.notasHistorial = [];
+      const yaNota = cliente.notasHistorial.some(n => n.fecha === fechaVisita && n.nota === obsLimpia);
+      if (!yaNota) {
+        cliente.notasHistorial.push({ fecha: fechaVisita, nota: obsLimpia, operador: datos.operador || '' });
+      }
+    }
+    cliente.preferenciaNoAseo = Boolean(datos.noAseo);
+    if (!cliente.primeraFechaVisita) cliente.primeraFechaVisita = fechaVisita;
+    cliente.ultimaFechaVisita = fechaVisita;
+    if (datos.habitacionNumero) cliente.ultimaHabitacion = String(datos.habitacionNumero);
+    if (datos.tipoHabitacion) cliente.ultimoTipoHabitacion = datos.tipoHabitacion;
+    cliente.ultimaTarifa = Number(datos.tarifa || cliente.ultimaTarifa || 0);
+    cliente.ultimosAdultos = Number(datos.adultos ?? 1);
+    cliente.ultimosNinos = Number(datos.ninos ?? 0);
+    cliente.ultimasNoches = Number(datos.noches || 1);
+    cliente.ultimoMetodoPago = datos.metodoPago || cliente.ultimoMetodoPago || 'Efectivo';
+    cliente.ultimosControles = datos.controlesEntrada ?? cliente.ultimosControles ?? 0;
+    cliente.ultimasToallas = datos.toallasEntrada ?? cliente.ultimasToallas ?? 0;
+    cliente.ultimoOperador = datos.operador || cliente.ultimoOperador || '';
+    cliente.visitasPrevias = Number(cliente.visitasPrevias || 0) + 1;
+    if (!Array.isArray(cliente.historialEstadias)) cliente.historialEstadias = [];
+    cliente.historialEstadias.push(registroEstadia);
+    cliente.actualizadoEn = ahoraISO;
+  }
+
+  guardarStorage('huespedes_db', baseHistoricaHuespedes, true);
+  return cliente;
+}
+
+/**
+ * Consolida los datos de salida (check-out, consumos y devoluciones) en el historial del cliente.
+ */
+function registrarCheckoutEnClienteBD(hab, est) {
+  const ci = String(est?.cedula || hab?.huesped?.cedula || '').trim();
+  if (!ci || ci === '—') return null;
+
+  let cliente = baseHistoricaHuespedes.find(c => String(c.cedula || '').trim() === ci);
+  if (!cliente) {
+    cliente = guardarOActualizarClienteEnBD({
+      cedula: ci,
+      nombre: est?.huesped || hab?.huesped?.nombre || '',
+      procedencia: est?.procedencia || '',
+      telefono: est?.telefono === '—' ? '' : (est?.telefono || ''),
+      fechaIngreso: est?.fechaIngreso || fechaSeleccionada,
+      fechaSalida: est?.fechaSalida || fechaSeleccionada,
+      horaEntrada: est?.horaEntrada || '',
+      horaPago: est?.horaPago || '',
+      horaSalida: est?.horaSalida || '',
+      habitacionNumero: hab?.numero || '',
+      tipoHabitacion: hab?.tipo || '',
+      noches: est?.noches || 1,
+      adultos: est?.adultos ?? 1,
+      ninos: est?.ninos ?? 0,
+      tarifa: est?.totalEstadia ?? est?.tarifa ?? 0,
+      pagado: est?.pagado || 0,
+      debito: est?.debito || 0,
+      metodoPago: est?.metodoPago || 'Efectivo',
+      controlesEntrada: est?.controlesEntrada ?? 0,
+      toallasEntrada: est?.toallasEntrada ?? 0,
+      vieneConCarro: Boolean(est?.vieneConCarro),
+      placa: est?.placa || '',
+      noAseo: Boolean(est?.noAseo),
+      observaciones: est?.observaciones || '',
+      operador: est?.registradoPor || ''
+    });
+  }
+  if (!cliente) return null;
+
+  if (!Array.isArray(cliente.historialEstadias)) cliente.historialEstadias = [];
+  const ult = cliente.historialEstadias[cliente.historialEstadias.length - 1];
+  const detalleCheckout = {
+    horaSalida: est?.horaSalida || '',
+    controlesSalida: est?.controlesSalida ?? 0,
+    toallasSalida: est?.toallasSalida ?? 0,
+    pagado: Number(est?.pagado || 0),
+    debito: Number(est?.debito || 0),
+    cargosBar: [...(est?.cargosBar || [])],
+    cargosLavanderia: [...(est?.cargosLavanderia || [])],
+    cargosPrestamo: [...(est?.cargosPrestamo || [])],
+    reembolsos: [...(est?.reembolsos || [])],
+    totalReembolsado: Number(est?.totalReembolsado || 0),
+    noLlegoADormir: Boolean(est?.noLlegoADormir),
+    estadoRevisionAusencia: est?.estadoRevisionAusencia || '',
+    salidaRegistradaPor: est?.salidaRegistradaPor || '',
+    estadoEstancia: est?.estadoEstancia || 'finalizada'
+  };
+
+  if (ult && String(ult.habitacion) === String(hab?.numero || '') && !ult.horaSalida) {
+    Object.assign(ult, detalleCheckout);
+  } else {
+    cliente.historialEstadias.push({
+      fechaIngreso: est?.fechaIngreso || fechaSeleccionada,
+      fechaSalida: est?.fechaSalida || fechaSeleccionada,
+      horaEntrada: est?.horaEntrada || '',
+      habitacion: String(hab?.numero || ''),
+      tipoHabitacion: hab?.tipo || '',
+      noches: Number(est?.noches || 1),
+      adultos: Number(est?.adultos ?? 1),
+      ninos: Number(est?.ninos ?? 0),
+      tarifa: Number(est?.totalEstadia ?? est?.tarifa ?? 0),
+      ...detalleCheckout
+    });
+  }
+  cliente.actualizadoEn = new Date().toISOString();
+  guardarStorage('huespedes_db', baseHistoricaHuespedes, true);
+  return cliente;
 }
 
 function clickCuadrado(id) {
@@ -485,27 +731,39 @@ async function guardarRegistro() {
     sincronizarEstanciaMultiDia(habTarget, fechaSeleccionada, noches);
   }
 
-  const existingGuest = baseHistoricaHuespedes.find(c => c.cedula === ci);
-  if (!existingGuest) {
-    baseHistoricaHuespedes.push({
-      cedula: ci,
-      nombre: nom,
-      procedencia: document.getElementById('cin-procedencia').value,
-      telefono: document.getElementById('cin-telefono').value,
-      ruc: modoFac === 'empresa' ? rucFac : ci,
-      razonSocial: modoFac === 'empresa' ? razonFac : nom,
-      correo: correoFac,
-      direccion: dirFac,
-      visitasPrevias: 1,
-      esListaNegra: false
-    });
-  } else if (modoFac === 'empresa') {
-    existingGuest.ruc = rucFac;
-    existingGuest.razonSocial = razonFac;
-    existingGuest.correo = correoFac;
-    existingGuest.direccion = dirFac;
-  }
-  guardarStorage('huespedes_db', baseHistoricaHuespedes);
+  guardarOActualizarClienteEnBD({
+    cedula: ci,
+    nombre: nom,
+    procedencia: (document.getElementById('cin-procedencia')?.value || '').trim(),
+    telefono: (document.getElementById('cin-telefono')?.value || '').trim(),
+    ruc: rucFac,
+    razonSocial: razonFac,
+    correo: correoFac,
+    direccion: dirFac,
+    telFactura: telFac,
+    modoFactura: modoFac,
+    vieneConCarro: vieneConCarro,
+    placa: placa,
+    noAseo: noAseo,
+    observaciones: obsTexto,
+    fechaIngreso: fechaSeleccionada,
+    fechaSalida: habTarget.fechaSalida,
+    horaEntrada: horaSistema,
+    horaPago: horaSistema,
+    habitacionNumero: habTarget.numero,
+    tipoHabitacion: habTarget.tipo,
+    noches: noches,
+    adultos: adultos,
+    ninos: ninos,
+    tarifa: total,
+    pagado: pagado,
+    debito: debito,
+    metodoPago: metodo,
+    controlesEntrada: habTarget.controles,
+    toallasEntrada: habTarget.toallas,
+    operador: operadorActivo,
+    esReserva: esReserva
+  });
 
   if (sesionActiva) {
     if (pagado > 0) {

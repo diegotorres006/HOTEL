@@ -423,7 +423,7 @@
         </div>
 
         <!-- Métricas de Base de Datos -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
           <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
             <span class="text-[10px] uppercase font-bold text-slate-400 block">Días Registrados</span>
             <strong id="exp-stat-dias" class="text-xl font-mono font-bold text-white">0</strong>
@@ -431,6 +431,10 @@
           <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
             <span class="text-[10px] uppercase font-bold text-slate-400 block">Ocupaciones / Momentos</span>
             <strong id="exp-stat-ocupaciones" class="text-xl font-mono font-bold text-sky-400">0</strong>
+          </div>
+          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Clientes en BD</span>
+            <strong id="exp-stat-clientes" class="text-xl font-mono font-bold text-amber-300">0</strong>
           </div>
           <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
             <span class="text-[10px] uppercase font-bold text-slate-400 block">Ventas del Bar</span>
@@ -443,27 +447,35 @@
         </div>
 
         <!-- Botones de Exportación Portable -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <button type="button" onclick="exportarBaseDatosJSON()" class="text-left bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs">
-            <div class="flex items-center justify-between">
-              <strong class="text-emerald-200 text-xs font-bold uppercase tracking-wide">Base de Datos Completa (JSON)</strong>
-              <span class="text-[10px] font-mono bg-emerald-900 text-emerald-200 px-2 py-0.5 rounded">.JSON</span>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+          <button type="button" onclick="exportarBaseDatosJSON()" class="text-left bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-emerald-200 text-xs font-bold uppercase tracking-wide">Base de Datos Completa</strong>
+              <span class="text-[10px] font-mono bg-emerald-900 text-emerald-200 px-2 py-0.5 rounded shrink-0">.JSON</span>
             </div>
-            <span class="text-[11px] text-slate-300 leading-snug">Archivo portable completo clasificado por días + habitaciones, personal, bar, turnos y gastos. Ideal para migrar a otra plataforma.</span>
+            <span class="text-[11px] text-slate-300 leading-snug">Respaldo portable total por días + clientes, habitaciones, bar, turnos y gastos para migrar de plataforma.</span>
           </button>
 
-          <button type="button" onclick="exportarOcupacionDiasCSV()" class="text-left bg-sky-950/70 hover:bg-sky-900/80 border border-sky-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs">
-            <div class="flex items-center justify-between">
-              <strong class="text-sky-200 text-xs font-bold uppercase tracking-wide">Ocupación por Días (Excel / CSV)</strong>
-              <span class="text-[10px] font-mono bg-sky-900 text-sky-200 px-2 py-0.5 rounded">.CSV</span>
+          <button type="button" onclick="exportarOcupacionDiasCSV()" class="text-left bg-sky-950/70 hover:bg-sky-900/80 border border-sky-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-sky-200 text-xs font-bold uppercase tracking-wide">Ocupación por Días</strong>
+              <span class="text-[10px] font-mono bg-sky-900 text-sky-200 px-2 py-0.5 rounded shrink-0">.CSV</span>
             </div>
-            <span class="text-[11px] text-slate-300 leading-snug">Detalle día por día de todas las habitaciones ocupadas, momentos/check-outs, huéspedes, tarifas y pagos. Abre directo en Excel.</span>
+            <span class="text-[11px] text-slate-300 leading-snug">Detalle diario de habitaciones ocupadas, momentos/check-outs, huéspedes, tarifas y pagos para Excel.</span>
           </button>
 
-          <button type="button" onclick="exportarBarCSV()" class="text-left bg-purple-950/70 hover:bg-purple-900/80 border border-purple-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs">
-            <div class="flex items-center justify-between">
-              <strong class="text-purple-200 text-xs font-bold uppercase tracking-wide">Ventas del Bar (Excel / CSV)</strong>
-              <span class="text-[10px] font-mono bg-purple-900 text-purple-200 px-2 py-0.5 rounded">.CSV</span>
+          <button type="button" onclick="exportarClientesCSV()" class="text-left bg-amber-950/70 hover:bg-amber-900/80 border border-amber-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-amber-200 text-xs font-bold uppercase tracking-wide">Base de Clientes</strong>
+              <span class="text-[10px] font-mono bg-amber-900 text-amber-200 px-2 py-0.5 rounded shrink-0">.CSV</span>
+            </div>
+            <span class="text-[11px] text-slate-300 leading-snug">Todos los clientes con cédula, teléfonos, procedencia, placas, facturación, visitas y notas acumuladas.</span>
+          </button>
+
+          <button type="button" onclick="exportarBarCSV()" class="text-left bg-purple-950/70 hover:bg-purple-900/80 border border-purple-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-purple-200 text-xs font-bold uppercase tracking-wide">Ventas del Bar</strong>
+              <span class="text-[10px] font-mono bg-purple-900 text-purple-200 px-2 py-0.5 rounded shrink-0">.CSV</span>
             </div>
             <span class="text-[11px] text-slate-300 leading-snug">Historial completo de ventas del Bar clasificadas por fecha, producto, destino, monto y recepcionista.</span>
           </button>

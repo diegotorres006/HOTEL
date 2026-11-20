@@ -433,16 +433,28 @@ function cambiarModoVista(modo) {
   if (gridHab) gridHab.classList.toggle('hidden', modo !== 'rack');
   if (tablaHoja) tablaHoja.classList.toggle('hidden', modo !== 'hoja');
   if (vistaBar) vistaBar.classList.toggle('hidden', modo !== 'bar');
-  if (leyenda) leyenda.classList.toggle('hidden', modo !== 'rack');
+
+  const esBar = modo === 'bar';
+  if (leyenda) {
+    leyenda.classList.toggle('hidden', esBar);
+    leyenda.classList.toggle('xl:flex', !esBar);
+    if (leyenda.style) leyenda.style.display = esBar ? 'none' : '';
+  }
 
   const fEstado = document.getElementById('filtros-habitaciones-estado');
   const fPisoTipo = document.getElementById('filtros-habitaciones-piso-tipo');
   const fRow1 = document.getElementById('filter-toolbar-row1');
-  if (fEstado) fEstado.classList.toggle('hidden', modo === 'bar');
-  if (fPisoTipo) fPisoTipo.classList.toggle('hidden', modo === 'bar');
+  if (fEstado) {
+    fEstado.classList.toggle('hidden', esBar);
+    if (fEstado.style) fEstado.style.display = esBar ? 'none' : '';
+  }
+  if (fPisoTipo) {
+    fPisoTipo.classList.toggle('hidden', esBar);
+    if (fPisoTipo.style) fPisoTipo.style.display = esBar ? 'none' : '';
+  }
   if (fRow1) {
-    fRow1.classList.toggle('justify-end', modo === 'bar');
-    fRow1.classList.toggle('justify-between', modo !== 'bar');
+    fRow1.classList.toggle('justify-end', esBar);
+    fRow1.classList.toggle('justify-between', !esBar);
   }
 
   if (modo === 'hoja') {

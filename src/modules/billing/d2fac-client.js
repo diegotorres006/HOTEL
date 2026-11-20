@@ -89,9 +89,9 @@ async function consultarCedulaEnD2FacParaCheckin(cedula) {
   const inputNom = document.getElementById('cin-nombre');
   const inputProc = document.getElementById('cin-procedencia');
   const inputTel = document.getElementById('cin-telefono');
-  if (inputNom) inputNom.value = info.nombres || '';
-  if (inputProc) inputProc.value = info.direccion || '';
-  if (inputTel) inputTel.value = info.telefono || '';
+  if (inputNom && (!inputNom.value || !inputNom.value.trim())) inputNom.value = info.nombres || '';
+  if (inputProc && (!inputProc.value || !inputProc.value.trim())) inputProc.value = info.direccion || '';
+  if (inputTel && (!inputTel.value || !inputTel.value.trim()) && info.telefono) inputTel.value = info.telefono;
 
   const modoFac = document.getElementById('cin-modo-factura')?.value;
   if (modoFac === 'usuario') {

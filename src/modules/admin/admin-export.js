@@ -393,6 +393,97 @@ function construirCSVExportacionBar(opciones = {}) {
   return '\uFEFF' + lineas.join('\r\n');
 }
 
+/**
+ * Genera archivo CSV con la Base de Datos Completa de Clientes registrados
+ * (teléfonos, procedencias, placas, facturación, visitas, preferencias y observaciones).
+ */
+function construirCSVExportacionClientes() {
+  const lista = [...(baseHistoricaHuespedes || [])].sort((a, b) =>
+    String(a.nombre || '').localeCompare(String(b.nombre || ''))
+  );
+  const columnas = [
+    'Cedula',
+    'Nombre',
+    'Telefono Principal',
+    'Todos los Telefonos',
+    'Procedencia',
+    'Correo',
+    'Direccion',
+    'RUC Facturacion',
+    'Razon Social',
+    'Placa Principal',
+    'Todas las Placas',
+    'Preferencia Aseo',
+    'Visitas Previas',
+    'Primera Visita',
+    'Ultima Visita',
+    'Ultima Habitacion',
+    'Ultima Tarifa',
+    'Ultimo Metodo Pago',
+    'Lista Negra',
+    'Observaciones',
+    'Historial Notas'
+  ];
+  const lineas = [columnas.map(escaparValorCSV).join(',')];
+
+  lista.forEach(c => {
+    const tels = Array.isArray(c.telefonosHistorial) && c.telefonosHistorial.length > 0
+      ? c.telefonosHistorial.join(' / ')
+      : (c.telefono || '');
+    const placas = Array.isArray(c.placasRegistradas) && c.placasRegistradas.length > 0
+      ? c.placasRegistradas.join(' / ')
+      : (c.placa || '');
+    const notas = Array.isArray(c.notasHistorial) && c.notasHistorial.length > 0
+      ? c.notasHistorial.map(n => `[${n.fecha || ''}] ${n.nota || ''}`).join(' | ')
+      : (c.observaciones || '');
+
+    const fila = [
+      c.cedula || '',
+      c.nombre || '',
+      c.telefono || '',
+      tels,
+      c.procedencia || '',
+      c.correo || '',
+      c.direccion || '',
+      c.ruc || '',
+      c.razonSocial || '',
+      c.placa || '',
+      placas,
+      c.preferenciaNoAseo ? 'No Aseo' : 'Si Aseo',
+      Number(c.visitasPrevias || 1),
+      c.primeraFechaVisita || '',
+      c.ultimaFechaVisita || '',
+      c.ultimaHabitacion || '',
+      c.ultimaTarifa ? Number(c.ultimaTarifa).toFixed(2) : '',
+      c.ultimoMetodoPago || '',
+      c.esListaNegra ? ('Si: ' + (c.motivoListaNegra || '')) : 'No',
+      c.observaciones || '',
+      notas
+    ];
+    lineas.push(fila.map(escaparValorCSV).join(','));
+  });
+
+  return '\uFEFF' + lineas.join('\r\n');
+}
+
+function exportarClientesCSV() {
+  const csv = construirCSVExportacionClientes();
+  const nombre = `Hotel_Norte_Clientes_${FECHA_HOY}.csv`;
+  descargarArchivoTexto(nombre, csv, 'text/csv;charset=utf-8');
+  if (typeof registrarAccion === 'function') {
+    registrarAccion('EXPORTACION_CLIENTES', `Exportación CSV de base de clientes (${(baseHistoricaHuespedes || []).length} registros)`, 'ADMIN');
+  }
+  if (typeof UIModal !== 'undefined') {
+    UIModal.aviso({
+      titulo: 'Base de Clientes Exportada (Excel / CSV)',
+      subtitulo: nombre,
+      mensaje: `Se descargó el directorio completo con ${(baseHistoricaHuespedes || []).length} cliente(s) registrados, incluyendo teléfonos, procedencias, placas, facturación e historial.`,
+      tipo: 'exito'
+    });
+  }
+  return csv;
+}
+
 function descargarArchivoTexto(nombreArchivo, contenido, tipoMime) {
   if (typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return false;
   const blob = new Blob([contenido], { type: tipoMime });
@@ -477,6 +568,7 @@ function renderAdminRespaldo() {
 
   setT('exp-stat-dias', String(data.metadata.rangoFechas.totalDias));
   setT('exp-stat-ocupaciones', String(data.metadata.totales.ocupacionesRegistradas));
+  setT('exp-stat-clientes', String(data.metadata.totales.huespedesDirectorioCount));
   setT('exp-stat-bar', String(data.metadata.totales.ventasBarCount));
   setT('exp-stat-turnos', String(data.metadata.totales.turnosCerradosCount));
 
