@@ -1606,7 +1606,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(!barModal34.includes('hover:bg-slate-50'), 'Modal Bar no debe usar hover:bg-slate-50 que oculta texto blanco');
   assert(!barModal34.includes('Forma de Liquidación y Cobro'), 'Modal Bar no debe repetir la sección Forma de Liquidación y Cobro');
   assert(!barModal34.includes('mv-metodo-pago') && !barModal34.includes('Método de Pago'), 'Modal Bar no debe mostrar selector de Método de Pago');
-  assert(barModal34.includes('Cargar a Habitación') && barModal34.includes('Venta en Barra') && barModal34.includes('Efectivo'), 'Debe ofrecer elección única Habitación vs Barra en Efectivo');
+  assert(barModal34.includes('Pendiente de cobro en cuenta') && barModal34.includes('Cobro inmediato en efectivo'), 'Debe ofrecer elección única Pendiente de cobro en cuenta vs Cobro inmediato en efectivo');
 
   const compCss34 = fs.readFileSync(path.resolve(__dirname, '../assets/css/components.css'), 'utf8');
   assert(compCss34.includes('.no-number-spinner::-webkit-inner-spin-button') && compCss34.includes('appearance: textfield'), 'CSS debe suprimir flechas nativas de input number');
@@ -1967,9 +1967,47 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 36: Gastos simplificados (Caja Hotel, validaciones estrictas, historial exclusivo Admin) y Cuadre de Caja con Resumen de Sesión verificados.');
 
+  // Test 37: Modal Venta de Bar ultra-limpio (sin categoría, sin redundancias, con logo corporativo) y auditoría global de contraste ejecutivo
+  const barModal37 = fs.readFileSync(path.resolve(__dirname, '../views/modals/bar-sale-modal.html'), 'utf8');
+  assert(barModal37.includes('>Venta de Bar</h3>') && !barModal37.includes('Registrar Venta de Bar') && !barModal37.includes('Precios fijos autorizados'), 'Cabecera debe decir únicamente Venta de Bar sin subtítulo');
+  assert(barModal37.includes('data-hn-logo') && barModal37.includes('hn-brand-logo'), 'Cabecera de Venta de Bar debe incluir contenedor de logo corporativo');
+  assert(barModal37.includes('id="mv-prod-categoria" class="hidden"'), 'Categoría del producto debe estar oculta en modal Venta de Bar');
+  assert(barModal37.includes('>Cantidad a vender</label>') && !barModal37.includes('Unidades a registrar'), 'Debe mostrar solo Cantidad a vender sin Unidades a registrar');
+  assert(!barModal37.includes('Cargar a Habitación') && !barModal37.includes('Venta en Barra'), 'No debe repetir Cargar a Habitación ni Venta en Barra');
+  assert(barModal37.includes('Pendiente de cobro en cuenta') && barModal37.includes('Cobro inmediato en efectivo'), 'Debe mostrar únicamente las dos opciones limpias con sus colores');
+  assert(!barModal37.includes('Total a Registrar') && barModal37.includes('>Total</span>'), 'Resumen inferior debe mostrar únicamente Total y monto');
+
+  const themeCss37 = fs.readFileSync(path.resolve(__dirname, '../assets/css/theme.css'), 'utf8');
+  assert(themeCss37.includes('border: 1px solid var(--hn-border-input) !important;'), 'Todos los inputs/selects/textareas deben tener borde explícito visible');
+  assert(themeCss37.includes('.bg-slate-100\\/80') && themeCss37.includes('.bg-amber-50') && themeCss37.includes('.text-blue-800'), 'Tema ejecutivo debe adaptar todas las superficies claras y textos oscuros heredados');
+
+  const d2facHtml37 = fs.readFileSync(path.resolve(__dirname, '../views/modals/d2fac-modal.html'), 'utf8');
+  assert(d2facHtml37.includes('data-hn-logo') && d2facHtml37.includes('id="d2fac-dir-nombre" class="w-full rounded-md border'), 'Modal de Facturación debe tener logo y campos con borde diferenciado');
+
+  // Probar mensaje vacío de habitaciones con contraste oscuro ejecutivo (nunca rectángulo blanco)
+  filtroActivo = 'debito';
+  filtroPisoActivo = 'piso3';
+  const emptyRackElems = [];
+  const mockEmptyGrid = { innerHTML: '', appendChild: (el) => emptyRackElems.push(el) };
+  document.getElementById = (id) => (id === 'grid-habitaciones' ? mockEmptyGrid : createMockElement());
+  renderCuadrados();
+  const emptyBoxEl = emptyRackElems.find(el => el.innerHTML && el.innerHTML.includes('No existen habitaciones'));
+  assert(emptyBoxEl && emptyBoxEl.className.includes('bg-slate-900/90') && emptyBoxEl.className.includes('text-slate-100'), 'Aviso vacío de habitaciones debe tener fondo oscuro ejecutivo y texto claro legible');
+  filtroActivo = 'todas';
+  filtroPisoActivo = 'todos';
+
+  // Verificar contenedores de logo corporativo listos en cabecera y modales principales
+  ['views/layout/header.html', 'views/modals/login-modal.html', 'views/modals/bar-sale-modal.html', 'views/modals/d2fac-modal.html', 'views/modals/admin-panel-modal.html'].forEach(rel => {
+    const content = fs.readFileSync(path.resolve(__dirname, '..', rel), 'utf8');
+    assert(content.includes('data-hn-logo'), `${rel} debe tener contenedor data-hn-logo listo para el logo oficial`);
+  });
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 37: Modal Venta de Bar sin redundancias, contraste ejecutivo global (Facturación, vacíos, 4 capas) y slots de logo verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (36/36) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (37/37) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

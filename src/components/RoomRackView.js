@@ -381,8 +381,8 @@ function renderCuadrados() {
 
   if (totalRenderizadas === 0) {
     const emptyBox = document.createElement('div');
-    emptyBox.className = 'col-span-full py-10 text-center bg-slate-100/80 border border-slate-300 rounded-xl text-slate-600 text-xs';
-    emptyBox.innerHTML = 'No existen habitaciones que coincidan con la combinación de filtros seleccionada (Estado / Piso / Tipo de Habitación).';
+    emptyBox.className = 'col-span-full py-10 text-center bg-slate-900/90 border border-[#d4b06a]/45 rounded-xl text-slate-100 text-xs font-medium shadow-lg backdrop-blur-md';
+    emptyBox.innerHTML = 'No existen habitaciones que coincidan con la combinación de filtros seleccionada.';
     grid.appendChild(emptyBox);
   }
 

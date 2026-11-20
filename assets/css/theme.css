@@ -1,24 +1,33 @@
 /* ==========================================================================
    HOTEL NORTE — TEMA EJECUTIVO HOTELERO (OBSIDIANA, ORO CHAMPÁN & CRISTAL)
    Archivo: assets/css/theme.css
+   Jerarquía visual de 4 capas de alto contraste para toda la aplicación:
+     Capa 0: Fondo 4K oscurecido (#060a14)
+     Capa 1: Ventanas modales y paneles principales (#0d1629)
+     Capa 2: Tarjetas / secciones internas elevadas (#15233d / #1b2c4c)
+     Capa 3: Campos editables (input / select / textarea) hundidos (#070e1c) con borde visible
    ========================================================================== */
 
 :root {
-  --hn-bg-body: #070b14;
-  --hn-bg-surface: rgba(12, 19, 34, 0.84);
-  --hn-bg-surface-solid: #0f182b;
-  --hn-bg-subtle: rgba(8, 13, 25, 0.88);
-  --hn-bg-elevated: rgba(20, 30, 50, 0.90);
-  --hn-bg-input: rgba(8, 13, 24, 0.94);
-  --hn-border-primary: rgba(212, 176, 106, 0.28);
-  --hn-border-subtle: rgba(148, 163, 184, 0.22);
-  --hn-border-input: rgba(212, 176, 106, 0.34);
+  --hn-bg-body: #060a14;
+  --hn-bg-surface: rgba(12, 20, 36, 0.88);
+  --hn-bg-surface-solid: #0d1629;
+  --hn-bg-subtle: #15233d;
+  --hn-bg-elevated: #1c2d4d;
+  --hn-bg-hover: #253a61;
+  --hn-bg-input: #070e1c;
+  --hn-bg-input-focus: #050a14;
+  --hn-bg-input-readonly: #111c33;
+  --hn-border-primary: rgba(212, 176, 106, 0.34);
+  --hn-border-subtle: rgba(148, 176, 214, 0.24);
+  --hn-border-input: rgba(132, 170, 220, 0.52);
   --hn-accent-gold: #d4b06a;
-  --hn-accent-gold-soft: #f1d9a0;
+  --hn-accent-gold-soft: #f3dfae;
   --hn-accent-blue: #3b82f6;
-  --hn-text-primary: #f5f7fb;
-  --hn-text-secondary: #dce4f0;
-  --hn-text-muted: #a6b5cc;
+  --hn-text-primary: #f6f8fc;
+  --hn-text-secondary: #e2e8f4;
+  --hn-text-muted: #b0c0d8;
+  --hn-text-subtle: #8fa3c2;
 }
 
 ::-webkit-scrollbar {
@@ -29,11 +38,11 @@
   background: rgba(7, 11, 20, 0.9);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(212, 176, 106, 0.35);
+  background: rgba(212, 176, 106, 0.38);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(212, 176, 106, 0.6);
+  background: rgba(212, 176, 106, 0.65);
 }
 
 body {
@@ -59,26 +68,46 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Marca corporativa Hotel Norte (preparada para imagen de logo en toda la app) */
+.hn-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(145deg, #0b1325 0%, #152340 100%);
+  border: 1px solid rgba(212, 176, 106, 0.62);
+  color: #f3dfae;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+.hn-brand-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 /* Cabecera y barras principales con efecto cristal ejecutivo */
 header,
 #barra-fechas,
 #mount-filter-toolbar > section {
-  background-color: rgba(9, 15, 28, 0.84) !important;
+  background-color: rgba(9, 15, 28, 0.88) !important;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-color: var(--hn-border-primary) !important;
 }
 
-/* Encabezados de piso en el Rack */
+/* Encabezados de piso y categoría */
 .hn-floor-banner {
-  background: linear-gradient(90deg, rgba(11, 18, 34, 0.88) 0%, rgba(19, 30, 52, 0.78) 100%);
+  background: linear-gradient(90deg, rgba(11, 18, 34, 0.90) 0%, rgba(19, 30, 52, 0.82) 100%);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(212, 176, 106, 0.34);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(212, 176, 106, 0.36);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
 }
 
-/* Adaptación de superficies a gama hotelera ejecutiva */
+/* ==========================================================================
+   CAPA 1 Y CAPA 2: SUPERFICIES, PANELES Y TARJETAS INTERNAS (ALTO CONTRASTE)
+   ========================================================================== */
 .bg-white {
   background-color: var(--hn-bg-surface) !important;
   color: var(--hn-text-secondary) !important;
@@ -89,33 +118,93 @@ header,
 /* Modales sólidos de alta legibilidad sobre fondo 4K */
 .fixed .bg-white {
   background-color: var(--hn-bg-surface-solid) !important;
-  border-color: rgba(212, 176, 106, 0.34) !important;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  border-color: rgba(212, 176, 106, 0.40) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
 }
 
-.bg-slate-50 {
+/* Tarjetas y secciones internas claramente elevadas sobre el fondo del modal */
+.bg-slate-50,
+.bg-slate-50\/80 {
   background-color: var(--hn-bg-subtle) !important;
   color: var(--hn-text-secondary) !important;
 }
-.bg-slate-100 {
+
+.bg-slate-100,
+.bg-slate-100\/80 {
   background-color: var(--hn-bg-elevated) !important;
   color: var(--hn-text-primary) !important;
 }
-.hover\:bg-slate-50:hover,
-.hover\:bg-slate-100:hover,
-.hover\:bg-slate-200:hover {
-  background-color: rgba(28, 42, 70, 0.94) !important;
+
+.bg-slate-200,
+.bg-slate-200\/70 {
+  background-color: #243656 !important;
   color: var(--hn-text-primary) !important;
 }
-.bg-slate-200\/70 {
-  background-color: rgba(16, 28, 48, 0.9) !important;
-  color: #cbd5e1 !important;
+
+.hover\:bg-slate-50:hover,
+.hover\:bg-slate-100:hover,
+.hover\:bg-slate-200:hover,
+.hover\:bg-slate-300:hover {
+  background-color: var(--hn-bg-hover) !important;
+  color: #ffffff !important;
 }
+
+/* Adaptación ejecutiva de superficies semánticas claras heredadas (nunca cajas blancas) */
+.bg-emerald-50,
+.bg-emerald-50\/40,
+.bg-emerald-100,
+.bg-emerald-100\/50 {
+  background-color: rgba(6, 78, 59, 0.36) !important;
+  color: #a7f3d0 !important;
+}
+.bg-sky-50\/40,
+.bg-sky-100,
+.bg-sky-100\/50 {
+  background-color: rgba(12, 74, 110, 0.36) !important;
+  color: #bae6fd !important;
+}
+.bg-amber-50,
+.bg-amber-200,
+.hover\:bg-amber-100:hover {
+  background-color: rgba(120, 53, 15, 0.38) !important;
+  color: #fde68a !important;
+}
+.bg-rose-50,
+.bg-rose-100,
+.bg-red-50,
+.hover\:bg-rose-100:hover {
+  background-color: rgba(136, 19, 55, 0.38) !important;
+  color: #fecdd3 !important;
+}
+
+/* Bordes coherentes en tema ejecutivo */
+.border-slate-100,
 .border-slate-200,
-.border-slate-300,
-.border-slate-100 {
-  border-color: var(--hn-border-primary) !important;
+.border-slate-300 {
+  border-color: var(--hn-border-subtle) !important;
 }
+.border-emerald-200,
+.border-emerald-300 {
+  border-color: rgba(16, 185, 129, 0.42) !important;
+}
+.border-sky-200,
+.border-sky-300 {
+  border-color: rgba(56, 189, 248, 0.42) !important;
+}
+.border-amber-200,
+.border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.45) !important;
+}
+.border-rose-200,
+.border-rose-300 {
+  border-color: rgba(244, 63, 94, 0.45) !important;
+}
+.border-purple-200,
+.border-purple-300 {
+  border-color: rgba(168, 85, 247, 0.45) !important;
+}
+
+/* Tipografía de alto contraste sobre superficies oscuras */
 .text-slate-900,
 .text-slate-800 {
   color: var(--hn-text-primary) !important;
@@ -126,24 +215,81 @@ header,
 }
 .text-slate-500,
 .text-slate-400 {
-  color: #8b9bb4 !important;
+  color: var(--hn-text-subtle) !important;
+}
+.text-blue-800 {
+  color: #93c5fd !important;
+}
+.text-sky-700,
+.text-sky-800,
+.text-sky-900 {
+  color: #7dd3fc !important;
+}
+.text-emerald-700,
+.text-emerald-800,
+.text-emerald-900 {
+  color: #6ee7b7 !important;
+}
+.text-amber-700,
+.text-amber-800,
+.text-amber-900 {
+  color: #fcd34d !important;
+}
+.text-rose-700,
+.text-rose-800,
+.text-rose-900 {
+  color: #fda4af !important;
+}
+.text-purple-700,
+.text-purple-900,
+.text-indigo-700 {
+  color: #d8b4fe !important;
 }
 
-/* Controles de formulario elegantes */
-input,
+/* ==========================================================================
+   CAPA 3: CAMPOS DE ENTRADA (INPUT / SELECT / TEXTAREA) SIEMPRE DIFERENCIADOS
+   Fondo hundido #070e1c + borde visible 1px solid sobre tarjetas #15233d
+   ========================================================================== */
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
 select,
 textarea {
   background-color: var(--hn-bg-input) !important;
-  color: var(--hn-text-primary) !important;
-  border-color: var(--hn-border-input) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--hn-border-input) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.42);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
-input::placeholder,
-textarea::placeholder {
-  color: #5b6d8a !important;
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):hover,
+select:hover,
+textarea:hover {
+  border-color: rgba(212, 176, 106, 0.65) !important;
 }
-input:focus,
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus,
 select:focus,
 textarea:focus {
+  background-color: var(--hn-bg-input-focus) !important;
   border-color: var(--hn-accent-gold) !important;
-  box-shadow: 0 0 0 2px rgba(212, 176, 106, 0.22) !important;
+  box-shadow: 0 0 0 2.5px rgba(212, 176, 106, 0.28), inset 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+  outline: none !important;
+}
+
+input[readonly]:not([type="checkbox"]):not([type="radio"]),
+textarea[readonly],
+input:disabled:not([type="checkbox"]):not([type="radio"]),
+select:disabled {
+  background-color: var(--hn-bg-input-readonly) !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(148, 163, 184, 0.30) !important;
+}
+
+select option {
+  background-color: #0d1629;
+  color: #f6f8fc;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #7c93b5 !important;
 }
