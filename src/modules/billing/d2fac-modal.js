@@ -227,7 +227,24 @@ async function buscarIdEnD2FacDirecto(valor, forzar = false) {
 
   const miSeq = ++window._seqD2FacDirecto;
   window._ultimoIdD2FacDirecto = v;
-  if (fb) fb.innerText = 'Consultando RUC/Cédula ' + v + ' en D2Fac (SRI)...';
+
+  // 1. Buscar primero en nuestra propia Base de Datos Hotel Norte (instantáneo, sin consultar API externa)
+  if (typeof buscarClienteEnBDPropiaHotelNorte === 'function') {
+    const infoPropia = buscarClienteEnBDPropiaHotelNorte(v);
+    if (infoPropia) {
+      document.getElementById('d2fac-dir-ruc').value = infoPropia.ruc || v;
+      document.getElementById('d2fac-dir-nombre').value = infoPropia.nombres || '';
+      document.getElementById('d2fac-dir-email').value = infoPropia.email || '';
+      document.getElementById('d2fac-dir-direccion').value = infoPropia.direccion || 'CUENCA';
+      document.getElementById('d2fac-dir-telefono').value = infoPropia.telefono || '';
+      window._ultimoIdD2FacDirecto = (infoPropia.ruc || v).trim();
+      if (fb) fb.innerText = '✓ Datos cargados desde Base de Datos Hotel Norte: ' + infoPropia.nombres;
+      return;
+    }
+  }
+
+  // 2. Solo si NO existe en nuestra BD propia, consultar en SRI / D2Fac y guardar automáticamente
+  if (fb) fb.innerText = 'Consultando RUC/Cédula ' + v + ' en SRI / D2Fac...';
 
   const info = await consultarPersonaD2FacAPI(v);
   const actualVal = (document.getElementById('d2fac-dir-ruc')?.value || '').trim();

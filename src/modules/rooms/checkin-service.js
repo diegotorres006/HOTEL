@@ -347,12 +347,15 @@ function procesarBusquedaCedula(cedula) {
     btnConf.innerText = 'Autorizar Ingreso Bajo Responsabilidad';
     return;
   }
-  badge.innerText = 'CLIENTE REGISTRADO (' + (c.visitasPrevias || 1) + ' estancias)';
+  const cantVisitasPrev = Number(c.visitasPrevias || 0);
+  badge.innerText = cantVisitasPrev > 0
+    ? ('CLIENTE REGISTRADO (' + cantVisitasPrev + (cantVisitasPrev === 1 ? ' estancia)' : ' estancias)'))
+    : 'CLIENTE EN BASE HOTEL NORTE';
   badge.classList.remove('hidden');
   badge.className = 'absolute right-3 top-2.5 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700';
   document.getElementById('cin-nombre').value = c.nombre || '';
-  document.getElementById('cin-procedencia').value = c.procedencia || '';
-  document.getElementById('cin-telefono').value = c.telefono || '';
+  document.getElementById('cin-procedencia').value = c.procedencia || c.direccion || '';
+  document.getElementById('cin-telefono').value = c.telefono || c.telFactura || '';
   if (c.observaciones && document.getElementById('cin-obs')) {
     document.getElementById('cin-obs').value = c.observaciones;
   }
@@ -367,14 +370,16 @@ function procesarBusquedaCedula(cedula) {
     if (document.getElementById('cin-tel-factura')) document.getElementById('cin-tel-factura').value = c.telFactura || c.telefono || '';
   }
   const extrasFrec = [];
-  if (c.telefono) extrasFrec.push('Tel: ' + c.telefono);
+  if (c.telefono || c.telFactura) extrasFrec.push('Tel: ' + (c.telefono || c.telFactura));
   if (c.placa) extrasFrec.push('Placa previa: ' + c.placa);
   if (c.ultimaHabitacion) extrasFrec.push('Última Hab: #' + c.ultimaHabitacion);
   const detalleExtras = extrasFrec.length > 0 ? ' · ' + extrasFrec.join(' · ') : '';
-  document.getElementById('frecuente-detalle').innerText = 'Datos cargados de su base de clientes (' + (c.visitasPrevias || 1) + ' estancia(s) previa(s))' + detalleExtras + '.';
+  document.getElementById('frecuente-detalle').innerText = cantVisitasPrev > 0
+    ? ('Datos cargados desde Base de Datos Hotel Norte (' + cantVisitasPrev + ' estancia(s) previa(s))' + detalleExtras + '.')
+    : ('Datos cargados desde Base de Datos Hotel Norte' + detalleExtras + '.');
   notifFrec.classList.remove('hidden');
 
-  if (!c.nombre || !c.procedencia) {
+  if (!c.nombre) {
     consultarCedulaEnD2FacParaCheckin(cedula);
   }
 }

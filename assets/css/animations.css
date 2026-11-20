@@ -148,6 +148,7 @@
    ========================================================================== */
 button {
   position: relative;
+  overflow: hidden;
   transition:
     transform 240ms var(--hn-ease-silk),
     box-shadow 260ms var(--hn-ease-silk),

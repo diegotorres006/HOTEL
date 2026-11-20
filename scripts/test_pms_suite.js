@@ -2102,9 +2102,73 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 39: Steppers −/+ en Noches/Adultos/Niños/Toallas (Controles fijos) y eliminación total del re-render cada 4s verificados.');
 
+  // Test 40: Sin scroll horizontal al cambiar vistas, Facturación con altura fija y caché, sin flechas ↑↓ en montos y consulta BD propia Hotel Norte primero
+  const themeCss40 = fs.readFileSync(path.resolve(__dirname, '../assets/css/theme.css'), 'utf8');
+  const animCss40 = fs.readFileSync(path.resolve(__dirname, '../assets/css/animations.css'), 'utf8');
+  const compCss40 = fs.readFileSync(path.resolve(__dirname, '../assets/css/components.css'), 'utf8');
+  const expHtml40 = fs.readFileSync(path.resolve(__dirname, '../views/modals/expenses-modal.html'), 'utf8');
+  const d2Html40 = fs.readFileSync(path.resolve(__dirname, '../views/modals/d2fac-modal.html'), 'utf8');
+
+  assert(themeCss40.includes('overflow-x: clip;') && themeCss40.includes('scrollbar-gutter: stable;'), 'theme.css debe fijar overflow-x: clip y scrollbar-gutter: stable para evitar barra horizontal');
+  assert(/button\s*\{\s*position:\s*relative;\s*overflow:\s*hidden;/m.test(animCss40), 'button debe tener overflow: hidden para contener la onda táctil y evitar scroll horizontal');
+  assert(compCss40.includes('input[type="number"]:not(.towel-stepper-input)'), 'components.css debe ocultar flechas ↑↓ en inputs numéricos de montos y cantidades');
+  assert(expHtml40.includes('id="gas-monto"') && /id="gas-monto"[\s\S]{0,160}no-number-spinner/.test(expHtml40), '#gas-monto (Gastos Hotel / Anticipar Sueldo) no debe mostrar flechas ↑↓');
+  assert(d2Html40.includes('id="d2fac-dir-total"') && /id="d2fac-dir-total"[^>]*no-number-spinner/.test(d2Html40), '#d2fac-dir-total (Facturación Usuario/Empresa) no debe mostrar flechas ↑↓');
+  assert(d2Html40.includes('h-[88vh] max-h-[88vh]') && d2Html40.includes('min-h-[260px]'), 'Modal de Facturación debe abrir con altura fija estable sin salto al cargar comprobantes');
+
+  // Probar prioridad absoluta de nuestra BD propia Hotel Norte (0 llamadas externas si ya existe; solo consulta externa si es nuevo y lo guarda en nuestra BD)
+  const cedPropia40 = '0199887766';
+  const rucNuevo40 = '1799887766001';
+  baseHistoricaHuespedes = baseHistoricaHuespedes.filter(x => x.cedula !== cedPropia40 && x.cedula !== rucNuevo40);
+  guardarClienteFacturacionEnBDPropia({
+    ruc: cedPropia40,
+    nombres: 'Juan Diego Torres',
+    direccion: 'CUENCA',
+    telefono: '0991234567',
+    email: 'juandiego@hotelnorte.ec',
+    modo: 'usuario'
+  });
+
+  const fetchPrevio40 = global.fetch;
+  let llamadasExternas40 = 0;
+  global.fetch = async (url) => {
+    llamadasExternas40++;
+    if (String(url).includes('getClientsV2.php')) {
+      return {
+        json: async () => ({
+          data: [{ ruc: rucNuevo40, nombres: 'COMERCIAL ANDINA S.A.', direccion: 'AV. REMIGIO CRESPO', telefono: '072888999', email: 'facturas@andina.ec' }]
+        })
+      };
+    }
+    return { json: async () => [] };
+  };
+
+  try {
+    // 1) Cliente existente en BD propia -> 0 llamadas a D2Fac/SRI
+    const resLocal40 = await consultarPersonaD2FacAPI(cedPropia40);
+    assert.strictEqual(llamadasExternas40, 0, 'Cliente existente en BD propia NO debe consultar API externa D2Fac/SRI');
+    assert.strictEqual(resLocal40.nombres, 'Juan Diego Torres');
+    assert.strictEqual(resLocal40.origen, 'Base de Datos Hotel Norte');
+
+    // 2) RUC nuevo no registrado aún -> consulta externa 1 sola vez y se guarda automáticamente en BD propia
+    const resExt40 = await consultarPersonaD2FacAPI(rucNuevo40);
+    assert.strictEqual(llamadasExternas40, 1, 'RUC inexistente en BD propia debe consultar API externa una sola vez');
+    assert.strictEqual(resExt40.nombres, 'COMERCIAL ANDINA S.A.');
+
+    // 3) Segunda consulta del mismo RUC -> ya vive en BD propia -> 0 llamadas externas adicionales
+    const resSegunda40 = await consultarPersonaD2FacAPI(rucNuevo40);
+    assert.strictEqual(llamadasExternas40, 1, 'Segunda consulta tras auto-guardado debe salir de BD propia sin llamar a la API externa');
+    assert.strictEqual(resSegunda40.origen, 'Base de Datos Hotel Norte');
+  } finally {
+    global.fetch = fetchPrevio40;
+    baseHistoricaHuespedes = baseHistoricaHuespedes.filter(x => x.cedula !== cedPropia40 && x.cedula !== rucNuevo40);
+  }
+
+  console.log('✓ Test 40: Sin scroll horizontal, Facturación sin salto de altura, sin flechas ↑↓ en montos y BD propia Hotel Norte primero verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (39/39) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (40/40) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

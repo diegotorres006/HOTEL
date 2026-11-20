@@ -100,13 +100,16 @@
   }
 }
 
-/* Ocultar flechas nativas de inputs numéricos cuando ya existen botones +/- */
+/* Ocultar flechas nativas ↑↓ de inputs numéricos (montos, cantidades y steppers) */
 .no-number-spinner::-webkit-outer-spin-button,
-.no-number-spinner::-webkit-inner-spin-button {
+.no-number-spinner::-webkit-inner-spin-button,
+input[type="number"]:not(.towel-stepper-input)::-webkit-outer-spin-button,
+input[type="number"]:not(.towel-stepper-input)::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
-.no-number-spinner {
+.no-number-spinner,
+input[type="number"]:not(.towel-stepper-input) {
   -moz-appearance: textfield;
   appearance: textfield;
 }

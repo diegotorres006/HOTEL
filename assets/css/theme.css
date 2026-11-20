@@ -45,6 +45,11 @@
   background: rgba(212, 176, 106, 0.65);
 }
 
+html {
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+}
+
 body {
   background-color: var(--hn-bg-body) !important;
   background-image:
@@ -57,6 +62,12 @@ body {
   color: var(--hn-text-secondary) !important;
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   letter-spacing: -0.005em;
+  overflow-x: clip;
+}
+
+#app-principal,
+main {
+  overflow-x: clip;
 }
 
 .hn-font-serif {

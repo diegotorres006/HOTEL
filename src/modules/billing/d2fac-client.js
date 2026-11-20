@@ -4,10 +4,116 @@
    Emisor: HOTEL NORTE (RUC: 0301752861001)
    ========================================================================== */
 
+function buscarClienteEnBDPropiaHotelNorte(identificacion) {
+  const idClean = String(identificacion || '').trim();
+  if (idClean.length < 10) return null;
+  if (typeof baseHistoricaHuespedes === 'undefined' || !Array.isArray(baseHistoricaHuespedes)) return null;
+
+  const exactCed = baseHistoricaHuespedes.find(c => String(c?.cedula || '').trim() === idClean);
+  const exactReg = exactCed || baseHistoricaHuespedes.find(c => String(c?.ruc || '').trim() === idClean);
+  if (!exactReg) return null;
+
+  const esMatchEmpresaRuc = idClean.length === 13 && String(exactReg.ruc || '').trim() === idClean;
+  const nombreResuelto = esMatchEmpresaRuc
+    ? (exactReg.razonSocial || exactReg.nombre || '').trim()
+    : (exactReg.nombre || exactReg.razonSocial || '').trim();
+
+  if (!nombreResuelto) return null;
+
+  return {
+    ruc: idClean,
+    nombres: nombreResuelto,
+    direccion: (exactReg.direccion || exactReg.procedencia || 'CUENCA').trim(),
+    telefono: (exactReg.telFactura || exactReg.telefono || '').trim(),
+    email: (exactReg.correo || exactReg.email || '').trim(),
+    origen: 'Base de Datos Hotel Norte',
+    desdeBDPropia: true
+  };
+}
+
+function guardarClienteFacturacionEnBDPropia(datos) {
+  if (typeof baseHistoricaHuespedes === 'undefined' || !Array.isArray(baseHistoricaHuespedes)) return null;
+  const idClean = String(datos?.ruc || datos?.cedula || '').trim();
+  const nombreClean = String(datos?.nombres || datos?.razonSocial || datos?.nombre || '').trim();
+  if (idClean.length < 10 || !nombreClean) return null;
+
+  const dirClean = String(datos?.direccion || '').trim();
+  const telClean = String(datos?.telefono || '').trim();
+  const emailRaw = String(datos?.email || datos?.correo || '').trim();
+  const emailClean = emailRaw.toLowerCase() === 'hotelnortecuenca@gmail.com' ? '' : emailRaw;
+  const esEmpresa = datos?.modo === 'empresa' || idClean.length === 13;
+  const ahoraISO = new Date().toISOString();
+
+  const agregarUnico = (arr, val) => {
+    const lista = Array.isArray(arr) ? [...arr] : [];
+    if (val && !lista.includes(val)) lista.push(val);
+    return lista;
+  };
+
+  let cliente = baseHistoricaHuespedes.find(c => String(c?.cedula || '').trim() === idClean);
+  if (!cliente) {
+    cliente = {
+      cedula: idClean,
+      nombre: nombreClean,
+      procedencia: dirClean || 'CUENCA',
+      procedenciasHistorial: dirClean ? [dirClean] : [],
+      telefono: telClean,
+      telefonosHistorial: telClean ? [telClean] : [],
+      ruc: idClean,
+      razonSocial: nombreClean,
+      correo: emailClean,
+      correosHistorial: emailClean ? [emailClean] : [],
+      direccion: dirClean || 'CUENCA',
+      telFactura: telClean,
+      tipoCliente: esEmpresa ? 'empresa' : 'persona',
+      ultimoModoFactura: esEmpresa ? 'empresa' : 'usuario',
+      visitasPrevias: 0,
+      esListaNegra: false,
+      motivoListaNegra: '',
+      historialEstadias: [],
+      creadoEn: ahoraISO,
+      ultimaActualizacion: ahoraISO,
+      fuenteRegistro: datos?.origenExterno || 'Facturación Hotel Norte'
+    };
+    baseHistoricaHuespedes.push(cliente);
+  } else {
+    if (!cliente.nombre) cliente.nombre = nombreClean;
+    if (esEmpresa || !cliente.razonSocial) cliente.razonSocial = nombreClean;
+    if (!cliente.ruc || esEmpresa) cliente.ruc = idClean;
+    if (dirClean) {
+      cliente.direccion = dirClean;
+      if (!cliente.procedencia) cliente.procedencia = dirClean;
+      cliente.procedenciasHistorial = agregarUnico(cliente.procedenciasHistorial, dirClean);
+    }
+    if (telClean) {
+      cliente.telFactura = telClean;
+      if (!cliente.telefono) cliente.telefono = telClean;
+      cliente.telefonosHistorial = agregarUnico(cliente.telefonosHistorial, telClean);
+    }
+    if (emailClean) {
+      cliente.correo = emailClean;
+      cliente.correosHistorial = agregarUnico(cliente.correosHistorial, emailClean);
+    }
+    cliente.ultimaActualizacion = ahoraISO;
+  }
+
+  if (typeof guardarStorage === 'function') {
+    guardarStorage('huespedes_db', baseHistoricaHuespedes);
+  }
+  return cliente;
+}
+
 async function consultarPersonaD2FacAPI(identificacion) {
   const idClean = (identificacion || '').trim();
   if (idClean.length < 10) return null;
 
+  // 1. PRIORIDAD ABSOLUTA: Buscar primero en nuestra propia Base de Datos Hotel Norte (local + Cloud Firestore)
+  const localHit = buscarClienteEnBDPropiaHotelNorte(idClean);
+  if (localHit) {
+    return localHit;
+  }
+
+  // 2. SOLO SI NO EXISTE EN NUESTRA BD PROPIA: Consultar servicios externos (D2Fac / SRI) y guardar el resultado en nuestra BD
   try {
     const respLocal = await fetch(D2FAC_CONFIG.apiBase + 'php/web/getClientsV2.php', {
       method: 'POST',
@@ -25,14 +131,16 @@ async function consultarPersonaD2FacAPI(identificacion) {
     if (dataLocal && Array.isArray(dataLocal.data) && dataLocal.data.length > 0) {
       const exact = dataLocal.data.find(x => x.ruc === idClean) || dataLocal.data[0];
       if (exact && exact.nombres) {
-        return {
+        const res = {
           ruc: exact.ruc || idClean,
           nombres: exact.nombres,
           direccion: exact.direccion || 'CUENCA',
           telefono: exact.telefono || '',
           email: exact.email || '',
-          origen: 'Clientes Hotel Norte (D2Fac)'
+          origen: 'SRI / D2Fac (guardado en BD Hotel Norte)'
         };
+        guardarClienteFacturacionEnBDPropia({ ...res, origenExterno: 'D2Fac' });
+        return res;
       }
     }
   } catch (err) {}
@@ -48,14 +156,16 @@ async function consultarPersonaD2FacAPI(identificacion) {
     const dataGen = await respGen.json();
     if (Array.isArray(dataGen) && dataGen.length > 0 && dataGen[0].nombres) {
       const item = dataGen[0];
-      return {
+      const res = {
         ruc: item.ruc || idClean,
         nombres: item.nombres,
         direccion: item.direccion || 'CUENCA',
         telefono: item.telefono || '',
         email: item.email || '',
-        origen: 'Base Nacional SRI / D2Fac'
+        origen: 'Base Nacional SRI (guardado en BD Hotel Norte)'
       };
+      guardarClienteFacturacionEnBDPropia({ ...res, origenExterno: 'SRI / D2Fac' });
+      return res;
     }
   } catch (err) {}
 
@@ -120,7 +230,20 @@ async function consultarClienteD2FacEnVivo(idOpcional = null, mostrarAlerta = tr
   }
   const miSeq = ++_seqEmpresaD2Fac;
   window._ultimoRucEmpresaCin = idBuscado;
-  if (statusEl) statusEl.innerText = 'Consultando en D2Fac...';
+
+  const infoPropia = buscarClienteEnBDPropiaHotelNorte(idBuscado);
+  if (infoPropia) {
+    if (document.getElementById('cin-ruc')) document.getElementById('cin-ruc').value = infoPropia.ruc || idBuscado;
+    if (document.getElementById('cin-razon')) document.getElementById('cin-razon').value = infoPropia.nombres || '';
+    if (document.getElementById('cin-correo')) document.getElementById('cin-correo').value = infoPropia.email || '';
+    if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = infoPropia.direccion || 'CUENCA';
+    if (document.getElementById('cin-tel-factura')) document.getElementById('cin-tel-factura').value = infoPropia.telefono || '';
+    window._ultimoRucEmpresaCin = infoPropia.ruc || idBuscado;
+    if (statusEl) statusEl.innerText = '✓ ' + infoPropia.origen;
+    return;
+  }
+
+  if (statusEl) statusEl.innerText = 'Consultando en SRI / D2Fac...';
   const info = await consultarPersonaD2FacAPI(idBuscado);
   const actualRuc = (document.getElementById('cin-ruc')?.value || '').trim();
   if (miSeq !== _seqEmpresaD2Fac || (rucInput && actualRuc !== idBuscado && !idOpcional)) return;
@@ -348,6 +471,16 @@ async function emitirFacturaD2FacAPI(params) {
       estadoSri: (comp && comp.estadoSri) ? comp.estadoSri : 'FIRMADO'
     };
 
+    guardarClienteFacturacionEnBDPropia({
+      ruc: facturaGuardada.ruc,
+      nombres: facturaGuardada.nombres,
+      direccion: facturaGuardada.direccion,
+      telefono: facturaGuardada.telefono,
+      email: facturaGuardada.email,
+      modo: modo,
+      origenExterno: 'Facturación Hotel Norte'
+    });
+
     if (habObj) {
       habObj.facturaEmitida = facturaGuardada;
       if (typeof registrarCambioHabitacion === 'function') {
@@ -390,10 +523,55 @@ async function emitirFacturaD2FacAPI(params) {
   }
 }
 
+window._cacheListaComprobantesD2Fac = null;
+
+function renderizarListaComprobantesD2FacHTML(lista) {
+  if (!Array.isArray(lista) || lista.length === 0) {
+    return '<div class="text-center py-6 text-slate-400">No se encontraron comprobantes recientes.</div>';
+  }
+  return lista.map(doc => {
+    let totalFactura = '0.00';
+    try {
+      const det = JSON.parse(doc.detalle || '[]');
+      const sum = det.reduce((acc, it) => acc + Number(it.total || 0) + Number(it.ivaTotal || 0), 0);
+      totalFactura = sum.toFixed(2);
+    } catch (e) {}
+
+    const ca = doc.claveAcceso || '';
+    const urlTicket = D2FAC_CONFIG.apiBase + 'php/web/ws_imprimirComprobante.php?ca=' + ca + '&usuario=' + D2FAC_CONFIG.rucUsuario;
+    const urlPdf = D2FAC_CONFIG.apiBase + 'php/web/ws_verComprobante.php?ca=' + ca + '&tipo=pdfVer';
+    const esEmpresa = (doc.ruc || '').length === 13 && doc.ruc !== '9999999999999';
+
+    return `
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <div class="flex items-center gap-2">
+            <span class="font-mono font-bold text-sky-300 text-xs">001-002-${doc.secuencial || ''}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${doc.estadoSri === 'AUTORIZADO' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-amber-950 text-amber-300 border border-amber-700'}">${doc.estadoSri || 'FIRMADO'}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${esEmpresa ? 'bg-indigo-950 text-indigo-300 border border-indigo-700' : 'bg-blue-950 text-blue-300 border border-blue-800'}">${esEmpresa ? 'Empresa (RUC)' : 'Usuario'}</span>
+            <span class="text-[11px] text-slate-400 font-mono">${doc.fecha || ''}</span>
+          </div>
+          <div class="font-bold text-slate-900 text-xs">${doc.nombres || ''} <span class="font-mono font-normal text-slate-400">(${doc.ruc || ''})</span></div>
+        </div>
+        <div class="flex items-center gap-2 self-end sm:self-center">
+          <span class="font-mono font-bold text-emerald-400 text-sm mr-2">$${totalFactura}</span>
+          <a href="${urlTicket}" target="_blank" class="bg-blue-800 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-[11px] font-semibold transition">Ticket</a>
+          <a href="${urlPdf}" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600 px-2.5 py-1 rounded text-[11px] font-semibold transition">PDF RIDE</a>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 async function cargarFacturasRealesD2Fac() {
   const cont = document.getElementById('d2fac-lista-comprobantes');
   if (!cont) return;
-  cont.innerHTML = '<div class="text-center py-6 text-slate-400">Consultando comprobantes reales en https://www.d2fac.com/sistema/ (RUC 0301752861001)...</div>';
+
+  if (Array.isArray(window._cacheListaComprobantesD2Fac)) {
+    cont.innerHTML = renderizarListaComprobantesD2FacHTML(window._cacheListaComprobantesD2Fac);
+  } else {
+    cont.innerHTML = '<div class="text-center py-8 text-slate-400">Consultando comprobantes recientes...</div>';
+  }
 
   try {
     const resp = await fetch(D2FAC_CONFIG.apiBase + 'php/web/getDocsV3.php', {
@@ -413,45 +591,11 @@ async function cargarFacturasRealesD2Fac() {
     });
     const json = await resp.json();
     const lista = (json && Array.isArray(json.data)) ? json.data : [];
-
-    if (lista.length === 0) {
-      cont.innerHTML = '<div class="text-center py-6 text-slate-400">No se encontraron comprobantes recientes.</div>';
-      return;
-    }
-
-    cont.innerHTML = lista.map(doc => {
-      let totalFactura = '0.00';
-      try {
-        const det = JSON.parse(doc.detalle || '[]');
-        const sum = det.reduce((acc, it) => acc + Number(it.total || 0) + Number(it.ivaTotal || 0), 0);
-        totalFactura = sum.toFixed(2);
-      } catch (e) {}
-
-      const ca = doc.claveAcceso || '';
-      const urlTicket = D2FAC_CONFIG.apiBase + 'php/web/ws_imprimirComprobante.php?ca=' + ca + '&usuario=' + D2FAC_CONFIG.rucUsuario;
-      const urlPdf = D2FAC_CONFIG.apiBase + 'php/web/ws_verComprobante.php?ca=' + ca + '&tipo=pdfVer';
-      const esEmpresa = (doc.ruc || '').length === 13 && doc.ruc !== '9999999999999';
-
-      return `
-        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div class="space-y-0.5">
-            <div class="flex items-center gap-2">
-              <span class="font-mono font-bold text-sky-300 text-xs">001-002-${doc.secuencial || ''}</span>
-              <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${doc.estadoSri === 'AUTORIZADO' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-amber-950 text-amber-300 border border-amber-700'}">${doc.estadoSri || 'FIRMADO'}</span>
-              <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${esEmpresa ? 'bg-indigo-950 text-indigo-300 border border-indigo-700' : 'bg-blue-950 text-blue-300 border border-blue-800'}">${esEmpresa ? 'Empresa (RUC)' : 'Usuario'}</span>
-              <span class="text-[11px] text-slate-400 font-mono">${doc.fecha || ''}</span>
-            </div>
-            <div class="font-bold text-slate-900 text-xs">${doc.nombres || ''} <span class="font-mono font-normal text-slate-400">(${doc.ruc || ''})</span></div>
-          </div>
-          <div class="flex items-center gap-2 self-end sm:self-center">
-            <span class="font-mono font-bold text-emerald-400 text-sm mr-2">$${totalFactura}</span>
-            <a href="${urlTicket}" target="_blank" class="bg-blue-800 hover:bg-blue-700 text-white px-2.5 py-1 rounded text-[11px] font-semibold transition">Ticket</a>
-            <a href="${urlPdf}" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600 px-2.5 py-1 rounded text-[11px] font-semibold transition">PDF RIDE</a>
-          </div>
-        </div>
-      `;
-    }).join('');
+    window._cacheListaComprobantesD2Fac = lista;
+    cont.innerHTML = renderizarListaComprobantesD2FacHTML(lista);
   } catch (err) {
-    cont.innerHTML = '<div class="text-center py-6 text-amber-300">Error al consultar comprobantes de D2Fac: ' + err.message + '</div>';
+    if (!Array.isArray(window._cacheListaComprobantesD2Fac)) {
+      cont.innerHTML = '<div class="text-center py-6 text-amber-300">Error al consultar comprobantes de D2Fac: ' + err.message + '</div>';
+    }
   }
 }

@@ -18,6 +18,11 @@
     elemento.classList.remove('hn-view-enter');
     void elemento.offsetWidth;
     elemento.classList.add('hn-view-enter');
+    if (typeof elemento.addEventListener === 'function') {
+      elemento.addEventListener('animationend', () => {
+        elemento.classList.remove('hn-view-enter');
+      }, { once: true });
+    }
   }
 
   function animarPulsoValor(elemento) {
