@@ -25,14 +25,14 @@
       <div class="bg-slate-50 border border-slate-200 p-3.5 rounded-lg">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <span id="mv-prod-codigo" class="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block"></span>
+            <span id="mv-prod-codigo" class="hidden"></span>
             <strong id="mv-prod-nombre" class="text-slate-900 font-bold text-sm block mt-0.5"></strong>
             <span id="mv-prod-categoria" class="text-[11px] text-slate-500 font-medium"></span>
           </div>
           <div class="text-right">
             <span class="text-[10px] uppercase font-bold text-slate-400 block">Precio Unitario</span>
             <strong id="mv-prod-precio" class="text-base font-bold font-mono text-emerald-600 block"></strong>
-            <span id="mv-prod-stock" class="text-[10px] text-slate-500 font-medium"></span>
+            <span id="mv-prod-stock" class="hidden"></span>
           </div>
         </div>
       </div>
@@ -41,7 +41,7 @@
       <div class="bg-slate-50 border border-slate-200 p-3.5 rounded-lg flex items-center justify-between">
         <div>
           <label class="block font-bold text-slate-700 uppercase text-[10px]">Cantidad a Vender</label>
-          <span class="text-[11px] text-slate-500">Unidades a descontar de stock</span>
+          <span class="text-[11px] text-slate-500">Unidades a registrar</span>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="cambiarCantidadVenta(-1)" class="w-8 h-8 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-base text-slate-700 flex items-center justify-center transition select-none">−</button>

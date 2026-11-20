@@ -66,9 +66,12 @@ function migrarCatalogoBarOficial(listaActual, persistir = false) {
 
   // Conservar únicamente productos personalizados ajenos al catálogo ficticio inicial anterior
   const catsLegacy = new Set(['Bebidas Frías', 'Cervezas y Licores', 'Cafetería y Calientes', 'Snacks y Golosinas']);
-  const personalizados = listaActual
-    .filter(p => p && !catsLegacy.has(p.categoria) && !(typeof p.codigo === 'string' && /^BAR-0(0[1-9]|1[0-8])$/.test(p.codigo)))
-    .map(p => ({ ...p, catalogoVersion: CATALOGO_BAR_VERSION_2026 }));
+  const esPrevBar42 = listaActual.some(p => p && p.catalogoVersion === '2026-11-bar-42p');
+  const personalizados = esPrevBar42
+    ? listaActual.filter(p => p && !PRODUCTOS_BAR_DEFAULT.some(d => d.nombre.toLowerCase() === String(p.nombre || '').toLowerCase())).map(p => ({ ...p, catalogoVersion: CATALOGO_BAR_VERSION_2026 }))
+    : listaActual
+        .filter(p => p && !catsLegacy.has(p.categoria) && !(typeof p.codigo === 'string' && /^BAR-0(0[1-9]|1[0-8])$/.test(p.codigo)))
+        .map(p => ({ ...p, catalogoVersion: CATALOGO_BAR_VERSION_2026 }));
 
   const resultado = [
     ...PRODUCTOS_BAR_DEFAULT.map(p => ({ ...p, catalogoVersion: CATALOGO_BAR_VERSION_2026 })),

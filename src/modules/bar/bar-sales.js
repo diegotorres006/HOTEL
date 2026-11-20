@@ -12,14 +12,6 @@ let cantidadVentaActual = 1;
 function abrirModalVentaRapida(productoId) {
   const prod = productosBar.find(p => p.id === productoId);
   if (!prod) return;
-  if (prod.stock <= 0) {
-    UIModal.aviso({
-      titulo: 'Producto Agotado',
-      mensaje: `No hay unidades disponibles en inventario de "${prod.nombre}". Notifique al Administrador para reponer stock.`,
-      tipo: 'alerta'
-    });
-    return;
-  }
 
   productoVentaSeleccionado = prod;
   cantidadVentaActual = 1;
@@ -29,12 +21,12 @@ function abrirModalVentaRapida(productoId) {
   setEl('mv-prod-codigo', prod.codigo);
   setEl('mv-prod-categoria', prod.categoria);
   setEl('mv-prod-precio', '$' + Number(prod.precio).toFixed(2));
-  setEl('mv-prod-stock', prod.stock + ' unidades disponibles');
+  setEl('mv-prod-stock', '');
 
   const inpCant = document.getElementById('mv-cantidad');
   if (inpCant) {
     inpCant.value = 1;
-    inpCant.max = prod.stock;
+    inpCant.max = 99;
   }
 
   const selectHab = document.getElementById('mv-select-habitacion');
@@ -80,7 +72,7 @@ function cambiarCantidadVenta(delta) {
   let val = parseInt(inp.value, 10) || 1;
   val += delta;
   if (val < 1) val = 1;
-  if (val > productoVentaSeleccionado.stock) val = productoVentaSeleccionado.stock;
+  if (val > 99) val = 99;
   inp.value = val;
   cantidadVentaActual = val;
   recalcularSubtotalVenta();
@@ -91,7 +83,7 @@ function recalcularSubtotalVenta() {
   const inp = document.getElementById('mv-cantidad');
   let val = parseInt(inp?.value, 10) || 1;
   if (val < 1) val = 1;
-  if (val > productoVentaSeleccionado.stock) val = productoVentaSeleccionado.stock;
+  if (val > 99) val = 99;
   cantidadVentaActual = val;
 
   const subtotal = cantidadVentaActual * Number(productoVentaSeleccionado.precio);
@@ -144,15 +136,6 @@ function confirmarVentaRapida() {
     return;
   }
 
-  if (cant > productoVentaSeleccionado.stock) {
-    UIModal.aviso({
-      titulo: 'Stock Insuficiente',
-      mensaje: `Solo hay ${productoVentaSeleccionado.stock} unidades disponibles en inventario.`,
-      tipo: 'alerta'
-    });
-    return;
-  }
-
   const esDestHabitacion = document.getElementById('mv-dest-hab')?.checked;
   const habs = obtenerHabitacionesDia(fechaSeleccionada);
   let habObj = null;
@@ -175,8 +158,9 @@ function confirmarVentaRapida() {
     ? obtenerOperadorActivoNombre()
     : (sesionActiva ? sesionActiva.empleado.nombre : 'Sin Operador');
 
-  // 1. Descontar stock
-  productoVentaSeleccionado.stock -= cant;
+  // 1. Descontar stock si hay inventario cargado (sin bloquear cuando stock es 0)
+  const stockActual = Number(productoVentaSeleccionado.stock || 0);
+  productoVentaSeleccionado.stock = Math.max(0, stockActual - cant);
   guardarStorage('productos_bar', productosBar, true);
 
   // 2. Registrar venta consolidada
@@ -263,7 +247,7 @@ function confirmarVentaRapida() {
   UIModal.aviso({
     titulo: 'Venta Registrada Exitosamente',
     subtitulo: `${cant}x ${nombreProd} ($${totalVenta.toFixed(2)})`,
-    mensaje: esPendientePago 
+    mensaje: esPendientePago
       ? `Se cargó el monto a la cuenta de la Habitación #${habObj.numero} (${habObj.huesped.nombre}). Su saldo deudor aumentó en $${totalVenta.toFixed(2)}.`
       : `El valor de $${totalVenta.toFixed(2)} fue cobrado de inmediato mediante ${metodoPago} y asentado en caja.`,
     tipo: 'exito'

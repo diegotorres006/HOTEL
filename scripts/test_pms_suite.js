@@ -177,10 +177,28 @@ assert.strictEqual(habTest.estanciasPasadas.length, 2, 'Debe tener 2 estancias p
 assert.strictEqual(habTest.estanciasPasadas[1].huesped, 'Huésped Tarde');
 console.log('✓ Test 5: Multi-alquiler diario verificado (estanciasPasadas conserva historial completo).');
 
-// Test 6: Ventas de Bar y control de inventario
+// Test 6: Ventas de Bar con stock en cero y descuento cuando Admin carga inventario
 const cerveza = productosBar.find(p => p.nombre.toLowerCase().includes('cerveza') || p.codigo === 'BAR-003');
 assert(cerveza, 'Debe existir producto de bar');
-const stockInicial = cerveza.stock;
+assert.strictEqual(cerveza.stock, 0, 'Stock inicial oficial del bar debe arrancar en 0');
+
+// 6a) Venta con stock en 0 debe permitirse sin bloquear y mantener stock en 0
+document.getElementById = (id) => {
+  const el = createMockElement();
+  if (id === 'mv-cantidad') el.value = '1';
+  if (id === 'mv-dest-hab') el.checked = false;
+  if (id === 'mv-pago-cuenta') el.checked = false;
+  if (id === 'mv-metodo-pago') el.value = 'Efectivo';
+  return el;
+};
+abrirModalVentaRapida(cerveza.id);
+assert.strictEqual(productoVentaSeleccionado, cerveza, 'Debe abrir venta rápida incluso con stock en 0');
+confirmarVentaRapida();
+assert.strictEqual(cerveza.stock, 0, 'Stock en 0 no debe bajar a negativo');
+assert(ventasBar.length > 0, 'Debe haber quedado registrada la venta con stock en 0');
+
+// 6b) Venta con inventario cargado por administración descuenta normalmente
+cerveza.stock = 10;
 productoVentaSeleccionado = cerveza;
 document.getElementById = (id) => {
   const el = createMockElement();
@@ -190,11 +208,10 @@ document.getElementById = (id) => {
   if (id === 'mv-metodo-pago') el.value = 'Efectivo';
   return el;
 };
-
 confirmarVentaRapida();
-assert.strictEqual(cerveza.stock, stockInicial - 2, 'Stock debe descontar 2 unidades');
-assert(ventasBar.length > 0, 'Debe haber quedado registrada la venta');
-console.log('✓ Test 6: Venta de bar ejecutada con descuento de inventario en tiempo real.');
+assert.strictEqual(cerveza.stock, 8, 'Stock debe descontar 2 unidades cuando Admin ya cargó inventario');
+cerveza.stock = 0;
+console.log('✓ Test 6: Venta de bar verificada tanto con stock en 0 como con inventario cargado.');
 
 // Test 7: Tres turnos oficiales y migración automática
 assert.strictEqual(TURNOS_HOTEL_NORTE.MANANA, 'Mañana (08:00 – 13:00)');
@@ -1316,9 +1333,10 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   fechaSeleccionada = FECHA_HOY;
   console.log('✓ Test 31: Check-in limpio, diseño ejecutivo 4K, Planilla (cabeceras, 1A+1N, Imprimir al final, EXTRAS) y botón directo Cambiar Habitación verificados.');
 
-  // Test 32: Inventario oficial del Bar (42 productos en 4 categorías: Bebidas, Galletas, Dulces, Aseo) + migración automática desde catálogo anterior
+  // Test 32: Inventario oficial del Bar (42 productos, stock=0), vista Bar compacta/visual y etiquetas limpias
   assert.deepStrictEqual(CATEGORIAS_BAR, ['Todos', 'Bebidas', 'Galletas', 'Dulces', 'Aseo'], 'Categorías del bar deben ser Bebidas, Galletas, Dulces y Aseo');
   assert.strictEqual(PRODUCTOS_BAR_DEFAULT.length, 42, 'Debe haber exactamente 42 productos oficiales del bar');
+  assert(PRODUCTOS_BAR_DEFAULT.every(p => p.stock === 0), 'Todos los 42 productos del bar deben iniciar con stock en 0');
   const conteoCatsBar = {
     Bebidas: PRODUCTOS_BAR_DEFAULT.filter(p => p.categoria === 'Bebidas').length,
     Galletas: PRODUCTOS_BAR_DEFAULT.filter(p => p.categoria === 'Galletas').length,
@@ -1362,7 +1380,14 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
     assert(prod, `Debe existir el producto "${nom}"`);
     assert.strictEqual(prod.categoria, cat, `"${nom}" debe estar en categoría ${cat}`);
     assert.strictEqual(prod.precio, prec, `"${nom}" debe costar $${prec}`);
+    assert.strictEqual(prod.stock, 0, `"${nom}" debe tener stock 0`);
   });
+
+  // Simular migración automática desde versión anterior '2026-11-bar-42p' (con stock 20) → '2026-11-bar-42p-s0' (stock 0)
+  productosBar = PRODUCTOS_BAR_DEFAULT.map(p => ({ ...p, stock: 20, catalogoVersion: '2026-11-bar-42p' }));
+  const barMigradoS0 = obtenerProductosBar();
+  assert.strictEqual(barMigradoS0.length, 42, 'Migración a stock 0 debe conservar los 42 productos');
+  assert(barMigradoS0.every(p => p.stock === 0), 'Migración debe dejar stock en 0 en todos los 42 productos');
 
   // Simular migración automática desde catálogo ficticio antiguo (18 items sin catalogoVersion)
   productosBar = [
@@ -1371,24 +1396,57 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   ];
   const barMigrado = obtenerProductosBar();
   assert.strictEqual(barMigrado.length, 42, 'Migración debe cargar los 42 productos oficiales del bar');
-  assert(barMigrado.some(p => p.nombre === 'Coca Lata' && p.precio === 2.00));
-  assert(barMigrado.some(p => p.nombre === 'Naipe' && p.precio === 1.50));
+  assert(barMigrado.some(p => p.nombre === 'Coca Lata' && p.precio === 2.00 && p.stock === 0));
+  assert(barMigrado.some(p => p.nombre === 'Naipe' && p.precio === 1.50 && p.stock === 0));
 
   // Verificar que ediciones/eliminaciones posteriores de la administradora se respetan tras migrar
   productosBar = barMigrado.filter(p => p.nombre !== 'Naipe');
   assert.strictEqual(obtenerProductosBar().length, 41, 'No debe volver a sobrescribir tras ya estar migrado');
   productosBar = barMigrado;
 
-  // Verificar render agrupado por las 4 categorías en Ventas del Bar y opciones en modal Admin
+  // Verificar render compacto sin códigos, sin stock y sin repetir categoría dentro de los botones
   const barGridItems = [];
   const mockBarGrid = { innerHTML: '', appendChild: (el) => barGridItems.push(el) };
   document.getElementById = (id) => (id === 'grid-productos-bar' ? mockBarGrid : createMockElement());
   busquedaBarTexto = '';
   renderCatalogoProductosBar();
-  assert.strictEqual(barGridItems.length, 46, 'Debe renderizar 4 banners de categoría + 42 tarjetas de producto');
+  assert.strictEqual(barGridItems.length, 46, 'Debe renderizar 4 banners de categoría + 42 botones compactos');
+  const bannersBar = barGridItems.filter(el => el.tagName === 'DIV');
+  const botonesBar = barGridItems.filter(el => el.tagName === 'BUTTON');
+  assert.strictEqual(bannersBar.length, 4, 'Debe haber 4 banners de categoría');
+  assert.strictEqual(botonesBar.length, 42, 'Debe haber 42 botones compactos de producto');
   ['Bebidas', 'Galletas', 'Dulces', 'Aseo'].forEach(cat => {
-    assert(barGridItems.some(el => el.innerHTML && el.innerHTML.includes(`>${cat}<`)), `Debe mostrar encabezado de categoría ${cat}`);
+    assert(bannersBar.some(el => el.innerHTML && el.innerHTML.includes(`>${cat}<`)), `Debe mostrar encabezado de categoría ${cat}`);
   });
+  botonesBar.forEach(btn => {
+    assert(!/BEB-\d+|GAL-\d+|DUL-\d+|ASE-\d+/.test(btn.innerHTML), 'Los botones del Bar no deben mostrar códigos de producto');
+    assert(!/Stock:|Agotado|Sin Stock/i.test(btn.innerHTML), 'Los botones del Bar no deben mostrar stock ni estado agotado');
+    assert(!/>(Bebidas|Galletas|Dulces|Aseo)</.test(btn.innerHTML), 'Los botones del Bar no deben repetir la categoría dentro del botón');
+  });
+
+  // Verificar tabla de historial de Bar sin código junto al nombre
+  const barHistRows = [];
+  const mockBarTbody = { innerHTML: '', appendChild: (el) => barHistRows.push(el) };
+  document.getElementById = (id) => (id === 'tbody-ventas-bar' ? mockBarTbody : createMockElement());
+  renderHistorialVentasBar();
+  assert(barHistRows.length > 0, 'Debe renderizar filas de historial de ventas del bar');
+  assert(!/\(BEB-\d+\)|\(GAL-\d+\)|\(DUL-\d+\)|\(ASE-\d+\)/.test(barHistRows[0].innerHTML), 'El historial del bar no debe mostrar códigos entre paréntesis');
+
+  // Verificar textos limpios en vistas HTML: pestaña "Bar", "Registro de Ventas del Día", columna "DESTINO" y modal sin código/stock
+  const filterToolbarHtmlBar = fs.readFileSync(path.resolve(__dirname, '../views/layout/filter-toolbar.html'), 'utf8');
+  assert(!filterToolbarHtmlBar.includes('Ventas del Bar'), 'Pestaña superior debe decir solo "Bar" y no "Ventas del Bar"');
+  assert(filterToolbarHtmlBar.includes('id="btn-vista-bar"') && filterToolbarHtmlBar.includes('\n          Bar\n'), 'Botón #btn-vista-bar debe mostrar solo "Bar"');
+
+  const workspaceHtmlBar = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
+  assert(workspaceHtmlBar.includes('Registro de Ventas del Día'), 'Debe mantener el título Registro de Ventas del Día');
+  assert(!workspaceHtmlBar.includes('Detalle de consumos y cobranzas del turno'), 'No debe mostrar subtítulo bajo Registro de Ventas del Día');
+  assert(!workspaceHtmlBar.includes('DESTINO / ENTREGA'), 'Columna no debe decir DESTINO / ENTREGA');
+  assert(workspaceHtmlBar.includes('>DESTINO</th>'), 'Columna debe decir únicamente DESTINO');
+
+  const barSaleModalHtml = fs.readFileSync(path.resolve(__dirname, '../views/modals/bar-sale-modal.html'), 'utf8');
+  assert(barSaleModalHtml.includes('id="mv-prod-codigo" class="hidden"'), 'Código en modal de venta rápida debe estar oculto');
+  assert(barSaleModalHtml.includes('id="mv-prod-stock" class="hidden"'), 'Stock en modal de venta rápida debe estar oculto');
+
   const adminModalHtmlBar = fs.readFileSync(path.resolve(__dirname, '../views/modals/admin-panel-modal.html'), 'utf8');
   assert(
     adminModalHtmlBar.includes('<option value="Bebidas">Bebidas</option>') &&
@@ -1398,7 +1456,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
     'Selector de categoría en Admin debe tener las 4 categorías oficiales'
   );
   document.getElementById = (id) => createMockElement();
-  console.log('✓ Test 32: Inventario oficial del Bar (42 productos en Bebidas/Galletas/Dulces/Aseo), precios exactos y migración verificados.');
+  console.log('✓ Test 32: Inventario oficial del Bar (42 productos, stock=0), vista Bar compacta/visual y etiquetas limpias verificados.');
 
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
