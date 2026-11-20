@@ -1,57 +1,59 @@
 /* ==========================================================================
-   HOTEL NORTE — ESTILOS DE COMPONENTES REUTILIZABLES (TARJETAS, PIN, MODALES)
+   HOTEL NORTE — ESTILOS DE COMPONENTES EJECUTIVOS (TARJETAS, PIN, MODALES)
    Archivo: assets/css/components.css
    ========================================================================== */
 
-/* Tarjetas de habitación en tonos de azul suaves y descansados */
+/* Tarjetas de habitación estilo hotelero de cristal esmerilado */
 .room-card {
-  background: #1a2d4d !important;
-  border: 1px solid #355284 !important;
-  border-radius: 0.5rem;
-  transition: all 0.15s ease;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  background: rgba(13, 22, 40, 0.84) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 176, 106, 0.28) !important;
+  border-radius: 0.65rem;
+  transition: all 0.18s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 .room-card:hover {
-  border-color: #60a5fa !important;
-  background: #233b66 !important;
+  border-color: #d4b06a !important;
+  background: rgba(20, 34, 60, 0.92) !important;
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(212, 176, 106, 0.25);
 }
 .room-libre {
   border-left: 4px solid #38bdf8 !important;
-  background: #1c3154 !important;
-  border-color: #365994 !important;
+  background: rgba(14, 24, 44, 0.84) !important;
+  border-color: rgba(148, 179, 214, 0.30) !important;
 }
 .room-ocupada {
   border-left: 5px solid #3b82f6 !important;
-  background: #1f3f7a !important;
-  border-color: #3b82f6 !important;
+  background: rgba(20, 44, 86, 0.88) !important;
+  border-color: rgba(96, 165, 250, 0.50) !important;
 }
 .room-pendiente {
   border-left: 4px solid #f59e0b !important;
-  background: #2d2629 !important;
-  border-color: #926018 !important;
+  background: rgba(44, 33, 24, 0.88) !important;
+  border-color: rgba(245, 158, 11, 0.55) !important;
 }
 .room-reservada {
   border-left: 5px solid #a855f7 !important;
-  border-top: 1.5px dashed #8b5cf6 !important;
-  border-right: 1.5px dashed #8b5cf6 !important;
-  border-bottom: 1.5px dashed #8b5cf6 !important;
-  background: #231d4d !important;
+  border-top: 1.5px dashed rgba(168, 85, 247, 0.72) !important;
+  border-right: 1.5px dashed rgba(168, 85, 247, 0.72) !important;
+  border-bottom: 1.5px dashed rgba(168, 85, 247, 0.72) !important;
+  background: rgba(31, 23, 64, 0.88) !important;
 }
 .room-reservada:hover {
   border-color: #c084fc !important;
-  background: #2b245e !important;
+  background: rgba(40, 30, 82, 0.94) !important;
 }
 .room-sucia {
   border-left: 4px solid #64748b !important;
-  background: #151e2e !important;
-  border-color: #2d3b4e !important;
+  background: rgba(18, 26, 40, 0.86) !important;
+  border-color: rgba(100, 116, 139, 0.35) !important;
 }
 .room-pasado {
-  border-left: 4px solid #475569 !important;
-  background: #101929 !important;
-  opacity: 0.85;
+  border-left: 4px solid #64748b !important;
+  background: rgba(12, 18, 32, 0.80) !important;
+  opacity: 0.88;
 }
 
 /* Animaciones de alertas y modales ejecutivos */
@@ -90,11 +92,11 @@
   height: 12px;
   border-radius: 50%;
   background: #172742;
-  border: 1.5px solid #3b5988;
+  border: 1.5px solid rgba(212, 176, 106, 0.55);
   transition: all 0.15s ease;
 }
 .pin-dot.filled {
-  background: #3b82f6;
-  border-color: #60a5fa;
+  background: #d4b06a;
+  border-color: #f3dfae;
   transform: scale(1.15);
 }

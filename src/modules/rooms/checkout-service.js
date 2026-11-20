@@ -82,7 +82,7 @@ function ejecutarSalidaHuespedEfectiva() {
     procedencia: habitacionSeleccionada.huesped?.procedencia || '—',
     telefono: habitacionSeleccionada.huesped?.telefono || '—',
     numHuespedes: habitacionSeleccionada.numHuespedes || 1,
-    adultos: habitacionSeleccionada.adultos || habitacionSeleccionada.numHuespedes || 1,
+    adultos: habitacionSeleccionada.adultos ?? habitacionSeleccionada.numHuespedes ?? 1,
     ninos: habitacionSeleccionada.ninos || 0,
     noches: habitacionSeleccionada.noches || 1,
     fechaIngreso: habitacionSeleccionada.fechaIngreso || fechaSeleccionada,
@@ -100,8 +100,8 @@ function ejecutarSalidaHuespedEfectiva() {
     horaSalida: horaSal,
     controlesSalida: cDevueltos,
     toallasSalida: tDevueltas,
-    adultos: habitacionSeleccionada.adultos,
-    ninos: habitacionSeleccionada.ninos,
+    // adultos y ninos ya consolidados arriba
+    // ninos preservado arriba
     detallePersonas: habitacionSeleccionada.detallePersonas || '',
     noAseo: Boolean(habitacionSeleccionada.noAseo),
     noLlegoADormir: Boolean(habitacionSeleccionada.noLlegoADormir),

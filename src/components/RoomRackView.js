@@ -124,14 +124,14 @@ function renderCuadrados() {
       const habsEnPiso = habs.filter(x => x.pisoId === hab.pisoId);
       const capEnPiso = habsEnPiso.reduce((s, x) => s + Number(x.capacidad || 0), 0);
       const headerPiso = document.createElement('div');
-      headerPiso.className = 'col-span-full mt-4 first:mt-0 mb-1 flex items-center justify-between border-b-2 border-slate-300 pb-1.5 text-slate-800';
+      headerPiso.className = 'col-span-full mt-4 first:mt-0 mb-1 flex items-center justify-between px-3.5 py-2 rounded-lg hn-floor-banner';
       headerPiso.innerHTML = `
         <div class="flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-blue-700"></span>
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-900">${hab.piso}</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#d4b06a] shadow-xs"></span>
+          <span class="text-xs font-bold uppercase tracking-widest text-[#f3dfae] hn-font-serif">${hab.piso}</span>
           <span class="text-[11px] text-slate-500 font-medium">(${habsEnPiso.length} Habitaciones · Capacidad: ${capEnPiso} Huéspedes)</span>
         </div>
-        <span class="text-[11px] text-slate-600 font-semibold font-mono">Hotel Norte</span>
+        <span class="text-[11px] text-[#d4b06a] font-semibold tracking-wider uppercase hn-font-serif">Hotel Norte</span>
       `;
       grid.appendChild(headerPiso);
     }
@@ -238,13 +238,16 @@ function renderCuadrados() {
       medio = `
         <div class="flex items-center justify-between text-[11px] text-slate-400">
           <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>
-          <span class="text-[9px] bg-blue-950 text-blue-300 border border-blue-800 px-1 py-0.2 rounded font-semibold font-mono">${adCnt}A${niCnt > 0 ? '+' + niCnt + 'N' : ''}</span>
+          <span class="text-[9px] bg-blue-950 text-blue-200 border border-blue-700/80 px-1 py-0.2 rounded font-semibold font-mono">${adCnt > 0 && niCnt > 0 ? adCnt + 'A+' + niCnt + 'N' : (adCnt > 0 ? adCnt + 'A' : niCnt + 'N')}</span>
         </div>
         <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
         <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
         <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
         <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${reembBadge}</div>
-        <div class="text-[10px] text-slate-300 font-mono truncate mt-0.5">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
+        <div class="flex items-center justify-between gap-1 mt-1">
+          <div class="text-[10px] text-slate-300 font-mono truncate">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
+          ${!esPasado ? `<button type="button" onclick="event.stopPropagation(); abrirCambioHabitacionDirecto(${hab.id})" class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-900/90 hover:bg-purple-700 text-purple-100 border border-purple-500/70 transition" title="Cambiar a este huésped a otra habitación disponible">⇄ Cambiar</button>` : ''}
+        </div>
       `;
     } else {
       const cantEst = (hab.estanciasPasadas || []).length;

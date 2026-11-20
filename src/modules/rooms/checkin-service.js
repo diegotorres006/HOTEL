@@ -19,7 +19,9 @@ function recalcularPersonasCin() {
   const inpAd = document.getElementById('cin-adultos');
   const inpNi = document.getElementById('cin-ninos');
   const inpTot = document.getElementById('cin-num-huespedes');
-  const adultos = Math.max(1, Math.min(15, parseInt(inpAd?.value, 10) || 1));
+  const _ninosTmp = Math.max(0, Math.min(15, parseInt(inpNi?.value, 10) || 0));
+  const _rawAd = parseInt(inpAd?.value, 10);
+  const adultos = Math.max(_ninosTmp > 0 ? 0 : 1, Math.min(15, Number.isNaN(_rawAd) ? 1 : _rawAd));
   const ninos = Math.max(0, Math.min(15, parseInt(inpNi?.value, 10) || 0));
   if (inpTot) inpTot.value = String(adultos + ninos);
   actualizarResumenEstadiaCin();
@@ -34,9 +36,11 @@ function actualizarDetalleFacturaDefaultCin() {
 }
 
 function formatearDetallePersonas(adultos = 1, ninos = 0) {
-  const ad = Math.max(1, parseInt(adultos, 10) || 1);
+  const _rawAdFmt = parseInt(adultos, 10);
+  const ad = Math.max((parseInt(ninos, 10) || 0) > 0 ? 0 : 1, Number.isNaN(_rawAdFmt) ? 1 : _rawAdFmt);
   const ni = Math.max(0, parseInt(ninos, 10) || 0);
   const txtAd = `${ad} ${ad === 1 ? 'adulto' : 'adultos'}`;
+  if (ad === 0 && ni > 0) return `${ni} ${ni === 1 ? 'niño' : 'niños'}`;
   return ni > 0 ? `${txtAd} y ${ni} ${ni === 1 ? 'niño' : 'niños'}` : txtAd;
 }
 
@@ -82,10 +86,11 @@ function recalcularEstadiaCin(recalcularMonto = false) {
     const nuevoTotal = Number(habitacionSeleccionada.tarifa || 0) * noches;
     const inpTotal = document.getElementById('cin-total');
     const inpPag = document.getElementById('cin-pagado');
-    if (inpTotal) inpTotal.value = nuevoTotal.toFixed(2);
+    if (inpTotal) inpTotal.value = Number.isInteger(nuevoTotal) ? String(nuevoTotal) : nuevoTotal.toFixed(2);
     if (inpPag && window._cinAutoSyncPagado) {
       const esRes = fechaSeleccionada > FECHA_HOY;
-      inpPag.value = esRes ? (nuevoTotal * 0.5).toFixed(2) : nuevoTotal.toFixed(2);
+      const valPagIni = esRes ? Math.round(nuevoTotal * 0.5 * 100) / 100 : nuevoTotal;
+      inpPag.value = Number.isInteger(valPagIni) ? String(valPagIni) : valPagIni.toFixed(2);
     }
     calcularDebitoCin();
   }
@@ -104,8 +109,8 @@ function procesarBusquedaCedula(cedula) {
   notifFrec.classList.add('hidden');
   badge.classList.add('hidden');
   btnConf.disabled = false;
-  btnConf.className = 'bg-blue-700 hover:bg-blue-600 text-white font-semibold px-6 py-2 rounded-lg transition text-xs shadow-xs';
-  btnConf.innerText = fechaSeleccionada > FECHA_HOY ? 'Confirmar Reserva' : 'Registrar Ingreso';
+  btnConf.className = 'bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md';
+  btnConf.innerText = fechaSeleccionada > FECHA_HOY ? 'CONFIRMAR RESERVA' : 'REGISTRAR';
 
   if (cedula !== window._ultimaCedulaCheckin) {
     window._ultimaCedulaCheckin = '';
@@ -244,8 +249,8 @@ function abrirModalCheckin(hab, modo) {
   document.getElementById('cin-seccion-dotacion').classList.toggle('hidden', esReserva);
   document.getElementById('cin-titulo-pagos').innerText = esReserva ? 'Liquidación de Anticipo de Reserva' : 'Liquidación de Hospedaje';
   document.getElementById('cin-lbl-pagado').innerText = esReserva ? 'Anticipo Recibido ($)' : 'Valor Pagado ($)';
-  document.getElementById('btn-confirmar-ingreso').innerText = esReserva ? 'Confirmar Reserva' : 'Registrar Ingreso';
-  document.getElementById('btn-confirmar-ingreso').className = 'bg-blue-700 hover:bg-blue-600 text-white font-semibold px-6 py-2 rounded-lg transition text-xs shadow-xs';
+  document.getElementById('btn-confirmar-ingreso').innerText = esReserva ? 'CONFIRMAR RESERVA' : 'REGISTRAR';
+  document.getElementById('btn-confirmar-ingreso').className = 'bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md';
 
   limpiarCamposModalCheckin();
   recalcularEstadiaCin(true);
@@ -306,7 +311,9 @@ async function guardarRegistro() {
 
   const esReserva = fechaSeleccionada > FECHA_HOY;
   const noches = Math.max(1, Math.min(60, parseInt(document.getElementById('cin-noches')?.value, 10) || 1));
-  const adultos = Math.max(1, Math.min(15, parseInt(document.getElementById('cin-adultos')?.value, 10) || 1));
+  const _niCin = Math.max(0, Math.min(15, parseInt(document.getElementById('cin-ninos')?.value, 10) || 0));
+  const _rawAdCin = parseInt(document.getElementById('cin-adultos')?.value, 10);
+  const adultos = Math.max(_niCin > 0 ? 0 : 1, Math.min(15, Number.isNaN(_rawAdCin) ? 1 : _rawAdCin));
   const ninos = Math.max(0, Math.min(15, parseInt(document.getElementById('cin-ninos')?.value, 10) || 0));
   const vieneConCarro = Boolean(document.getElementById('cin-carro-si')?.checked);
   const placa = vieneConCarro ? (document.getElementById('cin-placa')?.value || '').trim().toUpperCase() : '';

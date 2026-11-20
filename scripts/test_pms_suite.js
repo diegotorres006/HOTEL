@@ -1183,9 +1183,142 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 30: Fecha local 00:00-23:59, bloqueo tras Guardar Cambios, limpieza Bar, Cuadre de Caja y operador informativo verificados.');
 
+  // Test 31: Limpieza Check-in, Fondo 4K Ejecutivo, Planilla (cabeceras, 1A/1A+1N/1N, Imprimir abajo, EXTRAS por reingreso) y Cambio Directo de Habitación
+  const cinModalHtml = fs.readFileSync(path.resolve(__dirname, '../views/modals/checkin-modal.html'), 'utf8');
+  assert(!cinModalHtml.includes('(Sistema)'), 'Check-in no debe mostrar (Sistema) en Hora de Ingreso ni Hora de Pago');
+  assert(!cinModalHtml.includes('placeholder="Ingrese número de identificación..."'), 'Check-in no debe mostrar placeholder en Documento de Identidad');
+  assert(!cinModalHtml.includes('Documento de Identidad (Cédula / RUC / Pasaporte) *'), 'Documento de Identidad no debe llevar asterisco *');
+  assert(!cinModalHtml.includes('Hora de Ingreso *') && !cinModalHtml.includes('Hora de Pago *') && !cinModalHtml.includes('Noches de Estadía *'), 'Horas y Noches no deben llevar asterisco *');
+  assert(!cinModalHtml.includes('Huésped Titular') && cinModalHtml.includes('>Nombre</label>'), 'Debe decir solo Nombre sin Huésped Titular');
+  assert(!cinModalHtml.includes('Ciudad / Procedencia') && cinModalHtml.includes('>Procedencia</label>'), 'Debe decir solo Procedencia');
+  assert(!cinModalHtml.includes('Teléfono de Contacto') && cinModalHtml.includes('>Teléfono</label>'), 'Debe decir solo Teléfono');
+  assert(!cinModalHtml.includes('Agregar Observaciones') && cinModalHtml.includes('>Observaciones</label>'), 'Debe decir solo Observaciones');
+  assert(!cinModalHtml.includes('Controles Entregados') && cinModalHtml.includes('>Controles</label>'), 'Debe decir solo Controles');
+  assert(!cinModalHtml.includes('Toallas Entregadas') && cinModalHtml.includes('>Toallas</label>'), 'Debe decir solo Toallas');
+  assert(cinModalHtml.includes('id="cin-seccion-dotacion" class="sm:col-span-5') && cinModalHtml.includes('id="cin-seccion-aseo" class="sm:col-span-7'), 'Controles/Toallas deben ir compactos a la izquierda y el check de Aseo a la derecha');
+  assert(/id="cin-total"[^>]*step="1"/.test(cinModalHtml) && /id="cin-pagado"[^>]*step="1"/.test(cinModalHtml), 'Valor Total y Valor Pagado deben avanzar de $1 en $1 (step="1")');
+  assert(cinModalHtml.includes('REGISTRAR') && !cinModalHtml.includes('Registrar Ingreso'), 'Botón de Check-in debe decir REGISTRAR en mayúsculas');
+
+  const themeCss = fs.readFileSync(path.resolve(__dirname, '../assets/css/theme.css'), 'utf8');
+  assert(themeCss.includes('https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg'), 'Fondo 4K debe aplicarse en todo el sistema (Rack, Planilla y Bar)');
+  assert(themeCss.includes('Playfair Display') && themeCss.includes('Plus Jakarta Sans'), 'Tema ejecutivo debe incorporar tipografía elegante hotelera');
+
+  const wsHtml = ComponentLoader.templates['mount-main-workspace'] || '';
+  assert(wsHtml.includes('>INGRESO</th>') && !wsHtml.includes('INGRESO Y DOTACIÓN'), 'Planilla debe decir solo INGRESO');
+  assert(wsHtml.includes('>INFORMACIÓN</th>') && !wsHtml.includes('INFORMACIÓN DEL HUÉSPED'), 'Planilla debe decir solo INFORMACIÓN');
+  assert(wsHtml.includes('>COBRO</th>') && !wsHtml.includes('LIQUIDACIÓN Y COBRO'), 'Planilla debe decir solo COBRO');
+  assert(wsHtml.includes('>REGISTRO DE SALIDA</th>'), 'Planilla debe mantener REGISTRO DE SALIDA');
+  assert(wsHtml.includes('>TURNO</th>') && !wsHtml.includes('OPERADOR / TURNO'), 'Planilla debe decir solo TURNO');
+  assert(wsHtml.includes('>NOMBRE</th>') && !wsHtml.includes('NOMBRE Y APELLIDOS'), 'Planilla debe decir solo NOMBRE');
+  assert(wsHtml.indexOf('id="planilla-pie-impresion"') > wsHtml.indexOf('</table>'), 'Planilla Diaria e Imprimir Planilla deben ir al final debajo de la tabla');
+
+  assert.strictEqual(formatearCodigoHuespedesTabla(1, 0), '1A');
+  assert.strictEqual(formatearCodigoHuespedesTabla(1, 1), '1A + 1N');
+  assert.strictEqual(formatearCodigoHuespedesTabla(0, 1), '1N');
+  assert.strictEqual(formatearCodigoHuespedesTabla(2, 3), '2A + 3N');
+
+  // Simular habitación "por el momento" (20:00-22:00) + nuevo huésped (22:00-siguiente día) en Planilla
+  const fechaMomento = '2026-12-25';
+  fechaSeleccionada = fechaMomento;
+  filtroActivo = 'todas';
+  filtroPisoActivo = 'todos';
+  filtroTipoActivo = 'todos';
+  const habsMom = obtenerHabitacionesDia(fechaMomento);
+  const habMom3 = habsMom.find(h => h.id === 3);
+  habMom3.estado = 'libre';
+  habMom3.huesped = null;
+  habMom3.estanciasPasadas = [{
+    huesped: 'Huésped 8 a 10 PM',
+    cedula: '0101010101',
+    procedencia: 'Cuenca',
+    telefono: '0991111111',
+    adultos: 1,
+    ninos: 0,
+    numHuespedes: 1,
+    horaEntrada: '20:00',
+    horaPago: '20:00',
+    horaSalida: '22:00',
+    controlesEntrada: 1,
+    toallasEntrada: 2,
+    controlesSalida: 1,
+    toallasSalida: 2,
+    pagado: 20,
+    debito: 0,
+    registradoPor: 'Denis Salazar'
+  }];
+
+  const rowsPlanilla1 = [];
+  const mockTbodyPlan = { innerHTML: '', appendChild: (tr) => rowsPlanilla1.push(tr) };
+  document.getElementById = (id) => (id === 'tbody-hoja-registro' ? mockTbodyPlan : createMockElement());
+  renderTablaHojaRegistro();
+  const idxSep1 = rowsPlanilla1.findIndex(r => r.className === 'row-extras-header');
+  assert(idxSep1 > 0, 'Planilla debe agregar sección EXTRAS al final tras un check-out');
+  const idxMainH3 = rowsPlanilla1.findIndex(r => r.innerHTML.includes('Huésped 8 a 10 PM'));
+  assert(idxMainH3 >= 0 && idxMainH3 < idxSep1, 'La 1ª estancia (8 a 10) debe permanecer en la fila principal de la Hab #03');
+  assert(rowsPlanilla1[idxMainH3].innerHTML.includes('>1A<'), 'La fila de 1 adulto debe mostrar 1A');
+  const idxExtraH3Libre = rowsPlanilla1.findIndex((r, i) => i > idxSep1 && r.innerHTML.includes('#03') && r.innerHTML.includes('EXTRA'));
+  assert(idxExtraH3Libre > idxSep1, 'Tras liberar la Hab #03 debe aparecer al final en EXTRAS como Disponible');
+
+  // Ahora llega el 2º huésped (22:00 al siguiente día) con 1 adulto y 1 niño
+  habMom3.estado = 'ocupada';
+  habMom3.huesped = { nombre: 'Huésped 10 PM Noche', cedula: '0102020202', procedencia: 'Quito', telefono: '0992222222', obs: '' };
+  habMom3.adultos = 1;
+  habMom3.ninos = 1;
+  habMom3.numHuespedes = 2;
+  habMom3.horaEntrada = '22:00';
+  habMom3.pagado = 30;
+  habMom3.debito = 0;
+
+  rowsPlanilla1.length = 0;
+  renderTablaHojaRegistro();
+  const idxSep2 = rowsPlanilla1.findIndex(r => r.className === 'row-extras-header');
+  const idxMain2 = rowsPlanilla1.findIndex(r => r.innerHTML.includes('Huésped 8 a 10 PM'));
+  const idxExtra2 = rowsPlanilla1.findIndex((r, i) => i > idxSep2 && r.innerHTML.includes('Huésped 10 PM Noche'));
+  assert(idxMain2 >= 0 && idxMain2 < idxSep2, 'Huésped 1 (8-10) permanece en su fila original');
+  assert(idxExtra2 > idxSep2 && rowsPlanilla1[idxExtra2].innerHTML.includes('1A + 1N') && rowsPlanilla1[idxExtra2].innerHTML.includes('EXTRA'), 'Huésped 2 aparece al final en EXTRAS con desglose 1A + 1N');
+
+  // Verificar botón directo "⇄ Cambiar" en tarjeta Rack + traslado de 2p (#10) a 1p (#56) al día siguiente
+  iniciarSesion(empDenis, new Date());
+  const fechaHoyTr = '2026-12-26';
+  const fechaManTr = '2026-12-27';
+  fechaSeleccionada = fechaHoyTr;
+  const h10Tr = obtenerHabitacionesDia(fechaHoyTr).find(h => h.id === 10);
+  h10Tr.estado = 'ocupada';
+  h10Tr.huesped = { nombre: 'Viajero Solo', cedula: '0105554443', procedencia: 'Ambato', telefono: '0993334445', fechaIngreso: fechaHoyTr, fechaSalida: '2026-12-28', obs: '' };
+  h10Tr.noches = 2;
+  h10Tr.adultos = 1;
+  h10Tr.ninos = 0;
+  h10Tr.numHuespedes = 1;
+  h10Tr.tarifa = 30;
+  h10Tr.pagado = 60;
+  h10Tr.debito = 0;
+  sincronizarEstanciaMultiDia(h10Tr, fechaHoyTr, 2);
+
+  const rackCardsTr = [];
+  const mockGridTr = { innerHTML: '', appendChild: (c) => rackCardsTr.push(c) };
+  document.getElementById = (id) => (id === 'grid-habitaciones' ? mockGridTr : createMockElement());
+  renderCuadrados();
+  const card10Tr = rackCardsTr.find(c => typeof c.innerHTML === 'string' && c.innerHTML.includes('#10'));
+  assert(card10Tr && card10Tr.innerHTML.includes('abrirCambioHabitacionDirecto(10)'), 'Tarjeta ocupada en Rack debe mostrar botón directo ⇄ Cambiar');
+
+  fechaSeleccionada = fechaManTr;
+  const h10Man = obtenerHabitacionesDia(fechaManTr).find(h => h.id === 10);
+  const resTr56 = ejecutarCambioHabitacionActiva(h10Man, 56, fechaManTr, 'nueva');
+  assert(resTr56 && resTr56.id === 56, 'Debe trasladar al huésped a la habitación individual #56');
+  assert.strictEqual(obtenerHabitacionesDia(fechaHoyTr).find(h => h.id === 10).estado, 'ocupada', 'Día 1 en Hab #10 se mantiene intacto');
+  assert.strictEqual(obtenerHabitacionesDia(fechaManTr).find(h => h.id === 10).estado, 'libre', 'Hab #10 (2 personas) queda liberada el día 2');
+  const h56Man = obtenerHabitacionesDia(fechaManTr).find(h => h.id === 56);
+  assert.strictEqual(h56Man.estado, 'ocupada');
+  assert.strictEqual(h56Man.huesped.nombre, 'Viajero Solo');
+  assert.strictEqual(h56Man.adultos, 1);
+  assert.strictEqual(h56Man.tarifa, 25);
+  document.getElementById = (id) => createMockElement();
+  fechaSeleccionada = FECHA_HOY;
+  console.log('✓ Test 31: Check-in limpio, diseño ejecutivo 4K, Planilla (cabeceras, 1A+1N, Imprimir al final, EXTRAS) y botón directo Cambiar Habitación verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (30/30) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (31/31) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

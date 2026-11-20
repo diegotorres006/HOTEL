@@ -1,59 +1,109 @@
 /* ==========================================================================
-   HOTEL NORTE — TEMA CORPORATIVO AZUL MARINO / PIZARRA (DESCANSO VISUAL)
+   HOTEL NORTE — TEMA EJECUTIVO HOTELERO (OBSIDIANA, ORO CHAMPÁN & CRISTAL)
    Archivo: assets/css/theme.css
    ========================================================================== */
 
 :root {
-  --hn-bg-body: #040812;
-  --hn-bg-surface: #172845;
-  --hn-bg-subtle: #081020;
-  --hn-bg-elevated: #1e3357;
-  --hn-bg-input: #0c1628;
-  --hn-border-primary: #314b78;
-  --hn-border-input: #36568a;
+  --hn-bg-body: #070b14;
+  --hn-bg-surface: rgba(12, 19, 34, 0.84);
+  --hn-bg-surface-solid: #0f182b;
+  --hn-bg-subtle: rgba(8, 13, 25, 0.88);
+  --hn-bg-elevated: rgba(20, 30, 50, 0.90);
+  --hn-bg-input: rgba(8, 13, 24, 0.94);
+  --hn-border-primary: rgba(212, 176, 106, 0.28);
+  --hn-border-subtle: rgba(148, 163, 184, 0.22);
+  --hn-border-input: rgba(212, 176, 106, 0.34);
+  --hn-accent-gold: #d4b06a;
+  --hn-accent-gold-soft: #f1d9a0;
   --hn-accent-blue: #3b82f6;
-  --hn-text-primary: #f1f5f9;
-  --hn-text-secondary: #cbd5e1;
-  --hn-text-muted: #94a3b8;
+  --hn-text-primary: #f5f7fb;
+  --hn-text-secondary: #dce4f0;
+  --hn-text-muted: #a6b5cc;
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--hn-bg-body);
+  background: rgba(7, 11, 20, 0.9);
 }
 ::-webkit-scrollbar-thumb {
-  background: #263b5e;
-  border-radius: 3px;
+  background: rgba(212, 176, 106, 0.35);
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b5988;
+  background: rgba(212, 176, 106, 0.6);
 }
 
 body {
   background-color: var(--hn-bg-body) !important;
-  color: #dbeafe !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-image:
+    linear-gradient(160deg, rgba(6, 10, 20, 0.68) 0%, rgba(10, 16, 30, 0.78) 52%, rgba(6, 10, 18, 0.84) 100%),
+    url('https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg') !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+  color: var(--hn-text-secondary) !important;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -0.005em;
 }
 
-/* Adaptación de superficies a gama azul corporativa descansada */
+.hn-font-serif {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif !important;
+}
+
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cabecera y barras principales con efecto cristal ejecutivo */
+header,
+#barra-fechas,
+#mount-filter-toolbar > section {
+  background-color: rgba(9, 15, 28, 0.84) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: var(--hn-border-primary) !important;
+}
+
+/* Encabezados de piso en el Rack */
+.hn-floor-banner {
+  background: linear-gradient(90deg, rgba(11, 18, 34, 0.88) 0%, rgba(19, 30, 52, 0.78) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 176, 106, 0.34);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* Adaptación de superficies a gama hotelera ejecutiva */
 .bg-white {
   background-color: var(--hn-bg-surface) !important;
-  color: #e2e8f0 !important;
+  color: var(--hn-text-secondary) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
+
+/* Modales sólidos de alta legibilidad sobre fondo 4K */
+.fixed .bg-white {
+  background-color: var(--hn-bg-surface-solid) !important;
+  border-color: rgba(212, 176, 106, 0.34) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
 .bg-slate-50 {
   background-color: var(--hn-bg-subtle) !important;
   color: var(--hn-text-secondary) !important;
 }
 .bg-slate-100 {
   background-color: var(--hn-bg-elevated) !important;
-  color: #dbeafe !important;
+  color: var(--hn-text-primary) !important;
 }
 .bg-slate-200\/70 {
-  background-color: #101e36 !important;
-  color: #93c5fd !important;
+  background-color: rgba(16, 28, 48, 0.9) !important;
+  color: #cbd5e1 !important;
 }
 .border-slate-200,
 .border-slate-300,
@@ -70,10 +120,10 @@ body {
 }
 .text-slate-500,
 .text-slate-400 {
-  color: #64748b !important;
+  color: #8b9bb4 !important;
 }
 
-/* Controles de formulario */
+/* Controles de formulario elegantes */
 input,
 select,
 textarea {
@@ -83,11 +133,11 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #475569 !important;
+  color: #5b6d8a !important;
 }
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: var(--hn-accent-blue) !important;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+  border-color: var(--hn-accent-gold) !important;
+  box-shadow: 0 0 0 2px rgba(212, 176, 106, 0.22) !important;
 }

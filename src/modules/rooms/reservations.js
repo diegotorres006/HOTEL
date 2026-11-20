@@ -333,6 +333,19 @@ function abrirModalCambiarHab() {
   document.getElementById('modal-cambiar-hab')?.classList.remove('hidden');
 }
 
+function abrirCambioHabitacionDirecto(habId) {
+  if (!sesionActiva || !sesionActiva.empleado) {
+    if (typeof abrirModalLoginEmpleado === 'function') abrirModalLoginEmpleado();
+    return false;
+  }
+  const habsDia = obtenerHabitacionesDia(fechaSeleccionada);
+  const hab = habsDia.find(h => Number(h.id) === Number(habId));
+  if (!hab || (hab.estado !== 'ocupada' && hab.estado !== 'reservada')) return false;
+  habitacionSeleccionada = hab;
+  abrirModalCambiarHab();
+  return true;
+}
+
 function cambiarHabitacionDesdeDetalleReserva() {
   abrirModalCambiarHab();
 }
@@ -357,8 +370,9 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   const habsDia = obtenerHabitacionesDia(fechaRef);
   const habOrigen = habsDia.find(h => h.id === habActual.id) || habActual;
   const habDestino = habsDia.find(h => h.id === destId);
-  const destinoInfo = DISTRIBUCION_HOTEL_NORTE.find(d => d.id === destId);
-  const origenInfo = DISTRIBUCION_HOTEL_NORTE.find(d => d.id === habOrigen.id);
+  const catalogoCfg = typeof obtenerHabitacionesConfig === 'function' ? obtenerHabitacionesConfig() : DISTRIBUCION_HOTEL_NORTE;
+  const destinoInfo = catalogoCfg.find(d => d.id === destId);
+  const origenInfo = catalogoCfg.find(d => d.id === habOrigen.id);
 
   if (!habDestino) return null;
 
@@ -398,6 +412,17 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
     ? { ...habOrigen.huesped, fechaCambioHabitacion: fechaRef, habitacionAnterior: habOrigen.numero }
     : null;
   habDestino.noches = nochesRestantes;
+  habDestino.fechaIngreso = fechaRef;
+  habDestino.fechaSalida = typeof sumarDiasISO === 'function' ? sumarDiasISO(fechaRef, nochesRestantes) : nextDay(fechaRef);
+  habDestino.adultos = habOrigen.adultos !== undefined ? habOrigen.adultos : (habOrigen.numHuespedes || 1);
+  habDestino.ninos = Number(habOrigen.ninos || 0);
+  habDestino.numHuespedes = habOrigen.numHuespedes || (Number(habDestino.adultos) + habDestino.ninos);
+  habDestino.detallePersonas = habOrigen.detallePersonas || '';
+  habDestino.vieneConCarro = Boolean(habOrigen.vieneConCarro);
+  habDestino.placa = habOrigen.placa || '';
+  habDestino.observacionesHuesped = habOrigen.observacionesHuesped || '';
+  habDestino.horaEntrada = habOrigen.horaEntrada || habOrigen.horaRegistro || null;
+  habDestino.horaPago = habOrigen.horaPago || habOrigen.horaRegistro || null;
   habDestino.tarifa = tarifaFinal;
   habDestino.pagado = Math.round((Number(habOrigen.pagado) || 0) * 100) / 100;
   habDestino.debito = nuevoDebito;

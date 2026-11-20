@@ -1,7 +1,7 @@
 <!-- COMPONENTE MODAL: Ficha de Detalle de Habitación (views/modals/room-detail-modal.html) -->
 <div id="modal-detalle-hab" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
-  <div class="bg-white border border-slate-300 w-full max-w-lg rounded-xl shadow-2xl overflow-hidden modal-animate-in">
-    <div class="bg-slate-900 px-6 py-4 flex justify-between items-center text-white">
+  <div class="bg-white border border-slate-300 w-full max-w-xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] modal-animate-in">
+    <div class="bg-slate-900 px-6 py-4 flex justify-between items-center text-white shrink-0">
       <div class="flex items-center gap-3">
         <span id="det-hab-num" class="bg-blue-700 text-white font-mono font-bold text-base px-3 py-1 rounded">#01</span>
         <div>
@@ -14,7 +14,7 @@
       </button>
     </div>
 
-    <div class="p-6 space-y-4 text-xs text-slate-700">
+    <div class="p-6 space-y-4 text-xs text-slate-700 overflow-y-auto flex-1">
       <div id="det-aviso-pasado-bloqueado" class="hidden bg-amber-950/70 border-l-4 border-l-amber-500 border border-amber-800 p-3 rounded-lg text-amber-200">
         <strong class="uppercase block font-bold text-[11px]">Registro Histórico Cerrado — Solo Lectura</strong>
         <span class="text-[11px]">No se admiten modificaciones sobre registros de fechas anteriores.</span>
@@ -215,7 +215,7 @@
         </button>
         <div class="flex gap-2 flex-wrap justify-end">
           <button id="btn-det-hacer-checkin" onclick="iniciarCheckinDesdeDetalleReserva()" class="hidden bg-emerald-700 hover:bg-emerald-600 text-white font-semibold px-3.5 py-2 rounded-lg text-xs transition">Registrar Check-in Ahora</button>
-          <button id="btn-det-cambiar-hab" onclick="cambiarHabitacionDesdeDetalleReserva()" class="hidden bg-purple-700 hover:bg-purple-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Cambiar Habitación</button>
+          <button id="btn-det-cambiar-hab" onclick="cambiarHabitacionDesdeDetalleReserva()" class="hidden bg-purple-700 hover:bg-purple-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition shadow-xs">⇄ Cambiar Habitación</button>
           <button id="btn-det-agregar-lavanderia" onclick="abrirModalLavanderiaDesdeDetalle()" class="hidden bg-sky-700 hover:bg-sky-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">+ Lavandería</button>
           <button id="btn-det-agregar-prestamo" onclick="abrirModalPrestamoDesdeDetalle()" class="hidden bg-amber-700 hover:bg-amber-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">+ Préstamo / Pedido</button>
           <button id="btn-det-reembolso" onclick="abrirModalReembolsoDesdeDetalle()" class="hidden bg-rose-700 hover:bg-rose-600 text-white font-semibold px-3 py-2 rounded-lg text-xs transition">Reembolso / Devolución</button>
