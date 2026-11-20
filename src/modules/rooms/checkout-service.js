@@ -104,6 +104,8 @@ function ejecutarSalidaHuespedEfectiva() {
     // ninos preservado arriba
     detallePersonas: habitacionSeleccionada.detallePersonas || '',
     noAseo: Boolean(habitacionSeleccionada.noAseo),
+    esMomento: Boolean(habitacionSeleccionada.esMomento),
+    horaRetiroPrevista: habitacionSeleccionada.horaRetiroPrevista || '',
     noLlegoADormir: Boolean(habitacionSeleccionada.noLlegoADormir),
     estadoRevisionAusencia: habitacionSeleccionada.estadoRevisionAusencia || '',
     totalEstadia: habitacionSeleccionada.totalEstadia ?? null,
@@ -154,6 +156,8 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.tarifaCobrada = null;
   habitacionSeleccionada.totalEstadia = null;
   habitacionSeleccionada.noAseo = false;
+  habitacionSeleccionada.esMomento = false;
+  habitacionSeleccionada.horaRetiroPrevista = '';
   habitacionSeleccionada.noLlegoADormir = false;
   habitacionSeleccionada.estadoRevisionAusencia = '';
   habitacionSeleccionada.vieneConCarro = false;

@@ -82,8 +82,11 @@ function crearFilaActualHabitacionTabla(hab, descripcionHtml, esExtra = false) {
   const detPersTabla = hab.detallePersonas || (typeof formatearDetallePersonas === 'function'
     ? formatearDetallePersonas(adVal, niVal)
     : `${adVal} ${adVal === 1 ? 'adulto' : 'adultos'}${niVal > 0 ? ' y ' + niVal + (niVal === 1 ? ' niño' : ' niños') : ''}`);
+  const lineaVigenciaTabla = hab.esMomento
+    ? `<div class="text-[9.5px] font-bold font-mono text-teal-300">Momento · Retira: ${hab.horaRetiroPrevista || 'Hoy'}</div>`
+    : `<div class="text-[9.5px] font-normal font-mono text-sky-300">Hasta: ${fSalTxt} (${hab.noches || 1}n)</div>`;
   const nombre = hab.huesped
-    ? `<div>${hab.huesped.nombre}</div><div class="text-[10px] font-semibold text-blue-300">${detPersTabla}</div><div class="text-[9.5px] font-normal font-mono text-sky-300">Hasta: ${fSalTxt} (${hab.noches || 1}n)</div>`
+    ? `<div>${hab.huesped.nombre}</div><div class="text-[10px] font-semibold text-blue-300">${detPersTabla}</div>${lineaVigenciaTabla}`
     : (esReserva ? (hab.origenBooking ? 'Reserva Booking' : 'Reserva Interna') : 'Disponible');
   const cedula = hab.huesped ? hab.huesped.cedula : '—';
   const procedencia = hab.huesped ? (hab.huesped.procedencia || '—') : '—';

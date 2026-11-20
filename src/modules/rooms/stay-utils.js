@@ -101,7 +101,7 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
   }
   habOrigen.noches = totalNoches;
   habOrigen.fechaIngreso = fechaInicio;
-  habOrigen.fechaSalida = sumarDiasISO(fechaInicio, totalNoches);
+  habOrigen.fechaSalida = habOrigen.esMomento ? fechaInicio : sumarDiasISO(fechaInicio, totalNoches);
   habOrigen.esContinuacionEstancia = false;
   habOrigen.venceHoy = totalNoches === 1;
 

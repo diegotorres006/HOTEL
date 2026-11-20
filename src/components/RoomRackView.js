@@ -12,48 +12,36 @@ function actualizarContadoresCatalogoUI(listaConfig = null) {
   const res = calcularResumenCatalogoHabitaciones(cfg);
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
 
-  setTxt('fp-todos', `Todos (${res.totalHabitaciones})`);
-  setTxt('fp-pb', `Planta Baja (${res.pisos.pb?.cantidadHabitaciones ?? 0})`);
-  setTxt('fp-piso1', `1° Piso (${res.pisos.piso1?.cantidadHabitaciones ?? 0})`);
-  setTxt('fp-piso2', `2° Piso (${res.pisos.piso2?.cantidadHabitaciones ?? 0})`);
-  setTxt('fp-piso3', `3° Piso (${res.pisos.piso3?.cantidadHabitaciones ?? 0})`);
-
-  setTxt('ft-todos', `Todos (${res.tipos.todos ?? 0})`);
-  setTxt('ft-individual', `Individual · 1 Pers. (${res.tipos.individual ?? 0})`);
-  setTxt('ft-matrimonial', `Matrimonial · 2 Pers. (${res.tipos.matrimonial ?? 0})`);
-  setTxt('ft-doble', `Doble Twin · 2 Pers. (${res.tipos.doble ?? 0})`);
-  setTxt('ft-triple', `Triple · 3 Pers. (${res.tipos.triple ?? 0})`);
-  setTxt('ft-cuadruple', `Cuádruple · 4 Pers. (${res.tipos.cuadruple ?? 0})`);
-  setTxt('ft-quintuple', `Quíntuple · 5 Pers. (${res.tipos.quintuple ?? 0})`);
-
   setTxt('planilla-resumen-capacidad', `Hotel Norte · Registro Oficial de Recepción (${res.totalHabitaciones} Habitaciones · Capacidad: ${res.capacidadTotal} Personas)`);
   setTxt('rehab-total-habs-hint', `Se muestran las ${res.totalHabitaciones} habitaciones del Hotel Norte con su piso, tipo, baño, capacidad y estado actual.`);
 }
 
 function filtrarPiso(pisoId) {
-  filtroPisoActivo = pisoId;
-  const botonesPiso = ['todos', 'pb', 'piso1', 'piso2', 'piso3'];
+  filtroPisoActivo = (pisoId !== 'todos' && filtroPisoActivo === pisoId) ? 'todos' : pisoId;
+  const botonesPiso = ['pb', 'piso1', 'piso2', 'piso3'];
   botonesPiso.forEach(id => {
     const btn = document.getElementById('fp-' + id);
     if (!btn) return;
-    btn.className = (id === pisoId)
-      ? 'px-2.5 py-1 rounded-md bg-slate-900 text-white font-semibold text-xs transition shadow-2xs'
-      : 'px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition';
+    btn.className = (id === filtroPisoActivo)
+      ? 'px-2.5 py-1 rounded-md bg-blue-800 text-white border border-blue-500 font-semibold text-xs transition shadow-2xs cursor-pointer'
+      : 'px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer';
   });
   renderCuadrados();
+  if (modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
 }
 
 function filtrarTipo(tipoId) {
-  filtroTipoActivo = tipoId;
-  const botonesTipo = ['todos', 'individual', 'matrimonial', 'doble', 'triple', 'cuadruple', 'quintuple'];
+  filtroTipoActivo = (tipoId !== 'todos' && filtroTipoActivo === tipoId) ? 'todos' : tipoId;
+  const botonesTipo = ['individual', 'matrimonial', 'doble', 'triple', 'cuadruple', 'quintuple'];
   botonesTipo.forEach(id => {
     const btn = document.getElementById('ft-' + id);
     if (!btn) return;
-    btn.className = (id === tipoId)
-      ? 'px-2.5 py-1 rounded-md bg-blue-900 text-white font-semibold text-xs transition shadow-2xs'
-      : 'px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition';
+    btn.className = (id === filtroTipoActivo)
+      ? 'px-2.5 py-1 rounded-md bg-blue-800 text-white border border-blue-500 font-semibold text-xs transition shadow-2xs cursor-pointer'
+      : 'px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer';
   });
   renderCuadrados();
+  if (modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
 }
 
 /**
@@ -331,6 +319,9 @@ function renderCuadrados() {
         const detPers = hab.detallePersonas || `${adCnt} ${adCnt === 1 ? 'adulto' : 'adultos'}${niCnt > 0 ? ' y ' + niCnt + (niCnt === 1 ? ' niño' : ' niños') : ''}`;
         const tarifaTxt = hab.totalEstadia ? ` · $${Number(hab.totalEstadia).toFixed(2)}` : '';
         const modTxt = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
+        const vigenciaTxt = hab.esMomento
+          ? `<span class="bg-teal-900/95 text-teal-200 border border-teal-400/80 px-1 py-0.2 rounded text-[9px] font-extrabold uppercase">MOMENTO · Retira ${hab.horaRetiroPrevista || 'Hoy'}</span>`
+          : `Hasta: ${fSalTxt} (${nNoches}n)`;
         medio = `
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>
@@ -339,7 +330,7 @@ function renderCuadrados() {
           <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
           <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
           <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
-          <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${reembBadge}</div>
+          <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">${vigenciaTxt}${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${reembBadge}</div>
           <div class="flex items-center justify-between gap-1 mt-1">
             <div class="text-[10px] text-slate-300 font-mono truncate">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
             ${!esPasado ? `<button type="button" onclick="event.stopPropagation(); abrirCambioHabitacionDirecto(${hab.id})" class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-900/90 hover:bg-purple-700 text-purple-100 border border-purple-500/70 transition" title="Cambiar a este huésped a otra habitación disponible">⇄ Cambiar</button>` : ''}

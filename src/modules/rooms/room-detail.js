@@ -75,7 +75,9 @@ function abrirModalDetalle(hab, contexto) {
   const elFechaSal = document.getElementById('det-fecha-salida');
   if (elFechaSal) {
     const salFmt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fechaSal) : fechaSal;
-    elFechaSal.innerText = `${salFmt} (${nNoches} ${nNoches === 1 ? 'noche' : 'noches'})`;
+    elFechaSal.innerText = hab.esMomento
+      ? `Hoy · Momento (Retirada: ${hab.horaRetiroPrevista || '—'})`
+      : `${salFmt} (${nNoches} ${nNoches === 1 ? 'noche' : 'noches'})`;
   }
 
   const elDetSalida = document.getElementById('det-hora-salida');

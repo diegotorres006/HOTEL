@@ -44,11 +44,25 @@ function formatearDetallePersonas(adultos = 1, ninos = 0) {
   return ni > 0 ? `${txtAd} y ${ni} ${ni === 1 ? 'niño' : 'niños'}` : txtAd;
 }
 
+function seleccionarAseoCin(deseaAseo) {
+  const chk = document.getElementById('cin-no-aseo');
+  if (chk) chk.checked = !deseaAseo;
+  const rSi = document.getElementById('cin-aseo-si');
+  const rNo = document.getElementById('cin-aseo-no');
+  if (rSi) rSi.checked = Boolean(deseaAseo);
+  if (rNo) rNo.checked = !deseaAseo;
+  actualizarEstadoCheckAseoCin();
+}
+
 function actualizarEstadoCheckAseoCin() {
   const chk = document.getElementById('cin-no-aseo');
+  const noAseo = Boolean(chk && chk.checked);
+  const rSi = document.getElementById('cin-aseo-si');
+  const rNo = document.getElementById('cin-aseo-no');
+  if (rSi) rSi.checked = !noAseo;
+  if (rNo) rNo.checked = noAseo;
   const badge = document.getElementById('cin-aseo-estado-badge');
   if (!badge) return;
-  const noAseo = Boolean(chk && chk.checked);
   if (noAseo) {
     badge.innerText = 'NO ASEO (No limpiar)';
     badge.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-rose-100 text-rose-800 border border-rose-300';
@@ -58,10 +72,144 @@ function actualizarEstadoCheckAseoCin() {
   }
 }
 
+function parseHoraAMinutosCin(horaStr) {
+  const m = String(horaStr || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const hh = parseInt(m[1], 10);
+  const mm = parseInt(m[2], 10);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  return hh * 60 + mm;
+}
+
+function formatearMinutosAHoraCin(totalMin) {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.floor(totalMin)));
+  const hh = String(Math.floor(clamped / 60)).padStart(2, '0');
+  const mm = String(clamped % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function calcularHoraRetiroSugeridaCin(horasSumar = 2, horaBaseStr = null) {
+  const ahoraStr = horaBaseStr || (typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date()));
+  const minActual = parseHoraAMinutosCin(ahoraStr);
+  if (minActual === null) return '23:59';
+  const target = Math.min(23 * 60 + 59, minActual + Math.max(1, Number(horasSumar || 2)) * 60);
+  return formatearMinutosAHoraCin(target);
+}
+
+/**
+ * Valida la hora de retirada de un hospedaje por momento:
+ * - Debe tener formato HH:MM válido
+ * - Debe ser estrictamente posterior a la hora actual del sistema (y a la hora de ingreso)
+ * - Dentro del mismo día (hasta 23:59)
+ */
+function validarHoraRetiroMomento(horaRetiroStr, horaReferenciaOpcional = null) {
+  const hClean = String(horaRetiroStr || '').trim();
+  if (!hClean) {
+    return { valido: false, mensaje: 'Debe ingresar la hora de retirada para la estadía por momento.' };
+  }
+  const minRet = parseHoraAMinutosCin(hClean);
+  if (minRet === null) {
+    return { valido: false, mensaje: 'La hora de retirada ingresada no tiene un formato válido (HH:MM).' };
+  }
+
+  const horaAhoraStr = horaReferenciaOpcional || (typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date()));
+  const minAhora = parseHoraAMinutosCin(horaAhoraStr);
+  const horaIngresoUI = horaReferenciaOpcional ? null : document.getElementById('cin-hora-entrada')?.value;
+  const minIngreso = parseHoraAMinutosCin(horaIngresoUI);
+
+  let minRef = minAhora;
+  let refStr = horaAhoraStr;
+  if (minIngreso !== null && (minRef === null || minIngreso > minRef)) {
+    minRef = minIngreso;
+    refStr = horaIngresoUI;
+  }
+
+  if (minRef !== null && minRet <= minRef) {
+    return {
+      valido: false,
+      mensaje: `La hora de retirada (${hClean}) no puede ser igual ni anterior a la hora actual (${refStr}). Ingrese una hora posterior dentro del día de hoy.`
+    };
+  }
+  return { valido: true, hora: formatearMinutosAHoraCin(minRet) };
+}
+
+function validarHoraRetiroMomentoUI() {
+  const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
+  const errEl = document.getElementById('cin-hora-retiro-error');
+  const inp = document.getElementById('cin-hora-retiro');
+  if (!esMom) {
+    if (errEl) { errEl.classList.add('hidden'); errEl.innerText = ''; }
+    return { valido: true };
+  }
+  const res = validarHoraRetiroMomento(inp?.value || '');
+  if (errEl) {
+    if (res.valido) {
+      errEl.classList.add('hidden');
+      errEl.innerText = '';
+    } else {
+      errEl.innerText = res.mensaje;
+      errEl.classList.remove('hidden');
+    }
+  }
+  const elSalida = document.getElementById('cin-fecha-salida-txt');
+  if (elSalida && res.valido) {
+    elSalida.innerText = `Hoy · ${res.hora}`;
+  }
+  actualizarResumenEstadiaCin();
+  return res;
+}
+
+function sumarHorasMomentoCin(horas) {
+  const inp = document.getElementById('cin-hora-retiro');
+  if (!inp) return;
+  const sugerida = calcularHoraRetiroSugeridaCin(horas);
+  inp.value = sugerida;
+  validarHoraRetiroMomentoUI();
+}
+
+function toggleModoMomentoCin(esMomento) {
+  const activo = Boolean(esMomento);
+  const chk = document.getElementById('cin-es-momento');
+  const rSi = document.getElementById('cin-momento-si');
+  const rNo = document.getElementById('cin-momento-no');
+  const wrapHora = document.getElementById('cin-momento-hora-wrap');
+  const inpHora = document.getElementById('cin-hora-retiro');
+  const inpNoches = document.getElementById('cin-noches');
+  const errEl = document.getElementById('cin-hora-retiro-error');
+
+  if (chk) chk.checked = activo;
+  if (rSi) rSi.checked = activo;
+  if (rNo) rNo.checked = !activo;
+  if (wrapHora) wrapHora.classList.toggle('hidden', !activo);
+
+  if (activo) {
+    if (inpNoches) {
+      inpNoches.value = '1';
+      inpNoches.readOnly = true;
+    }
+    const ahoraStr = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
+    if (inpHora) {
+      inpHora.min = ahoraStr;
+      if (!inpHora.value || !validarHoraRetiroMomento(inpHora.value, ahoraStr).valido) {
+        inpHora.value = calcularHoraRetiroSugeridaCin(2, ahoraStr);
+      }
+    }
+    validarHoraRetiroMomentoUI();
+  } else {
+    if (inpNoches) inpNoches.readOnly = false;
+    if (inpHora) inpHora.value = '';
+    if (errEl) { errEl.classList.add('hidden'); errEl.innerText = ''; }
+    recalcularEstadiaCin(false);
+  }
+  actualizarResumenEstadiaCin();
+}
+
 function actualizarResumenEstadiaCin() {
   const adultos = Math.max(1, parseInt(document.getElementById('cin-adultos')?.value, 10) || 1);
   const ninos = Math.max(0, parseInt(document.getElementById('cin-ninos')?.value, 10) || 0);
   const noches = Math.max(1, parseInt(document.getElementById('cin-noches')?.value, 10) || 1);
+  const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
+  const horaRet = (document.getElementById('cin-hora-retiro')?.value || '').trim();
   const pTxt = formatearDetallePersonas(adultos, ninos);
   const badgeEl = document.getElementById('cin-personas-detalle-badge');
   if (badgeEl) {
@@ -69,18 +217,26 @@ function actualizarResumenEstadiaCin() {
   }
   const resEl = document.getElementById('cin-resumen-calculo');
   if (resEl) {
-    const nTxt = `${noches} ${noches === 1 ? 'noche' : 'noches'}`;
     const tarifaBase = habitacionSeleccionada ? Number(habitacionSeleccionada.tarifa || 0) : 0;
-    resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)}/noche (Tarifa ajustable)`;
+    if (esMom) {
+      resEl.innerText = `${pTxt} · Momento (Hoy${horaRet ? ' hasta ' + horaRet : ''}) · Tarifa ajustable`;
+    } else {
+      const nTxt = `${noches} ${noches === 1 ? 'noche' : 'noches'}`;
+      resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)}/noche (Tarifa ajustable)`;
+    }
   }
 }
 
 function recalcularEstadiaCin(recalcularMonto = false) {
+  const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
   const inpNoches = document.getElementById('cin-noches');
-  const noches = Math.max(1, Math.min(60, parseInt(inpNoches?.value, 10) || 1));
-  const fechaSalida = sumarDiasISO(fechaSeleccionada, noches);
+  const noches = esMom ? 1 : Math.max(1, Math.min(60, parseInt(inpNoches?.value, 10) || 1));
+  const fechaSalida = esMom ? fechaSeleccionada : sumarDiasISO(fechaSeleccionada, noches);
   const elSalida = document.getElementById('cin-fecha-salida-txt');
-  if (elSalida) elSalida.innerText = formatearFechaCortaDMY(fechaSalida);
+  if (elSalida) {
+    const horaRet = (document.getElementById('cin-hora-retiro')?.value || '').trim();
+    elSalida.innerText = esMom ? `Hoy${horaRet ? ' · ' + horaRet : ''}` : formatearFechaCortaDMY(fechaSalida);
+  }
 
   if (recalcularMonto && habitacionSeleccionada) {
     const nuevoTotal = Number(habitacionSeleccionada.tarifa || 0) * noches;
@@ -222,6 +378,8 @@ function guardarOActualizarClienteEnBD(datos) {
     vieneConCarro: Boolean(datos.vieneConCarro),
     placa: placaLimpia,
     noAseo: Boolean(datos.noAseo),
+    esMomento: Boolean(datos.esMomento),
+    horaRetiroPrevista: datos.horaRetiroPrevista || '',
     observaciones: obsLimpia,
     modoFactura: datos.modoFactura || 'ninguna',
     operador: datos.operador || '',
@@ -464,7 +622,8 @@ function limpiarCamposModalCheckin() {
   if (document.getElementById('cin-carro-no')) document.getElementById('cin-carro-no').checked = true;
   if (document.getElementById('cin-carro-si')) document.getElementById('cin-carro-si').checked = false;
   if (document.getElementById('cin-no-aseo')) document.getElementById('cin-no-aseo').checked = false;
-  actualizarEstadoCheckAseoCin();
+  seleccionarAseoCin(true);
+  toggleModoMomentoCin(false);
   toggleCampoPlacaCin(false);
   if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = 'CUENCA';
   if (document.getElementById('cin-estado-busqueda-d2fac')) document.getElementById('cin-estado-busqueda-d2fac').innerText = '';
@@ -493,6 +652,8 @@ function abrirModalCheckin(hab, modo) {
   if (document.getElementById('cin-ninos')) document.getElementById('cin-ninos').value = '0';
   if (document.getElementById('cin-num-huespedes')) document.getElementById('cin-num-huespedes').value = '1';
   document.getElementById('cin-seccion-dotacion').classList.toggle('hidden', esReserva);
+  const secMomento = document.getElementById('cin-seccion-momento');
+  if (secMomento) secMomento.classList.toggle('hidden', esReserva);
   document.getElementById('cin-titulo-pagos').innerText = esReserva ? 'Liquidación de Anticipo de Reserva' : 'Liquidación de Hospedaje';
   document.getElementById('cin-lbl-pagado').innerText = esReserva ? 'Anticipo Recibido ($)' : 'Valor Pagado ($)';
   document.getElementById('btn-confirmar-ingreso').innerText = esReserva ? 'CONFIRMAR RESERVA' : 'REGISTRAR';
@@ -556,7 +717,21 @@ async function guardarRegistro() {
   if (!habTarget) return;
 
   const esReserva = fechaSeleccionada > FECHA_HOY;
-  const noches = Math.max(1, Math.min(60, parseInt(document.getElementById('cin-noches')?.value, 10) || 1));
+  const esMomento = !esReserva && Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
+  let horaRetiroPrevista = '';
+  if (esMomento) {
+    const valRet = validarHoraRetiroMomento(document.getElementById('cin-hora-retiro')?.value || '');
+    if (!valRet.valido) {
+      UIModal.aviso({
+        titulo: 'Hora de Retirada No Válida',
+        mensaje: valRet.mensaje,
+        tipo: 'alerta'
+      });
+      return;
+    }
+    horaRetiroPrevista = valRet.hora;
+  }
+  const noches = esMomento ? 1 : Math.max(1, Math.min(60, parseInt(document.getElementById('cin-noches')?.value, 10) || 1));
   const _niCin = Math.max(0, Math.min(15, parseInt(document.getElementById('cin-ninos')?.value, 10) || 0));
   const _rawAdCin = parseInt(document.getElementById('cin-adultos')?.value, 10);
   const adultos = Math.max(_niCin > 0 ? 0 : 1, Math.min(15, Number.isNaN(_rawAdCin) ? 1 : _rawAdCin));
@@ -661,10 +836,12 @@ async function guardarRegistro() {
   const detallePersonas = formatearDetallePersonas(adultos, ninos);
 
   habTarget.estado = esReserva ? 'reservada' : 'ocupada';
-  habTarget.venceHoy = noches === 1;
+  habTarget.venceHoy = esMomento || noches === 1;
+  habTarget.esMomento = esMomento;
+  habTarget.horaRetiroPrevista = esMomento ? horaRetiroPrevista : '';
   habTarget.noches = noches;
   habTarget.fechaIngreso = fechaSeleccionada;
-  habTarget.fechaSalida = sumarDiasISO(fechaSeleccionada, noches);
+  habTarget.fechaSalida = esMomento ? fechaSeleccionada : sumarDiasISO(fechaSeleccionada, noches);
   habTarget.adultos = adultos;
   habTarget.ninos = ninos;
   habTarget.detallePersonas = detallePersonas;
@@ -745,6 +922,8 @@ async function guardarRegistro() {
     vieneConCarro: vieneConCarro,
     placa: placa,
     noAseo: noAseo,
+    esMomento: esMomento,
+    horaRetiroPrevista: horaRetiroPrevista,
     observaciones: obsTexto,
     fechaIngreso: fechaSeleccionada,
     fechaSalida: habTarget.fechaSalida,

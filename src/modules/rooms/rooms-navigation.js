@@ -57,14 +57,16 @@ function actualizarInterfazSegunFecha() {
 }
 
 function filtrar(f) {
-  filtroActivo = f;
-  ['todas', 'pendientes', 'ocupadas', 'reservadas', 'libres', 'debito'].forEach(id => {
+  filtroActivo = (f !== 'todas' && filtroActivo === f) ? 'todas' : f;
+  ['pendientes', 'ocupadas', 'reservadas', 'libres', 'debito'].forEach(id => {
     const btn = document.getElementById('f-' + id);
     if (!btn) return;
     if (id === 'pendientes' && fechaSeleccionada !== FECHA_HOY) return;
-    btn.className = id === f
-      ? 'px-2.5 py-1 rounded-md bg-blue-800 text-white border border-blue-600 font-semibold flex items-center gap-1.5'
-      : 'px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium flex items-center gap-1.5';
+    const tienePunto = (id === 'pendientes' || id === 'debito');
+    const flexCls = tienePunto ? ' flex items-center gap-1.5' : '';
+    btn.className = id === filtroActivo
+      ? 'px-2.5 py-1 rounded-md bg-blue-800 text-white border border-blue-500 font-semibold transition cursor-pointer' + flexCls
+      : 'px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium transition cursor-pointer' + flexCls;
   });
   renderCuadrados();
   if (modoVistaActual === 'hoja') renderTablaHojaRegistro();

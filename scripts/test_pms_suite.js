@@ -1775,9 +1775,119 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 34: Modal Bar simplificado (sin ↑↓, hover legible, Efectivo/Habitación), X buscador, Pendiente de Cobro, leyenda oculta en Bar y BD completa de clientes verificados.');
 
+  // Test 35: Filtros toggle sin "Todas/Todos" ni contadores, etiqueta "Tipo:", Aseo minimalista + Momento con Hora de Retirada y validaciones
+  const ftHtml35 = fs.readFileSync(path.resolve(__dirname, '../views/layout/filter-toolbar.html'), 'utf8');
+  assert(!ftHtml35.includes('id="f-todas"') && !ftHtml35.includes('id="fp-todos"') && !ftHtml35.includes('id="ft-todos"'), 'No deben existir botones Todas/Todos en filtros');
+  assert(!ftHtml35.includes('count-ocupadas') && !ftHtml35.includes('Planta Baja (8)') && !ftHtml35.includes('Individual · 1 Pers. (9)'), 'Filtros no deben mostrar contadores de cuántas habitaciones hay');
+  assert(!ftHtml35.includes('Tipo / Personas') && ftHtml35.includes('>Tipo:</span>'), 'Etiqueta debe decir solo Tipo:');
+  assert(ftHtml35.includes('>Planta Baja</button>') && ftHtml35.includes('>1° Piso</button>') && ftHtml35.includes('>Ocupadas</button>'), 'Botones deben mostrar solo nombres limpios');
+
+  // Probar toggle de Estado, Piso y Tipo (clic nuevamente quita el filtro)
+  filtroActivo = 'todas';
+  filtroPisoActivo = 'todos';
+  filtroTipoActivo = 'todos';
+  filtrar('ocupadas');
+  assert.strictEqual(filtroActivo, 'ocupadas', 'Primer clic en Ocupadas activa el filtro');
+  filtrar('reservadas');
+  assert.strictEqual(filtroActivo, 'reservadas', 'Clic en otro estado cambia directamente');
+  filtrar('reservadas');
+  assert.strictEqual(filtroActivo, 'todas', 'Segundo clic en el mismo estado quita el filtro');
+
+  filtrarPiso('piso3');
+  assert.strictEqual(filtroPisoActivo, 'piso3', 'Primer clic en 3° Piso activa filtro de piso');
+  filtrarPiso('piso3');
+  assert.strictEqual(filtroPisoActivo, 'todos', 'Segundo clic en 3° Piso desactiva filtro y muestra todos los pisos');
+
+  filtrarTipo('triple');
+  assert.strictEqual(filtroTipoActivo, 'triple', 'Primer clic en Triple activa filtro de tipo');
+  filtrarTipo('triple');
+  assert.strictEqual(filtroTipoActivo, 'todos', 'Segundo clic en Triple desactiva filtro de tipo');
+
+  // Verificar que actualizarContadoresCatalogoUI NO reinyecta "(8)" en #fp-pb
+  const fpPbMock = createMockElement('button');
+  fpPbMock.innerText = 'Planta Baja';
+  document.getElementById = (id) => (id === 'fp-pb' ? fpPbMock : createMockElement());
+  actualizarContadoresCatalogoUI();
+  assert.strictEqual(fpPbMock.innerText, 'Planta Baja', 'actualizarContadoresCatalogoUI no debe agregar números entre paréntesis al botón Planta Baja');
+
+  // Verificar UI minimalista de Aseo + Momento con Hora de Retirada en checkin-modal.html
+  const cinHtml35 = fs.readFileSync(path.resolve(__dirname, '../views/modals/checkin-modal.html'), 'utf8');
+  assert(cinHtml35.includes('¿Desea aseo?') && cinHtml35.includes('¿Es momento?') && cinHtml35.includes('id="cin-hora-retiro"'), 'Modal Check-in debe dividir el bloque derecho en ¿Desea aseo? y ¿Es momento? con Hora de Retirada');
+
+  // Validar horas de retirada de Momento (no vacío, no anterior, no igual a la hora actual)
+  assert.strictEqual(validarHoraRetiroMomento('', '12:15').valido, false, 'Hora vacía debe ser rechazada');
+  assert.strictEqual(validarHoraRetiroMomento('11:30', '12:15').valido, false, 'Hora anterior a la actual debe ser rechazada');
+  assert.strictEqual(validarHoraRetiroMomento('12:15', '12:15').valido, false, 'Hora igual a la actual debe ser rechazada');
+  assert.strictEqual(validarHoraRetiroMomento('14:15', '12:15').valido, true, 'Hora posterior (+2h) debe ser aceptada');
+  assert.strictEqual(calcularHoraRetiroSugeridaCin(2, '14:20'), '16:20', '+2h desde 14:20 debe dar 16:20');
+  assert.strictEqual(calcularHoraRetiroSugeridaCin(2, '23:10'), '23:59', '+2h cerca de medianoche debe quedar dentro del mismo día (23:59)');
+
+  // Probar validación en guardarRegistro() para Momento (rechaza hora pasada, acepta hora futura y guarda mismo día)
+  const fechaMomTest35 = FECHA_HOY;
+  fechaSeleccionada = fechaMomTest35;
+  const habMom35 = obtenerHabitacionesDia(fechaMomTest35).find(h => h.id === 10);
+  habMom35.estado = 'libre';
+  habMom35.huesped = null;
+  habitacionSeleccionada = habMom35;
+
+  const horaAhoraTest35 = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
+  const minAhora35 = parseHoraAMinutosCin(horaAhoraTest35) ?? 720;
+  const horaPasada35 = formatearMinutosAHoraCin(Math.max(0, minAhora35 - 30));
+  const horaFutura35 = minAhora35 < 23 * 60 + 55 ? formatearMinutosAHoraCin(Math.min(23 * 60 + 59, minAhora35 + 60)) : '23:59';
+
+  const makeCinMocks35 = (horaRetiroVal) => ({
+    'cin-nombre': { value: 'Cliente Momento Validado' },
+    'cin-cedula': { value: '0106655442' },
+    'cin-procedencia': { value: 'Cuenca' },
+    'cin-telefono': { value: '0995544332' },
+    'cin-noches': { value: '1' },
+    'cin-adultos': { value: '2' },
+    'cin-ninos': { value: '0' },
+    'cin-carro-si': { checked: false },
+    'cin-placa': { value: '' },
+    'cin-total': { value: '15' },
+    'cin-pagado': { value: '15' },
+    'cin-metodo-pago': { value: 'Efectivo' },
+    'cin-modo-factura': { value: 'ninguna' },
+    'cin-obs': { value: '2 horas' },
+    'cin-no-aseo': { checked: false },
+    'cin-es-momento': { checked: true },
+    'cin-momento-si': { checked: true },
+    'cin-hora-entrada': { value: horaAhoraTest35 },
+    'cin-hora-retiro': { value: horaRetiroVal },
+    'cin-controles': { value: '1' },
+    'cin-toallas': { value: '2' }
+  });
+
+  if (minAhora35 > 0) {
+    const mocksBad = makeCinMocks35(horaPasada35);
+    document.getElementById = (id) => mocksBad[id] || createMockElement();
+    await guardarRegistro();
+    assert.strictEqual(habMom35.estado, 'libre', 'No debe permitir registrar momento con hora anterior a la actual');
+  }
+
+  if (minAhora35 < 23 * 60 + 59) {
+    const mocksOk = makeCinMocks35(horaFutura35);
+    document.getElementById = (id) => mocksOk[id] || createMockElement();
+    await guardarRegistro();
+    assert.strictEqual(habMom35.estado, 'ocupada', 'Debe registrar momento con hora posterior válida');
+    assert.strictEqual(habMom35.esMomento, true);
+    assert.strictEqual(habMom35.horaRetiroPrevista, horaFutura35);
+    assert.strictEqual(habMom35.fechaSalida, fechaMomTest35, 'Un momento siempre se retira ese mismo día');
+
+    const rackCards35 = [];
+    const mockGrid35 = { innerHTML: '', appendChild: (el) => rackCards35.push(el) };
+    document.getElementById = (id) => (id === 'grid-habitaciones' ? mockGrid35 : createMockElement());
+    renderCuadrados();
+    assert(rackCards35.some(c => c.innerHTML && c.innerHTML.includes(`MOMENTO · Retira ${horaFutura35}`)), 'Tarjeta en Rack debe mostrar MOMENTO y hora de retirada');
+  }
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 35: Filtros toggle sin Todas/contadores, etiqueta Tipo:, Aseo minimalista + Momento con Hora de Retirada y validaciones verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (34/34) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (35/35) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });
