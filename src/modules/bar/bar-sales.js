@@ -21,6 +21,16 @@ function abrirModalVentaRapida(productoId) {
   const prod = productosBar.find(p => p.id === productoId);
   if (!prod) return;
 
+  const stockDisp = Math.max(0, parseInt(prod.stock, 10) || 0);
+  if (stockDisp <= 0) {
+    UIModal.aviso({
+      titulo: 'Producto Sin Stock',
+      mensaje: `"${prod.nombre}" no tiene unidades disponibles en inventario (stock: 0). Solicite a Administración recargar stock antes de venderlo.`,
+      tipo: 'alerta'
+    });
+    return;
+  }
+
   productoVentaSeleccionado = prod;
   cantidadVentaActual = 1;
 
@@ -34,7 +44,7 @@ function abrirModalVentaRapida(productoId) {
   const inpCant = document.getElementById('mv-cantidad');
   if (inpCant) {
     inpCant.value = 1;
-    inpCant.max = 99;
+    inpCant.max = stockDisp;
   }
 
   const selectHab = document.getElementById('mv-select-habitacion');
@@ -76,11 +86,12 @@ function cerrarModalVentaRapida() {
 
 function cambiarCantidadVenta(delta) {
   if (!productoVentaSeleccionado) return;
+  const maxStock = Math.max(1, parseInt(productoVentaSeleccionado.stock, 10) || 0);
   const inp = document.getElementById('mv-cantidad');
   let val = parseInt(inp.value, 10) || 1;
   val += delta;
   if (val < 1) val = 1;
-  if (val > 99) val = 99;
+  if (val > maxStock) val = maxStock;
   inp.value = val;
   cantidadVentaActual = val;
   recalcularSubtotalVenta();
@@ -88,10 +99,14 @@ function cambiarCantidadVenta(delta) {
 
 function recalcularSubtotalVenta() {
   if (!productoVentaSeleccionado) return;
+  const maxStock = Math.max(1, parseInt(productoVentaSeleccionado.stock, 10) || 0);
   const inp = document.getElementById('mv-cantidad');
   let val = parseInt(inp?.value, 10) || 1;
   if (val < 1) val = 1;
-  if (val > 99) val = 99;
+  if (val > maxStock) {
+    val = maxStock;
+    if (inp) inp.value = val;
+  }
   cantidadVentaActual = val;
 
   const subtotal = cantidadVentaActual * Number(productoVentaSeleccionado.precio);
@@ -141,6 +156,17 @@ function confirmarVentaRapida() {
     return;
   }
 
+  const prodReal = productosBar.find(p => p.id === productoVentaSeleccionado.id);
+  const stockActual = Math.max(0, parseInt(prodReal?.stock, 10) || 0);
+  if (!prodReal || stockActual <= 0) {
+    UIModal.aviso({
+      titulo: 'Producto Sin Stock',
+      mensaje: 'No es posible realizar esta venta porque el producto no existe o tiene stock en 0.',
+      tipo: 'alerta'
+    });
+    return;
+  }
+
   const inpCant = document.getElementById('mv-cantidad');
   const cant = parseInt(inpCant?.value, 10) || 1;
 
@@ -148,6 +174,17 @@ function confirmarVentaRapida() {
     UIModal.aviso({ titulo: 'Cantidad no válida', mensaje: 'Debe ingresar al menos 1 unidad para la venta.', tipo: 'alerta' });
     return;
   }
+
+  if (cant > stockActual) {
+    UIModal.aviso({
+      titulo: 'Stock Insuficiente',
+      mensaje: `Solo hay ${stockActual} unidad(es) disponible(s) de "${prodReal.nombre}". No se puede vender una cantidad mayor al stock actual.`,
+      tipo: 'alerta'
+    });
+    return;
+  }
+
+  productoVentaSeleccionado = prodReal;
 
   const esDestHabitacion = Boolean(document.getElementById('mv-dest-hab')?.checked);
   const habs = obtenerHabitacionesDia(fechaSeleccionada);
@@ -172,8 +209,7 @@ function confirmarVentaRapida() {
     ? obtenerOperadorActivoNombre()
     : (sesionActiva ? sesionActiva.empleado.nombre : 'Sin Operador');
 
-  // 1. Descontar stock si hay inventario cargado (sin bloquear cuando stock es 0)
-  const stockActual = Number(productoVentaSeleccionado.stock || 0);
+  // 1. Descontar stock real del inventario
   productoVentaSeleccionado.stock = Math.max(0, stockActual - cant);
   guardarStorage('productos_bar', productosBar, true);
 

@@ -22,11 +22,14 @@ function esUsuarioAdministradora(empleado = (typeof sesionActiva !== 'undefined'
 }
 
 /**
- * Muestra u oculta los botones exclusivos de Administración según el perfil activo
- * (Panel de Administración y Retirar Dinero en cabecera)
+ * Muestra u oculta los botones exclusivos de Administración (Panel Admin y Retirar Dinero)
+ * y el botón Registrar Actividad exclusivo para empleados en turno.
  */
 function actualizarVisibilidadBotonAdmin() {
-  const esAdmin = esUsuarioAdministradora();
+  const haySesion = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado);
+  const esAdmin = haySesion && esUsuarioAdministradora();
+  const esEmpleadoOperativo = haySesion && !esAdmin;
+
   const idsAdmin = ['btn-admin-header', 'btn-retirar-dinero-header'];
   idsAdmin.forEach(id => {
     const btn = document.getElementById(id);
@@ -36,10 +39,24 @@ function actualizarVisibilidadBotonAdmin() {
       btn.style.display = esAdmin ? '' : 'none';
     }
   });
+
+  const btnAct = document.getElementById('btn-registrar-actividad-header');
+  if (btnAct) {
+    btnAct.classList.toggle('hidden', !esEmpleadoOperativo);
+    btnAct.classList.toggle('flex', esEmpleadoOperativo);
+    btnAct.style.display = esEmpleadoOperativo ? '' : 'none';
+  }
+  if (typeof actualizarBadgeActividadesHeader === 'function') {
+    actualizarBadgeActividadesHeader();
+  }
+
   if (!esAdmin) {
     adminAutenticado = false;
     cerrarModalAdmin();
     if (typeof cerrarModalRetirarDinero === 'function') cerrarModalRetirarDinero();
+  }
+  if (!esEmpleadoOperativo && typeof cerrarModalRegistrarActividad === 'function') {
+    cerrarModalRegistrarActividad();
   }
 }
 

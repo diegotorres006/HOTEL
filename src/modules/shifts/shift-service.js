@@ -154,6 +154,10 @@ function formatearLineaResumenSesion(reg) {
     return { texto: desc || 'Retiro de dinero de caja', hora: horaFmt, color: 'text-emerald-300', badge: 'RETIRO' };
   }
 
+  if (tipo === 'ACTIVIDADES') {
+    return { texto: desc || 'Actividades registradas', hora: horaFmt, color: 'text-teal-300', badge: 'ASEO' };
+  }
+
   if (tipo === 'FACTURA D2FAC' || tipo === 'FACTURA') {
     return { texto: desc, hora: horaFmt, color: 'text-sky-300', badge: 'FACTURA' };
   }

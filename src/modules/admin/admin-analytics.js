@@ -15,6 +15,14 @@ function _restarDiasISO(fechaISO, dias) {
   return _obtenerHoyLocalAnalytics(base);
 }
 
+function _escAnaHtml(txt) {
+  return String(txt ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function obtenerRangoFechasResumenAdmin(ahoraRef = new Date()) {
   const hoy = _obtenerHoyLocalAnalytics(ahoraRef);
   const inpDesde = typeof document !== 'undefined' ? document.getElementById('resumen-fecha-desde') : null;
@@ -71,7 +79,7 @@ function renderAdminResumenEmpleados() {
   if (!select) return;
 
   select.innerHTML = empleados.map(e => {
-    return `<option value="${e.id}" ${e.id === empleadoResumenSeleccionadoId ? 'selected' : ''}>${e.nombre} (${e.cargo})</option>`;
+    return `<option value="${e.id}" ${e.id === empleadoResumenSeleccionadoId ? 'selected' : ''}>${_escAnaHtml(e.nombre)}</option>`;
   }).join('');
 
   if (!empleadoResumenSeleccionadoId && empleados.length > 0) {
@@ -138,7 +146,7 @@ function perteneceAPeriodoAsistencia(fechaStr, periodo = 'todo', ahoraRef = new 
 
   if (periodo === 'semana') {
     const base = new Date(hoyLocal + 'T00:00:00');
-    const diaSemana = base.getDay(); // 0=Dom..6=Sab
+    const diaSemana = base.getDay();
     const offsetLunes = diaSemana === 0 ? -6 : (1 - diaSemana);
     const lunes = new Date(base.getTime() + offsetLunes * 86400000);
     const domingo = new Date(lunes.getTime() + 6 * 86400000);
@@ -183,8 +191,7 @@ function _obtenerFechaTurnoISO(turno, ahoraRef = new Date()) {
 
 /**
  * Calcula la recaudación real de un turno desglosada entre Hotel (Hospedaje) y Bar,
- * compensando cualquier retiro intermedio hecho por la Administradora para no perder
- * el registro real de lo recaudado por el colaborador.
+ * compensando cualquier retiro intermedio hecho por la Administradora.
  */
 function calcularRecaudacionTurnoDesglosada(turno) {
   if (!turno) return { recaudadoHotel: 0, recaudadoBar: 0, totalRecaudado: 0 };
@@ -200,7 +207,6 @@ function calcularRecaudacionTurnoDesglosada(turno) {
     });
   }
 
-  // Compatible con turnos cerrados (cajaHospedaje/cajaBar) y sesiones activas (recaudadoEfectivoHospedaje/Bar)
   const barEf = turno.cajaBar ? Number(turno.cajaBar.recaudadoEfectivo || 0) : Number(turno.recaudadoEfectivoBar || 0);
   const barTr = turno.cajaBar ? Number(turno.cajaBar.transferencias || 0) : Number(turno.recaudadoTransferenciaBar || 0);
   const barDf = turno.cajaBar ? Number(turno.cajaBar.datafono || 0) : Number(turno.recaudadoDatafonoBar || 0);
@@ -292,24 +298,35 @@ function calcularEstadisticasAsistenciaEmpleado(emp, periodo = 'todo', ahoraRef 
     });
   });
 
+  // Agrupar turnos legacy por fecha tomando primer ingreso y ÚLTIMA salida del día
+  const legacyPorFecha = new Map();
   turnosLegacy.forEach(t => {
     const f = _obtenerFechaTurnoISO(t, ahoraRef);
     if (!f || fechasSet.has(f)) return;
     if (!perteneceAPeriodoAsistencia(f, periodo, ahoraRef, rangoPersonalizado)) return;
-    if (t.horaInicio && t.horaFin) {
-      const ms = Math.max(0, new Date(t.horaFin).getTime() - new Date(t.horaInicio).getTime());
-      const hrs = ms / 3600000;
-      const mins = Math.round(ms / 60000);
-      registrosCombinados.push({
-        fecha: f,
-        horaIngreso: t.horaInicio,
-        horaSalida: t.horaFin,
-        minutosTrabajados: mins,
-        horasTrabajadas: Number(hrs.toFixed(2)),
-        tarifaHora: tarifaEmp,
-        sueldoCalculado: Math.round(hrs * tarifaEmp * 100) / 100
-      });
+    if (!t.horaInicio || !t.horaFin) return;
+    const prev = legacyPorFecha.get(f);
+    if (!prev) {
+      legacyPorFecha.set(f, { horaIngreso: t.horaInicio, horaSalida: t.horaFin });
+    } else {
+      if (new Date(t.horaInicio).getTime() < new Date(prev.horaIngreso).getTime()) prev.horaIngreso = t.horaInicio;
+      if (new Date(t.horaFin).getTime() > new Date(prev.horaSalida).getTime()) prev.horaSalida = t.horaFin;
     }
+  });
+
+  legacyPorFecha.forEach((v, f) => {
+    const ms = Math.max(0, new Date(v.horaSalida).getTime() - new Date(v.horaIngreso).getTime());
+    const hrs = ms / 3600000;
+    const mins = Math.round(ms / 60000);
+    registrosCombinados.push({
+      fecha: f,
+      horaIngreso: v.horaIngreso,
+      horaSalida: v.horaSalida,
+      minutosTrabajados: mins,
+      horasTrabajadas: Number(hrs.toFixed(2)),
+      tarifaHora: tarifaEmp,
+      sueldoCalculado: Math.round(hrs * tarifaEmp * 100) / 100
+    });
   });
 
   registrosCombinados.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
@@ -336,9 +353,39 @@ function calcularEstadisticasAsistenciaEmpleado(emp, periodo = 'todo', ahoraRef 
 }
 
 /**
- * Construye la planilla consolidada tipo Excel por fecha para un colaborador en el período dado:
- * combina horas trabajadas (asistencia PIN + cierres), recaudación desglosada (Hotel / Bar / Total),
- * sueldo diario y estado del reporte de salida.
+ * Recopila las actividades de aseo/limpieza registradas por el empleado en el período (o fecha exacta).
+ */
+function recopilarActividadesLimpiezaEmpleado(emp, periodo = 'hoy', rangoPersonalizado = null, fechaExacta = null, ahoraRef = new Date()) {
+  if (!emp || !emp.actividadesDiarias || typeof emp.actividadesDiarias !== 'object') return [];
+  const lista = [];
+  Object.keys(emp.actividadesDiarias).forEach(f => {
+    if (fechaExacta) {
+      if (f !== fechaExacta) return;
+    } else if (!perteneceAPeriodoAsistencia(f, periodo, ahoraRef, rangoPersonalizado)) {
+      return;
+    }
+    const reg = emp.actividadesDiarias[f];
+    if (!reg) return;
+    const habs = Array.isArray(reg.habitaciones) ? [...reg.habitaciones] : [];
+    const extras = Array.isArray(reg.extras) ? reg.extras.map(x => ({ ...x })) : [];
+    if (habs.length === 0 && extras.length === 0) return;
+    lista.push({
+      fecha: f,
+      habitaciones: habs,
+      extras,
+      actualizadoEn: reg.actualizadoEn || null,
+      bloqueadoEnSalida: Boolean(reg.bloqueadoEnSalida)
+    });
+  });
+  lista.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  return lista;
+}
+
+/**
+ * Construye la planilla consolidada tipo Excel por fecha para un colaborador:
+ * - Tiempo trabajado: del 1er ingreso de PIN del día al ÚLTIMO reporte de salida de ese día.
+ * - Recaudación desglosada: Hotel, Bar y Total.
+ * - Actividades de aseo/limpieza registradas.
  */
 function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado = null, ahoraRef = new Date()) {
   const vacio = {
@@ -358,6 +405,8 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
       tarifaHora: Number(emp?.tarifaHora || 0),
       totalCheckins: 0,
       totalDiferenciasCaja: 0,
+      totalActividadesHabs: 0,
+      totalActividadesExtras: 0,
       reportoSalidaEnPeriodo: false,
       enTurnoActivo: false
     }
@@ -383,21 +432,38 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
         turnosCerrados: 0,
         checkins: 0,
         diferenciaCaja: 0,
+        actividadesHabs: [],
+        actividadesExtras: [],
         enTurnoActivo: false
       });
     }
     return mapaFilas.get(fecha);
   };
 
-  // 1. Asistencia diaria (1er PIN -> Salida)
+  const actualizarRangoHorasFila = (fila, iniIso, finIso) => {
+    if (iniIso) {
+      const tIni = new Date(iniIso).getTime();
+      if (!Number.isNaN(tIni)) {
+        if (!fila.horaIngreso || tIni < new Date(fila.horaIngreso).getTime()) {
+          fila.horaIngreso = iniIso;
+        }
+      }
+    }
+    if (finIso) {
+      const tFin = new Date(finIso).getTime();
+      if (!Number.isNaN(tFin)) {
+        if (!fila.horaSalida || tFin > new Date(fila.horaSalida).getTime()) {
+          fila.horaSalida = finIso;
+        }
+      }
+    }
+  };
+
+  // 1. Asistencia diaria (1er PIN -> Último Reportar Salida)
   statsAsis.filas.forEach(f => {
     const fila = asegurarFila(f.fecha);
-    fila.horaIngreso = f.horaIngreso || fila.horaIngreso;
-    fila.horaSalida = f.horaSalida || fila.horaSalida;
-    fila.minutosTrabajados = Number(f.minutosTrabajados || 0);
-    fila.horasTrabajadas = Number(f.horasTrabajadas || 0);
+    actualizarRangoHorasFila(fila, f.horaIngreso, f.horaSalida);
     fila.tarifaHora = Number(f.tarifaHora || emp.tarifaHora || 0);
-    fila.sueldoCalculado = Number(f.sueldoCalculado || 0);
   });
 
   // 2. Turnos cerrados reportados (Reportar Salida) en turnosHistoricos
@@ -431,8 +497,7 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
       totalCheckinsTurnos += ck;
     }
 
-    if (!fila.horaIngreso && t.horaInicio) fila.horaIngreso = t.horaInicio;
-    if (!fila.horaSalida && t.horaFin) fila.horaSalida = t.horaFin;
+    actualizarRangoHorasFila(fila, t.horaInicio, t.horaFin);
   });
 
   // 3. Turno actualmente abierto del empleado (si aplica dentro del período)
@@ -447,7 +512,7 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
       fila.recaudadoBar = Math.round((fila.recaudadoBar + recLive.recaudadoBar) * 100) / 100;
       fila.totalRecaudado = Math.round((fila.recaudadoHotel + fila.recaudadoBar) * 100) / 100;
       fila.enTurnoActivo = true;
-      if (!fila.horaIngreso && sesionActiva.horaInicio) fila.horaIngreso = sesionActiva.horaInicio;
+      actualizarRangoHorasFila(fila, sesionActiva.horaInicio, null);
       if (Array.isArray(sesionActiva.registros)) {
         const ckLive = sesionActiva.registros.filter(r => r.tipo === 'CHECK-IN').length;
         fila.checkins += ckLive;
@@ -456,7 +521,28 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
     }
   }
 
+  // 4. Actividades de aseo/limpieza registradas en el período
+  const actsPeriodo = recopilarActividadesLimpiezaEmpleado(emp, periodo, rangoPersonalizado, null, ahoraRef);
+  actsPeriodo.forEach(a => {
+    const fila = asegurarFila(a.fecha);
+    fila.actividadesHabs = a.habitaciones;
+    fila.actividadesExtras = a.extras;
+  });
+
+  // 5. Recalcular minutos/horas/sueldo por día desde 1er ingreso hasta ÚLTIMA salida del día
   const filas = Array.from(mapaFilas.values()).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  filas.forEach(f => {
+    if (f.horaIngreso && f.horaSalida) {
+      const ms = Math.max(0, new Date(f.horaSalida).getTime() - new Date(f.horaIngreso).getTime());
+      f.minutosTrabajados = Math.round(ms / 60000);
+      f.horasTrabajadas = Number((ms / 3600000).toFixed(2));
+      f.sueldoCalculado = Math.round((ms / 3600000) * Number(f.tarifaHora || emp.tarifaHora || 0) * 100) / 100;
+    } else {
+      f.minutosTrabajados = 0;
+      f.horasTrabajadas = 0;
+      f.sueldoCalculado = 0;
+    }
+  });
 
   const recaudadoHotel = Math.round(filas.reduce((acc, f) => acc + Number(f.recaudadoHotel || 0), 0) * 100) / 100;
   const recaudadoBar = Math.round(filas.reduce((acc, f) => acc + Number(f.recaudadoBar || 0), 0) * 100) / 100;
@@ -464,6 +550,8 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
   const totalMinutos = filas.reduce((acc, f) => acc + Number(f.minutosTrabajados || 0), 0);
   const totalHoras = Number((totalMinutos / 60).toFixed(2));
   const totalSueldo = Math.round(filas.reduce((acc, f) => acc + Number(f.sueldoCalculado || 0), 0) * 100) / 100;
+  const totalActividadesHabs = filas.reduce((acc, f) => acc + (Array.isArray(f.actividadesHabs) ? f.actividadesHabs.length : 0), 0);
+  const totalActividadesExtras = filas.reduce((acc, f) => acc + (Array.isArray(f.actividadesExtras) ? f.actividadesExtras.length : 0), 0);
 
   return {
     filas,
@@ -482,10 +570,313 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
       tarifaHora: statsAsis.tarifaHora,
       totalCheckins: totalCheckinsTurnos,
       totalDiferenciasCaja,
+      totalActividadesHabs,
+      totalActividadesExtras,
       reportoSalidaEnPeriodo: totalTurnosCerrados > 0,
       enTurnoActivo: enTurnoActivoGlobal
     }
   };
+}
+
+/**
+ * Construye el desglose detallado (habitaciones rentadas, ventas del bar, cobros/abonos, etc.)
+ * que originaron la recaudación del empleado en una fecha específica o en todo el período.
+ */
+function recopilarDesgloseOperacionesEmpleado(emp, periodo = 'hoy', rangoPersonalizado = null, fechaExacta = null, ahoraRef = new Date()) {
+  if (!emp) return [];
+  const nombreNorm = String(emp.nombre || '').trim().toLowerCase();
+  const tiposExcluidos = new Set([
+    'INICIO_TURNO', 'PIN', 'INGRESO POR PIN', 'CAMBIO DE OPERADOR',
+    'CAMBIO DE OPERADOR (PIN)', 'GUARDAR CAMBIOS', 'REPORTE DE SALIDA',
+    'ACTIVIDADES', 'EXPORTACION_BD', 'EXPORTACION_CSV', 'EXPORTACION_CLIENTES'
+  ]);
+
+  const coincideFecha = (f) => {
+    if (!f) return false;
+    if (fechaExacta) return f === fechaExacta;
+    return perteneceAPeriodoAsistencia(f, periodo, ahoraRef, rangoPersonalizado);
+  };
+
+  const items = [];
+  const clavesVistas = new Set();
+
+  const agregarRegistro = (r, fechaFallback) => {
+    if (!r) return;
+    const tipoNorm = String(r.tipo || '').trim().toUpperCase();
+    if (tiposExcluidos.has(tipoNorm)) return;
+    const desc = String(r.descripcion || '').trim();
+    if (/valid[oó]\s+pin|cambio\s+de\s+operador|guard[oó]\s+cambios\s+operativos/i.test(desc)) return;
+
+    const empReg = String(r.empleado || '').trim().toLowerCase();
+    if (empReg && empReg !== nombreNorm) return;
+
+    let fechaReg = fechaFallback;
+    let horaTxt = '';
+    let tsNum = 0;
+    if (r.hora) {
+      const d = new Date(r.hora);
+      if (!Number.isNaN(d.getTime())) {
+        fechaReg = _obtenerHoyLocalAnalytics(d);
+        horaTxt = typeof formatHora === 'function' ? formatHora(d) : d.toTimeString().slice(0, 5);
+        tsNum = d.getTime();
+      } else {
+        horaTxt = String(r.hora).slice(0, 5);
+      }
+    }
+    if (!coincideFecha(fechaReg)) return;
+
+    const clave = `${fechaReg}|${horaTxt}|${tipoNorm}|${desc.slice(0, 60)}`;
+    if (clavesVistas.has(clave)) return;
+    clavesVistas.add(clave);
+
+    const mMonto = desc.match(/\$(\d+(?:\.\d{1,2})?)/);
+    const montoNum = mMonto ? Number(mMonto[1]) : null;
+
+    let categoria = 'otro';
+    let badge = tipoNorm;
+    let textoLimpio = desc;
+    let signo = '';
+    let colorBadge = 'bg-slate-800 text-slate-200 border-slate-600';
+
+    if (tipoNorm === 'CHECK-IN' || tipoNorm === 'RESERVA') {
+      categoria = 'hotel';
+      badge = tipoNorm === 'RESERVA' ? 'RESERVA' : 'HOTEL';
+      colorBadge = 'bg-emerald-950 text-emerald-300 border-emerald-700/70';
+      const habNum = r.hab || (desc.match(/Hab\s*#?(\d+)/i)?.[1] || '');
+      const mNom = desc.match(/Hab\s*#?\d+\s*-\s*([^\[\(·]+)/i);
+      const nomHues = mNom ? mNom[1].trim() : '';
+      const mMet = desc.match(/(Efectivo|Transferencia|Datafast)/i);
+      const metTxt = mMet ? ` · ${mMet[1]}` : '';
+      textoLimpio = `${tipoNorm === 'RESERVA' ? 'Reservó' : 'Rentó'} Hab #${habNum || '—'}${nomHues ? ' · ' + nomHues : ''}${metTxt}`;
+      if (montoNum !== null) signo = '+';
+    } else if (tipoNorm === 'VENTA_BAR') {
+      categoria = 'bar';
+      badge = 'BAR';
+      colorBadge = 'bg-sky-950 text-sky-300 border-sky-700/70';
+      const mBar = desc.match(/Venta Bar:\s*(.+?)\s*\(\$(\d+(?:\.\d{1,2})?)\)\s*·\s*([^·]+?)\s*·\s*(.+)$/i);
+      if (mBar) {
+        const esPend = /pendiente|cuenta/i.test(mBar[4]);
+        textoLimpio = `Vendió ${mBar[1].trim()} · ${mBar[3].trim()} (${esPend ? 'A cuenta' : 'Cobrado'})`;
+        signo = esPend ? '' : '+';
+      } else {
+        textoLimpio = desc;
+      }
+    } else if (tipoNorm === 'ABONO') {
+      categoria = /Caja Bar/i.test(desc) && !/Caja Hotel/i.test(desc) ? 'bar' : 'hotel';
+      badge = categoria === 'bar' ? 'COBRO BAR' : 'COBRO';
+      colorBadge = categoria === 'bar'
+        ? 'bg-sky-950 text-sky-300 border-sky-700/70'
+        : 'bg-emerald-950 text-emerald-300 border-emerald-700/70';
+      textoLimpio = desc;
+      if (montoNum !== null) signo = '+';
+    } else if (tipoNorm === 'LAVANDERÍA' || tipoNorm === 'LAVANDERIA' || tipoNorm === 'RENOVACIÓN' || tipoNorm === 'RENOVACION') {
+      categoria = 'hotel';
+      badge = tipoNorm === 'RENOVACIÓN' || tipoNorm === 'RENOVACION' ? 'RENOVACIÓN' : 'LAVANDERÍA';
+      colorBadge = 'bg-cyan-950 text-cyan-300 border-cyan-700/70';
+      textoLimpio = desc;
+      if (montoNum !== null && !/pendiente|débito/i.test(desc)) signo = '+';
+    } else if (tipoNorm === 'GASTO' || tipoNorm === 'ANTICIPO' || tipoNorm === 'REEMBOLSO') {
+      categoria = 'otro';
+      badge = tipoNorm;
+      colorBadge = 'bg-rose-950 text-rose-300 border-rose-700/70';
+      textoLimpio = desc;
+      if (montoNum !== null) signo = '-';
+    } else if (tipoNorm === 'RETIRO CAJA') {
+      categoria = 'otro';
+      badge = 'RETIRO';
+      colorBadge = 'bg-purple-950 text-purple-300 border-purple-700/70';
+      textoLimpio = desc;
+    }
+
+    items.push({
+      fecha: fechaReg,
+      hora: horaTxt || '—',
+      ts: tsNum,
+      tipo: tipoNorm,
+      categoria,
+      badge,
+      colorBadge,
+      texto: textoLimpio,
+      monto: montoNum,
+      signo
+    });
+  };
+
+  // 1. Registros de turnos cerrados del empleado
+  if (Array.isArray(turnosHistoricos)) {
+    turnosHistoricos.forEach(t => {
+      if (!_coincideEmpleadoConTurno(emp, t)) return;
+      const fTurno = _obtenerFechaTurnoISO(t, ahoraRef);
+      if (Array.isArray(t.registros)) {
+        t.registros.forEach(r => agregarRegistro(r, fTurno));
+      }
+    });
+  }
+
+  // 2. Registros de la sesión actualmente activa
+  if (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.registros)) {
+    const fSes = _obtenerFechaTurnoISO(sesionActiva, ahoraRef);
+    sesionActiva.registros.forEach(r => agregarRegistro(r, fSes));
+  }
+
+  // 3. Respaldo de ventas del Bar registradas por este empleado si no quedaron en registros
+  if (typeof ventasBar !== 'undefined' && Array.isArray(ventasBar)) {
+    ventasBar.forEach(v => {
+      if (!v || !coincideFecha(v.fecha)) return;
+      const opNorm = String(v.registradoPor || '').trim().toLowerCase();
+      if (opNorm !== nombreNorm) return;
+      const yaExiste = items.some(it => it.tipo === 'VENTA_BAR' && it.fecha === v.fecha && it.texto.includes(v.productoNombre));
+      if (yaExiste) return;
+      const esPag = v.estadoPago === 'pagado';
+      items.push({
+        fecha: v.fecha,
+        hora: v.hora || '—',
+        ts: v.timestamp ? new Date(v.timestamp).getTime() : 0,
+        tipo: 'VENTA_BAR',
+        categoria: 'bar',
+        badge: 'BAR',
+        colorBadge: 'bg-sky-950 text-sky-300 border-sky-700/70',
+        texto: `Vendió ${v.cantidad}x ${v.productoNombre} · ${v.destino || 'Bar'} (${esPag ? 'Pagado' : 'A cuenta'})`,
+        monto: Number(v.total || 0),
+        signo: esPag ? '+' : ''
+      });
+    });
+  }
+
+  // 4. Respaldo de habitaciones rentadas en registrosDiarios si no quedaron en registros
+  if (typeof registrosDiarios === 'object' && registrosDiarios) {
+    Object.keys(registrosDiarios).forEach(fDia => {
+      if (!coincideFecha(fDia)) return;
+      const lista = registrosDiarios[fDia];
+      if (!Array.isArray(lista)) return;
+      lista.forEach(h => {
+        if (h && h.huesped && !h.esContinuacionEstancia && String(h.registradoPor || '').trim().toLowerCase() === nombreNorm) {
+          const yaExiste = items.some(it => (it.tipo === 'CHECK-IN' || it.tipo === 'RESERVA') && it.fecha === fDia && it.texto.includes(`#${h.numero}`));
+          if (!yaExiste) {
+            items.push({
+              fecha: fDia,
+              hora: h.horaEntrada || h.horaRegistro || '—',
+              ts: 0,
+              tipo: h.estado === 'reservada' ? 'RESERVA' : 'CHECK-IN',
+              categoria: 'hotel',
+              badge: h.estado === 'reservada' ? 'RESERVA' : 'HOTEL',
+              colorBadge: 'bg-emerald-950 text-emerald-300 border-emerald-700/70',
+              texto: `${h.estado === 'reservada' ? 'Reservó' : 'Rentó'} Hab #${h.numero} · ${h.huesped.nombre || 'Huésped'} (${h.metodoPago || 'Efectivo'})`,
+              monto: Number(h.pagado || 0),
+              signo: Number(h.pagado || 0) > 0 ? '+' : ''
+            });
+          }
+        }
+      });
+    });
+  }
+
+  items.sort((a, b) => {
+    const cmpF = String(b.fecha).localeCompare(String(a.fecha));
+    if (cmpF !== 0) return cmpF;
+    return (b.ts || 0) - (a.ts || 0);
+  });
+
+  return items;
+}
+
+function _renderBloquesActividadesLimpiezaHtml(listaActs) {
+  if (!Array.isArray(listaActs) || listaActs.length === 0) {
+    return '<div class="text-slate-500 italic text-center py-2 text-[11px]">Sin actividades de aseo o limpieza registradas en este período.</div>';
+  }
+  return listaActs.map(a => {
+    const chipsHabs = a.habitaciones.length > 0
+      ? a.habitaciones.map(n => `<span class="px-2 py-0.5 rounded bg-teal-950/90 text-teal-200 border border-teal-700/70 font-mono text-[10.5px] font-bold">✓ Hab #${_escAnaHtml(n)}</span>`).join('')
+      : '<span class="text-[11px] text-slate-500 italic">Sin habitaciones marcadas</span>';
+
+    const extrasHtml = a.extras.length > 0
+      ? `<div class="space-y-1 pt-1.5 border-t border-slate-800/80">
+          ${a.extras.map(ex => `
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-200">
+              <span><span class="text-emerald-400 font-bold mr-1">✓</span>${_escAnaHtml(ex.texto)}</span>
+              <span class="font-mono text-[10px] text-slate-400 shrink-0">${_escAnaHtml(ex.hora || '')}</span>
+            </div>
+          `).join('')}
+        </div>`
+      : '';
+
+    return `
+      <div class="bg-slate-950/75 border border-slate-800 rounded-lg p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[11px] font-bold text-white">${_escAnaHtml(a.fecha)}</span>
+          <span class="text-[10px] text-teal-300 font-semibold">${a.habitaciones.length} hab(s) · ${a.extras.length} adicional(es)</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5">${chipsHabs}</div>
+        ${extrasHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function abrirDesgloseRecaudacionEmpleado(fechaExacta = null) {
+  const emp = empleados.find(x => x.id === empleadoResumenSeleccionadoId) || empleados[0];
+  if (!emp) return;
+
+  const periodo = document.getElementById('select-resumen-periodo')?.value || 'hoy';
+  const rango = periodo === 'rango' ? obtenerRangoFechasResumenAdmin() : null;
+  const planilla = construirPlanillaExcelEmpleado(emp, periodo, rango);
+
+  let totHotel = planilla.totales.recaudadoHotel;
+  let totBar = planilla.totales.recaudadoBar;
+  let totGen = planilla.totales.totalRecaudado;
+  if (fechaExacta) {
+    const filaDia = planilla.filas.find(f => f.fecha === fechaExacta);
+    totHotel = filaDia ? Number(filaDia.recaudadoHotel || 0) : 0;
+    totBar = filaDia ? Number(filaDia.recaudadoBar || 0) : 0;
+    totGen = filaDia ? Number(filaDia.totalRecaudado || 0) : 0;
+  }
+
+  const ops = recopilarDesgloseOperacionesEmpleado(emp, periodo, rango, fechaExacta);
+  const acts = recopilarActividadesLimpiezaEmpleado(emp, periodo, rango, fechaExacta);
+
+  const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+  setT('desg-emp-subtitulo', `${emp.nombre} · ${fechaExacta ? fechaExacta : obtenerEtiquetaPeriodoResumen(periodo, rango)}`);
+  setT('desg-total-hotel', '$' + totHotel.toFixed(2));
+  setT('desg-total-bar', '$' + totBar.toFixed(2));
+  setT('desg-total-general', '$' + totGen.toFixed(2));
+  setT('desg-ops-count', `${ops.length} ${ops.length === 1 ? 'operación' : 'operaciones'}`);
+
+  const totalActsCount = acts.reduce((acc, a) => acc + a.habitaciones.length + a.extras.length, 0);
+  setT('desg-acts-count', `${totalActsCount} ${totalActsCount === 1 ? 'registro' : 'registros'}`);
+
+  const contOps = document.getElementById('desg-lista-operaciones');
+  if (contOps) {
+    if (ops.length === 0) {
+      contOps.innerHTML = '<div class="text-center text-slate-500 italic py-4 bg-slate-950/60 border border-slate-800 rounded-lg">No hay operaciones de cobro registradas para este empleado en el período consultado.</div>';
+    } else {
+      contOps.innerHTML = ops.map(op => {
+        const montoHtml = op.monto !== null
+          ? `<strong class="font-mono font-bold ${op.signo === '-' ? 'text-rose-400' : (op.signo === '+' ? 'text-emerald-400' : 'text-amber-300')} shrink-0">${op.signo}$${op.monto.toFixed(2)}</strong>`
+          : '';
+        return `
+          <div class="flex items-center justify-between gap-2.5 bg-slate-950/75 border border-slate-800 rounded-lg px-3 py-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono text-[10px] text-slate-400 shrink-0">${_escAnaHtml(fechaExacta ? op.hora : `${op.fecha} ${op.hora}`)}</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${op.colorBadge}">${_escAnaHtml(op.badge)}</span>
+              <span class="text-slate-100 font-medium break-words">${_escAnaHtml(op.texto)}</span>
+            </div>
+            ${montoHtml}
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  const contActs = document.getElementById('desg-lista-actividades');
+  if (contActs) {
+    contActs.innerHTML = _renderBloquesActividadesLimpiezaHtml(acts);
+  }
+
+  document.getElementById('modal-desglose-empleado')?.classList.remove('hidden');
+}
+
+function cerrarDesgloseRecaudacionEmpleado() {
+  document.getElementById('modal-desglose-empleado')?.classList.add('hidden');
 }
 
 function contarHuespedesRegistradosPorEmpleado(emp) {
@@ -530,40 +921,24 @@ function cargarDetalleResumenEmpleado(empId) {
     : `${Math.floor(tot.totalMinutos / 60)}h ${String(tot.totalMinutos % 60).padStart(2, '0')}m`;
 
   const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
-  setT('re-emp-nombre', emp.nombre);
-  setT('re-emp-cargo', `(${emp.cargo} · ${emp.turno})`);
   setT('re-periodo-badge', obtenerEtiquetaPeriodoResumen(periodo, rango));
-
   setT('re-total-turnos', String(tot.turnosCerrados));
+  setT('re-dias-asistencia', String(tot.dias));
+  setT('re-horas-reales', `${tiempoTextoTotal} (${tot.totalHoras.toFixed(2)} h)`);
+
   setT('re-total-recaudado', '$' + tot.totalRecaudado.toFixed(2));
   setT('re-total-recaudado-hotel', '$' + tot.recaudadoHotel.toFixed(2));
   setT('re-total-ventas-bar', '$' + tot.recaudadoBar.toFixed(2));
-  setT('re-total-checkins', String(periodo === 'todo' ? Math.max(tot.totalCheckins, contarHuespedesRegistradosPorEmpleado(emp)) : tot.totalCheckins));
 
-  setT('re-dias-asistencia', String(tot.dias));
-  setT('re-horas-reales', `${tiempoTextoTotal} (${tot.totalHoras.toFixed(2)} h)`);
-  setT('re-tarifa-hora-lbl', `$${tot.tarifaHora.toFixed(2)}/h`);
-  setT('re-sueldo-calculado', `$${tot.totalSueldo.toFixed(2)}`);
-  setT('re-total-anticipos', `-$${Number(tot.totalAnticipos || 0).toFixed(2)}`);
-  setT('re-anticipos-count', `${tot.anticiposCount} anticipo(s)`);
-  setT('re-sueldo-neto', `$${Number(tot.sueldoNeto || 0).toFixed(2)}`);
-
-  const difEl = document.getElementById('re-diferencia-caja');
-  if (difEl) {
-    const dif = tot.totalDiferenciasCaja;
-    difEl.innerText = (dif >= 0 ? '+$' : '-$') + Math.abs(dif).toFixed(2);
-    difEl.className = 'font-mono font-bold ' + (Math.abs(dif) < 0.01 ? 'text-slate-200' : (dif > 0 ? 'text-emerald-400' : 'text-red-400'));
-  }
-
-  // 1. Planilla Tipo Excel (por día) del Empleado Seleccionado
+  // 1. Planilla Tipo Excel (solo del empleado seleccionado)
   const tbodyExcel = document.getElementById('tbody-excel-resumen-empleado');
   const tfootExcel = document.getElementById('tfoot-excel-resumen-empleado');
   if (tbodyExcel) {
     if (planilla.filas.length === 0) {
       tbodyExcel.innerHTML = `
         <tr>
-          <td colspan="8" class="text-center py-7 px-4 text-slate-400 text-xs border border-slate-800 bg-slate-950/60">
-            Sin horas trabajadas ni reportes de salida registrados para <strong>${emp.nombre}</strong> en el período seleccionado.
+          <td colspan="8" class="text-center py-6 px-4 text-slate-400 text-xs border border-slate-800 bg-slate-950/60">
+            Sin registros para <strong>${_escAnaHtml(emp.nombre)}</strong> en el período seleccionado.
           </td>
         </tr>`;
     } else {
@@ -577,6 +952,12 @@ function cargarDetalleResumenEmpleado(empId) {
           ? `${durTxt} <span class="text-slate-400 text-[10px]">(${f.horasTrabajadas.toFixed(2)}h)</span>`
           : '<span class="text-slate-500">0.00 h</span>';
 
+        const nHabs = Array.isArray(f.actividadesHabs) ? f.actividadesHabs.length : 0;
+        const nExt = Array.isArray(f.actividadesExtras) ? f.actividadesExtras.length : 0;
+        const actCelda = (nHabs + nExt) > 0
+          ? `<button type="button" onclick="abrirDesgloseRecaudacionEmpleado('${_escAnaHtml(f.fecha)}')" class="px-2 py-0.5 rounded bg-teal-950/80 hover:bg-teal-900 text-teal-200 border border-teal-700/60 text-[10px] font-semibold cursor-pointer transition">${nHabs} hab · ${nExt} ext</button>`
+          : '<span class="text-slate-600 text-[10px]">—</span>';
+
         let estadoBadge = '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-semibold">Sin salida</span>';
         if (f.turnosCerrados > 0 && f.enTurnoActivo) {
           estadoBadge = '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-600/70 text-[10px] font-bold">Salida + En turno</span>';
@@ -589,13 +970,18 @@ function cargarDetalleResumenEmpleado(empId) {
         const zebra = idx % 2 === 0 ? 'bg-slate-950/75' : 'bg-slate-900/65';
         return `
           <tr class="${zebra} hover:bg-purple-950/35 text-xs text-slate-200 transition">
-            <td class="py-2 px-3 border border-slate-800 font-mono font-bold text-white whitespace-nowrap">${f.fecha}</td>
+            <td class="py-2 px-3 border border-slate-800 font-mono font-bold text-white whitespace-nowrap">${_escAnaHtml(f.fecha)}</td>
             <td class="py-2 px-3 border border-slate-800 font-mono text-slate-300 whitespace-nowrap">${ingTxt} – ${salTxt}</td>
             <td class="py-2 px-3 border border-slate-800 text-right font-mono font-semibold text-sky-300 whitespace-nowrap">${horasCelda}</td>
             <td class="py-2 px-3 border border-slate-800 text-right font-mono font-bold text-emerald-300 whitespace-nowrap">$${Number(f.recaudadoHotel || 0).toFixed(2)}</td>
             <td class="py-2 px-3 border border-slate-800 text-right font-mono font-bold text-sky-300 whitespace-nowrap">$${Number(f.recaudadoBar || 0).toFixed(2)}</td>
-            <td class="py-2 px-3 border border-slate-800 text-right font-mono font-extrabold text-[#f3dfae] whitespace-nowrap">$${Number(f.totalRecaudado || 0).toFixed(2)}</td>
-            <td class="py-2 px-3 border border-slate-800 text-right font-mono font-semibold text-purple-200 whitespace-nowrap">${f.horaSalida ? '$' + Number(f.sueldoCalculado || 0).toFixed(2) : '—'}</td>
+            <td class="py-2 px-3 border border-slate-800 text-right whitespace-nowrap">
+              <button type="button" onclick="abrirDesgloseRecaudacionEmpleado('${_escAnaHtml(f.fecha)}')" title="Clic para ver el detalle exacto de este día"
+                class="font-mono font-extrabold text-[#f3dfae] hover:text-emerald-300 underline decoration-dotted underline-offset-2 cursor-pointer transition">
+                $${Number(f.totalRecaudado || 0).toFixed(2)}
+              </button>
+            </td>
+            <td class="py-2 px-3 border border-slate-800 text-center whitespace-nowrap">${actCelda}</td>
             <td class="py-2 px-3 border border-slate-800 text-center whitespace-nowrap">${estadoBadge}</td>
           </tr>
         `;
@@ -611,48 +997,22 @@ function cargarDetalleResumenEmpleado(empId) {
         <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sky-200">${tiempoTextoTotal} (${tot.totalHoras.toFixed(2)}h)</td>
         <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-emerald-300">$${tot.recaudadoHotel.toFixed(2)}</td>
         <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sky-300">$${tot.recaudadoBar.toFixed(2)}</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sm text-[#f3dfae]">$${tot.totalRecaudado.toFixed(2)}</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-purple-200">$${tot.totalSueldo.toFixed(2)}</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 text-center text-[10px] font-mono text-emerald-300">Neto: $${tot.sueldoNeto.toFixed(2)}</td>
+        <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sm text-[#f3dfae]">
+          <button type="button" onclick="abrirDesgloseRecaudacionEmpleado()" class="underline decoration-dotted underline-offset-2 hover:text-emerald-300 cursor-pointer">$${tot.totalRecaudado.toFixed(2)}</button>
+        </td>
+        <td class="py-2.5 px-3 border border-emerald-800/70 text-center font-mono text-[11px] text-teal-200">${tot.totalActividadesHabs} hab · ${tot.totalActividadesExtras} ext</td>
+        <td class="py-2.5 px-3 border border-emerald-800/70 text-center text-[10px] text-emerald-200">Ver detalle</td>
       </tr>
     `;
   }
 
-  // 2. Tabla Consolidada de Todos los Empleados para el Período Seleccionado
-  const tbodyGlobal = document.getElementById('tbody-nomina-resumen-global');
-  if (tbodyGlobal) {
-    tbodyGlobal.innerHTML = empleados.map(eItem => {
-      const pEmp = construirPlanillaExcelEmpleado(eItem, periodo, rango);
-      const tEmp = pEmp.totales;
-      const tTxt = typeof formatearDuracionHorasMinutos === 'function'
-        ? formatearDuracionHorasMinutos(tEmp.totalMinutos)
-        : `${tEmp.totalHoras.toFixed(2)} h`;
-
-      let estadoSalidaHtml = '<span class="text-[10px] text-slate-500">Sin movimiento</span>';
-      if (tEmp.reportoSalidaEnPeriodo && tEmp.enTurnoActivo) {
-        estadoSalidaHtml = '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70 text-[10px] font-bold">Reportó + En turno</span>';
-      } else if (tEmp.reportoSalidaEnPeriodo) {
-        estadoSalidaHtml = '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70 text-[10px] font-bold">Reportó salida</span>';
-      } else if (tEmp.enTurnoActivo) {
-        estadoSalidaHtml = '<span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/70 text-[10px] font-bold">En turno</span>';
-      }
-
-      return `
-        <tr onclick="seleccionarEmpleadoResumenDesdeTabla(${eItem.id})" class="border-b border-slate-700/60 hover:bg-purple-950/35 text-xs text-slate-200 cursor-pointer transition ${eItem.id === emp.id ? 'bg-purple-950/40' : ''}">
-          <td class="py-2.5 px-3">
-            <strong class="text-white font-bold">${eItem.nombre}</strong>
-            <span class="block text-[10px] text-slate-400">${eItem.cargo} · PIN ${eItem.pin}</span>
-          </td>
-          <td class="py-2.5 px-3 text-center font-mono text-white">${tEmp.dias}</td>
-          <td class="py-2.5 px-3 text-right font-mono text-sky-300 font-semibold">${tTxt} <span class="text-slate-400 text-[10px]">(${tEmp.totalHoras.toFixed(2)}h)</span></td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-300">$${tEmp.recaudadoHotel.toFixed(2)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-sky-300">$${tEmp.recaudadoBar.toFixed(2)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-[#f3dfae]">$${tEmp.totalRecaudado.toFixed(2)}</td>
-          <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">$${tEmp.sueldoNeto.toFixed(2)}</td>
-          <td class="py-2.5 px-3 text-center">${estadoSalidaHtml}</td>
-        </tr>
-      `;
-    }).join('');
+  // 2. Actividades de Aseo y Limpieza del empleado seleccionado en el período
+  const actsPeriodo = recopilarActividadesLimpiezaEmpleado(emp, periodo, rango);
+  const totalActs = actsPeriodo.reduce((acc, a) => acc + a.habitaciones.length + a.extras.length, 0);
+  setT('re-actividades-resumen-badge', `${totalActs} ${totalActs === 1 ? 'registro' : 'registros'}`);
+  const panelActs = document.getElementById('panel-actividades-empleado-admin');
+  if (panelActs) {
+    panelActs.innerHTML = _renderBloquesActividadesLimpiezaHtml(actsPeriodo);
   }
 }
 
@@ -679,7 +1039,8 @@ function exportarResumenEmpleadoExcelCSV() {
     'Recaudado Hotel (USD)',
     'Recaudado Bar (USD)',
     'Total Recaudado (USD)',
-    'Sueldo Dia (USD)',
+    'Habitaciones Aseo',
+    'Otras Actividades',
     'Estado'
   ];
 
@@ -688,6 +1049,8 @@ function exportarResumenEmpleadoExcelCSV() {
     const ing = f.horaIngreso ? formatHora(new Date(f.horaIngreso)) : '';
     const sal = f.horaSalida ? formatHora(new Date(f.horaSalida)) : (f.enTurnoActivo ? 'En turno' : '');
     const est = f.turnosCerrados > 0 ? 'Reporto salida' : (f.enTurnoActivo ? 'En turno' : 'Sin salida');
+    const habsTxt = (f.actividadesHabs || []).map(n => '#' + n).join(' ');
+    const extTxt = (f.actividadesExtras || []).map(x => x.texto).join(' | ');
     lineas.push([
       emp.nombre,
       f.fecha,
@@ -697,7 +1060,8 @@ function exportarResumenEmpleadoExcelCSV() {
       Number(f.recaudadoHotel || 0).toFixed(2),
       Number(f.recaudadoBar || 0).toFixed(2),
       Number(f.totalRecaudado || 0).toFixed(2),
-      Number(f.sueldoCalculado || 0).toFixed(2),
+      habsTxt,
+      extTxt,
       est
     ].map(esc).join(','));
   });
@@ -711,8 +1075,9 @@ function exportarResumenEmpleadoExcelCSV() {
     tot.recaudadoHotel.toFixed(2),
     tot.recaudadoBar.toFixed(2),
     tot.totalRecaudado.toFixed(2),
-    tot.totalSueldo.toFixed(2),
-    `Neto: $${tot.sueldoNeto.toFixed(2)}`
+    `${tot.totalActividadesHabs} hab(s)`,
+    `${tot.totalActividadesExtras} actividad(es)`,
+    ''
   ].map(esc).join(','));
 
   const csvContenido = '\uFEFF' + lineas.join('\r\n');

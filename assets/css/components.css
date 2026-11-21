@@ -203,6 +203,27 @@ input[type="number"]:not(.towel-stepper-input) {
   transform: scale(0.96);
 }
 
+.bar-prod-btn.bar-prod-agotado,
+.bar-prod-btn:disabled {
+  opacity: 0.36;
+  filter: grayscale(0.85);
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(100, 116, 139, 0.28);
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none !important;
+}
+
+.bar-prod-btn.bar-prod-agotado:hover,
+.bar-prod-btn:disabled:hover,
+.bar-prod-btn.bar-prod-agotado:active,
+.bar-prod-btn:disabled:active {
+  border-color: rgba(100, 116, 139, 0.28);
+  background: rgba(15, 23, 42, 0.55);
+  transform: none !important;
+  box-shadow: none;
+}
+
 .bar-prod-name {
   font-size: 10px;
   font-weight: 700;

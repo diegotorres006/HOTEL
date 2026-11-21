@@ -199,16 +199,31 @@ function renderCatalogoProductosBar() {
     gridCat.className = estaFiltrado ? 'bar-category-grid bar-category-grid-filtered' : 'bar-category-grid';
 
     prodsCat.forEach(p => {
+      const stockDisp = Math.max(0, parseInt(p.stock, 10) || 0);
+      const sinStock = stockDisp <= 0;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.setAttribute('onclick', `abrirModalVentaRapida(${p.id})`);
-      btn.title = `${p.nombre} — $${Number(p.precio).toFixed(2)}`;
-      btn.className = 'bar-prod-btn group';
+
+      if (sinStock) {
+        btn.disabled = true;
+        btn.setAttribute('disabled', 'disabled');
+        btn.setAttribute('aria-disabled', 'true');
+        btn.title = `${p.nombre} — No disponible (stock en 0)`;
+        btn.className = 'bar-prod-btn bar-prod-agotado';
+      } else {
+        btn.setAttribute('onclick', `abrirModalVentaRapida(${p.id})`);
+        btn.title = `${p.nombre} — $${Number(p.precio).toFixed(2)} (${stockDisp} disponibles)`;
+        btn.className = 'bar-prod-btn group';
+      }
+
+      const precioCls = sinStock
+        ? 'font-mono text-[11px] font-bold text-slate-500 line-through'
+        : 'font-mono text-[11px] font-extrabold text-emerald-400 group-hover:text-[#f3dfae] transition';
 
       btn.innerHTML = `
         <span class="text-lg leading-none select-none">${p.icon || '📦'}</span>
         <span class="bar-prod-name">${p.nombre}</span>
-        <strong class="font-mono text-[11px] font-extrabold text-emerald-400 group-hover:text-[#f3dfae] transition">$${Number(p.precio).toFixed(2)}</strong>
+        <strong class="${precioCls}">$${Number(p.precio).toFixed(2)}</strong>
       `;
 
       gridCat.appendChild(btn);

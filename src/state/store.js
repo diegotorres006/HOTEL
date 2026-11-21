@@ -437,9 +437,14 @@ function registrarIngresoPinDia(empleado, fechaHora = new Date()) {
     reg.horasTrabajadas = Number((ms / 3600000).toFixed(4));
     reg.sueldoCalculado = Number((reg.horasTrabajadas * reg.tarifaHora).toFixed(2));
   }
+  // Si el empleado vuelve a ingresar su PIN ese día, puede seguir editando sus actividades del día
+  if (empReal.actividadesDiarias && empReal.actividadesDiarias[fechaDia]) {
+    empReal.actividadesDiarias[fechaDia].bloqueadoEnSalida = false;
+  }
   if (empReal !== empleado) {
     empleado.asistenciaDiaria = empReal.asistenciaDiaria;
     empleado.tarifaHora = empReal.tarifaHora;
+    if (empReal.actividadesDiarias) empleado.actividadesDiarias = empReal.actividadesDiarias;
   }
   if (typeof guardarStorage === 'function' && Array.isArray(empleados)) {
     guardarStorage('empleados', empleados, true);
@@ -477,7 +482,16 @@ function registrarSalidaEmpleadoDia(empleado, fechaHora = new Date()) {
     reg.primerPinAt = reg.primerPinAt || fallbackInicio;
   }
 
-  reg.horaSalida = ahora.toISOString();
+  // Tomar siempre el ÚLTIMO reporte de salida del día como horaSalida oficial
+  const nuevaSalidaISO = ahora.toISOString();
+  if (!reg.horaSalida || ahora.getTime() >= new Date(reg.horaSalida).getTime()) {
+    reg.horaSalida = nuevaSalidaISO;
+  }
+  reg.reportesSalidaCount = (Number(reg.reportesSalidaCount) || 0) + 1;
+  if (!Array.isArray(reg.salidasHistorial)) reg.salidasHistorial = [];
+  reg.salidasHistorial.push(nuevaSalidaISO);
+  if (reg.salidasHistorial.length > 20) reg.salidasHistorial = reg.salidasHistorial.slice(-20);
+
   reg.empleadoNombre = empReal.nombre;
   const ms = Math.max(0, new Date(reg.horaSalida).getTime() - new Date(reg.horaIngreso).getTime());
   reg.minutosTrabajados = Math.round(ms / 60000);
@@ -486,8 +500,15 @@ function registrarSalidaEmpleadoDia(empleado, fechaHora = new Date()) {
   reg.tarifaHora = tarifa;
   reg.sueldoCalculado = Number((reg.horasTrabajadas * tarifa).toFixed(2));
 
+  // Consolidar marca de cierre en las actividades del día (re-editable si vuelve a ingresar PIN)
+  if (empReal.actividadesDiarias && empReal.actividadesDiarias[fechaObjetivo]) {
+    empReal.actividadesDiarias[fechaObjetivo].bloqueadoEnSalida = true;
+    empReal.actividadesDiarias[fechaObjetivo].cerradoEnSalidaAt = nuevaSalidaISO;
+  }
+
   if (empReal !== empleado) {
     empleado.asistenciaDiaria = empReal.asistenciaDiaria;
+    if (empReal.actividadesDiarias) empleado.actividadesDiarias = empReal.actividadesDiarias;
   }
   if (typeof guardarStorage === 'function' && Array.isArray(empleados)) {
     guardarStorage('empleados', empleados, true);

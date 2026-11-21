@@ -116,63 +116,50 @@
       </div>
 
       <!-- ==================================================================== -->
-      <!-- PESTAÑA 3: RESUMEN DE EMPLEADOS (PLANILLA TIPO EXCEL + RECAUDACIÓN)  -->
+      <!-- PESTAÑA 3: RESUMEN DE EMPLEADOS (COMPACTO + PLANILLA EXCEL + DETALLE)-->
       <!-- ==================================================================== -->
-      <div id="admin-content-resumen" class="hidden space-y-4">
-        <!-- Selector Principal: Primero Empleado, luego Período -->
-        <div class="bg-slate-800/85 p-4 rounded-xl border border-slate-700 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 class="text-sm font-bold text-white uppercase tracking-wide">Resumen de Empleados · Planilla de Horas y Recaudación</h3>
-              <p class="text-xs text-slate-400">Seleccione primero el empleado y luego el período para ver sus horas trabajadas y lo recaudado en Hotel y Bar.</p>
-            </div>
-            <button type="button" onclick="exportarResumenEmpleadoExcelCSV()" class="px-3.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-emerald-50 border border-emerald-500/60 text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+      <div id="admin-content-resumen" class="hidden space-y-3.5">
+        <!-- Barra Compacta de Filtros: Empleado + Período (solo se expande en Rango de fechas) -->
+        <div class="bg-slate-800/85 px-3.5 py-2.5 rounded-xl border border-slate-700 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="select-resumen-empleado" onchange="cargarDetalleResumenEmpleado(this.value)" aria-label="Seleccionar empleado"
+              class="flex-1 min-w-[200px] bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white font-semibold focus:outline-none focus:border-purple-400">
+              <!-- Opciones dinámicas -->
+            </select>
+
+            <select id="select-resumen-periodo" onchange="alCambiarPeriodoResumenAdmin()" aria-label="Seleccionar período"
+              class="w-full sm:w-56 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white font-semibold focus:outline-none focus:border-sky-400">
+              <option value="hoy" selected>Hoy</option>
+              <option value="rango">Rango de fechas (Desde – Hasta)</option>
+              <option value="ultimo_mes">Último mes (30 días)</option>
+              <option value="ultimo_anio">Último año (365 días)</option>
+              <option value="todo">Todo el historial</option>
+            </select>
+
+            <button type="button" onclick="exportarResumenEmpleadoExcelCSV()" title="Descargar planilla en Excel (.CSV)"
+              class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-emerald-50 border border-emerald-500/60 text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-              Descargar Excel (.CSV)
+              Excel
             </button>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-700/70">
-            <!-- 1. Seleccionar Empleado PRIMERO -->
-            <div class="space-y-1">
-              <label for="select-resumen-empleado" class="block text-[10px] font-bold uppercase tracking-wider text-purple-300">1. Seleccionar Empleado</label>
-              <select id="select-resumen-empleado" onchange="cargarDetalleResumenEmpleado(this.value)"
-                class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white font-semibold focus:outline-none focus:border-purple-400">
-                <!-- Opciones dinámicas -->
-              </select>
-            </div>
-
-            <!-- 2. Seleccionar Período -->
-            <div class="space-y-1">
-              <label for="select-resumen-periodo" class="block text-[10px] font-bold uppercase tracking-wider text-sky-300">2. Período a Consultar</label>
-              <select id="select-resumen-periodo" onchange="alCambiarPeriodoResumenAdmin()"
-                class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white font-semibold focus:outline-none focus:border-sky-400">
-                <option value="hoy" selected>Hoy</option>
-                <option value="rango">Rango de fechas (Desde – Hasta)</option>
-                <option value="ultimo_mes">Último mes (30 días)</option>
-                <option value="ultimo_anio">Último año (365 días)</option>
-                <option value="todo">Todo el historial</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Rango de Fechas Personalizado (transición suave al elegir "Rango de fechas") -->
+          <!-- Rango de Fechas Personalizado (solo visible al elegir "Rango de fechas") -->
           <div id="resumen-rango-fechas-wrap" class="hn-smooth-collapse is-collapsed">
             <div>
-              <div class="bg-slate-950/75 border border-sky-700/50 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-3">
-                  <label class="flex items-center gap-2 text-xs text-slate-200">
+              <div class="bg-slate-950/75 border border-sky-700/50 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <label class="flex items-center gap-1.5 text-xs text-slate-200">
                     <span class="text-[10px] uppercase font-bold text-sky-300">Desde:</span>
                     <input type="date" id="resumen-fecha-desde" onchange="cargarDetalleResumenEmpleado(document.getElementById('select-resumen-empleado')?.value)"
-                      class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-sky-400">
+                      class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-xs text-white font-mono focus:outline-none focus:border-sky-400">
                   </label>
-                  <label class="flex items-center gap-2 text-xs text-slate-200">
+                  <label class="flex items-center gap-1.5 text-xs text-slate-200">
                     <span class="text-[10px] uppercase font-bold text-sky-300">Hasta:</span>
                     <input type="date" id="resumen-fecha-hasta" onchange="cargarDetalleResumenEmpleado(document.getElementById('select-resumen-empleado')?.value)"
-                      class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-sky-400">
+                      class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-xs text-white font-mono focus:outline-none focus:border-sky-400">
                   </label>
                 </div>
-                <button type="button" onclick="fijarRangoDesdeHoyAdmin()" class="px-2.5 py-1.5 rounded-lg bg-sky-900/60 hover:bg-sky-800/80 text-sky-200 border border-sky-700/70 text-[11px] font-semibold transition cursor-pointer">
+                <button type="button" onclick="fijarRangoDesdeHoyAdmin()" class="px-2.5 py-1 rounded-lg bg-sky-900/60 hover:bg-sky-800/80 text-sky-200 border border-sky-700/70 text-[11px] font-semibold transition cursor-pointer">
                   Desde Hoy
                 </button>
               </div>
@@ -180,60 +167,37 @@
           </div>
         </div>
 
-        <!-- Tarjetas Resumen del Empleado Seleccionado -->
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <div class="bg-slate-800/90 border border-sky-700/60 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-sky-300 block tracking-wider">Horas Trabajadas</span>
-            <strong id="re-horas-reales" class="font-mono text-lg font-bold text-white block mt-1">0h 00m (0.00 h)</strong>
-            <span class="text-[10px] text-slate-400"><span id="re-dias-asistencia">0</span> día(s) · <span id="re-total-turnos">0</span> salida(s)</span>
-          </div>
-          <div class="bg-slate-800/90 border border-emerald-600/70 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-emerald-300 block tracking-wider">Total Recaudado</span>
-            <strong id="re-total-recaudado" class="font-mono text-xl font-bold text-emerald-400 block mt-1">$0.00</strong>
-            <span class="text-[10px] text-slate-400">Hotel + Bar en período</span>
-          </div>
-          <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-emerald-200/90 block tracking-wider">Recaudado Hotel</span>
-            <strong id="re-total-recaudado-hotel" class="font-mono text-xl font-bold text-emerald-300 block mt-1">$0.00</strong>
-            <span class="text-[10px] text-slate-400">Hospedaje recaudado</span>
-          </div>
-          <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-sky-200/90 block tracking-wider">Recaudado Bar</span>
-            <strong id="re-total-ventas-bar" class="font-mono text-xl font-bold text-sky-300 block mt-1">$0.00</strong>
-            <span class="text-[10px] text-slate-400">Caja Bar recaudada</span>
-          </div>
-          <div class="bg-slate-800/90 border border-purple-700/60 p-3.5 rounded-xl flex items-start justify-between gap-2 col-span-2 lg:col-span-1">
-            <div class="min-w-0">
-              <span class="text-[10px] uppercase font-bold text-purple-300 block tracking-wider">Sueldo Neto (<span id="re-tarifa-hora-lbl">$0.00/h</span>)</span>
-              <strong id="re-sueldo-neto" class="font-mono text-xl font-bold text-emerald-300 block mt-1">$0.00</strong>
-              <span class="text-[10px] text-slate-400 block truncate">Bruto <span id="re-sueldo-calculado">$0.00</span> · Ant. <span id="re-total-anticipos" class="text-rose-400">-$0.00</span></span>
+        <!-- Solo 2 Casillas: Horas Trabajadas + Recaudado Unificado (Clic para ver desglose) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-slate-800/90 border border-sky-700/60 px-4 py-3 rounded-xl flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] uppercase font-bold text-sky-300 block tracking-wider">Horas Trabajadas</span>
+              <strong id="re-horas-reales" class="font-mono text-xl font-bold text-white block mt-0.5">0h 00m (0.00 h)</strong>
+              <span class="text-[10.5px] text-slate-400"><span id="re-dias-asistencia">0</span> día(s) · <span id="re-total-turnos">0</span> salida(s)</span>
             </div>
-            <button type="button" onclick="cambiarTarifaHoraEmpleadoAdmin(empleadoResumenSeleccionadoId)" class="px-2 py-1 rounded-md bg-emerald-900/70 hover:bg-emerald-800 text-emerald-200 border border-emerald-700 text-[10px] font-bold shrink-0 cursor-pointer" title="Editar valor por hora">
-              $/h
-            </button>
+            <span id="re-periodo-badge" class="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-sky-300 font-mono text-[10px] font-bold uppercase shrink-0">Hoy</span>
           </div>
-        </div>
 
-        <!-- Barra de Detalle Complementario -->
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-lg px-3.5 py-2 text-[11px] text-slate-300">
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>Colaborador: <strong id="re-emp-nombre" class="text-white"></strong> <span id="re-emp-cargo" class="text-slate-400"></span></span>
-            <span>Check-ins: <strong id="re-total-checkins" class="font-mono text-sky-300">0</strong></span>
-            <span>Anticipos: <strong id="re-anticipos-count" class="text-rose-300">0 anticipo(s)</strong></span>
-            <span>Dif. Caja: <strong id="re-diferencia-caja" class="font-mono text-slate-200">$0.00</strong></span>
-          </div>
-          <span id="re-periodo-badge" class="px-2.5 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-sky-300 font-mono text-[10px] font-bold uppercase">Hoy</span>
+          <button type="button" id="btn-abrir-desglose-recaudado" onclick="abrirDesgloseRecaudacionEmpleado()"
+            class="text-left bg-slate-800/90 hover:bg-slate-800 border border-emerald-600/70 hover:border-emerald-400 px-4 py-3 rounded-xl transition cursor-pointer group flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] uppercase font-bold text-emerald-300 tracking-wider">Recaudado</span>
+                <span class="text-[9.5px] font-semibold text-emerald-200/85 bg-emerald-950/80 border border-emerald-700/60 px-1.5 py-0.5 rounded group-hover:bg-emerald-900 transition">Clic para ver detalle</span>
+              </div>
+              <strong id="re-total-recaudado" class="font-mono text-2xl font-extrabold text-emerald-400 block mt-0.5">$0.00</strong>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-300 mt-0.5">
+                <span>Hotel: <strong id="re-total-recaudado-hotel" class="font-mono text-emerald-300">$0.00</strong></span>
+                <span class="text-slate-600">·</span>
+                <span>Bar: <strong id="re-total-ventas-bar" class="font-mono text-sky-300">$0.00</strong></span>
+              </div>
+            </div>
+            <span class="text-emerald-300 text-lg font-bold group-hover:translate-x-0.5 transition shrink-0">›</span>
+          </button>
         </div>
 
         <!-- PLANILLA TIPO EXCEL DEL EMPLEADO SELECCIONADO -->
         <div class="bg-slate-950 border border-slate-700 rounded-xl overflow-hidden shadow-md">
-          <div class="px-4 py-2.5 bg-emerald-950/70 border-b border-emerald-800/70 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded bg-emerald-800 text-emerald-100 font-mono text-[10px] font-bold uppercase tracking-wider">EXCEL</span>
-              <h4 class="text-xs font-bold uppercase tracking-wide text-white">Planilla Diaria de Horas y Recaudación (Hotel y Bar)</h4>
-            </div>
-            <span class="text-[10.5px] text-emerald-200/80">Actualizada al reportar salida cada colaborador</span>
-          </div>
           <div class="overflow-x-auto">
             <table id="tabla-excel-resumen-empleado" class="w-full border-collapse text-left text-xs">
               <thead>
@@ -244,7 +208,7 @@
                   <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-emerald-300">Recaudado Hotel</th>
                   <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-sky-300">Recaudado Bar</th>
                   <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-[#f3dfae]">Total Recaudado</th>
-                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-purple-300">Sueldo Día</th>
+                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-center text-teal-300">Actividades</th>
                   <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-center">Estado</th>
                 </tr>
               </thead>
@@ -258,30 +222,14 @@
           </div>
         </div>
 
-        <!-- RESUMEN CONSOLIDADO POR EMPLEADO EN EL PERÍODO (TODOS LOS COLABORADORES) -->
+        <!-- Actividades de Aseo y Limpieza del Empleado Seleccionado -->
         <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-          <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-            <h4 class="text-xs font-bold uppercase tracking-wide text-purple-200">Recaudación y Horas — Todos los Empleados (Período Seleccionado)</h4>
-            <span class="text-[10.5px] text-slate-400">Haga clic en un empleado para abrir su planilla arriba</span>
+          <div class="px-3.5 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-teal-300">Actividades de Aseo y Limpieza Registradas</h4>
+            <span id="re-actividades-resumen-badge" class="text-[10px] font-mono text-slate-400">0 registros</span>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left">
-              <thead>
-                <tr class="bg-slate-950 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
-                  <th class="py-2.5 px-3">EMPLEADO</th>
-                  <th class="py-2.5 px-3 text-center">DÍAS</th>
-                  <th class="py-2.5 px-3 text-right">HORAS TRABAJADAS</th>
-                  <th class="py-2.5 px-3 text-right text-emerald-300">RECAUDADO HOTEL</th>
-                  <th class="py-2.5 px-3 text-right text-sky-300">RECAUDADO BAR</th>
-                  <th class="py-2.5 px-3 text-right text-[#f3dfae]">TOTAL RECAUDADO</th>
-                  <th class="py-2.5 px-3 text-right">SUELDO NETO</th>
-                  <th class="py-2.5 px-3 text-center">SALIDA</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-nomina-resumen-global">
-                <!-- Filas dinámicas -->
-              </tbody>
-            </table>
+          <div id="panel-actividades-empleado-admin" class="p-3.5 space-y-2.5 text-xs">
+            <div class="text-slate-500 italic text-center py-2">Sin actividades registradas en este período.</div>
           </div>
         </div>
       </div>
@@ -336,7 +284,7 @@
 <!-- ======================================================================== -->
 <!-- SUB-MODAL 1: FORMULARIO DE PRODUCTO (BAR & INVENTARIO)                   -->
 <!-- ======================================================================== -->
-<div id="modal-admin-producto-form" class="fixed inset-0 z-60 bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-4">
+<div id="modal-admin-producto-form" style="z-index: 85;" class="fixed inset-0 z-[85] bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-4">
   <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-xl shadow-2xl p-6 text-white space-y-4 modal-animate-in">
     <div class="flex items-center justify-between border-b border-slate-800 pb-3">
       <h3 id="ap-form-titulo" class="font-bold text-sm text-purple-200 uppercase">Producto de Bar</h3>
@@ -386,7 +334,7 @@
 <!-- ======================================================================== -->
 <!-- SUB-MODAL 2: FORMULARIO DE EMPLEADO (PERSONAL & HORARIOS)                -->
 <!-- ======================================================================== -->
-<div id="modal-admin-empleado-form" class="fixed inset-0 z-60 bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+<div id="modal-admin-empleado-form" style="z-index: 85;" class="fixed inset-0 z-[85] bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
   <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl rounded-xl shadow-2xl p-5 sm:p-6 text-white space-y-4 modal-animate-in my-auto max-h-[94vh] overflow-y-auto">
     <div class="flex items-center justify-between border-b border-slate-800 pb-3">
       <h3 id="ae-modal-titulo" class="font-bold text-sm text-purple-200 uppercase">Agregar Colaborador y Horario por Horas</h3>
@@ -437,7 +385,7 @@
 <!-- ======================================================================== -->
 <!-- SUB-MODAL 3: FORMULARIO DE HABITACIÓN (ALTA Y MODIFICACIÓN)              -->
 <!-- ======================================================================== -->
-<div id="modal-admin-hab-form" class="fixed inset-0 z-60 bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-4">
+<div id="modal-admin-hab-form" style="z-index: 85;" class="fixed inset-0 z-[85] bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-4">
   <div class="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-xl shadow-2xl p-6 text-white space-y-4 modal-animate-in">
     <div class="flex items-center justify-between border-b border-slate-800 pb-3">
       <h3 id="ah-form-titulo" class="font-bold text-sm text-purple-200 uppercase">Habitación</h3>
@@ -500,6 +448,63 @@
     <div class="flex justify-end gap-2 pt-3 border-t border-slate-800 text-xs">
       <button onclick="cerrarModalHabitacionForm()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300">Cancelar</button>
       <button onclick="guardarHabitacionAdmin()" class="px-4 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold text-white">Guardar Habitación</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================== -->
+<!-- SUB-MODAL 4: DESGLOSE DETALLADO DE RECAUDACIÓN Y ACTIVIDADES DEL EMPLEADO-->
+<!-- ======================================================================== -->
+<div id="modal-desglose-empleado" style="z-index: 85;" class="fixed inset-0 z-[85] bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+  <div class="bg-slate-900 border border-slate-700 w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden modal-animate-in flex flex-col my-auto max-h-[90vh] text-white">
+    <div class="bg-slate-950 px-5 py-3.5 flex items-center justify-between gap-3 border-b border-slate-800 shrink-0">
+      <div>
+        <h3 class="font-bold text-sm uppercase tracking-wider text-emerald-300">Desglose de Recaudación y Actividades</h3>
+        <p id="desg-emp-subtitulo" class="text-[11px] text-slate-400 mt-0.5">Empleado · Período</p>
+      </div>
+      <button type="button" onclick="cerrarDesgloseRecaudacionEmpleado()" class="text-slate-400 hover:text-white p-1 transition cursor-pointer" title="Cerrar">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="px-5 py-3 bg-slate-950/75 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="text-slate-400">Hotel: <strong id="desg-total-hotel" class="font-mono text-emerald-300">$0.00</strong></span>
+        <span class="text-slate-400">Bar: <strong id="desg-total-bar" class="font-mono text-sky-300">$0.00</strong></span>
+      </div>
+      <div class="text-slate-300">
+        Total Recaudado: <strong id="desg-total-general" class="font-mono text-base font-extrabold text-[#f3dfae]">$0.00</strong>
+      </div>
+    </div>
+
+    <div class="p-5 overflow-y-auto flex-1 space-y-4 text-xs">
+      <!-- Detalle exacto de cobros y ventas -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Habitaciones Rentadas, Cobros y Ventas del Bar</h4>
+          <span id="desg-ops-count" class="text-[10px] font-mono text-slate-400">0 operaciones</span>
+        </div>
+        <div id="desg-lista-operaciones" class="space-y-1.5">
+          <!-- Filas detalladas -->
+        </div>
+      </div>
+
+      <!-- Actividades de Aseo y Limpieza -->
+      <div class="space-y-2 pt-3 border-t border-slate-800">
+        <div class="flex items-center justify-between">
+          <h4 class="text-[11px] font-bold uppercase tracking-wider text-teal-300">Actividades de Aseo y Limpieza</h4>
+          <span id="desg-acts-count" class="text-[10px] font-mono text-slate-400">0 registros</span>
+        </div>
+        <div id="desg-lista-actividades" class="space-y-2">
+          <!-- Habitaciones marcadas + actividades personalizadas -->
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-slate-950 px-5 py-3 border-t border-slate-800 flex justify-end shrink-0">
+      <button type="button" onclick="cerrarDesgloseRecaudacionEmpleado()" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+        Cerrar
+      </button>
     </div>
   </div>
 </div>

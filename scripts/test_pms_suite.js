@@ -84,6 +84,7 @@ loadInGlobal('src/components/RoomRackView.js');
 loadInGlobal('src/components/RoomTableView.js');
 loadInGlobal('src/modules/shifts/cashbox-service.js');
 loadInGlobal('src/modules/shifts/expenses-service.js');
+loadInGlobal('src/modules/shifts/activity-service.js');
 loadInGlobal('src/modules/shifts/auth-login.js');
 loadInGlobal('src/modules/shifts/shift-service.js');
 loadInGlobal('src/modules/shifts/shift-close.js');
@@ -185,41 +186,52 @@ assert.strictEqual(habTest.estanciasPasadas.length, 2, 'Debe tener 2 estancias p
 assert.strictEqual(habTest.estanciasPasadas[1].huesped, 'Huésped Tarde');
 console.log('✓ Test 5: Multi-alquiler diario verificado (estanciasPasadas conserva historial completo).');
 
-// Test 6: Ventas de Bar con stock en cero y descuento cuando Admin carga inventario
+// Test 6: Bloqueo estricto de ventas del Bar sin stock (stock=0 / cant>stock) y descuento cuando Admin carga inventario
 const cerveza = productosBar.find(p => p.nombre.toLowerCase().includes('cerveza') || p.codigo === 'BAR-003');
 assert(cerveza, 'Debe existir producto de bar');
 assert.strictEqual(cerveza.stock, 0, 'Stock inicial oficial del bar debe arrancar en 0');
 
-// 6a) Venta con stock en 0 debe permitirse sin bloquear y mantener stock en 0
+// 6a) Venta con stock en 0 debe bloquearse completamente (ni abrir modal ni confirmar venta)
+const ventasAntes6a = ventasBar.length;
+productoVentaSeleccionado = null;
 document.getElementById = (id) => {
   const el = createMockElement();
   if (id === 'mv-cantidad') el.value = '1';
   if (id === 'mv-dest-hab') el.checked = false;
-  if (id === 'mv-pago-cuenta') el.checked = false;
-  if (id === 'mv-metodo-pago') el.value = 'Efectivo';
   return el;
 };
 abrirModalVentaRapida(cerveza.id);
-assert.strictEqual(productoVentaSeleccionado, cerveza, 'Debe abrir venta rápida incluso con stock en 0');
+assert.strictEqual(productoVentaSeleccionado, null, 'No debe abrir venta rápida cuando stock es 0');
+productoVentaSeleccionado = cerveza;
 confirmarVentaRapida();
 assert.strictEqual(cerveza.stock, 0, 'Stock en 0 no debe bajar a negativo');
-assert(ventasBar.length > 0, 'Debe haber quedado registrada la venta con stock en 0');
+assert.strictEqual(ventasBar.length, ventasAntes6a, 'No debe registrarse venta cuando stock es 0');
 
-// 6b) Venta con inventario cargado por administración descuenta normalmente
+// 6b) Venta con inventario cargado por administración bloquea cantidad > stock y descuenta normalmente cuando alcanza
 cerveza.stock = 10;
-productoVentaSeleccionado = cerveza;
+abrirModalVentaRapida(cerveza.id);
+assert.strictEqual(productoVentaSeleccionado, cerveza, 'Debe abrir venta rápida cuando hay stock disponible');
+document.getElementById = (id) => {
+  const el = createMockElement();
+  if (id === 'mv-cantidad') el.value = '15';
+  if (id === 'mv-dest-hab') el.checked = false;
+  return el;
+};
+confirmarVentaRapida();
+assert.strictEqual(cerveza.stock, 10, 'No debe permitir vender más unidades de las disponibles en stock');
+assert.strictEqual(ventasBar.length, ventasAntes6a, 'No debe registrarse venta cuando cantidad supera el stock');
+
 document.getElementById = (id) => {
   const el = createMockElement();
   if (id === 'mv-cantidad') el.value = '2';
   if (id === 'mv-dest-hab') el.checked = false;
-  if (id === 'mv-pago-cuenta') el.checked = false;
-  if (id === 'mv-metodo-pago') el.value = 'Efectivo';
   return el;
 };
 confirmarVentaRapida();
 assert.strictEqual(cerveza.stock, 8, 'Stock debe descontar 2 unidades cuando Admin ya cargó inventario');
+assert.strictEqual(ventasBar.length, ventasAntes6a + 1, 'Debe registrar la venta con stock disponible');
 cerveza.stock = 0;
-console.log('✓ Test 6: Venta de bar verificada tanto con stock en 0 como con inventario cargado.');
+console.log('✓ Test 6: Bloqueo de Bar sin stock (stock=0 / cant>stock) y descuento real con inventario verificados.');
 
 // Test 7: Tres turnos oficiales y migración automática
 assert.strictEqual(TURNOS_HOTEL_NORTE.MANANA, 'Mañana (08:00 – 13:00)');
@@ -1639,6 +1651,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   // Probar venta unificada en Barra => siempre cobrada en Efectivo
   const prodOreo = productosBar.find(p => p.nombre === 'Galletas Oreo');
   assert(prodOreo, 'Debe existir Galletas Oreo');
+  prodOreo.stock = 10;
   productoVentaSeleccionado = prodOreo;
   document.getElementById = (id) => {
     const el = createMockElement();
@@ -1649,6 +1662,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   confirmarVentaRapida();
   assert.strictEqual(ventasBar[0].estadoPago, 'pagado', 'Venta en Barra debe quedar pagada de inmediato');
   assert.strictEqual(ventasBar[0].metodoPago, 'Efectivo', 'Venta en Barra debe registrarse siempre en Efectivo');
+  prodOreo.stock = 0;
 
   // Probar ocultamiento efectivo de #leyenda-plano en vista Bar (removiendo xl:flex y aplicando display:none) y visibilidad en rack/hoja
   const leyMock34 = createEventMock('leyenda-plano');
@@ -2385,6 +2399,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   const debHabAntes44 = Number(habBar44.debito || 0);
   const debSesAntes44 = Number(sesionActiva.totalDebito || 0);
   const prodBar44 = productosBar[0];
+  prodBar44.stock = 10;
   const topDebitoMock44 = createMockElement('strong');
   document.getElementById = (id) => {
     if (id === 'top-debito') return topDebitoMock44;
@@ -2395,6 +2410,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   };
   productoVentaSeleccionado = prodBar44;
   confirmarVentaRapida();
+  prodBar44.stock = 0;
   const esperadoCargo44 = Number((2 * Number(prodBar44.precio)).toFixed(2));
   assert.strictEqual(Number(habBar44.debito.toFixed(2)), Number((debHabAntes44 + esperadoCargo44).toFixed(2)), 'Débito de la habitación debe incrementarse con la venta del bar');
   assert.strictEqual(Number(sesionActiva.totalDebito.toFixed(2)), Number((debSesAntes44 + esperadoCargo44).toFixed(2)), 'sesionActiva.totalDebito debe sumar los cargos de bar a habitación');
@@ -2481,6 +2497,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   hab45.debito = 0;
   hab45.cargosBar = [];
   const prod45 = productosBar.find(p => Number(p.precio) > 0) || productosBar[0];
+  prod45.stock = 10;
   const montoBarEsperado45 = Number((2 * Number(prod45.precio)).toFixed(2));
   document.getElementById = (id) => {
     if (id === 'mv-cantidad') return Object.assign(createMockElement('input'), { value: '2' });
@@ -2490,6 +2507,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   };
   productoVentaSeleccionado = prod45;
   confirmarVentaRapida();
+  prod45.stock = 0;
   const ventaRecien45 = ventasBar[0];
   assert.strictEqual(ventaRecien45.estadoPago, 'pendiente', 'Al cargar a la habitación debe iniciar como pendiente (A Cuenta)');
 
@@ -2530,18 +2548,15 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   // Renderizado real en DOM de la planilla tipo Excel y descarga CSV
   const mockTbodyExcel45 = createMockElement('tbody');
   const mockTfootExcel45 = createMockElement('tfoot');
-  const mockTbodyGlobal45 = createMockElement('tbody');
   document.getElementById = (id) => {
     if (id === 'select-resumen-periodo') return Object.assign(createMockElement('select'), { value: 'hoy' });
     if (id === 'tbody-excel-resumen-empleado') return mockTbodyExcel45;
     if (id === 'tfoot-excel-resumen-empleado') return mockTfootExcel45;
-    if (id === 'tbody-nomina-resumen-global') return mockTbodyGlobal45;
     return createMockElement();
   };
   cargarDetalleResumenEmpleado(empRecep45.id);
   assert(mockTbodyExcel45.innerHTML.includes('$30.00') && mockTbodyExcel45.innerHTML.includes('$' + montoBarEsperado45.toFixed(2)) && mockTbodyExcel45.innerHTML.includes('Reportó salida'), 'Planilla Excel en DOM debe mostrar Hotel, Bar y Reportó salida');
   assert(mockTfootExcel45.innerHTML.includes('TOTALES') && mockTfootExcel45.innerHTML.includes('$' + (30 + montoBarEsperado45).toFixed(2)), 'Pie de planilla Excel debe mostrar fila TOTALES con suma exacta');
-  assert(mockTbodyGlobal45.innerHTML.includes(empRecep45.nombre) && mockTbodyGlobal45.innerHTML.includes('$30.00'), 'Tabla consolidada de todos los empleados debe mostrar lo recaudado por el colaborador');
   const csvEmp45 = exportarResumenEmpleadoExcelCSV();
   assert(csvEmp45.includes('Recaudado Hotel (USD)') && csvEmp45.includes('Recaudado Bar (USD)') && csvEmp45.includes('TOTALES'), 'Exportación CSV de planilla Excel debe incluir columnas de Hotel, Bar y TOTALES');
 
@@ -2559,9 +2574,139 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 45: Bar pagado -> Caja Bar + estado Pagado, botón externo Retirar Dinero (solo Admin), pestañas Cajas/Respaldo eliminadas y Resumen tipo Excel por períodos verificados.');
 
+  // Test 46: Bloqueo visual/funcional de productos sin stock en Bar, sub-modales Admin sobre panel (z-index 85),
+  //          Resumen de Empleados compacto (2 casillas + clic en Recaudado -> desglose exacto sin Sueldo Neto ni tabla global),
+  //          botón "Registrar Actividad" para empleados (checks de habitaciones + otras actividades con visto)
+  //          y regla del ÚLTIMO reporte de salida del día
+  const cssComp46 = fs.readFileSync(path.resolve(__dirname, '../assets/css/components.css'), 'utf8');
+  const adminHtml46 = fs.readFileSync(path.resolve(__dirname, '../views/modals/admin-panel-modal.html'), 'utf8');
+  const headerHtml46 = fs.readFileSync(path.resolve(__dirname, '../views/layout/header.html'), 'utf8');
+  const actModalHtml46 = fs.readFileSync(path.resolve(__dirname, '../views/modals/activity-log-modal.html'), 'utf8');
+
+  // 46.1 Botones del Bar con stock 0 quedan deshabilitados, opacos y sin onclick; con stock > 0 quedan activos
+  assert(cssComp46.includes('.bar-prod-btn.bar-prod-agotado') && cssComp46.includes('cursor: not-allowed') && cssComp46.includes('opacity: 0.36'), 'CSS debe opacar y bloquear visualmente productos sin stock');
+  productosBar.forEach(p => { p.stock = 0; });
+  productosBar[0].stock = 5;
+  const mockGridBar46 = createMockElement('div');
+  document.getElementById = (id) => (id === 'grid-productos-bar' ? mockGridBar46 : createMockElement());
+  renderCatalogoProductosBar();
+  const btnsBar46 = [];
+  mockGridBar46.children.forEach(panel => panel.children[1].children.forEach(b => btnsBar46.push(b)));
+  const btnConStock46 = btnsBar46.find(b => b.innerHTML.includes(productosBar[0].nombre));
+  const btnSinStock46 = btnsBar46.find(b => b.innerHTML.includes(productosBar[1].nombre));
+  assert(btnConStock46 && !btnConStock46.disabled && btnConStock46.getAttribute('onclick').includes('abrirModalVentaRapida'), 'Producto con stock > 0 debe quedar habilitado y clickeable');
+  assert(btnSinStock46 && btnSinStock46.disabled === true && btnSinStock46.className.includes('bar-prod-agotado') && !btnSinStock46.getAttribute('onclick'), 'Producto con stock 0 debe renderizar deshabilitado, opaco y sin onclick');
+  productosBar[0].stock = 0;
+
+  // 46.2 Sub-modales de Administración tienen z-[85] / z-index: 85 (por encima de modal-admin-panel z-50)
+  assert(!adminHtml46.includes('z-60'), 'Ningún sub-modal de Administración debe usar la clase inválida z-60');
+  assert(adminHtml46.includes('id="modal-admin-producto-form" style="z-index: 85;"'), 'Modal Nuevo Producto debe abrir por encima del panel de Administración');
+  assert(adminHtml46.includes('id="modal-admin-empleado-form" style="z-index: 85;"'), 'Modal Empleado debe abrir por encima del panel de Administración');
+  assert(adminHtml46.includes('id="modal-admin-hab-form" style="z-index: 85;"'), 'Modal Habitación debe abrir por encima del panel de Administración');
+  assert(adminHtml46.includes('id="modal-desglose-empleado" style="z-index: 85;"'), 'Modal Desglose de Recaudación debe abrir por encima del panel de Administración');
+
+  // 46.3 Resumen de Empleados compacto: sin Sueldo Neto, sin barra Colaborador/Check-ins/Anticipos, sin tabla Todos los Empleados,
+  //      y con botón Recaudado unificado (Hotel + Bar) que abre desglose exacto
+  assert(!adminHtml46.includes('Sueldo Neto') && !adminHtml46.includes('id="re-sueldo-neto"'), 'Resumen de Empleados no debe mostrar tarjeta de Sueldo Neto');
+  assert(!adminHtml46.includes('id="tbody-nomina-resumen-global"') && !adminHtml46.includes('Todos los Empleados'), 'Resumen de Empleados no debe mostrar tabla de Todos los Empleados');
+  assert(!adminHtml46.includes('id="re-total-checkins"') && !adminHtml46.includes('id="re-anticipos-count"'), 'Resumen de Empleados no debe mostrar barra redundante de Colaborador/Check-ins/Anticipos');
+  assert(adminHtml46.includes('id="btn-abrir-desglose-recaudado"') && adminHtml46.includes('abrirDesgloseRecaudacionEmpleado()'), 'Casilla unificada Recaudado debe ser clickeable para ver el desglose exacto');
+
+  // 46.4 Botón "Registrar Actividad" en cabecera para empleados (en lugar de Retirar Dinero) + checks de habitaciones + extras con visto
+  assert(headerHtml46.includes('id="btn-registrar-actividad-header"') && headerHtml46.includes('Registrar Actividad'), 'Cabecera debe incluir botón Registrar Actividad para empleados');
+  assert(actModalHtml46.includes('id="act-grid-habitaciones"') && actModalHtml46.includes('id="act-input-extra"') && actModalHtml46.includes('id="btn-agregar-actividad-extra"'), 'Modal Registrar Actividad debe tener lista de habitaciones con check y campo de actividades adicionales con botón visto');
+
+  const mockBtnAdmin46 = makeClassToggle();
+  const mockBtnRetiro46 = makeClassToggle();
+  const mockBtnAct46 = makeClassToggle();
+  document.getElementById = (id) => {
+    if (id === 'btn-admin-header') return mockBtnAdmin46;
+    if (id === 'btn-retirar-dinero-header') return mockBtnRetiro46;
+    if (id === 'btn-registrar-actividad-header') return mockBtnAct46;
+    return createMockElement();
+  };
+  sesionActiva = null;
+  iniciarSesion(empRecep45, new Date());
+  actualizarVisibilidadBotonAdmin();
+  assert(!mockBtnAct46.classList.contains('hidden') && mockBtnAct46.style.display === '', 'Empleado recepcionista SÍ debe ver el botón Registrar Actividad');
+  assert(mockBtnRetiro46.classList.contains('hidden'), 'Empleado recepcionista NO debe ver Retirar Dinero');
+  iniciarSesion(empAdmin45, new Date());
+  actualizarVisibilidadBotonAdmin();
+  assert(mockBtnAct46.classList.contains('hidden') && mockBtnAct46.style.display === 'none', 'Administradora NO debe ver Registrar Actividad (ve Retirar Dinero)');
+  assert(!mockBtnRetiro46.classList.contains('hidden'), 'Administradora SÍ debe ver Retirar Dinero');
+
+  // Flujo completo de Registrar Actividad + edición antes de Reportar Salida + re-edición al volver a ingresar
+  sesionActiva = null;
+  empRecep45.actividadesDiarias = {};
+  empRecep45.asistenciaDiaria = {};
+  turnosHistoricos = turnosHistoricos.filter(t => t.empleado !== empRecep45.nombre);
+
+  const hoyBase46 = new Date();
+  const ingreso08 = new Date(hoyBase46.getFullYear(), hoyBase46.getMonth(), hoyBase46.getDate(), 8, 0, 0);
+  const salida13 = new Date(hoyBase46.getFullYear(), hoyBase46.getMonth(), hoyBase46.getDate(), 13, 0, 0);
+  const reingreso1315 = new Date(hoyBase46.getFullYear(), hoyBase46.getMonth(), hoyBase46.getDate(), 13, 15, 0);
+  const salida1430 = new Date(hoyBase46.getFullYear(), hoyBase46.getMonth(), hoyBase46.getDate(), 14, 30, 0);
+
+  iniciarSesion(empRecep45, ingreso08);
+  document.getElementById = (id) => createMockElement();
+  abrirModalRegistrarActividad();
+  toggleHabitacionActividad('01');
+  toggleHabitacionActividad('05');
+  agregarActividadExtraEmpleado('Limpié la sala');
+  agregarActividadExtraEmpleado('Limpié el pasillo');
+  const regAct1 = guardarActividadesEmpleadoHoy();
+  assert.deepStrictEqual(regAct1.habitaciones, ['01', '05'], 'Debe guardar habitaciones marcadas con check');
+  assert.strictEqual(regAct1.extras.length, 2, 'Debe guardar las 2 actividades adicionales');
+
+  // Registrar un check-in y una venta de bar para probar el desglose detallado
+  registrarIngresoHospedaje(35, 'Efectivo');
+  registrarAccion('CHECK-IN', 'Hab #05 - Luis Paredes [1 adulto] (ID: 0105544332) · Sí Aseo · $35.00 Efectivo · Sin factura', '05');
+  registrarIngresoBar(1.50, 'Efectivo');
+  registrarAccion('VENTA_BAR', 'Venta Bar: 3x Chupetes ($1.50) · Venta en Barra · Cobrado (Efectivo)', 'BAR');
+
+  // Primer reporte de salida a las 13:00 (5 horas)
+  confirmarCierreSesion(salida13);
+  assert.strictEqual(empRecep45.asistenciaDiaria[FECHA_HOY].horaIngreso, ingreso08.toISOString(), 'Debe conservar primer PIN (08:00)');
+  assert.strictEqual(empRecep45.asistenciaDiaria[FECHA_HOY].horaSalida, salida13.toISOString(), 'Primer reporte fija salida 13:00');
+  assert.strictEqual(empRecep45.actividadesDiarias[FECHA_HOY].bloqueadoEnSalida, true, 'Actividades quedan consolidadas al reportar salida');
+
+  // 46.5 Empleado vuelve a ingresar PIN a las 13:15, edita actividades, hospeda otro huésped y reporta salida a las 14:30 -> toma el ÚLTIMO reporte de salida (6.50 h)
+  iniciarSesion(empRecep45, reingreso1315);
+  assert.strictEqual(empRecep45.actividadesDiarias[FECHA_HOY].bloqueadoEnSalida, false, 'Al volver a ingresar con PIN puede volver a editar sus actividades');
+  abrirModalRegistrarActividad();
+  toggleHabitacionActividad('10');
+  guardarActividadesEmpleadoHoy();
+  assert.deepStrictEqual(empRecep45.actividadesDiarias[FECHA_HOY].habitaciones, ['01', '05', '10'], 'Debe permitir agregar nuevas habitaciones al volver a ingresar');
+  confirmarCierreSesion(salida1430);
+
+  assert.strictEqual(empRecep45.asistenciaDiaria[FECHA_HOY].horaIngreso, ingreso08.toISOString(), 'Primer ingreso del día (08:00) no debe cambiar');
+  assert.strictEqual(empRecep45.asistenciaDiaria[FECHA_HOY].horaSalida, salida1430.toISOString(), 'Debe tomar el ÚLTIMO reporte de salida del día (14:30)');
+  const planillaMulti46 = construirPlanillaExcelEmpleado(empRecep45, 'hoy');
+  assert.strictEqual(planillaMulti46.totales.totalHoras, 6.5, 'Horas trabajadas deben ser exactamente 6.50 h (08:00 -> 14:30 último reporte)');
+
+  // Verificar desglose detallado al hacer clic en Recaudado
+  const mockOps46 = createMockElement('div');
+  const mockActs46 = createMockElement('div');
+  const mockModalDesg46 = makeClassToggle();
+  document.getElementById = (id) => {
+    if (id === 'select-resumen-periodo') return Object.assign(createMockElement('select'), { value: 'hoy' });
+    if (id === 'desg-lista-operaciones') return mockOps46;
+    if (id === 'desg-lista-actividades') return mockActs46;
+    if (id === 'modal-desglose-empleado') return mockModalDesg46;
+    return createMockElement();
+  };
+  empleadoResumenSeleccionadoId = empRecep45.id;
+  abrirDesgloseRecaudacionEmpleado(FECHA_HOY);
+  assert(!mockModalDesg46.classList.contains('hidden'), 'Debe abrir modal de desglose al hacer clic en Recaudado');
+  assert(mockOps46.innerHTML.includes('Rentó Hab #05') && mockOps46.innerHTML.includes('Luis Paredes') && mockOps46.innerHTML.includes('3x Chupetes'), 'Desglose debe mostrar habitaciones rentadas y productos vendidos del bar');
+  assert(mockActs46.innerHTML.includes('Hab #01') && mockActs46.innerHTML.includes('Hab #10') && mockActs46.innerHTML.includes('Limpié la sala') && mockActs46.innerHTML.includes('Limpié el pasillo'), 'Desglose debe mostrar las habitaciones con aseo y actividades adicionales del empleado');
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 46: Bloqueo sin stock en Bar, sub-modales Admin encima (z-85), Resumen compacto con desglose clickeable, Registrar Actividad y último reporte de salida verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (45/45) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (46/46) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

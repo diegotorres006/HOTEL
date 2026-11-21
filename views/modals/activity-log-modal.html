@@ -1,0 +1,86 @@
+<!-- COMPONENTE MODAL: Registrar Actividad de Empleado (views/modals/activity-log-modal.html) -->
+<div id="modal-registrar-actividad" style="z-index: 75;" class="fixed inset-0 z-[75] bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+  <div class="bg-slate-900 border border-slate-700 w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden modal-animate-in flex flex-col my-auto max-h-[92vh]">
+
+    <!-- Cabecera -->
+    <div class="bg-slate-950 px-5 py-3.5 flex items-center justify-between gap-3 border-b border-slate-800 text-white shrink-0">
+      <div class="flex items-center gap-3">
+        <div data-hn-logo class="hn-brand-logo w-9 h-9 rounded-lg font-bold text-xs tracking-wider select-none hn-font-serif">
+          HN
+        </div>
+        <div>
+          <h3 class="font-bold text-sm uppercase tracking-wider text-white">Registrar Actividad</h3>
+          <p class="text-[11px] text-teal-300 font-medium">
+            <span id="act-operador-nombre">Operador</span> · <span id="act-fecha-label" class="font-mono text-slate-400"></span>
+          </p>
+        </div>
+      </div>
+      <button type="button" onclick="cerrarModalRegistrarActividad()" class="text-slate-400 hover:text-white p-1 transition cursor-pointer" title="Cerrar">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Cuerpo Scrollable -->
+    <div class="p-5 overflow-y-auto flex-1 space-y-4 bg-slate-900/75 text-xs text-slate-200">
+
+      <!-- 1. Habitaciones (Checks de Aseo / Limpieza) -->
+      <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-teal-300">Habitaciones (Aseo / Limpieza)</h4>
+            <p class="text-[11px] text-slate-400">Marque el check en cada habitación donde realizó aseo o limpieza.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="act-buscar-hab" oninput="filtrarHabitacionesActividad(this.value)" placeholder="Buscar # hab..."
+              class="w-32 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-teal-400">
+            <span id="act-contador-habs" class="px-2.5 py-1 rounded-md bg-teal-950 border border-teal-700/70 text-teal-200 font-mono text-[10.5px] font-bold">0 marcadas</span>
+          </div>
+        </div>
+
+        <div id="act-grid-habitaciones" class="space-y-3 max-h-64 overflow-y-auto pr-1">
+          <!-- Habitaciones agrupadas por piso con check -->
+        </div>
+      </div>
+
+      <!-- 2. Otras Actividades Personalizadas -->
+      <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-sky-300">Otras Actividades Realizadas</h4>
+          <p class="text-[11px] text-slate-400">Escriba otra tarea realizada (ej: Limpié la sala, Limpié el pasillo) y pulse el visto para agregarla.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="text" id="act-input-extra" maxlength="160"
+            placeholder="Ej: Limpié la sala, Limpié el pasillo, Lavé sábanas..."
+            onkeydown="if (event.key === 'Enter') { event.preventDefault(); agregarActividadExtraEmpleado(); }"
+            class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400">
+          <button type="button" id="btn-agregar-actividad-extra" onclick="agregarActividadExtraEmpleado()"
+            class="w-9 h-9 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-500/70 flex items-center justify-center transition shadow-xs shrink-0 cursor-pointer"
+            title="Agregar actividad a la lista">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </button>
+        </div>
+
+        <div id="act-lista-extras" class="space-y-1.5 max-h-40 overflow-y-auto">
+          <div class="text-center text-slate-500 italic py-2 text-[11px]">Aún no ha agregado actividades adicionales hoy.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Pie -->
+    <div class="bg-slate-950 px-5 py-3.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <span class="text-[11px] text-slate-400">Editable hasta reportar salida (o si vuelve a ingresar).</span>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="cerrarModalRegistrarActividad()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" onclick="guardarActividadesEmpleadoHoy()" class="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-600 text-white border border-teal-500/70 text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          Guardar Actividades
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
