@@ -1,0 +1,123 @@
+<!-- COMPONENTE MODAL: Retirar Dinero de Cajas — Administradora (views/modals/withdraw-cash-modal.html) -->
+<div id="modal-retirar-dinero" class="fixed inset-0 z-[75] bg-slate-950/80 backdrop-blur-xs hidden flex items-center justify-center p-4">
+  <div class="bg-white border border-slate-300 w-full max-w-xl rounded-xl shadow-2xl overflow-hidden text-xs modal-animate-in flex flex-col max-h-[92vh]">
+    <!-- Cabecera -->
+    <div class="bg-slate-900 px-5 py-4 flex items-center justify-between border-b border-slate-800 text-white shrink-0">
+      <div class="flex items-center gap-3">
+        <div data-hn-logo class="hn-brand-logo w-9 h-9 rounded-lg font-bold text-xs tracking-wider select-none hn-font-serif">
+          HN
+        </div>
+        <div>
+          <h3 class="font-bold text-white text-sm uppercase tracking-wider hn-font-serif">Retirar Dinero</h3>
+        </div>
+      </div>
+      <button type="button" onclick="cerrarModalRetirarDinero()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Cuerpo -->
+    <div class="p-5 space-y-4 overflow-y-auto flex-1">
+      <!-- Dos Cajas lado a lado: Caja Hotel + Caja Bar -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Caja Hotel -->
+        <div class="bg-slate-50 border border-emerald-500/40 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <strong class="text-emerald-300 uppercase font-bold text-xs tracking-wide">Caja Hotel</strong>
+            </div>
+            <button type="button" onclick="llenarRetiroRecaudado('hotel')"
+              class="text-[10px] font-bold text-emerald-300 hover:text-emerald-200 underline cursor-pointer">
+              Todo lo recaudado
+            </button>
+          </div>
+          <div class="space-y-1 text-[11px]">
+            <div class="flex justify-between">
+              <span class="text-slate-400">Efectivo en caja:</span>
+              <strong id="retiro-disp-hotel" class="font-mono text-white font-bold">$200.00</strong>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Recaudado disponible:</span>
+              <strong id="retiro-rec-hotel" class="font-mono text-emerald-400 font-bold">+$0.00</strong>
+            </div>
+          </div>
+          <div>
+            <label for="retiro-monto-hotel" class="block text-[10px] uppercase font-bold text-slate-300 mb-1">Cantidad a retirar ($ USD)</label>
+            <input type="number" id="retiro-monto-hotel" step="0.01" min="0" placeholder="0.00" oninput="actualizarPreviewRetiroDinero()"
+              class="no-number-spinner w-full px-3 py-2 rounded-lg text-sm font-mono font-bold text-emerald-300 text-center focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Caja Bar -->
+        <div class="bg-slate-50 border border-sky-500/40 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+              <strong class="text-sky-300 uppercase font-bold text-xs tracking-wide">Caja Bar</strong>
+            </div>
+            <button type="button" onclick="llenarRetiroRecaudado('bar')"
+              class="text-[10px] font-bold text-sky-300 hover:text-sky-200 underline cursor-pointer">
+              Todo lo recaudado
+            </button>
+          </div>
+          <div class="space-y-1 text-[11px]">
+            <div class="flex justify-between">
+              <span class="text-slate-400">Efectivo en caja:</span>
+              <strong id="retiro-disp-bar" class="font-mono text-white font-bold">$50.00</strong>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Recaudado disponible:</span>
+              <strong id="retiro-rec-bar" class="font-mono text-sky-400 font-bold">+$0.00</strong>
+            </div>
+          </div>
+          <div>
+            <label for="retiro-monto-bar" class="block text-[10px] uppercase font-bold text-slate-300 mb-1">Cantidad a retirar ($ USD)</label>
+            <input type="number" id="retiro-monto-bar" step="0.01" min="0" placeholder="0.00" oninput="actualizarPreviewRetiroDinero()"
+              class="no-number-spinner w-full px-3 py-2 rounded-lg text-sm font-mono font-bold text-sky-300 text-center focus:outline-none">
+          </div>
+        </div>
+      </div>
+
+      <!-- Observación opcional -->
+      <div>
+        <label for="retiro-obs" class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Nota / Referencia (Opcional)</label>
+        <input type="text" id="retiro-obs" maxlength="120" placeholder="Ej: Retiro parcial de caja del día..."
+          class="w-full px-3 py-2 rounded-lg text-xs focus:outline-none">
+      </div>
+
+      <!-- Vista previa de saldos tras retiro -->
+      <div class="bg-slate-950/75 border border-slate-700/80 rounded-xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Total a Retirar</span>
+          <strong id="retiro-total-preview" class="font-mono text-lg font-extrabold text-[#f3dfae]">$0.00</strong>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-[11px]">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Quedaría Caja Hotel:</span>
+            <strong id="retiro-queda-hotel" class="font-mono font-bold text-emerald-400">$200.00</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Quedaría Caja Bar:</span>
+            <strong id="retiro-queda-bar" class="font-mono font-bold text-sky-400">$50.00</strong>
+          </div>
+        </div>
+        <p id="retiro-error-msg" class="hidden text-[11px] font-semibold text-rose-400 pt-1"></p>
+      </div>
+
+      <!-- Retiros realizados en la sesión actual -->
+      <div id="retiro-historial-wrap" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Retiros Registrados en esta Sesión</span>
+        <div id="lista-retiros-sesion" class="space-y-1.5 max-h-32 overflow-y-auto"></div>
+      </div>
+
+      <!-- Botón de confirmación -->
+      <div class="pt-1">
+        <button type="button" id="btn-confirmar-retiro-dinero" onclick="confirmarRetiroDineroAdmin()"
+          class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider transition shadow-sm cursor-pointer">
+          Confirmar Retiro de Dinero
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

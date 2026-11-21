@@ -81,13 +81,109 @@ function setMontoAbonoTotalPendiente() {
   }
 }
 
+/**
+ * Al cobrar un débito / abono a una habitación, liquida primero los consumos pendientes
+ * del Bar (en orden FIFO), actualiza su estado de cobro a "pagado" tanto en la habitación
+ * como en el Registro de Ventas del Día (ventasBar), y devuelve el desglose exacto entre
+ * Caja Bar y Caja Hotel para que el dinero ingrese a la caja correcta.
+ */
+function liquidarCargosBarPendientesEnPago(hab, montoCobrado, metodo = 'Efectivo', debitoRestantePostPago = 0) {
+  let montoRestante = Math.max(0, Math.round((Number(montoCobrado) || 0) * 100) / 100);
+  if (!hab || montoRestante <= 0) {
+    return { montoParaBar: 0, montoParaHotel: montoRestante, ventasBarActualizadas: 0 };
+  }
+
+  const cargosBar = Array.isArray(hab.cargosBar) ? hab.cargosBar : [];
+  let montoParaBar = 0;
+  let ventasActualizadas = 0;
+
+  const marcarVentaGlobalPagada = (cargo) => {
+    if (typeof ventasBar === 'undefined' || !Array.isArray(ventasBar)) return;
+    let venta = cargo.ventaId != null
+      ? ventasBar.find(v => String(v.id) === String(cargo.ventaId))
+      : null;
+    if (!venta) {
+      venta = ventasBar.find(v =>
+        v.estadoPago !== 'pagado' &&
+        String(v.habitacionId) === String(hab.id) &&
+        v.productoNombre === cargo.producto &&
+        Math.abs(Number(v.total || 0) - Number(cargo.total || 0)) < 0.02
+      );
+    }
+    if (venta && venta.estadoPago !== 'pagado') {
+      venta.estadoPago = 'pagado';
+      venta.metodoPago = metodo;
+      ventasActualizadas++;
+    }
+  };
+
+  cargosBar.forEach(c => {
+    if (!c || c.estadoPago === 'pagado') return;
+    const totalCargo = Math.max(0, Math.round((Number(c.total) || 0) * 100) / 100);
+    const yaPagado = Math.max(0, Math.round((Number(c.montoPagado) || 0) * 100) / 100);
+    const faltaCargo = Math.max(0, Math.round((totalCargo - yaPagado) * 100) / 100);
+
+    if (faltaCargo <= 0.001) {
+      c.estadoPago = 'pagado';
+      c.metodoPago = metodo;
+      marcarVentaGlobalPagada(c);
+      return;
+    }
+
+    if (montoRestante > 0.001) {
+      const aplicado = Math.min(montoRestante, faltaCargo);
+      montoParaBar = Math.round((montoParaBar + aplicado) * 100) / 100;
+      montoRestante = Math.max(0, Math.round((montoRestante - aplicado) * 100) / 100);
+      c.montoPagado = Math.round((yaPagado + aplicado) * 100) / 100;
+
+      if (c.montoPagado >= totalCargo - 0.01 || debitoRestantePostPago <= 0.01) {
+        c.estadoPago = 'pagado';
+        c.metodoPago = metodo;
+        marcarVentaGlobalPagada(c);
+      }
+    } else if (debitoRestantePostPago <= 0.01) {
+      c.estadoPago = 'pagado';
+      c.metodoPago = metodo;
+      marcarVentaGlobalPagada(c);
+    }
+  });
+
+  // Respaldo: si el saldo de la habitación quedó en $0.00, asegurar que cualquier venta pendiente de esta habitación en ventasBar quede pagada
+  if (debitoRestantePostPago <= 0.01 && typeof ventasBar !== 'undefined' && Array.isArray(ventasBar)) {
+    ventasBar.forEach(v => {
+      if (
+        v &&
+        v.estadoPago !== 'pagado' &&
+        String(v.habitacionId) === String(hab.id) &&
+        (!hab.fechaIngreso || !v.fecha || v.fecha >= hab.fechaIngreso)
+      ) {
+        if (montoRestante > 0.001) {
+          const aplicadoFallback = Math.min(montoRestante, Math.max(0, Number(v.total || 0)));
+          montoParaBar = Math.round((montoParaBar + aplicadoFallback) * 100) / 100;
+          montoRestante = Math.max(0, Math.round((montoRestante - aplicadoFallback) * 100) / 100);
+        }
+        v.estadoPago = 'pagado';
+        v.metodoPago = metodo;
+        ventasActualizadas++;
+      }
+    });
+  }
+
+  if (ventasActualizadas > 0 && typeof guardarStorage === 'function') {
+    guardarStorage('ventas_bar', ventasBar, true);
+  }
+
+  const montoParaHotel = Math.max(0, Math.round((Number(montoCobrado) - montoParaBar) * 100) / 100);
+  return { montoParaBar, montoParaHotel, ventasBarActualizadas: ventasActualizadas };
+}
+
 function confirmarGuardarAbonoReserva() {
   if (!habitacionSeleccionada) return;
   const hab = habitacionSeleccionada;
   const saldoMax = Math.max(0, Number(hab.debito || hab.tarifa || 0));
 
   const inpMonto = document.getElementById('abono-monto-input');
-  const resMonto = ValidadorHotelNorte.sanitizarMonto(inpMonto?.value, 0.50, 5000);
+  const resMonto = ValidadorHotelNorte.sanitizarMonto(inpMonto?.value, 0.01, 5000);
 
   if (!resMonto.valido) {
     UIModal.aviso({
@@ -119,6 +215,9 @@ function confirmarGuardarAbonoReserva() {
   hab.pagado = Math.round(((hab.pagado || 0) + valor) * 100) / 100;
   hab.debito = Math.max(0, Math.round(((hab.debito || 0) - valor) * 100) / 100);
 
+  // Liquidar cargos pendientes del Bar y asignar la parte correspondiente a Caja Bar (no a Caja Hotel)
+  const desglosePago = liquidarCargosBarPendientesEnPago(hab, valor, metodo, hab.debito);
+
   if (obs && hab.huesped) {
     hab.huesped.obs = (hab.huesped.obs ? hab.huesped.obs + ' · ' : '') + `Abono $${valor.toFixed(2)} (${metodo}: ${obs})`;
   }
@@ -131,6 +230,7 @@ function confirmarGuardarAbonoReserva() {
       if (hDia !== hab) {
         hDia.pagado = hab.pagado;
         hDia.debito = hab.debito;
+        hDia.cargosBar = Array.isArray(hab.cargosBar) ? hab.cargosBar.map(c => ({ ...c })) : [];
         if (hab.huesped && hDia.huesped) hDia.huesped.obs = hab.huesped.obs;
         hDia.modificadoPor = hab.modificadoPor || null;
         hDia.horaModificacion = hab.horaModificacion || null;
@@ -142,26 +242,48 @@ function confirmarGuardarAbonoReserva() {
 
   if (sesionActiva) {
     sesionActiva.totalDebito = Math.max(0, Math.round(((sesionActiva.totalDebito || 0) - valor) * 100) / 100);
-    if (valor > 0) {
-      registrarIngresoHospedaje(valor, metodo);
+    if (desglosePago.montoParaBar > 0 && typeof registrarIngresoBar === 'function') {
+      registrarIngresoBar(desglosePago.montoParaBar, metodo);
     }
-    guardarStorage('sesion_activa', sesionActiva);
+    if (desglosePago.montoParaHotel > 0 && typeof registrarIngresoHospedaje === 'function') {
+      registrarIngresoHospedaje(desglosePago.montoParaHotel, metodo);
+    }
+    guardarStorage('sesion_activa', sesionActiva, true);
   }
 
   const esCobroOcupada = hab.estado === 'ocupada';
+  const sufijoCajas = desglosePago.montoParaBar > 0
+    ? (desglosePago.montoParaHotel > 0
+      ? ` [Caja Bar: $${desglosePago.montoParaBar.toFixed(2)} · Caja Hotel: $${desglosePago.montoParaHotel.toFixed(2)}]`
+      : ` [Caja Bar: $${desglosePago.montoParaBar.toFixed(2)}]`)
+    : '';
   const detalleAccion = esCobroOcupada
-    ? `Hab #${hab.numero} · Cobro de débito $${valor.toFixed(2)} (${metodo}) - ${hab.huesped?.nombre || 'Huésped'}${obs ? ' [' + obs + ']' : ''}`
-    : `Hab #${hab.numero} · Abono $${valor.toFixed(2)} (${metodo}) - ${hab.huesped?.nombre || 'Reserva'}${obs ? ' [' + obs + ']' : ''}`;
+    ? `Hab #${hab.numero} · Cobro de débito $${valor.toFixed(2)} (${metodo})${sufijoCajas} - ${hab.huesped?.nombre || 'Huésped'}${obs ? ' [' + obs + ']' : ''}`
+    : `Hab #${hab.numero} · Abono $${valor.toFixed(2)} (${metodo})${sufijoCajas} - ${hab.huesped?.nombre || 'Reserva'}${obs ? ' [' + obs + ']' : ''}`;
   registrarAccion('ABONO', detalleAccion, hab.numero);
   guardarStorage('registros_diarios', registrosDiarios, true);
 
   cerrarModalAbonoReserva();
   cerrarModalDetalle();
   renderCuadrados();
+  if (typeof renderVistaBar === 'function') renderVistaBar();
   if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
     renderTablaHojaRegistro();
   }
   if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
+
+  const detallesCobro = [
+    { etiqueta: 'Habitación', valor: '#' + hab.numero },
+    { etiqueta: esCobroOcupada ? 'Monto Cobrado' : 'Monto Abonado', valor: '$' + valor.toFixed(2) },
+    { etiqueta: 'Método de Pago', valor: metodo }
+  ];
+  if (desglosePago.montoParaBar > 0) {
+    detallesCobro.push({ etiqueta: 'Ingreso a Caja Bar', valor: '$' + desglosePago.montoParaBar.toFixed(2) });
+  }
+  if (desglosePago.montoParaHotel > 0) {
+    detallesCobro.push({ etiqueta: 'Ingreso a Caja Hotel', valor: '$' + desglosePago.montoParaHotel.toFixed(2) });
+  }
+  detallesCobro.push({ etiqueta: 'Saldo Pendiente', valor: '$' + hab.debito.toFixed(2) });
 
   UIModal.aviso({
     titulo: esCobroOcupada ? 'Débito Cobrado Exitosamente' : 'Abono Registrado Exitosamente',
@@ -170,12 +292,7 @@ function confirmarGuardarAbonoReserva() {
       ? `Se registró el cobro de $${valor.toFixed(2)} (${metodo}) a la Habitación #${hab.numero}. Saldo pendiente: $${hab.debito.toFixed(2)}.`
       : `Se ha registrado el abono de $${valor.toFixed(2)} (${metodo}) a nombre de ${hab.huesped?.nombre || 'el huésped'}.`,
     tipo: 'exito',
-    detalles: [
-      { etiqueta: 'Habitación', valor: '#' + hab.numero },
-      { etiqueta: esCobroOcupada ? 'Monto Cobrado' : 'Monto Abonado', valor: '$' + valor.toFixed(2) },
-      { etiqueta: 'Método de Pago', valor: metodo },
-      { etiqueta: 'Saldo Pendiente', valor: '$' + hab.debito.toFixed(2) }
-    ]
+    detalles: detallesCobro
   });
 }
 

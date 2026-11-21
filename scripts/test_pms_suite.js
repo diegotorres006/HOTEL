@@ -1588,11 +1588,11 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   const csvBar = construirCSVExportacionBar();
   assert(csvBar.startsWith('\uFEFFFecha,Hora,Producto,'), 'CSV de ventas del Bar debe llevar BOM UTF-8 y encabezados');
 
-  // Verificar pestaña Respaldo & Exportar en Panel Admin
+  // Verificar utilidades de exportación clasificada por días (pestaña retirada de UI a pedido del usuario)
   const rowsExpPreview = [];
   const mockTbodyExp = { innerHTML: '', appendChild: (tr) => rowsExpPreview.push(tr) };
   document.getElementById = (id) => (id === 'tbody-admin-export-dias' ? mockTbodyExp : createMockElement());
-  cambiarTabAdmin('respaldo');
+  renderAdminRespaldo();
   assert(rowsExpPreview.length > 0, 'Vista previa clasificada por días debe renderizar filas');
   assert(rowsExpPreview.some(r => r.innerHTML.includes(fechaRackMom) && r.innerHTML.includes('#01') && r.innerHTML.includes('#02')), 'Vista previa debe mostrar qué habitaciones estuvieron ocupadas ese día');
 
@@ -2404,9 +2404,164 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 44: Cargo del Bar a habitación actualiza sesionActiva.totalDebito y el indicador superior Por Cobrar (#top-debito) verificados.');
 
+  // Test 45: Pago de consumo del Bar a cuenta actualiza estadoPago -> "pagado" y entra a Caja Bar (no Caja Hotel),
+  //          botón externo "Retirar Dinero" junto a Gastos (solo Admin), eliminación de pestañas Cajas y Respaldo,
+  //          y Resumen de Empleados tipo Excel con selección de empleado primero + períodos (Hoy, Rango, Último mes, Último año)
+  const headerHtml45 = fs.readFileSync(path.resolve(__dirname, '../views/layout/header.html'), 'utf8');
+  const adminHtml45 = fs.readFileSync(path.resolve(__dirname, '../views/modals/admin-panel-modal.html'), 'utf8');
+  const retiroModalHtml45 = fs.readFileSync(path.resolve(__dirname, '../views/modals/withdraw-cash-modal.html'), 'utf8');
+
+  // 45.1 Header tiene Retirar Dinero inmediatamente después de Gastos y modal de retiro cubre Caja Hotel y Caja Bar
+  const posGastos45 = headerHtml45.indexOf('id="btn-gastos-header"');
+  const posRetiro45 = headerHtml45.indexOf('id="btn-retirar-dinero-header"');
+  assert(posGastos45 > -1 && posRetiro45 > posGastos45, 'Botón Retirar Dinero debe estar en cabecera al lado de Gastos');
+  assert(retiroModalHtml45.includes('id="retiro-monto-hotel"') && retiroModalHtml45.includes('id="retiro-monto-bar"'), 'Modal Retirar Dinero debe permitir retirar tanto de Caja Hotel como de Caja Bar');
+
+  // 45.2 Panel Admin ya no incluye Cajas & Fondos Fijos ni Respaldo & Exportar; Resumen tiene selector de empleado ANTES del período y los 4 períodos
+  assert(!adminHtml45.includes('id="tab-btn-cajas"') && !adminHtml45.includes('Cajas & Fondos Fijos'), 'Pestaña Cajas & Fondos Fijos debe haberse eliminado del panel de administración');
+  assert(!adminHtml45.includes('id="tab-btn-respaldo"') && !adminHtml45.includes('Respaldo & Exportar'), 'Pestaña Respaldo & Exportar debe haberse eliminado del panel de administración');
+  const posSelEmp45 = adminHtml45.indexOf('id="select-resumen-empleado"');
+  const posSelPer45 = adminHtml45.indexOf('id="select-resumen-periodo"');
+  assert(posSelEmp45 > -1 && posSelPer45 > posSelEmp45, 'En Resumen de Empleados, el selector de empleado debe ir primero antes que el período');
+  assert(adminHtml45.includes('value="hoy"') && adminHtml45.includes('value="rango"') && adminHtml45.includes('value="ultimo_mes"') && adminHtml45.includes('value="ultimo_anio"'), 'Resumen debe soportar períodos Hoy, Rango Desde-Hasta, Último mes y Último año');
+  assert(adminHtml45.includes('id="tabla-excel-resumen-empleado"') && adminHtml45.includes('Recaudado Hotel') && adminHtml45.includes('Recaudado Bar') && adminHtml45.includes('Horas Trabajadas'), 'Resumen debe presentar planilla tipo Excel con Horas Trabajadas, Recaudado Hotel, Recaudado Bar y Total Recaudado');
+
+  // 45.3 Visibilidad exclusiva de Retirar Dinero para Administradora
+  const empRecep45 = empleados.find(e => !esUsuarioAdministradora(e));
+  const empAdmin45 = empleados.find(e => esUsuarioAdministradora(e));
+  assert(empRecep45 && empAdmin45, 'Deben existir empleados recepcionista y administradora');
+  const makeClassToggle = () => {
+    const set = new Set(['hidden']);
+    return {
+      style: {},
+      classList: {
+        add: (c) => set.add(c),
+        remove: (c) => set.delete(c),
+        contains: (c) => set.has(c),
+        toggle: (c, force) => (force === undefined ? (set.has(c) ? set.delete(c) : set.add(c)) : (force ? set.add(c) : set.delete(c)))
+      }
+    };
+  };
+  const mockBtnAdmin45 = makeClassToggle();
+  const mockBtnRetiro45 = makeClassToggle();
+  document.getElementById = (id) => {
+    if (id === 'btn-admin-header') return mockBtnAdmin45;
+    if (id === 'btn-retirar-dinero-header') return mockBtnRetiro45;
+    return createMockElement();
+  };
+  sesionActiva = null;
+  iniciarSesion(empRecep45, new Date());
+  actualizarVisibilidadBotonAdmin();
+  assert(mockBtnRetiro45.classList.contains('hidden') && mockBtnRetiro45.style.display === 'none', 'Recepcionista NO debe ver el botón Retirar Dinero');
+  iniciarSesion(empAdmin45, new Date());
+  actualizarVisibilidadBotonAdmin();
+  assert(!mockBtnRetiro45.classList.contains('hidden') && mockBtnRetiro45.style.display === '', 'Administradora SÍ debe ver el botón Retirar Dinero');
+
+  // 45.4 Venta Bar a cuenta -> Cobrar Débito marca ventasBar como "pagado" y suma a Caja Bar (NO a Caja Hotel)
+  sesionActiva = null;
+  turnosHistoricos = turnosHistoricos.filter(t => t.empleado !== empRecep45.nombre);
+  const inicioTurno45 = new Date(Date.now() - 4 * 3600000);
+  empRecep45.asistenciaDiaria = {};
+  iniciarSesion(empRecep45, inicioTurno45);
+  fechaSeleccionada = FECHA_HOY;
+
+  // Ingreso de hospedaje ($30) a Caja Hotel
+  registrarIngresoHospedaje(30, 'Efectivo');
+  const hospAntes45 = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
+  const barAntes45 = Number(sesionActiva.recaudadoEfectivoBar || 0);
+
+  // Venta Bar a cuenta en habitación ocupada ($2.50)
+  const habs45 = obtenerHabitacionesDia(FECHA_HOY);
+  const hab45 = habs45.find(h => h.estado === 'libre') || habs45[5];
+  hab45.estado = 'ocupada';
+  hab45.huesped = { nombre: 'Cliente Bar Pago Test', cedula: '0109988776', procedencia: 'Quito', telefono: '0998877665' };
+  hab45.fechaIngreso = FECHA_HOY;
+  hab45.fechaSalida = sumarDiasISO(FECHA_HOY, 1);
+  hab45.pagado = 30;
+  hab45.debito = 0;
+  hab45.cargosBar = [];
+  const prod45 = productosBar.find(p => Number(p.precio) > 0) || productosBar[0];
+  const montoBarEsperado45 = Number((2 * Number(prod45.precio)).toFixed(2));
+  document.getElementById = (id) => {
+    if (id === 'mv-cantidad') return Object.assign(createMockElement('input'), { value: '2' });
+    if (id === 'mv-dest-hab') return Object.assign(createMockElement('input'), { checked: true });
+    if (id === 'mv-select-habitacion') return Object.assign(createMockElement('select'), { value: String(hab45.id) });
+    return createMockElement();
+  };
+  productoVentaSeleccionado = prod45;
+  confirmarVentaRapida();
+  const ventaRecien45 = ventasBar[0];
+  assert.strictEqual(ventaRecien45.estadoPago, 'pendiente', 'Al cargar a la habitación debe iniciar como pendiente (A Cuenta)');
+
+  // Cobrar el débito del bar desde la habitación
+  habitacionSeleccionada = hab45;
+  document.getElementById = (id) => {
+    if (id === 'abono-monto-input') return Object.assign(createMockElement('input'), { value: String(montoBarEsperado45) });
+    if (id === 'abono-metodo-pago') return Object.assign(createMockElement('select'), { value: 'Efectivo' });
+    if (id === 'abono-obs-input') return Object.assign(createMockElement('input'), { value: 'Pago consumo bar' });
+    return createMockElement();
+  };
+  confirmarGuardarAbonoReserva();
+  assert.strictEqual(ventaRecien45.estadoPago, 'pagado', 'Al cobrar el débito, la venta del Bar en el Registro de Ventas del Día debe cambiar a pagado');
+  assert.strictEqual(hab45.cargosBar[0].estadoPago, 'pagado', 'El cargo del Bar en la habitación debe quedar marcado como pagado');
+  assert.strictEqual(Number(sesionActiva.recaudadoEfectivoBar.toFixed(2)), Number((barAntes45 + montoBarEsperado45).toFixed(2)), 'El cobro del consumo de Bar debe ingresar a Caja Bar (recaudadoEfectivoBar)');
+  assert.strictEqual(Number(sesionActiva.recaudadoEfectivoHospedaje.toFixed(2)), Number(hospAntes45.toFixed(2)), 'El cobro del consumo de Bar NO debe sumarse a Caja Hotel (recaudadoEfectivoHospedaje)');
+
+  // Verificar que Reportar Salida (confirmarCierreSesion) registra el turno con Hotel=$30 y Bar=montoBarEsperado45,
+  // incluso tras un retiro parcial de dinero por parte de la Administradora
+  const empSesionPrev45 = sesionActiva.empleado;
+  sesionActiva.empleado = empAdmin45; // Simular llegada de Admin para retirar dinero de ambas cajas
+  const retRes45 = confirmarRetiroDineroAdmin({ montoHotel: 10, montoBar: Number((montoBarEsperado45 / 2).toFixed(2)), nota: 'Retiro parcial mediodía' });
+  assert(retRes45 && retRes45.montoHotel === 10, 'Administradora debe poder retirar dinero de Caja Hotel y Caja Bar');
+  assert.strictEqual(confirmarRetiroDineroAdmin({ montoHotel: 9999, montoBar: 0 }), null, 'No debe permitir retirar más efectivo del disponible en Caja Hotel');
+  sesionActiva.empleado = empSesionPrev45; // Recepcionista reporta su salida
+  document.getElementById = (id) => createMockElement();
+  confirmarCierreSesion(new Date());
+
+  // 45.5 Planilla tipo Excel del empleado muestra horas trabajadas, recaudado Hotel, recaudado Bar y Total exactos (compensando retiros Admin)
+  const planillaHoy45 = construirPlanillaExcelEmpleado(empRecep45, 'hoy');
+  assert(planillaHoy45.filas.length >= 1, 'Planilla de hoy debe mostrar el día reportado del empleado');
+  assert.strictEqual(planillaHoy45.totales.reportoSalidaEnPeriodo, true, 'Debe indicar que el empleado reportó salida hoy');
+  assert.strictEqual(Number(planillaHoy45.totales.recaudadoHotel.toFixed(2)), 30, 'Recaudado Hotel en planilla debe ser exactamente $30.00 (incluyendo lo retirado por Admin)');
+  assert.strictEqual(Number(planillaHoy45.totales.recaudadoBar.toFixed(2)), montoBarEsperado45, `Recaudado Bar en planilla debe ser exactamente $${montoBarEsperado45.toFixed(2)}`);
+  assert.strictEqual(Number(planillaHoy45.totales.totalRecaudado.toFixed(2)), Number((30 + montoBarEsperado45).toFixed(2)), 'Total Recaudado debe ser exactamente Hotel + Bar');
+  assert(planillaHoy45.totales.totalHoras >= 3.9 && planillaHoy45.totales.totalHoras <= 4.1, 'Horas trabajadas deben calcular ~4.00 h');
+
+  // Renderizado real en DOM de la planilla tipo Excel y descarga CSV
+  const mockTbodyExcel45 = createMockElement('tbody');
+  const mockTfootExcel45 = createMockElement('tfoot');
+  const mockTbodyGlobal45 = createMockElement('tbody');
+  document.getElementById = (id) => {
+    if (id === 'select-resumen-periodo') return Object.assign(createMockElement('select'), { value: 'hoy' });
+    if (id === 'tbody-excel-resumen-empleado') return mockTbodyExcel45;
+    if (id === 'tfoot-excel-resumen-empleado') return mockTfootExcel45;
+    if (id === 'tbody-nomina-resumen-global') return mockTbodyGlobal45;
+    return createMockElement();
+  };
+  cargarDetalleResumenEmpleado(empRecep45.id);
+  assert(mockTbodyExcel45.innerHTML.includes('$30.00') && mockTbodyExcel45.innerHTML.includes('$' + montoBarEsperado45.toFixed(2)) && mockTbodyExcel45.innerHTML.includes('Reportó salida'), 'Planilla Excel en DOM debe mostrar Hotel, Bar y Reportó salida');
+  assert(mockTfootExcel45.innerHTML.includes('TOTALES') && mockTfootExcel45.innerHTML.includes('$' + (30 + montoBarEsperado45).toFixed(2)), 'Pie de planilla Excel debe mostrar fila TOTALES con suma exacta');
+  assert(mockTbodyGlobal45.innerHTML.includes(empRecep45.nombre) && mockTbodyGlobal45.innerHTML.includes('$30.00'), 'Tabla consolidada de todos los empleados debe mostrar lo recaudado por el colaborador');
+  const csvEmp45 = exportarResumenEmpleadoExcelCSV();
+  assert(csvEmp45.includes('Recaudado Hotel (USD)') && csvEmp45.includes('Recaudado Bar (USD)') && csvEmp45.includes('TOTALES'), 'Exportación CSV de planilla Excel debe incluir columnas de Hotel, Bar y TOTALES');
+
+  // Verificar filtros de período: rango personalizado, último mes (30d) y último año (365d)
+  const hoyRef45 = new Date('2026-11-21T12:00:00');
+  assert.strictEqual(perteneceAPeriodoAsistencia('2026-11-21', 'hoy', hoyRef45), true);
+  assert.strictEqual(perteneceAPeriodoAsistencia('2026-11-20', 'hoy', hoyRef45), false);
+  assert.strictEqual(perteneceAPeriodoAsistencia('2026-11-25', 'rango', hoyRef45, { desde: '2026-11-21', hasta: '2026-11-30' }), true);
+  assert.strictEqual(perteneceAPeriodoAsistencia('2026-12-01', 'rango', hoyRef45, { desde: '2026-11-21', hasta: '2026-11-30' }), false);
+  assert.strictEqual(perteneceAPeriodoAsistencia('2026-10-25', 'ultimo_mes', hoyRef45), true);
+  assert.strictEqual(perteneceAPeriodoAsistencia('2026-10-01', 'ultimo_mes', hoyRef45), false);
+  assert.strictEqual(perteneceAPeriodoAsistencia('2026-01-15', 'ultimo_anio', hoyRef45), true);
+  assert.strictEqual(perteneceAPeriodoAsistencia('2025-11-01', 'ultimo_anio', hoyRef45), false);
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 45: Bar pagado -> Caja Bar + estado Pagado, botón externo Retirar Dinero (solo Admin), pestañas Cajas/Respaldo eliminadas y Resumen tipo Excel por períodos verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (44/44) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (45/45) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

@@ -231,6 +231,7 @@ const UIModal = {
       'modal-lavanderia': () => { if (typeof cerrarModalLavanderia === 'function') cerrarModalLavanderia(); },
       'modal-prestamo-hab': () => { if (typeof cerrarModalPrestamo === 'function') cerrarModalPrestamo(); },
       'modal-gastos': () => { if (typeof cerrarModalGastos === 'function') cerrarModalGastos(); },
+      'modal-retirar-dinero': () => { if (typeof cerrarModalRetirarDinero === 'function') cerrarModalRetirarDinero(); },
       'modal-reembolso-hab': () => { if (typeof cerrarModalReembolso === 'function') cerrarModalReembolso(); },
       'modal-historial-turnos': () => { if (typeof cerrarModalHistorialTurnos === 'function') cerrarModalHistorialTurnos(); },
       'modal-detalle-turno-especifico': () => document.getElementById('modal-detalle-turno-especifico')?.classList.add('hidden'),
@@ -265,7 +266,7 @@ const UIModal = {
       'modal-venta-bar', 'modal-arqueo', 'modal-d2fac', 'modal-booking',
       'modal-admin-panel', 'modal-admin-producto-form',
       'modal-admin-empleado-form', 'modal-admin-hab-form',
-      'modal-lavanderia', 'modal-prestamo-hab', 'modal-gastos',
+      'modal-lavanderia', 'modal-prestamo-hab', 'modal-gastos', 'modal-retirar-dinero',
       'modal-reembolso-hab', 'modal-historial-turnos',
       'modal-detalle-turno-especifico', 'modal-aviso-factura'
     ].forEach(id => {
@@ -310,6 +311,7 @@ const UIModal = {
       'modal-lavanderia',
       'modal-prestamo-hab',
       'modal-gastos',
+      'modal-retirar-dinero',
       'modal-reembolso-hab',
       'modal-historial-turnos',
       'modal-detalle-turno-especifico',

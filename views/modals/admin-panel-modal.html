@@ -35,14 +35,6 @@
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           Habitaciones
         </button>
-        <button id="tab-btn-cajas" onclick="cambiarTabAdmin('cajas')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          Cajas & Fondos Fijos
-        </button>
-        <button id="tab-btn-respaldo" onclick="cambiarTabAdmin('respaldo')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          Respaldo & Exportar
-        </button>
       </div>
 
       <button onclick="cerrarModalAdmin()" class="text-slate-400 hover:text-white p-1 transition" title="Cerrar panel">
@@ -124,136 +116,153 @@
       </div>
 
       <!-- ==================================================================== -->
-      <!-- PESTAÑA 3: RESUMEN Y AUDITORÍA POR CADA EMPLEADO                     -->
+      <!-- PESTAÑA 3: RESUMEN DE EMPLEADOS (PLANILLA TIPO EXCEL + RECAUDACIÓN)  -->
       <!-- ==================================================================== -->
       <div id="admin-content-resumen" class="hidden space-y-4">
-        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 class="text-sm font-bold text-white uppercase tracking-wide">Auditoría Individual y Rendimiento de Recepción</h3>
-            <p class="text-xs text-slate-400">Seleccione un colaborador para consultar el desglose de su gestión histórica.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-slate-400 uppercase">Período:</span>
-              <select id="select-resumen-periodo" onchange="cargarDetalleResumenEmpleado(document.getElementById('select-resumen-empleado')?.value)"
-                class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-semibold focus:outline-none focus:border-purple-500">
-                <option value="todo">Todo el historial</option>
-                <option value="hoy">Hoy</option>
-                <option value="semana">Esta semana</option>
-                <option value="mes">Este mes</option>
-              </select>
+        <!-- Selector Principal: Primero Empleado, luego Período -->
+        <div class="bg-slate-800/85 p-4 rounded-xl border border-slate-700 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white uppercase tracking-wide">Resumen de Empleados · Planilla de Horas y Recaudación</h3>
+              <p class="text-xs text-slate-400">Seleccione primero el empleado y luego el período para ver sus horas trabajadas y lo recaudado en Hotel y Bar.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-slate-400 uppercase">Colaborador:</span>
+            <button type="button" onclick="exportarResumenEmpleadoExcelCSV()" class="px-3.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-emerald-50 border border-emerald-500/60 text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Descargar Excel (.CSV)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-700/70">
+            <!-- 1. Seleccionar Empleado PRIMERO -->
+            <div class="space-y-1">
+              <label for="select-resumen-empleado" class="block text-[10px] font-bold uppercase tracking-wider text-purple-300">1. Seleccionar Empleado</label>
               <select id="select-resumen-empleado" onchange="cargarDetalleResumenEmpleado(this.value)"
-                class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white font-semibold focus:outline-none focus:border-purple-500">
+                class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white font-semibold focus:outline-none focus:border-purple-400">
                 <!-- Opciones dinámicas -->
               </select>
             </div>
-          </div>
-        </div>
 
-        <!-- Tarjetas de Métricas del Empleado Seleccionado -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Turnos Cerrados</span>
-            <strong id="re-total-turnos" class="font-mono text-xl font-bold text-white block mt-1">0</strong>
-            <span class="text-[10px] text-slate-500">Con arqueo final</span>
-          </div>
-          <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total Recaudado</span>
-            <strong id="re-total-recaudado" class="font-mono text-xl font-bold text-emerald-400 block mt-1">$0.00</strong>
-            <span class="text-[10px] text-slate-500">Cobros asentados</span>
-          </div>
-          <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Check-ins Realizados</span>
-            <strong id="re-total-checkins" class="font-mono text-xl font-bold text-sky-400 block mt-1">0</strong>
-            <span class="text-[10px] text-slate-500">Huéspedes ingresados</span>
-          </div>
-          <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Ventas del Bar</span>
-            <strong id="re-total-ventas-bar" class="font-mono text-xl font-bold text-purple-300 block mt-1">$0.00</strong>
-            <span class="text-[10px] text-slate-500">Consumos registrados</span>
-          </div>
-          <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Diferencias de Caja</span>
-            <strong id="re-diferencia-caja" class="font-mono text-xl font-bold block mt-1">$0.00</strong>
-            <span class="text-[10px] text-slate-500">Sobrantes o faltantes</span>
-          </div>
-        </div>
-
-        <!-- Control de Asistencia Real y Cálculo de Sueldo -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="bg-slate-800/90 border border-purple-700/60 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-purple-300 block tracking-wider">Días / Jornadas (PIN)</span>
-            <strong id="re-dias-asistencia" class="font-mono text-xl font-bold text-white block mt-1">0</strong>
-            <span class="text-[10px] text-slate-400">Primer PIN del día hasta Salida</span>
-          </div>
-          <div class="bg-slate-800/90 border border-sky-700/60 p-3.5 rounded-xl">
-            <span class="text-[10px] uppercase font-bold text-sky-300 block tracking-wider">Horas Reales Trabajadas</span>
-            <strong id="re-horas-reales" class="font-mono text-xl font-bold text-sky-300 block mt-1">0h 00m (0.00 h)</strong>
-            <span class="text-[10px] text-slate-400">Calculado automáticamente</span>
-          </div>
-          <div class="bg-slate-800/90 border border-emerald-700/60 p-3.5 rounded-xl flex items-center justify-between gap-2">
-            <div>
-              <span class="text-[10px] uppercase font-bold text-emerald-300 block tracking-wider">Sueldo Calculado (<span id="re-tarifa-hora-lbl">$0.00/h</span>)</span>
-              <strong id="re-sueldo-calculado" class="font-mono text-xl font-bold text-emerald-400 block mt-1">$0.00</strong>
-              <span class="text-[10px] text-slate-400">Horas reales × Valor por hora</span>
+            <!-- 2. Seleccionar Período -->
+            <div class="space-y-1">
+              <label for="select-resumen-periodo" class="block text-[10px] font-bold uppercase tracking-wider text-sky-300">2. Período a Consultar</label>
+              <select id="select-resumen-periodo" onchange="alCambiarPeriodoResumenAdmin()"
+                class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white font-semibold focus:outline-none focus:border-sky-400">
+                <option value="hoy" selected>Hoy</option>
+                <option value="rango">Rango de fechas (Desde – Hasta)</option>
+                <option value="ultimo_mes">Último mes (30 días)</option>
+                <option value="ultimo_anio">Último año (365 días)</option>
+                <option value="todo">Todo el historial</option>
+              </select>
             </div>
-            <button type="button" onclick="cambiarTarifaHoraEmpleadoAdmin(empleadoResumenSeleccionadoId)" class="px-2.5 py-1.5 rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-emerald-200 border border-emerald-700 text-[10px] font-bold shrink-0">
-              Editar $/h
+          </div>
+
+          <!-- Rango de Fechas Personalizado (transición suave al elegir "Rango de fechas") -->
+          <div id="resumen-rango-fechas-wrap" class="hn-smooth-collapse is-collapsed">
+            <div>
+              <div class="bg-slate-950/75 border border-sky-700/50 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                  <label class="flex items-center gap-2 text-xs text-slate-200">
+                    <span class="text-[10px] uppercase font-bold text-sky-300">Desde:</span>
+                    <input type="date" id="resumen-fecha-desde" onchange="cargarDetalleResumenEmpleado(document.getElementById('select-resumen-empleado')?.value)"
+                      class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-sky-400">
+                  </label>
+                  <label class="flex items-center gap-2 text-xs text-slate-200">
+                    <span class="text-[10px] uppercase font-bold text-sky-300">Hasta:</span>
+                    <input type="date" id="resumen-fecha-hasta" onchange="cargarDetalleResumenEmpleado(document.getElementById('select-resumen-empleado')?.value)"
+                      class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-sky-400">
+                  </label>
+                </div>
+                <button type="button" onclick="fijarRangoDesdeHoyAdmin()" class="px-2.5 py-1.5 rounded-lg bg-sky-900/60 hover:bg-sky-800/80 text-sky-200 border border-sky-700/70 text-[11px] font-semibold transition cursor-pointer">
+                  Desde Hoy
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjetas Resumen del Empleado Seleccionado -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="bg-slate-800/90 border border-sky-700/60 p-3.5 rounded-xl">
+            <span class="text-[10px] uppercase font-bold text-sky-300 block tracking-wider">Horas Trabajadas</span>
+            <strong id="re-horas-reales" class="font-mono text-lg font-bold text-white block mt-1">0h 00m (0.00 h)</strong>
+            <span class="text-[10px] text-slate-400"><span id="re-dias-asistencia">0</span> día(s) · <span id="re-total-turnos">0</span> salida(s)</span>
+          </div>
+          <div class="bg-slate-800/90 border border-emerald-600/70 p-3.5 rounded-xl">
+            <span class="text-[10px] uppercase font-bold text-emerald-300 block tracking-wider">Total Recaudado</span>
+            <strong id="re-total-recaudado" class="font-mono text-xl font-bold text-emerald-400 block mt-1">$0.00</strong>
+            <span class="text-[10px] text-slate-400">Hotel + Bar en período</span>
+          </div>
+          <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl">
+            <span class="text-[10px] uppercase font-bold text-emerald-200/90 block tracking-wider">Recaudado Hotel</span>
+            <strong id="re-total-recaudado-hotel" class="font-mono text-xl font-bold text-emerald-300 block mt-1">$0.00</strong>
+            <span class="text-[10px] text-slate-400">Hospedaje recaudado</span>
+          </div>
+          <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl">
+            <span class="text-[10px] uppercase font-bold text-sky-200/90 block tracking-wider">Recaudado Bar</span>
+            <strong id="re-total-ventas-bar" class="font-mono text-xl font-bold text-sky-300 block mt-1">$0.00</strong>
+            <span class="text-[10px] text-slate-400">Caja Bar recaudada</span>
+          </div>
+          <div class="bg-slate-800/90 border border-purple-700/60 p-3.5 rounded-xl flex items-start justify-between gap-2 col-span-2 lg:col-span-1">
+            <div class="min-w-0">
+              <span class="text-[10px] uppercase font-bold text-purple-300 block tracking-wider">Sueldo Neto (<span id="re-tarifa-hora-lbl">$0.00/h</span>)</span>
+              <strong id="re-sueldo-neto" class="font-mono text-xl font-bold text-emerald-300 block mt-1">$0.00</strong>
+              <span class="text-[10px] text-slate-400 block truncate">Bruto <span id="re-sueldo-calculado">$0.00</span> · Ant. <span id="re-total-anticipos" class="text-rose-400">-$0.00</span></span>
+            </div>
+            <button type="button" onclick="cambiarTarifaHoraEmpleadoAdmin(empleadoResumenSeleccionadoId)" class="px-2 py-1 rounded-md bg-emerald-900/70 hover:bg-emerald-800 text-emerald-200 border border-emerald-700 text-[10px] font-bold shrink-0 cursor-pointer" title="Editar valor por hora">
+              $/h
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="bg-slate-800/90 border border-purple-700/60 p-3.5 rounded-xl flex items-center justify-between">
-            <div>
-              <span class="text-[10px] uppercase font-bold text-purple-300 block tracking-wider">Anticipos de Sueldo (Período)</span>
-              <strong id="re-total-anticipos" class="font-mono text-xl font-bold text-rose-400 block mt-1">-$0.00</strong>
-              <span id="re-anticipos-count" class="text-[10px] text-slate-400">0 anticipo(s) registrado(s)</span>
-            </div>
+        <!-- Barra de Detalle Complementario -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-lg px-3.5 py-2 text-[11px] text-slate-300">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span>Colaborador: <strong id="re-emp-nombre" class="text-white"></strong> <span id="re-emp-cargo" class="text-slate-400"></span></span>
+            <span>Check-ins: <strong id="re-total-checkins" class="font-mono text-sky-300">0</strong></span>
+            <span>Anticipos: <strong id="re-anticipos-count" class="text-rose-300">0 anticipo(s)</strong></span>
+            <span>Dif. Caja: <strong id="re-diferencia-caja" class="font-mono text-slate-200">$0.00</strong></span>
           </div>
-          <div class="bg-slate-800/90 border border-emerald-500/60 p-3.5 rounded-xl flex items-center justify-between">
-            <div>
-              <span class="text-[10px] uppercase font-bold text-emerald-300 block tracking-wider">Sueldo Neto a Pagar</span>
-              <strong id="re-sueldo-neto" class="font-mono text-xl font-bold text-emerald-300 block mt-1">$0.00</strong>
-              <span class="text-[10px] text-slate-400">Sueldo calculado menos anticipos entregados</span>
-            </div>
-          </div>
+          <span id="re-periodo-badge" class="px-2.5 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-sky-300 font-mono text-[10px] font-bold uppercase">Hoy</span>
         </div>
 
-        <!-- Tabla Diaria de Ingreso (1er PIN), Salida y Sueldo -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-          <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wide text-white">Asistencia Real (Ingreso 1er PIN · Salida) y Sueldo Diario</h4>
-            <span class="text-[10.5px] text-slate-400">Para liquidación real de horas</span>
+        <!-- PLANILLA TIPO EXCEL DEL EMPLEADO SELECCIONADO -->
+        <div class="bg-slate-950 border border-slate-700 rounded-xl overflow-hidden shadow-md">
+          <div class="px-4 py-2.5 bg-emerald-950/70 border-b border-emerald-800/70 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-800 text-emerald-100 font-mono text-[10px] font-bold uppercase tracking-wider">EXCEL</span>
+              <h4 class="text-xs font-bold uppercase tracking-wide text-white">Planilla Diaria de Horas y Recaudación (Hotel y Bar)</h4>
+            </div>
+            <span class="text-[10.5px] text-emerald-200/80">Actualizada al reportar salida cada colaborador</span>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left">
+            <table id="tabla-excel-resumen-empleado" class="w-full border-collapse text-left text-xs">
               <thead>
-                <tr class="bg-slate-950 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
-                  <th class="py-2.5 px-3">FECHA</th>
-                  <th class="py-2.5 px-3">INGRESO (1ER PIN)</th>
-                  <th class="py-2.5 px-3">HORA SALIDA</th>
-                  <th class="py-2.5 px-3">TIEMPO TRABAJADO</th>
-                  <th class="py-2.5 px-3 text-right">HORAS (DEC.)</th>
-                  <th class="py-2.5 px-3 text-right">TARIFA / H</th>
-                  <th class="py-2.5 px-3 text-right">SUELDO DÍA</th>
+                <tr class="bg-slate-900 text-slate-300 text-[10px] font-bold uppercase tracking-wider">
+                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95">Fecha</th>
+                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95">Ingreso / Salida</th>
+                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-sky-300">Horas Trabajadas</th>
+                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-emerald-300">Recaudado Hotel</th>
+                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-sky-300">Recaudado Bar</th>
+                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-[#f3dfae]">Total Recaudado</th>
+                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-purple-300">Sueldo Día</th>
+                  <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-center">Estado</th>
                 </tr>
               </thead>
-              <tbody id="tbody-asistencia-empleado">
-                <!-- Filas dinámicas -->
+              <tbody id="tbody-excel-resumen-empleado">
+                <!-- Filas tipo Excel dinámicas -->
               </tbody>
+              <tfoot id="tfoot-excel-resumen-empleado">
+                <!-- Fila de TOTALES tipo Excel -->
+              </tfoot>
             </table>
           </div>
         </div>
 
-        <!-- Resumen Global de Nómina del Período -->
+        <!-- RESUMEN CONSOLIDADO POR EMPLEADO EN EL PERÍODO (TODOS LOS COLABORADORES) -->
         <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-          <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wide text-purple-200">Consolidado de Horas y Sueldos — Todo el Personal</h4>
-            <span class="text-[10.5px] text-slate-400">Según período seleccionado</span>
+          <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wide text-purple-200">Recaudación y Horas — Todos los Empleados (Período Seleccionado)</h4>
+            <span class="text-[10.5px] text-slate-400">Haga clic en un empleado para abrir su planilla arriba</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full border-collapse text-left">
@@ -261,40 +270,15 @@
                 <tr class="bg-slate-950 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
                   <th class="py-2.5 px-3">EMPLEADO</th>
                   <th class="py-2.5 px-3 text-center">DÍAS</th>
-                  <th class="py-2.5 px-3 text-right">HORAS REALES</th>
-                  <th class="py-2.5 px-3 text-right">VALOR / HORA</th>
-                  <th class="py-2.5 px-3 text-right">SUELDO BRUTO</th>
-                  <th class="py-2.5 px-3 text-right">ANTICIPOS</th>
+                  <th class="py-2.5 px-3 text-right">HORAS TRABAJADAS</th>
+                  <th class="py-2.5 px-3 text-right text-emerald-300">RECAUDADO HOTEL</th>
+                  <th class="py-2.5 px-3 text-right text-sky-300">RECAUDADO BAR</th>
+                  <th class="py-2.5 px-3 text-right text-[#f3dfae]">TOTAL RECAUDADO</th>
                   <th class="py-2.5 px-3 text-right">SUELDO NETO</th>
-                  <th class="py-2.5 px-3 text-right">HUÉSPEDES REG.</th>
+                  <th class="py-2.5 px-3 text-center">SALIDA</th>
                 </tr>
               </thead>
               <tbody id="tbody-nomina-resumen-global">
-                <!-- Filas dinámicas -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Historial de Turnos Cerrados -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-          <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wide text-white">Historial de Reportes de Salida y Cajas de <span id="re-emp-nombre" class="text-purple-300"></span> (<span id="re-emp-cargo" class="text-slate-400 font-normal"></span>)</h4>
-            <span class="text-[10.5px] text-slate-500">Ordenado por fecha reciente</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left">
-              <thead>
-                <tr class="bg-slate-950 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
-                  <th class="py-2.5 px-3">FECHA</th>
-                  <th class="py-2.5 px-3">TURNO</th>
-                  <th class="py-2.5 px-3">HORARIO</th>
-                  <th class="py-2.5 px-3 text-right">TOTAL COBRADO</th>
-                  <th class="py-2.5 px-3 text-right">EFECTIVO EN CAJA</th>
-                  <th class="py-2.5 px-3 text-center">ARQUEO / CUADRATURA</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-resumen-turnos-empleado">
                 <!-- Filas dinámicas -->
               </tbody>
             </table>
@@ -331,175 +315,6 @@
             </thead>
             <tbody id="tbody-admin-habitaciones">
               <!-- Filas dinámicas -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- ==================================================================== -->
-      <!-- PESTAÑA 5: FONDOS FIJOS DE CAJAS & RETIROS GERENCIALES               -->
-      <!-- ==================================================================== -->
-      <div id="admin-content-cajas" class="hidden space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 p-4 rounded-xl border border-slate-700">
-          <div>
-            <h3 class="text-sm font-bold text-white uppercase tracking-wide">Configuración de Fondos Fijos de Caja (Rotación de Turnos)</h3>
-
-          </div>
-          <button onclick="guardarConfiguracionCajasAdmin()" class="bg-purple-800 hover:bg-purple-700 text-white font-bold px-4 py-2 rounded-lg text-xs transition flex items-center gap-1.5 shadow-xs">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-            Guardar Configuración
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Config Caja Hospedaje -->
-          <div class="bg-slate-800/60 border border-slate-700 rounded-xl p-5 space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
-                <strong class="text-emerald-400 font-bold uppercase text-xs">Caja Hotel</strong>
-              </div>
-
-            </div>
-            <p class="text-xs text-slate-300 leading-relaxed">
-              Dinero base en efectivo que siempre permanece en la gaveta de recepción. Al cerrar turno, la administradora retira las ganancias recaudadas y este valor queda intacto para el siguiente turno.
-            </p>
-            <div class="pt-2">
-              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Monto Fondo Fijo Caja Hotel ($ USD):</label>
-              <div class="relative max-w-xs">
-                <span class="absolute left-3 top-2.5 text-slate-400 font-bold">$</span>
-                <input type="number" id="admin-fondo-hospedaje" step="5" min="0" value="200"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-7 pr-3 py-2 text-white font-mono font-bold text-sm focus:outline-none focus:border-emerald-500">
-              </div>
-            </div>
-          </div>
-
-          <!-- Config Caja Bar -->
-          <div class="bg-slate-800/60 border border-slate-700 rounded-xl p-5 space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-sky-400"></span>
-                <strong class="text-sky-400 font-bold uppercase text-xs">Caja de Bar & Cafetería</strong>
-              </div>
-
-            </div>
-            <p class="text-xs text-slate-300 leading-relaxed">
-              Dinero base en efectivo destinado a dar cambio en ventas directas de cafetería, bebidas y snacks. Al cerrar turno, la administradora retira lo recaudado y este fondo permanece en caja.
-            </p>
-            <div class="pt-2">
-              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Monto Fondo Fijo Bar ($ USD):</label>
-              <div class="relative max-w-xs">
-                <span class="absolute left-3 top-2.5 text-slate-400 font-bold">$</span>
-                <input type="number" id="admin-fondo-bar" step="5" min="0" value="50"
-                  class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-7 pr-3 py-2 text-white font-mono font-bold text-sm focus:outline-none focus:border-sky-500">
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ==================================================================== -->
-      <!-- PESTAÑA 6: RESPALDO Y EXPORTACIÓN PORTABLE DE BASE DE DATOS          -->
-      <!-- ==================================================================== -->
-      <div id="admin-content-respaldo" class="hidden space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 p-4 rounded-xl border border-slate-700">
-          <div>
-            <h3 class="text-sm font-bold text-white uppercase tracking-wide">Respaldo y Exportación Completa de Base de Datos</h3>
-            <p class="text-xs text-slate-400">Extraiga toda la información del hotel clasificada por días (habitaciones ocupadas, momentos/salidas, reservas, bar y catálogos) en formatos portables JSON y Excel/CSV para respaldo o migración.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <label class="flex items-center gap-1.5 text-slate-300">
-              <span class="text-[10px] uppercase font-bold text-slate-400">Desde:</span>
-              <input type="date" id="exp-fecha-desde" onchange="renderAdminRespaldo()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-mono">
-            </label>
-            <label class="flex items-center gap-1.5 text-slate-300">
-              <span class="text-[10px] uppercase font-bold text-slate-400">Hasta:</span>
-              <input type="date" id="exp-fecha-hasta" onchange="renderAdminRespaldo()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-mono">
-            </label>
-            <button type="button" onclick="document.getElementById('exp-fecha-desde').value='';document.getElementById('exp-fecha-hasta').value='';renderAdminRespaldo();" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-semibold transition">
-              Todo el historial
-            </button>
-          </div>
-        </div>
-
-        <!-- Métricas de Base de Datos -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block">Días Registrados</span>
-            <strong id="exp-stat-dias" class="text-xl font-mono font-bold text-white">0</strong>
-          </div>
-          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block">Ocupaciones / Momentos</span>
-            <strong id="exp-stat-ocupaciones" class="text-xl font-mono font-bold text-sky-400">0</strong>
-          </div>
-          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block">Clientes en BD</span>
-            <strong id="exp-stat-clientes" class="text-xl font-mono font-bold text-amber-300">0</strong>
-          </div>
-          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block">Ventas del Bar</span>
-            <strong id="exp-stat-bar" class="text-xl font-mono font-bold text-emerald-400">0</strong>
-          </div>
-          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
-            <span class="text-[10px] uppercase font-bold text-slate-400 block">Turnos Cerrados</span>
-            <strong id="exp-stat-turnos" class="text-xl font-mono font-bold text-purple-300">0</strong>
-          </div>
-        </div>
-
-        <!-- Botones de Exportación Portable -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          <button type="button" onclick="exportarBaseDatosJSON()" class="text-left bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs cursor-pointer">
-            <div class="flex items-center justify-between gap-2">
-              <strong class="text-emerald-200 text-xs font-bold uppercase tracking-wide">Base de Datos Completa</strong>
-              <span class="text-[10px] font-mono bg-emerald-900 text-emerald-200 px-2 py-0.5 rounded shrink-0">.JSON</span>
-            </div>
-            <span class="text-[11px] text-slate-300 leading-snug">Respaldo portable total por días + clientes, habitaciones, bar, turnos y gastos para migrar de plataforma.</span>
-          </button>
-
-          <button type="button" onclick="exportarOcupacionDiasCSV()" class="text-left bg-sky-950/70 hover:bg-sky-900/80 border border-sky-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs cursor-pointer">
-            <div class="flex items-center justify-between gap-2">
-              <strong class="text-sky-200 text-xs font-bold uppercase tracking-wide">Ocupación por Días</strong>
-              <span class="text-[10px] font-mono bg-sky-900 text-sky-200 px-2 py-0.5 rounded shrink-0">.CSV</span>
-            </div>
-            <span class="text-[11px] text-slate-300 leading-snug">Detalle diario de habitaciones ocupadas, momentos/check-outs, huéspedes, tarifas y pagos para Excel.</span>
-          </button>
-
-          <button type="button" onclick="exportarClientesCSV()" class="text-left bg-amber-950/70 hover:bg-amber-900/80 border border-amber-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs cursor-pointer">
-            <div class="flex items-center justify-between gap-2">
-              <strong class="text-amber-200 text-xs font-bold uppercase tracking-wide">Base de Clientes</strong>
-              <span class="text-[10px] font-mono bg-amber-900 text-amber-200 px-2 py-0.5 rounded shrink-0">.CSV</span>
-            </div>
-            <span class="text-[11px] text-slate-300 leading-snug">Todos los clientes con cédula, teléfonos, procedencia, placas, facturación, visitas y notas acumuladas.</span>
-          </button>
-
-          <button type="button" onclick="exportarBarCSV()" class="text-left bg-purple-950/70 hover:bg-purple-900/80 border border-purple-600/70 rounded-xl p-4 transition flex flex-col gap-1.5 shadow-xs cursor-pointer">
-            <div class="flex items-center justify-between gap-2">
-              <strong class="text-purple-200 text-xs font-bold uppercase tracking-wide">Ventas del Bar</strong>
-              <span class="text-[10px] font-mono bg-purple-900 text-purple-200 px-2 py-0.5 rounded shrink-0">.CSV</span>
-            </div>
-            <span class="text-[11px] text-slate-300 leading-snug">Historial completo de ventas del Bar clasificadas por fecha, producto, destino, monto y recepcionista.</span>
-          </button>
-        </div>
-
-        <!-- Tabla Resumen por Días -->
-        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
-          <div class="px-4 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-200">Vista Previa Clasificada por Días</h4>
-            <span class="text-[11px] text-slate-400">Habitaciones ocupadas, momentos/salidas y recaudación diaria</span>
-          </div>
-          <table class="w-full border-collapse text-left">
-            <thead>
-              <tr class="bg-slate-950/70 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
-                <th class="py-2.5 px-3">FECHA</th>
-                <th class="py-2.5 px-3">HABITACIONES OCUPADAS</th>
-                <th class="py-2.5 px-3 text-center">MOMENTOS / SALIDAS</th>
-                <th class="py-2.5 px-3 text-center">RESERVAS</th>
-                <th class="py-2.5 px-3 text-right">RECAUDADO</th>
-                <th class="py-2.5 px-3 text-right">POR COBRAR</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-admin-export-dias">
-              <!-- Filas dinámicas por día -->
             </tbody>
           </table>
         </div>

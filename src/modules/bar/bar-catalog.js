@@ -245,7 +245,7 @@ function renderHistorialVentasBar() {
     tr.className = 'border-b border-slate-200 hover:bg-slate-50 text-xs text-slate-700';
 
     const estadoBadge = v.estadoPago === 'pagado'
-      ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-800">Cobrado (${v.metodoPago})</span>`
+      ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-800">Pagado (${v.metodoPago || 'Efectivo'})</span>`
       : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950/80 text-amber-300 border border-amber-800">A Cuenta (Debe)</span>`;
 
     tr.innerHTML = `

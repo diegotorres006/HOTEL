@@ -22,19 +22,24 @@ function esUsuarioAdministradora(empleado = (typeof sesionActiva !== 'undefined'
 }
 
 /**
- * Muestra u oculta el botón Administración según el perfil activo
+ * Muestra u oculta los botones exclusivos de Administración según el perfil activo
+ * (Panel de Administración y Retirar Dinero en cabecera)
  */
 function actualizarVisibilidadBotonAdmin() {
   const esAdmin = esUsuarioAdministradora();
-  const btn = document.getElementById('btn-admin-header');
-  if (btn) {
-    btn.classList.toggle('hidden', !esAdmin);
-    btn.classList.toggle('flex', esAdmin);
-    btn.style.display = esAdmin ? '' : 'none';
-  }
+  const idsAdmin = ['btn-admin-header', 'btn-retirar-dinero-header'];
+  idsAdmin.forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) {
+      btn.classList.toggle('hidden', !esAdmin);
+      btn.classList.toggle('flex', esAdmin);
+      btn.style.display = esAdmin ? '' : 'none';
+    }
+  });
   if (!esAdmin) {
     adminAutenticado = false;
     cerrarModalAdmin();
+    if (typeof cerrarModalRetirarDinero === 'function') cerrarModalRetirarDinero();
   }
 }
 
@@ -68,26 +73,25 @@ function cerrarModalAdmin() {
  * Conmutador de pestañas del panel administrativo
  */
 function cambiarTabAdmin(tabId) {
-  tabAdminActivo = tabId;
-  const tabs = ['inventario', 'empleados', 'resumen', 'habitaciones', 'cajas', 'respaldo'];
-  
+  const tabs = ['inventario', 'empleados', 'resumen', 'habitaciones'];
+  const tabFinal = tabs.includes(tabId) ? tabId : 'inventario';
+  tabAdminActivo = tabFinal;
+
   tabs.forEach(t => {
     const btn = document.getElementById('tab-btn-' + t);
     const content = document.getElementById('admin-content-' + t);
     if (btn) {
-      btn.className = (t === tabId)
+      btn.className = (t === tabFinal)
         ? 'px-3.5 py-1.5 font-bold text-xs rounded-lg bg-purple-900 text-purple-100 border border-purple-600 transition flex items-center gap-1.5'
         : 'px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5';
     }
     if (content) {
-      content.classList.toggle('hidden', t !== tabId);
+      content.classList.toggle('hidden', t !== tabFinal);
     }
   });
 
-  if (tabId === 'inventario') renderAdminInventario();
-  else if (tabId === 'empleados') renderAdminEmpleados();
-  else if (tabId === 'resumen') renderAdminResumenEmpleados();
-  else if (tabId === 'habitaciones') renderAdminHabitaciones();
-  else if (tabId === 'cajas') renderAdminCajas();
-  else if (tabId === 'respaldo' && typeof renderAdminRespaldo === 'function') renderAdminRespaldo();
+  if (tabFinal === 'inventario') renderAdminInventario();
+  else if (tabFinal === 'empleados') renderAdminEmpleados();
+  else if (tabFinal === 'resumen') renderAdminResumenEmpleados();
+  else if (tabFinal === 'habitaciones') renderAdminHabitaciones();
 }

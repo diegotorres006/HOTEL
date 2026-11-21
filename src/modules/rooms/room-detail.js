@@ -262,8 +262,12 @@ function abrirModalDetalle(hab, contexto) {
       let sumaBar = 0;
       listaBar.innerHTML = hab.cargosBar.map(c => {
         sumaBar += (c.total || 0);
+        const esPag = c.estadoPago === 'pagado';
+        const tagEstado = esPag
+          ? '<span class="ml-1.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">Pagado</span>'
+          : '<span class="ml-1.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-700/60">Debe</span>';
         return `<div class="flex items-center justify-between border-b border-slate-100 pb-1">
-          <span><strong>${c.cantidad}x</strong> ${c.producto} <span class="text-slate-400">(${c.hora})</span></span>
+          <span><strong>${c.cantidad}x</strong> ${c.producto} <span class="text-slate-400">(${c.hora})</span>${tagEstado}</span>
           <strong class="font-mono text-slate-800">$${Number(c.total).toFixed(2)}</strong>
         </div>`;
       }).join('');
