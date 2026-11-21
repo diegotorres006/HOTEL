@@ -420,7 +420,7 @@ function renderCuadrados() {
 
   if (sesionActiva) {
     setElText('top-pagado', '$' + (sesionActiva.totalPagado || 0).toFixed(2));
-    setElText('top-debito', '$' + (sesionActiva.totalDebito || 0).toFixed(2));
+    setElText('top-debito', '$' + totalDeb.toFixed(2));
   } else {
     setElText('top-pagado', '$' + totalPag.toFixed(2));
     setElText('top-debito', '$' + totalDeb.toFixed(2));

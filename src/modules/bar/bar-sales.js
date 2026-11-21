@@ -219,6 +219,10 @@ function confirmarVentaRapida() {
     });
 
     habObj.debito = Number((Number(habObj.debito || 0) + totalVenta).toFixed(2));
+    if (sesionActiva) {
+      sesionActiva.totalDebito = Math.round(((Number(sesionActiva.totalDebito) || 0) + totalVenta) * 100) / 100;
+      guardarStorage('sesion_activa', sesionActiva, true);
+    }
     if (typeof registrarCambioHabitacion === 'function') {
       registrarCambioHabitacion(habObj, 'BAR', `${cant}x ${productoVentaSeleccionado.nombre} ($${totalVenta.toFixed(2)})`, horaStr);
     }
@@ -252,6 +256,7 @@ function confirmarVentaRapida() {
   cerrarModalVentaRapida();
   renderVistaBar();
   renderCuadrados();
+  if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
   if (modoVistaActual === 'hoja') renderTablaHojaRegistro();
 
   UIModal.aviso({

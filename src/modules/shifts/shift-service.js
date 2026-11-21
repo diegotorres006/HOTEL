@@ -252,7 +252,17 @@ function abrirModalArqueo() {
 
   const totalRetiroAdmin = recEfectivoHosp + recEfectivoBar;
   setT('arq-retiro-admin', '$' + totalRetiroAdmin.toFixed(2));
-  setT('arq-debito', '$' + Number(sesionActiva.totalDebito || 0).toFixed(2));
+  let debitoRealHoy = 0;
+  if (typeof obtenerHabitacionesDia === 'function' && typeof FECHA_HOY !== 'undefined') {
+    obtenerHabitacionesDia(FECHA_HOY).forEach(h => {
+      debitoRealHoy += Number(h.debito || 0);
+      if (Array.isArray(h.estanciasPasadas)) {
+        h.estanciasPasadas.forEach(est => { debitoRealHoy += Number(est.debito || 0); });
+      }
+    });
+  }
+  const debitoMostrarArq = Math.max(Number(sesionActiva.totalDebito || 0), Math.round(debitoRealHoy * 100) / 100);
+  setT('arq-debito', '$' + debitoMostrarArq.toFixed(2));
 
   const gHospArq = Number(sesionActiva.totalGastosHospedaje || 0);
   const antArq = Number(sesionActiva.totalAnticipos || 0);

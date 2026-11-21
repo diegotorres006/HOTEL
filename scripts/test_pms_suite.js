@@ -2375,9 +2375,38 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 43: Detalle del huésped renovado, regla real 12PM, Cambiar Habitación con recargo/devolución, Préstamo sin check, Cobrar Débito y Agregar +1 Día con débito verificados.');
 
+  // Test 44: Cargo de venta del Bar a habitación debe sumar inmediatamente a sesionActiva.totalDebito y al indicador superior "Por Cobrar" (#top-debito)
+  iniciarSesion(empA42, new Date());
+  fechaSeleccionada = FECHA_HOY;
+  const habsBar44 = obtenerHabitacionesDia(FECHA_HOY);
+  const habBar44 = habsBar44.find(h => h.estado === 'ocupada' && h.huesped) || habsBar44[0];
+  habBar44.estado = 'ocupada';
+  if (!habBar44.huesped) habBar44.huesped = { nombre: 'Huésped Bar Test', cedula: '0102233445', procedencia: 'Cuenca', telefono: '0991112223' };
+  const debHabAntes44 = Number(habBar44.debito || 0);
+  const debSesAntes44 = Number(sesionActiva.totalDebito || 0);
+  const prodBar44 = productosBar[0];
+  const topDebitoMock44 = createMockElement('strong');
+  document.getElementById = (id) => {
+    if (id === 'top-debito') return topDebitoMock44;
+    if (id === 'mv-cantidad') return Object.assign(createMockElement('input'), { value: '2' });
+    if (id === 'mv-dest-hab') return Object.assign(createMockElement('input'), { checked: true });
+    if (id === 'mv-select-habitacion') return Object.assign(createMockElement('select'), { value: String(habBar44.id) });
+    return createMockElement();
+  };
+  productoVentaSeleccionado = prodBar44;
+  confirmarVentaRapida();
+  const esperadoCargo44 = Number((2 * Number(prodBar44.precio)).toFixed(2));
+  assert.strictEqual(Number(habBar44.debito.toFixed(2)), Number((debHabAntes44 + esperadoCargo44).toFixed(2)), 'Débito de la habitación debe incrementarse con la venta del bar');
+  assert.strictEqual(Number(sesionActiva.totalDebito.toFixed(2)), Number((debSesAntes44 + esperadoCargo44).toFixed(2)), 'sesionActiva.totalDebito debe sumar los cargos de bar a habitación');
+  const topDebNum44 = parseFloat(String(topDebitoMock44.innerText || '0').replace(/[^0-9.-]/g, ''));
+  assert(topDebNum44 >= habBar44.debito - 0.01 && topDebNum44 > 0, `Indicador superior Por Cobrar (#top-debito) debe incluir el cargo del bar (obtenido: ${topDebitoMock44.innerText})`);
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 44: Cargo del Bar a habitación actualiza sesionActiva.totalDebito y el indicador superior Por Cobrar (#top-debito) verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (43/43) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (44/44) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });
