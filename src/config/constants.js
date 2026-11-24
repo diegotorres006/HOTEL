@@ -472,7 +472,192 @@ const DISTRIBUCION_HOTEL_NORTE = [
   }
 ];
 
-const CATALOGO_AUDIO_VERSION_2026 = '2026-11-audio-61h';
+const CATALOGO_AUDIO_VERSION_2026 = '2026-11-audio-61h-tarifas';
+
+const TARIFAS_MOMENTOS_HOTEL_NORTE = {
+  unaHora: 12,
+  dosATresHoras: 15,
+  maxHorasRecomendadas: 3
+};
+
+const CONFIG_TEMPORADA_DEFAULT = {
+  modo: 'normal', // 'normal' | 'fin_semana' | 'feriado'
+  precioMatrimonialFinSemana: 25,
+  recargoFeriadoPorPersona: 3,
+  precioMatrimonialFeriado: 30,
+  incluirEconomicasFeriado: true,
+  etiquetaFeriado: 'Feriado'
+};
+
+/**
+ * Reglas tarifarias oficiales por habitación dictadas por la gerencia (audios 23/11/2026):
+ * - Baño compartido ($8/pers): 04, 05, 06, 23–27, 29–36
+ * - Remodeladas Booking (~$19/2p): 21, 22
+ * - Individuales cama pequeña ($10 fijo): 56, 66, 67
+ * - Económicas con baño privado ($10/pers incluso 1 persona, no cambian en fin de semana salvo feriado): 41–50
+ * - Estándar por persona ($10/pers): 11, 12, 15, 16, 20, 28, 37, 64, 65
+ * - Interiores buenas con cama doble ($10/pers; 1 sola persona = $12; en fin de semana bueno matrimoniales suben a $25): 17, 55, 57, 58, 63, 68, 69
+ * - Matrimoniales con ventana y Doble #53 ($25 pareja; 1 persona = $12): 03, 10, 51, 52, 53, 59, 60, 61, 62
+ * - Multi-persona con ventana ($12/pers): 01, 02, 08, 13, 14, 18, 19, 54
+ * - Familiar Especial #09: $50 entren 4 o 5 personas (1–3 pers a $12/pers)
+ */
+const REGLAS_TARIFA_HABITACIONES_OFICIAL = (() => {
+  const m = {};
+  const set = (ids, cfg) => ids.forEach(id => { m[id] = { ...cfg }; });
+
+  // Baño compartido: $8 por persona
+  set([4, 5, 6, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36], {
+    reglaTarifa: 'por_persona',
+    precioPorPersona: 8,
+    precio1Persona: 8,
+    precioPareja: null,
+    precioGrupo45: null,
+    conVentana: false,
+    esEconomica: true,
+    aplicaFinDeSemana: false
+  });
+
+  // Remodeladas Booking (21, 22)
+  set([21, 22], {
+    reglaTarifa: 'remodelada_booking',
+    precioPorPersona: 9.5,
+    precio1Persona: 19,
+    precioPareja: 19,
+    precioGrupo45: null,
+    conVentana: false,
+    esEconomica: false,
+    aplicaFinDeSemana: false
+  });
+
+  // Las 3 individuales pequeñas de $10
+  set([56, 66, 67], {
+    reglaTarifa: 'individual_pequena',
+    precioPorPersona: 10,
+    precio1Persona: 10,
+    precioPareja: 10,
+    precioGrupo45: null,
+    conVentana: false,
+    esEconomica: true,
+    aplicaFinDeSemana: false
+  });
+
+  // Económicas 41–50: $10 por persona incluso si entra 1 sola persona (no cambian en fin de semana)
+  set([41, 42, 43, 44, 45, 46, 47, 48, 49, 50], {
+    reglaTarifa: 'economica_privada',
+    precioPorPersona: 10,
+    precio1Persona: 10,
+    precioPareja: null,
+    precioGrupo45: null,
+    conVentana: false,
+    esEconomica: true,
+    aplicaFinDeSemana: false
+  });
+
+  // Habitaciones de $10 por persona (multi-persona estándar)
+  set([11, 12, 15, 16, 20, 28, 37, 64, 65], {
+    reglaTarifa: 'por_persona',
+    precioPorPersona: 10,
+    precio1Persona: 10,
+    precioPareja: null,
+    precioGrupo45: null,
+    conVentana: false,
+    esEconomica: false,
+    aplicaFinDeSemana: false
+  });
+
+  // Interiores buenas matrimoniales sin ventana: 1p=$12, 2p=$20 (suben a $25 en Fin de Semana Bueno)
+  set([17, 57, 58, 63, 68, 69], {
+    reglaTarifa: 'matrimonial_interior',
+    precioPorPersona: 10,
+    precio1Persona: 12,
+    precioPareja: 20,
+    precioGrupo45: null,
+    conVentana: false,
+    esEconomica: false,
+    aplicaFinDeSemana: true
+  });
+
+  // Triple interior #55: $10/pers, si entra 1 solo = $12
+  set([55], {
+    reglaTarifa: 'interior_doble',
+    precioPorPersona: 10,
+    precio1Persona: 12,
+    precioPareja: 20,
+    precioGrupo45: null,
+    conVentana: false,
+    esEconomica: false,
+    aplicaFinDeSemana: false
+  });
+
+  // Matrimoniales con ventana y Doble #53: $25 pareja (no $24), 1p=$12
+  set([3, 10, 51, 52, 53, 59, 60, 61, 62], {
+    reglaTarifa: 'matrimonial_ventana',
+    precioPorPersona: 12,
+    precio1Persona: 12,
+    precioPareja: 25,
+    precioGrupo45: null,
+    conVentana: true,
+    esEconomica: false,
+    aplicaFinDeSemana: true
+  });
+
+  // Habitaciones multi-persona con ventana: $12 por persona
+  set([1, 2, 8, 13, 14, 18, 19, 54], {
+    reglaTarifa: 'por_persona_ventana',
+    precioPorPersona: 12,
+    precio1Persona: 12,
+    precioPareja: null,
+    precioGrupo45: null,
+    conVentana: true,
+    esEconomica: false,
+    aplicaFinDeSemana: false
+  });
+
+  // Familiar Especial #09: $50 entren 4 o 5 personas
+  set([9], {
+    reglaTarifa: 'familiar_09',
+    precioPorPersona: 12,
+    precio1Persona: 12,
+    precioPareja: null,
+    precioGrupo45: 50,
+    conVentana: true,
+    esEconomica: false,
+    aplicaFinDeSemana: false
+  });
+
+  return m;
+})();
+
+function obtenerTarifaReferenciaOficialHab(hab) {
+  if (!hab) return 20;
+  const r = REGLAS_TARIFA_HABITACIONES_OFICIAL[Number(hab.id)] || null;
+  if (!r) return Number(hab.tarifa || 20);
+  if (r.reglaTarifa === 'familiar_09') return 50;
+  if (r.reglaTarifa === 'individual_pequena') return 10;
+  if (r.reglaTarifa === 'remodelada_booking') return 19;
+  if (r.reglaTarifa === 'matrimonial_ventana') return 25;
+  if (r.reglaTarifa === 'matrimonial_interior') return 20;
+  const cap = Math.max(1, Number(hab.capacidad || 1));
+  return Math.round(r.precioPorPersona * cap * 100) / 100;
+}
+
+function aplicarReglaTarifaOficialAHabitacion(h) {
+  if (!h) return h;
+  const r = REGLAS_TARIFA_HABITACIONES_OFICIAL[Number(h.id)];
+  if (!r) return h;
+  Object.assign(h, {
+    reglaTarifa: r.reglaTarifa,
+    precioPorPersona: r.precioPorPersona,
+    precio1Persona: r.precio1Persona,
+    precioPareja: r.precioPareja,
+    precioGrupo45: r.precioGrupo45,
+    conVentana: r.conVentana,
+    esEconomica: r.esEconomica,
+    aplicaFinDeSemana: r.aplicaFinDeSemana,
+    tarifa: obtenerTarifaReferenciaOficialHab(h)
+  });
+  return h;
+}
 
 const PISOS_META_HOTEL_NORTE = {
   pb: { piso: 'PLANTA BAJA', pisoCorto: 'Planta Baja', pisoId: 'pb', orden: 1, nombre: 'Planta Baja' },
@@ -566,6 +751,8 @@ DISTRIBUCION_HOTEL_NORTE.forEach(h => {
     DISTRIBUCION_HOTEL_NORTE.push(crearHabitacionCatalogo(num, pisoId, cat, desc, camas, tarifa, conBano));
   }
 });
+
+DISTRIBUCION_HOTEL_NORTE.forEach(h => aplicarReglaTarifaOficialAHabitacion(h));
 
 DISTRIBUCION_HOTEL_NORTE.sort((a, b) => {
   const oa = PISOS_META_HOTEL_NORTE[a.pisoId]?.orden || 99;

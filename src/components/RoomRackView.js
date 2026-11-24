@@ -357,13 +357,38 @@ function renderCuadrados() {
       } else {
         const cantEst = (hab.estanciasPasadas || []).length;
         const ultEst = cantEst > 0 ? hab.estanciasPasadas[cantEst - 1] : null;
+        const cfgTempCard = typeof obtenerConfigTemporadaTarifas === 'function' ? obtenerConfigTemporadaTarifas() : { modo: 'normal' };
+        let etiquetaTarifaCard = `$${Number(hab.tarifa || 0).toFixed(2)} / noche`;
+        if (typeof calcularTarifaHabitacionOficial === 'function') {
+          const rCard = hab.reglaTarifa || '';
+          if (rCard === 'familiar_09') {
+            const c4 = calcularTarifaHabitacionOficial(hab, 4, 1, cfgTempCard);
+            etiquetaTarifaCard = `$${c4.tarifaNoche.toFixed(0)} (4–5 pers)`;
+          } else if (rCard === 'matrimonial_ventana' || rCard === 'matrimonial_interior' || rCard === 'remodelada_booking') {
+            const c2 = calcularTarifaHabitacionOficial(hab, 2, 1, cfgTempCard);
+            const tagTemp = c2.esAjusteTemporada
+              ? ` <span class="text-[8.5px] px-1 rounded font-bold uppercase ${cfgTempCard.modo === 'feriado' ? 'bg-rose-950 text-rose-300 border border-rose-700' : 'bg-amber-950 text-amber-300 border border-amber-700'}">${cfgTempCard.modo === 'feriado' ? 'Feriado' : 'Fin Sem'}</span>`
+              : '';
+            etiquetaTarifaCard = `$${c2.tarifaNoche.toFixed(0)} / pareja${tagTemp}`;
+          } else if (rCard === 'individual_pequena') {
+            const c1 = calcularTarifaHabitacionOficial(hab, 1, 1, cfgTempCard);
+            etiquetaTarifaCard = `$${c1.tarifaNoche.toFixed(0)} / noche`;
+          } else if (rCard === 'economica_privada' || rCard === 'por_persona' || rCard === 'por_persona_ventana' || rCard === 'interior_doble') {
+            const c1 = calcularTarifaHabitacionOficial(hab, rCard === 'interior_doble' ? 2 : 1, 1, cfgTempCard);
+            const unitShow = rCard === 'interior_doble' ? (c1.tarifaNoche / 2) : c1.tarifaNoche;
+            const tagTemp = c1.esAjusteTemporada
+              ? ` <span class="text-[8.5px] px-1 rounded font-bold uppercase bg-rose-950 text-rose-300 border border-rose-700">Feriado</span>`
+              : '';
+            etiquetaTarifaCard = `$${unitShow.toFixed(0)} / pers${tagTemp}`;
+          }
+        }
         medio = `
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span class="font-bold text-slate-200 truncate">${hab.tipo}</span>
             <span class="text-[9px] bg-slate-800 text-slate-300 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
           </div>
           <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
-          <div class="text-xs font-bold text-slate-200 font-mono mt-1">$${hab.tarifa}.00 / noche</div>
+          <div class="text-xs font-bold text-slate-200 font-mono mt-1">${etiquetaTarifaCard}</div>
           ${ultEst ? '<div class="text-[9.5px] text-emerald-400 font-mono truncate mt-0.5">Desocupada ' + ultEst.horaSalida + ' · Lista</div>' : (hab.registroSalidaPrevio ? '<div class="text-[9px] text-slate-400 font-mono truncate mt-0.5">Sal: ' + hab.registroSalidaPrevio.horaSalida + '</div>' : '')}
         `;
       }

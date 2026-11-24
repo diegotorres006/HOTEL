@@ -4,6 +4,197 @@
    ========================================================================== */
 
 /**
+ * Calcula la tarifa oficial de una habitación según:
+ *  - Número de huéspedes (adultos + niños)
+ *  - Regla oficial de la habitación (por persona $8/$10/$12, matrimonial c/ventana y #53 = $25,
+ *    interiores buenas 1p=$12 / 2p=$20, económicas 41–50 = $10/p incluso 1p, individuales 56/66/67 = $10, #09 = $50 para 4–5p)
+ *  - Temporada activa configurada por Administración (Normal / Fin de Semana / Feriado)
+ */
+function calcularTarifaHabitacionOficial(hab, numPersonas = 1, noches = 1, configTempOverride = null) {
+  const nPers = Math.max(1, parseInt(numPersonas, 10) || 1);
+  const nNoches = Math.max(1, Math.min(60, parseInt(noches, 10) || 1));
+  const cfgTemp = configTempOverride || (typeof obtenerConfigTemporadaTarifas === 'function'
+    ? obtenerConfigTemporadaTarifas()
+    : { modo: 'normal', precioMatrimonialFinSemana: 25, recargoFeriadoPorPersona: 3, precioMatrimonialFeriado: 30, incluirEconomicasFeriado: true, etiquetaFeriado: 'Feriado' });
+  const modo = cfgTemp?.modo || 'normal';
+
+  if (!hab) {
+    return { tarifaNoche: 0, totalNoches: 0, precioBaseNoche: 0, etiquetaRegla: '', modoTemporada: modo, esAjusteTemporada: false };
+  }
+
+  // Si la Administradora asignó una tarifa personalizada manual a esta habitación
+  if (hab.tarifaPersonalizadaAdmin) {
+    const baseMan = Math.max(0, Number(hab.tarifa || 0));
+    let nocheMan = baseMan;
+    let ajustado = false;
+    if (modo === 'feriado' && (!hab.esEconomica || cfgTemp.incluirEconomicasFeriado)) {
+      const rec = Number(cfgTemp.recargoFeriadoPorPersona || 0) * nPers;
+      if (rec > 0) {
+        nocheMan = Math.round((baseMan + rec) * 100) / 100;
+        ajustado = true;
+      }
+    }
+    return {
+      tarifaNoche: nocheMan,
+      totalNoches: Math.round(nocheMan * nNoches * 100) / 100,
+      precioBaseNoche: baseMan,
+      etiquetaRegla: ajustado ? `Tarifa personalizada + Feriado` : `Tarifa personalizada ($${nocheMan.toFixed(2)}/noche)`,
+      modoTemporada: modo,
+      esAjusteTemporada: ajustado
+    };
+  }
+
+  const reglaMapa = (typeof REGLAS_TARIFA_HABITACIONES_OFICIAL !== 'undefined' && REGLAS_TARIFA_HABITACIONES_OFICIAL[Number(hab.id)])
+    ? REGLAS_TARIFA_HABITACIONES_OFICIAL[Number(hab.id)]
+    : null;
+  const regla = hab.reglaTarifa || reglaMapa?.reglaTarifa || null;
+  const pPers = Number(hab.precioPorPersona ?? reglaMapa?.precioPorPersona ?? 0);
+  const p1 = Number(hab.precio1Persona ?? reglaMapa?.precio1Persona ?? pPers);
+  const pPareja = hab.precioPareja != null ? Number(hab.precioPareja) : (reglaMapa?.precioPareja != null ? Number(reglaMapa.precioPareja) : null);
+  const esEcon = Boolean(hab.esEconomica ?? reglaMapa?.esEconomica ?? false);
+  const aplicaFds = Boolean(hab.aplicaFinDeSemana ?? reglaMapa?.aplicaFinDeSemana ?? false);
+
+  let baseNoche = Number(hab.tarifa || 0);
+  let etiqueta = `$${baseNoche.toFixed(2)}/noche`;
+
+  if (regla === 'familiar_09') {
+    if (nPers >= 4) {
+      baseNoche = Number(hab.precioGrupo45 ?? reglaMapa?.precioGrupo45 ?? 50);
+      etiqueta = `Familiar #09 (4–5 pers): $${baseNoche.toFixed(2)}/noche`;
+    } else {
+      baseNoche = Math.round(nPers * (pPers || 12) * 100) / 100;
+      etiqueta = `$${(pPers || 12).toFixed(2)}/pers × ${nPers}`;
+    }
+  } else if (regla === 'individual_pequena') {
+    baseNoche = p1 || 10;
+    etiqueta = `Individual ($${baseNoche.toFixed(2)}/noche)`;
+  } else if (regla === 'remodelada_booking') {
+    baseNoche = pPareja || 19;
+    etiqueta = `Remodelada Booking ($${baseNoche.toFixed(2)}/noche)`;
+  } else if (regla === 'matrimonial_ventana') {
+    if (nPers === 1) {
+      baseNoche = p1 || 12;
+      etiqueta = `1 persona ($${baseNoche.toFixed(2)}/noche)`;
+    } else if (nPers === 2) {
+      baseNoche = pPareja || 25;
+      etiqueta = `Matrimonial/Doble c/ventana ($${baseNoche.toFixed(2)}/noche)`;
+    } else {
+      baseNoche = Math.round(((pPareja || 25) + (nPers - 2) * (pPers || 12)) * 100) / 100;
+      etiqueta = `Base $${(pPareja || 25).toFixed(2)} + ${nPers - 2} adic.`;
+    }
+  } else if (regla === 'matrimonial_interior') {
+    if (nPers === 1) {
+      baseNoche = p1 || 12;
+      etiqueta = `1 persona cama doble ($${baseNoche.toFixed(2)}/noche)`;
+    } else if (nPers === 2) {
+      baseNoche = pPareja || 20;
+      etiqueta = `Interior 2 pers ($${baseNoche.toFixed(2)}/noche)`;
+    } else {
+      baseNoche = Math.round(nPers * (pPers || 10) * 100) / 100;
+      etiqueta = `$${(pPers || 10).toFixed(2)}/pers × ${nPers}`;
+    }
+  } else if (regla === 'interior_doble') {
+    if (nPers === 1) {
+      baseNoche = p1 || 12;
+      etiqueta = `1 persona ($${baseNoche.toFixed(2)}/noche)`;
+    } else {
+      baseNoche = Math.round(nPers * (pPers || 10) * 100) / 100;
+      etiqueta = `$${(pPers || 10).toFixed(2)}/pers × ${nPers}`;
+    }
+  } else if (regla === 'economica_privada' || regla === 'por_persona' || regla === 'por_persona_ventana') {
+    const unit = pPers || 10;
+    baseNoche = Math.round(nPers * unit * 100) / 100;
+    etiqueta = `$${unit.toFixed(2)}/pers × ${nPers}`;
+  }
+
+  let tarifaNoche = baseNoche;
+  let esAjusteTemporada = false;
+
+  if (modo === 'fin_semana') {
+    // Fin de semana bueno: matrimoniales buenas (con o sin ventana: 17, 57, 58, 63, 68, 69, 03, 10, 51–53, 59–62) suben a precioMatrimonialFinSemana ($25).
+    // Económicas (41–50, baño compartido $8/p) NO cambian en fin de semana.
+    if (aplicaFds && !esEcon && nPers === 2) {
+      const pFds = Number(cfgTemp.precioMatrimonialFinSemana || 25);
+      if (pFds !== tarifaNoche) {
+        tarifaNoche = pFds;
+        esAjusteTemporada = true;
+        etiqueta = `Fin de Semana ($${tarifaNoche.toFixed(2)}/noche)`;
+      }
+    }
+  } else if (modo === 'feriado') {
+    // Feriado (ej. Feriado de Noviembre): ajusta también las económicas si incluirEconomicasFeriado está activo
+    if (!esEcon || cfgTemp.incluirEconomicasFeriado) {
+      const etqFer = cfgTemp.etiquetaFeriado || 'Feriado';
+      if (aplicaFds && !esEcon && nPers === 2) {
+        tarifaNoche = Number(cfgTemp.precioMatrimonialFeriado || 30);
+        esAjusteTemporada = true;
+        etiqueta = `${etqFer} ($${tarifaNoche.toFixed(2)}/noche)`;
+      } else {
+        const recFer = Math.round(Number(cfgTemp.recargoFeriadoPorPersona || 0) * nPers * 100) / 100;
+        if (recFer > 0) {
+          tarifaNoche = Math.round((baseNoche + recFer) * 100) / 100;
+          esAjusteTemporada = true;
+          etiqueta = `${etqFer} (+$${Number(cfgTemp.recargoFeriadoPorPersona || 0).toFixed(2)}/p · $${tarifaNoche.toFixed(2)}/noche)`;
+        }
+      }
+    }
+  }
+
+  return {
+    tarifaNoche: Math.round(tarifaNoche * 100) / 100,
+    totalNoches: Math.round(tarifaNoche * nNoches * 100) / 100,
+    precioBaseNoche: Math.round(baseNoche * 100) / 100,
+    etiquetaRegla: etiqueta,
+    modoTemporada: modo,
+    esAjusteTemporada
+  };
+}
+
+/**
+ * Calcula la tarifa oficial de estadías por Momento:
+ *  - Hasta 1 hora: $12.00
+ *  - De 2 horas (máximo 3 horas): $15.00
+ */
+function calcularTarifaMomento(horaEntradaStr, horaRetiroStr, horasDirectas = null) {
+  const precio1h = (typeof TARIFAS_MOMENTOS_HOTEL_NORTE !== 'undefined' && TARIFAS_MOMENTOS_HOTEL_NORTE.unaHora) ? Number(TARIFAS_MOMENTOS_HOTEL_NORTE.unaHora) : 12;
+  const precio23h = (typeof TARIFAS_MOMENTOS_HOTEL_NORTE !== 'undefined' && TARIFAS_MOMENTOS_HOTEL_NORTE.dosATresHoras) ? Number(TARIFAS_MOMENTOS_HOTEL_NORTE.dosATresHoras) : 15;
+
+  if (horasDirectas !== null && horasDirectas !== undefined) {
+    const h = Math.max(1, Number(horasDirectas) || 1);
+    const monto = h <= 1 ? precio1h : precio23h;
+    return {
+      monto,
+      horas: h,
+      minutos: h * 60,
+      excedeMaximo: h > 3,
+      etiqueta: h <= 1 ? `1 hora ($${precio1h.toFixed(2)})` : `${h} horas ($${precio23h.toFixed(2)})`
+    };
+  }
+
+  const parseMin = (s) => {
+    const m = String(s || '').trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return null;
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  };
+  const mIni = parseMin(horaEntradaStr);
+  const mFin = parseMin(horaRetiroStr);
+  if (mIni === null || mFin === null || mFin <= mIni) {
+    return { monto: precio23h, horas: 2, minutos: 120, excedeMaximo: false, etiqueta: `2 a 3 horas ($${precio23h.toFixed(2)})` };
+  }
+  const diffMin = mFin - mIni;
+  const horasAprox = Math.round((diffMin / 60) * 10) / 10;
+  const esUnaHora = diffMin <= 65;
+  const monto = esUnaHora ? precio1h : precio23h;
+  return {
+    monto,
+    horas: horasAprox,
+    minutos: diffMin,
+    excedeMaximo: diffMin > 185,
+    etiqueta: esUnaHora ? `Hasta 1 hora ($${precio1h.toFixed(2)})` : `${horasAprox}h ($${precio23h.toFixed(2)})`
+  };
+}
+
+/**
  * Política oficial de Hotel Norte para ingresos de madrugada / anticipados:
  *  - 00:00 a 03:59: Tarifa completa normal (0% recargo) y salida HOY al mediodía (12:00 PM).
  *  - 04:00 a 05:59: +50% adicional sobre 1 noche (ej. $20 -> $30) y salida mañana 12:00 PM

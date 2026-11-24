@@ -17,11 +17,38 @@ function seleccionarModalidadMadrugadaCin(modalidad) {
   recalcularEstadiaCin(true);
 }
 
+function obtenerTotalPersonasCin() {
+  const ninos = Math.max(0, Math.min(15, parseInt(document.getElementById('cin-ninos')?.value, 10) || 0));
+  const rawAd = parseInt(document.getElementById('cin-adultos')?.value, 10);
+  const adultos = Math.max(ninos > 0 ? 0 : 1, Math.min(15, Number.isNaN(rawAd) ? 1 : rawAd));
+  return Math.max(1, adultos + ninos);
+}
+
+function obtenerTarifaOficialActualCin(nochesOverride = null) {
+  const noches = nochesOverride !== null
+    ? Math.max(1, Math.min(60, parseInt(nochesOverride, 10) || 1))
+    : Math.max(1, Math.min(60, parseInt(document.getElementById('cin-noches')?.value, 10) || 1));
+  const totalPers = obtenerTotalPersonasCin();
+  if (typeof calcularTarifaHabitacionOficial === 'function' && habitacionSeleccionada) {
+    return calcularTarifaHabitacionOficial(habitacionSeleccionada, totalPers, noches);
+  }
+  const base = habitacionSeleccionada ? Number(habitacionSeleccionada.tarifa || 0) : 0;
+  return {
+    tarifaNoche: base,
+    totalNoches: Math.round(base * noches * 100) / 100,
+    precioBaseNoche: base,
+    etiquetaRegla: `$${base.toFixed(2)}/noche`,
+    modoTemporada: 'normal',
+    esAjusteTemporada: false
+  };
+}
+
 function obtenerPoliticaMadrugadaActualCin(horaOverride = null) {
   const esReserva = typeof fechaSeleccionada !== 'undefined' && typeof FECHA_HOY !== 'undefined' && fechaSeleccionada > FECHA_HOY;
   const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
   const noches = esMom ? 1 : Math.max(1, Math.min(60, parseInt(document.getElementById('cin-noches')?.value, 10) || 1));
-  const tarifaBase = habitacionSeleccionada ? Number(habitacionSeleccionada.tarifa || 0) : 0;
+  const tarifaCalc = obtenerTarifaOficialActualCin(noches);
+  const tarifaBase = Number(tarifaCalc.tarifaNoche || 0);
 
   if (esReserva || esMom || typeof calcularPoliticaMadrugada !== 'function') {
     const fechaSal = esMom ? fechaSeleccionada : sumarDiasISO(fechaSeleccionada, noches);
@@ -109,7 +136,12 @@ function recalcularPersonasCin() {
   const adultos = Math.max(_ninosTmp > 0 ? 0 : 1, Math.min(15, Number.isNaN(_rawAd) ? 1 : _rawAd));
   const ninos = Math.max(0, Math.min(15, parseInt(inpNi?.value, 10) || 0));
   if (inpTot) inpTot.value = String(adultos + ninos);
-  actualizarResumenEstadiaCin();
+  const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
+  if (!esMom) {
+    recalcularEstadiaCin(true);
+  } else {
+    actualizarResumenEstadiaCin();
+  }
 }
 
 function actualizarDetalleFacturaDefaultCin() {
@@ -222,7 +254,26 @@ function validarHoraRetiroMomento(horaRetiroStr, horaReferenciaOpcional = null) 
   return { valido: true, hora: formatearMinutosAHoraCin(minRet) };
 }
 
-function validarHoraRetiroMomentoUI() {
+function aplicarTarifaMomentoUI(horasDirectas = null) {
+  const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
+  if (!esMom) return null;
+  const horaEnt = document.getElementById('cin-hora-entrada')?.value || (typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date()));
+  const horaRet = (document.getElementById('cin-hora-retiro')?.value || '').trim();
+  const calc = typeof calcularTarifaMomento === 'function'
+    ? calcularTarifaMomento(horaEnt, horaRet, horasDirectas)
+    : { monto: horasDirectas === 1 ? 12 : 15, horas: horasDirectas || 2, etiqueta: horasDirectas === 1 ? '1 hora ($12.00)' : '2 a 3 horas ($15.00)' };
+
+  const inpTotal = document.getElementById('cin-total');
+  const inpPag = document.getElementById('cin-pagado');
+  if (inpTotal) inpTotal.value = Number.isInteger(calc.monto) ? String(calc.monto) : calc.monto.toFixed(2);
+  if (inpPag && window._cinAutoSyncPagado) {
+    inpPag.value = Number.isInteger(calc.monto) ? String(calc.monto) : calc.monto.toFixed(2);
+  }
+  calcularDebitoCin();
+  return calc;
+}
+
+function validarHoraRetiroMomentoUI(horasDirectas = null) {
   const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
   const errEl = document.getElementById('cin-hora-retiro-error');
   const inp = document.getElementById('cin-hora-retiro');
@@ -244,6 +295,9 @@ function validarHoraRetiroMomentoUI() {
   if (elSalida && res.valido) {
     elSalida.innerText = `Hoy · ${res.hora}`;
   }
+  if (res.valido) {
+    aplicarTarifaMomentoUI(horasDirectas);
+  }
   actualizarResumenEstadiaCin();
   return res;
 }
@@ -253,7 +307,7 @@ function sumarHorasMomentoCin(horas) {
   if (!inp) return;
   const sugerida = calcularHoraRetiroSugeridaCin(horas);
   inp.value = sugerida;
-  validarHoraRetiroMomentoUI();
+  validarHoraRetiroMomentoUI(horas);
 }
 
 function toggleModoMomentoCin(esMomento) {
@@ -288,7 +342,7 @@ function toggleModoMomentoCin(esMomento) {
     if (inpNoches) inpNoches.readOnly = false;
     if (inpHora) inpHora.value = '';
     if (errEl) { errEl.classList.add('hidden'); errEl.innerText = ''; }
-    recalcularEstadiaCin(false);
+    recalcularEstadiaCin(true);
   }
   actualizarResumenEstadiaCin();
 }
@@ -305,21 +359,36 @@ function actualizarResumenEstadiaCin() {
   if (badgeEl) {
     badgeEl.innerText = `${pTxt} (${adultos + ninos} total)`;
   }
+
+  const tarifaCalc = obtenerTarifaOficialActualCin(noches);
+  const badgeTemp = document.getElementById('cin-badge-temporada');
+  if (badgeTemp) {
+    const mostrarTemp = !esMom && tarifaCalc.modoTemporada && tarifaCalc.modoTemporada !== 'normal';
+    badgeTemp.classList.toggle('hidden', !mostrarTemp);
+    if (mostrarTemp) {
+      badgeTemp.innerText = tarifaCalc.modoTemporada === 'fin_semana'
+        ? 'Tarifa Fin de Semana'
+        : `Tarifa ${obtenerConfigTemporadaTarifas?.()?.etiquetaFeriado || 'Feriado'}`;
+    }
+  }
+
   const resEl = document.getElementById('cin-resumen-calculo');
   if (resEl) {
-    const tarifaBase = habitacionSeleccionada ? Number(habitacionSeleccionada.tarifa || 0) : 0;
     if (esMom) {
-      resEl.innerText = `${pTxt} · Momento (Hoy${horaRet ? ' hasta ' + horaRet : ''}) · Tarifa ajustable`;
+      const horaEnt = document.getElementById('cin-hora-entrada')?.value || '';
+      const momCalc = typeof calcularTarifaMomento === 'function' ? calcularTarifaMomento(horaEnt, horaRet) : null;
+      const momTxt = momCalc ? momCalc.etiqueta : '1h $12 · 2–3h $15';
+      resEl.innerText = `${pTxt} · Momento (${momTxt}${horaRet ? ' · hasta ' + horaRet : ''})`;
     } else {
       const pol = obtenerPoliticaMadrugadaActualCin();
       const nTxt = `${noches} ${noches === 1 ? 'noche' : 'noches'}`;
       if (pol.porcentajeRecargo > 0) {
         const etqRec = pol.porcentajeRecargo === 50 ? '+50% madrugada' : '+25% ingreso anticipado';
-        resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)} ${etqRec} (+$${pol.recargoAdicional.toFixed(2)})`;
+        resEl.innerText = `${pTxt} · ${nTxt} · ${tarifaCalc.etiquetaRegla} ${etqRec} (+$${pol.recargoAdicional.toFixed(2)})`;
       } else if (pol.salidaMediodiaMismoDia) {
-        resEl.innerText = `${pTxt} · ${nTxt} · Madrugada (Salida Hoy 12:00 PM) · Base $${tarifaBase.toFixed(2)}/noche`;
+        resEl.innerText = `${pTxt} · ${nTxt} · Madrugada (Salida Hoy 12:00 PM) · ${tarifaCalc.etiquetaRegla}`;
       } else {
-        resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)}/noche (Tarifa ajustable)`;
+        resEl.innerText = `${pTxt} · ${nTxt} · ${tarifaCalc.etiquetaRegla}`;
       }
     }
   }
@@ -369,9 +438,14 @@ function recalcularEstadiaCin(recalcularMonto = false) {
   }
 
   if (recalcularMonto && habitacionSeleccionada) {
-    const nuevoTotal = esMom
-      ? Number(habitacionSeleccionada.tarifa || 0) * noches
-      : Number(pol.totalSugerido || 0);
+    let nuevoTotal = Number(pol.totalSugerido || 0);
+    if (esMom) {
+      const horaEnt = document.getElementById('cin-hora-entrada')?.value || '';
+      const horaRet = (document.getElementById('cin-hora-retiro')?.value || '').trim();
+      nuevoTotal = typeof calcularTarifaMomento === 'function'
+        ? calcularTarifaMomento(horaEnt, horaRet).monto
+        : 15;
+    }
     const inpTotal = document.getElementById('cin-total');
     const inpPag = document.getElementById('cin-pagado');
     if (inpTotal) inpTotal.value = Number.isInteger(nuevoTotal) ? String(nuevoTotal) : nuevoTotal.toFixed(2);

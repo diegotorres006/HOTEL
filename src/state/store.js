@@ -107,7 +107,8 @@ function migrarCatalogoHabitacionesOficial(listaConfig, persistir = false) {
 
   let modificado = false;
   const resultado = listaConfig.map(item => ({ ...item }));
-  const yaMigrado = resultado.some(h => h && h.catalogoVersion === CATALOGO_AUDIO_VERSION_2026);
+  const yaMigrado61 = resultado.some(h => h && (h.catalogoVersion === '2026-11-audio-61h' || h.catalogoVersion === CATALOGO_AUDIO_VERSION_2026));
+  const yaMigradoTarifas = resultado.some(h => h && h.catalogoVersion === CATALOGO_AUDIO_VERSION_2026);
   const mapaBase = new Map(DISTRIBUCION_HOTEL_NORTE.map(d => [d.id, d]));
 
   resultado.forEach(h => {
@@ -116,7 +117,7 @@ function migrarCatalogoHabitacionesOficial(listaConfig, persistir = false) {
       h.conBano = def ? def.conBano !== false : true;
       modificado = true;
     }
-    if (!yaMigrado && h.id === 37 && def) {
+    if (!yaMigrado61 && h.id === 37 && def) {
       const esLegacyPdf37 = Number(h.capacidad) === 4 && String(h.descripcionCamas || '').toUpperCase().includes('2 CAMAS DE 2 PLAZAS');
       if (esLegacyPdf37) {
         Object.assign(h, {
@@ -131,15 +132,27 @@ function migrarCatalogoHabitacionesOficial(listaConfig, persistir = false) {
         modificado = true;
       }
     }
+    if (!yaMigradoTarifas && def && !h.tarifaPersonalizadaAdmin && typeof aplicarReglaTarifaOficialAHabitacion === 'function') {
+      aplicarReglaTarifaOficialAHabitacion(h);
+      h.catalogoVersion = CATALOGO_AUDIO_VERSION_2026;
+      modificado = true;
+    } else if (!h.reglaTarifa && def && typeof aplicarReglaTarifaOficialAHabitacion === 'function') {
+      const tarifaPrev = h.tarifa;
+      aplicarReglaTarifaOficialAHabitacion(h);
+      if (h.tarifaPersonalizadaAdmin && tarifaPrev > 0) h.tarifa = tarifaPrev;
+      modificado = true;
+    }
   });
 
-  if (!yaMigrado) {
+  if (!yaMigrado61) {
     DISTRIBUCION_HOTEL_NORTE.forEach(def => {
       if (!resultado.some(h => Number(h.id) === Number(def.id))) {
         resultado.push({ ...def, catalogoVersion: CATALOGO_AUDIO_VERSION_2026 });
         modificado = true;
       }
     });
+  }
+  if (!yaMigradoTarifas) {
     resultado.forEach(h => {
       if (h.catalogoVersion !== CATALOGO_AUDIO_VERSION_2026) {
         h.catalogoVersion = CATALOGO_AUDIO_VERSION_2026;
@@ -174,6 +187,48 @@ function obtenerHabitacionesConfig() {
   return habitacionesConfig;
 }
 
+/**
+ * Configuración de Temporada / Ajuste Dinámico de Tarifas (Normal / Fin de Semana / Feriado).
+ * Sincronizada vía localStorage y habitaciones_config[0].temporadaConfig (Cloud Firestore).
+ */
+function obtenerConfigTemporadaTarifas() {
+  const base = (typeof CONFIG_TEMPORADA_DEFAULT !== 'undefined' && CONFIG_TEMPORADA_DEFAULT)
+    ? { ...CONFIG_TEMPORADA_DEFAULT }
+    : { modo: 'normal', precioMatrimonialFinSemana: 25, recargoFeriadoPorPersona: 3, precioMatrimonialFeriado: 30, incluirEconomicasFeriado: true, etiquetaFeriado: 'Feriado' };
+
+  if (Array.isArray(habitacionesConfig) && habitacionesConfig[0] && habitacionesConfig[0].temporadaConfig && typeof habitacionesConfig[0].temporadaConfig === 'object') {
+    return { ...base, ...habitacionesConfig[0].temporadaConfig };
+  }
+  if (typeof cargarStorage === 'function') {
+    const local = cargarStorage('config_temporada_tarifas', null);
+    if (local && typeof local === 'object') return { ...base, ...local };
+  }
+  return base;
+}
+
+function guardarConfigTemporadaTarifas(nuevaCfg) {
+  const actual = obtenerConfigTemporadaTarifas();
+  const modoValido = ['normal', 'fin_semana', 'feriado'].includes(nuevaCfg?.modo) ? nuevaCfg.modo : actual.modo;
+  const limpia = {
+    modo: modoValido,
+    precioMatrimonialFinSemana: Math.max(1, Math.round((Number(nuevaCfg?.precioMatrimonialFinSemana ?? actual.precioMatrimonialFinSemana) || 25) * 100) / 100),
+    recargoFeriadoPorPersona: Math.max(0, Math.round((Number(nuevaCfg?.recargoFeriadoPorPersona ?? actual.recargoFeriadoPorPersona) || 0) * 100) / 100),
+    precioMatrimonialFeriado: Math.max(1, Math.round((Number(nuevaCfg?.precioMatrimonialFeriado ?? actual.precioMatrimonialFeriado) || 30) * 100) / 100),
+    incluirEconomicasFeriado: nuevaCfg?.incluirEconomicasFeriado !== undefined ? Boolean(nuevaCfg.incluirEconomicasFeriado) : Boolean(actual.incluirEconomicasFeriado),
+    etiquetaFeriado: String(nuevaCfg?.etiquetaFeriado ?? actual.etiquetaFeriado ?? 'Feriado').trim().slice(0, 40) || 'Feriado'
+  };
+
+  const cfgHabs = obtenerHabitacionesConfig();
+  if (Array.isArray(cfgHabs) && cfgHabs.length > 0) {
+    cfgHabs[0].temporadaConfig = { ...limpia };
+    if (typeof guardarStorage === 'function') {
+      guardarStorage('config_temporada_tarifas', limpia, false);
+      guardarStorage('habitaciones_config', cfgHabs, true);
+    }
+  }
+  return limpia;
+}
+
 let empleadoLoginSeleccionado = null;
 let pinActual = '';
 
@@ -202,6 +257,15 @@ function generarHabitacionesParaFecha(fechaStr) {
     descripcionCamas: dist.descripcionCamas,
     camas: dist.camas,
     tarifa: dist.tarifa,
+    reglaTarifa: dist.reglaTarifa || null,
+    precioPorPersona: dist.precioPorPersona ?? null,
+    precio1Persona: dist.precio1Persona ?? null,
+    precioPareja: dist.precioPareja ?? null,
+    precioGrupo45: dist.precioGrupo45 ?? null,
+    conVentana: Boolean(dist.conVentana),
+    esEconomica: Boolean(dist.esEconomica),
+    aplicaFinDeSemana: Boolean(dist.aplicaFinDeSemana),
+    tarifaPersonalizadaAdmin: Boolean(dist.tarifaPersonalizadaAdmin),
     conBano: dist.conBano !== false,
     estado: 'libre',
     venceHoy: false,
@@ -341,12 +405,30 @@ function obtenerHabitacionesDia(fechaStr) {
     }
     guardarStorage('registros_diarios', registrosDiarios);
   }
-  // Asegurar compatibilidad para habitaciones ya en caché
+  // Asegurar compatibilidad para habitaciones ya en caché (y sincronizar metadatos de tarifa oficial)
   if (Array.isArray(registrosDiarios[fechaStr])) {
+    const mapaCfgDia = new Map(cfg.map(x => [x.id, x]));
     registrosDiarios[fechaStr].forEach(h => {
+      const dCfg = mapaCfgDia.get(h.id);
       if (typeof h.conBano !== 'boolean') {
-        const dCfg = cfg.find(x => x.id === h.id);
         h.conBano = dCfg ? dCfg.conBano !== false : true;
+      }
+      if (dCfg) {
+        if (!h.reglaTarifa && dCfg.reglaTarifa) {
+          h.reglaTarifa = dCfg.reglaTarifa;
+          h.precioPorPersona = dCfg.precioPorPersona ?? null;
+          h.precio1Persona = dCfg.precio1Persona ?? null;
+          h.precioPareja = dCfg.precioPareja ?? null;
+          h.precioGrupo45 = dCfg.precioGrupo45 ?? null;
+          h.conVentana = Boolean(dCfg.conVentana);
+          h.esEconomica = Boolean(dCfg.esEconomica);
+          h.aplicaFinDeSemana = Boolean(dCfg.aplicaFinDeSemana);
+          if (h.estado === 'libre') h.tarifa = dCfg.tarifa;
+        }
+        h.tarifaPersonalizadaAdmin = Boolean(dCfg.tarifaPersonalizadaAdmin);
+        if (dCfg.tarifaPersonalizadaAdmin && h.estado === 'libre') {
+          h.tarifa = dCfg.tarifa;
+        }
       }
       if (!h.cargosBar) h.cargosBar = [];
       if (!h.cargosLavanderia) h.cargosLavanderia = [];

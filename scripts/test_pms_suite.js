@@ -1073,35 +1073,35 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 28: Gastos Hotel (Caja Hotel), Anticipar Sueldo automático al usuario logueado, Reversión e Historial verificados.');
 
-  // Test 29: Reconciliación completa de las 27 habitaciones del audio + Migración Legacy 35 -> 61 + Flag conBano
+  // Test 29: Reconciliación completa de las 27 habitaciones del audio + Migración Legacy 35 -> 61 + Flag conBano + Tarifas oficiales
   const esperadoAudio = [
-    [5, 'pb', 'Individual', 1, 1, 20, false],
-    [6, 'pb', 'Individual', 1, 1, 20, false],
-    [23, 'piso1', 'Matrimonial', 2, 1, 25, false],
-    [24, 'piso1', 'Matrimonial', 2, 1, 25, false],
-    [25, 'piso1', 'Triple', 3, 3, 30, false],
-    [26, 'piso1', 'Individual', 1, 1, 20, false],
-    [27, 'piso1', 'Matrimonial', 2, 1, 25, false],
-    [28, 'piso1', 'Triple', 3, 2, 35, true],
-    [29, 'piso1', 'Individual', 1, 1, 20, false],
-    [30, 'piso1', 'Matrimonial', 2, 1, 25, false],
-    [31, 'piso1', 'Doble Twin', 2, 2, 25, false],
-    [32, 'piso1', 'Doble Twin', 2, 2, 25, false],
-    [33, 'piso1', 'Doble Twin', 2, 2, 25, false],
-    [34, 'piso1', 'Individual', 1, 1, 20, false],
-    [35, 'piso1', 'Individual', 1, 1, 20, false],
-    [36, 'piso1', 'Matrimonial', 2, 1, 25, false],
-    [37, 'piso1', 'Triple', 3, 2, 35, true],
-    [41, 'piso2', 'Matrimonial', 2, 1, 30, true],
-    [42, 'piso2', 'Doble Twin', 2, 2, 30, true],
-    [43, 'piso2', 'Matrimonial', 2, 1, 30, true],
-    [44, 'piso2', 'Cuádruple', 4, 3, 45, true],
-    [45, 'piso2', 'Matrimonial', 2, 1, 30, true],
-    [46, 'piso2', 'Matrimonial', 2, 1, 30, true],
-    [47, 'piso2', 'Triple', 3, 2, 35, true],
-    [48, 'piso2', 'Familiar Quíntuple', 5, 4, 55, true],
-    [49, 'piso2', 'Familiar Quíntuple', 5, 4, 55, true],
-    [50, 'piso2', 'Individual', 1, 1, 20, false]
+    [5, 'pb', 'Individual', 1, 1, 8, false],
+    [6, 'pb', 'Individual', 1, 1, 8, false],
+    [23, 'piso1', 'Matrimonial', 2, 1, 16, false],
+    [24, 'piso1', 'Matrimonial', 2, 1, 16, false],
+    [25, 'piso1', 'Triple', 3, 3, 24, false],
+    [26, 'piso1', 'Individual', 1, 1, 8, false],
+    [27, 'piso1', 'Matrimonial', 2, 1, 16, false],
+    [28, 'piso1', 'Triple', 3, 2, 30, true],
+    [29, 'piso1', 'Individual', 1, 1, 8, false],
+    [30, 'piso1', 'Matrimonial', 2, 1, 16, false],
+    [31, 'piso1', 'Doble Twin', 2, 2, 16, false],
+    [32, 'piso1', 'Doble Twin', 2, 2, 16, false],
+    [33, 'piso1', 'Doble Twin', 2, 2, 16, false],
+    [34, 'piso1', 'Individual', 1, 1, 8, false],
+    [35, 'piso1', 'Individual', 1, 1, 8, false],
+    [36, 'piso1', 'Matrimonial', 2, 1, 16, false],
+    [37, 'piso1', 'Triple', 3, 2, 30, true],
+    [41, 'piso2', 'Matrimonial', 2, 1, 20, true],
+    [42, 'piso2', 'Doble Twin', 2, 2, 20, true],
+    [43, 'piso2', 'Matrimonial', 2, 1, 20, true],
+    [44, 'piso2', 'Cuádruple', 4, 3, 40, true],
+    [45, 'piso2', 'Matrimonial', 2, 1, 20, true],
+    [46, 'piso2', 'Matrimonial', 2, 1, 20, true],
+    [47, 'piso2', 'Triple', 3, 2, 30, true],
+    [48, 'piso2', 'Familiar Quíntuple', 5, 4, 50, true],
+    [49, 'piso2', 'Familiar Quíntuple', 5, 4, 50, true],
+    [50, 'piso2', 'Individual', 1, 1, 10, false]
   ];
   esperadoAudio.forEach(([id, pisoId, tipo, cap, camas, tarifa, conBano]) => {
     const h = DISTRIBUCION_HOTEL_NORTE.find(x => x.id === id);
@@ -1329,7 +1329,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(h56Man.estado, 'ocupada');
   assert.strictEqual(h56Man.huesped.nombre, 'Viajero Solo');
   assert.strictEqual(h56Man.adultos, 1);
-  assert.strictEqual(h56Man.tarifa, 25);
+  assert.strictEqual(h56Man.tarifa, 10);
   document.getElementById = (id) => createMockElement();
   fechaSeleccionada = FECHA_HOY;
   console.log('✓ Test 31: Check-in limpio, diseño ejecutivo 4K, Planilla (cabeceras, 1A+1N, Imprimir al final, EXTRAS) y botón directo Cambiar Habitación verificados.');
@@ -2775,7 +2775,9 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   hab47.estado = 'libre';
   hab47.huesped = null;
   const tarifaOrig47 = hab47.tarifa;
+  const persAdminOrig47 = hab47.tarifaPersonalizadaAdmin;
   hab47.tarifa = 20;
+  hab47.tarifaPersonalizadaAdmin = true;
   habitacionSeleccionada = hab47;
 
   const mockHora47 = Object.assign(createMockElement('input'), { value: '04:15' });
@@ -2835,12 +2837,108 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
 
   // Limpiar hab47 y restaurar tarifa original
   hab47.tarifa = tarifaOrig47;
+  hab47.tarifaPersonalizadaAdmin = Boolean(persAdminOrig47);
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 47: Política de madrugada de la dueña (00-03:59 normal hoy 12PM, 04-05:59 +50% mañana, 06-07:59 +25% mañana, 08+ normal) verificada.');
+
+  // Test 48: Tarifario oficial completo por habitación (Audios 9:44 y 9:46 PM), precios de Momentos ($12 1h / $15 2–3h),
+  //          recalculo en vivo por personas y Ajuste Dinámico de Temporadas (Normal / Fin de Semana / Feriado)
+  guardarConfigTemporadaTarifas({ modo: 'normal', precioMatrimonialFinSemana: 25, recargoFeriadoPorPersona: 3, precioMatrimonialFeriado: 30, incluirEconomicasFeriado: true, etiquetaFeriado: 'Feriado de Noviembre' });
+  const habById48 = (id) => DISTRIBUCION_HOTEL_NORTE.find(x => x.id === id);
+
+  // 48.1 Tarifas oficiales normales por habitación y cantidad de personas
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(1), 1).tarifaNoche, 12, 'Hab #01: $12/pers');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(1), 3).tarifaNoche, 36, 'Hab #01 (3p): $36');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(3), 1).tarifaNoche, 12, 'Hab #03 Matrimonial c/ventana 1p: $12');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(3), 2).tarifaNoche, 25, 'Hab #03 Matrimonial c/ventana pareja: $25 (NO $24)');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(53), 2).tarifaNoche, 25, 'Hab #53 Doble c/ventana pareja: $25');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(51), 2).tarifaNoche, 25, 'Hab #51 Matrimonial c/ventana pareja: $25');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(60), 2).tarifaNoche, 25, 'Hab #60 Matrimonial c/ventana pareja: $25');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(9), 4).tarifaNoche, 50, 'Hab #09 Familiar (4p): $50');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(9), 5).tarifaNoche, 50, 'Hab #09 Familiar (5p): $50');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(5), 1).tarifaNoche, 8, 'Hab #05 Baño compartido: $8/pers');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(23), 2).tarifaNoche, 16, 'Hab #23 Baño compartido (2p): $16');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(28), 2).tarifaNoche, 20, 'Hab #28: $10/pers');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(37), 3).tarifaNoche, 30, 'Hab #37: $10/pers');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(17), 1).tarifaNoche, 12, 'Hab #17 1 persona: $12');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(17), 2).tarifaNoche, 20, 'Hab #17 2 personas normal: $20');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(55), 1).tarifaNoche, 12, 'Hab #55 interior 1 persona: $12');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(55), 3).tarifaNoche, 30, 'Hab #55 interior 3 personas: $30');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(56), 1).tarifaNoche, 10, 'Hab #56 individual cama pequeña: $10');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(66), 1).tarifaNoche, 10, 'Hab #66 individual cama pequeña: $10');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(41), 1).tarifaNoche, 10, 'Hab #41 económica 1 persona: $10 (NO sube a $12)');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(43), 1).tarifaNoche, 10, 'Hab #43 económica 1 persona: $10');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(45), 2).tarifaNoche, 20, 'Hab #45 económica 2 personas: $20');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(50), 1).tarifaNoche, 10, 'Hab #50 económica 1 persona: $10');
+
+  // 48.2 Temporada Fin de Semana Bueno: matrimoniales interiores (#17, #57, #58) suben a $25; económicas (#41, #43, #45) NO cambian
+  guardarConfigTemporadaTarifas({ modo: 'fin_semana', precioMatrimonialFinSemana: 25 });
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(17), 2).tarifaNoche, 25, 'En Fin de Semana Hab #17 sube a $25');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(57), 2).tarifaNoche, 25, 'En Fin de Semana Hab #57 sube a $25');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(58), 2).tarifaNoche, 25, 'En Fin de Semana Hab #58 sube a $25');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(41), 2).tarifaNoche, 20, 'Hab #41 económica NO cambia en Fin de Semana');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(43), 2).tarifaNoche, 20, 'Hab #43 económica NO cambia en Fin de Semana');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(45), 2).tarifaNoche, 20, 'Hab #45 económica NO cambia en Fin de Semana');
+
+  // 48.3 Temporada Feriado (ej. Feriado de Noviembre): ajusta matrimoniales y económicas (#41, #43, #45) si está habilitado
+  guardarConfigTemporadaTarifas({ modo: 'feriado', precioMatrimonialFeriado: 30, recargoFeriadoPorPersona: 3, incluirEconomicasFeriado: true, etiquetaFeriado: 'Feriado de Noviembre' });
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(17), 2).tarifaNoche, 30, 'En Feriado Hab #17 sube a $30');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(41), 2).tarifaNoche, 26, 'En Feriado Hab #41 económica sube +$3/pers ($20 -> $26)');
+  assert.strictEqual(calcularTarifaHabitacionOficial(habById48(5), 1).tarifaNoche, 11, 'En Feriado Hab #05 sube +$3/pers ($8 -> $11)');
+  assert.strictEqual(obtenerHabitacionesConfig().length, 61, 'Guardar temporada no debe alterar el total de 61 habitaciones');
+  guardarConfigTemporadaTarifas({ modo: 'normal' });
+
+  // 48.4 Precios oficiales de Momentos: 1 hora = $12, 2 a 3 horas = $15
+  assert.strictEqual(calcularTarifaMomento('14:00', '15:00').monto, 12, 'Momento de 1 hora debe valer $12');
+  assert.strictEqual(calcularTarifaMomento('14:00', '16:00').monto, 15, 'Momento de 2 horas debe valer $15');
+  assert.strictEqual(calcularTarifaMomento('14:00', '17:00').monto, 15, 'Momento de 3 horas debe valer $15');
+  assert.strictEqual(calcularTarifaMomento('14:00', '15:00', 1).monto, 12);
+  assert.strictEqual(calcularTarifaMomento('14:00', '17:00', 3).monto, 15);
+
+  // Verificar botones +1h ($12), +2h ($15), +3h ($15) en UI y panel Temporada en Admin
+  assert(cinModalHtml47.includes('+1h ($12)') && cinModalHtml47.includes('+2h ($15)') && cinModalHtml47.includes('+3h ($15)'), 'Botones rápidos de Momento deben indicar $12 (1h) y $15 (2-3h)');
+  const adminHtml48 = fs.readFileSync(path.resolve(__dirname, '../views/modals/admin-panel-modal.html'), 'utf8');
+  assert(adminHtml48.includes('id="btn-temp-normal"') && adminHtml48.includes('id="btn-temp-fin_semana"') && adminHtml48.includes('id="btn-temp-feriado"'), 'Panel Admin → Habitaciones debe incluir conmutador Normal / Fin de Semana / Feriado');
+
+  // 48.5 Recálculo en vivo al cambiar personas en Check-in (#03: 1p=$12 -> 2p=$25; Momento +1h=$12 -> +2h=$15)
+  habitacionSeleccionada = habById48(3);
+  const inpAd48 = Object.assign(createMockElement('input'), { value: '1' });
+  const inpNi48 = Object.assign(createMockElement('input'), { value: '0' });
+  const inpNo48 = Object.assign(createMockElement('input'), { value: '1' });
+  const inpTot48 = Object.assign(createMockElement('input'), { value: '0' });
+  const inpPag48 = Object.assign(createMockElement('input'), { value: '0' });
+  const inpHor48 = Object.assign(createMockElement('input'), { value: '14:00' });
+  const inpRet48 = Object.assign(createMockElement('input'), { value: '' });
+  const chkMom48 = Object.assign(createMockElement('input'), { checked: false });
+  document.getElementById = (id) => ({
+    'cin-adultos': inpAd48,
+    'cin-ninos': inpNi48,
+    'cin-noches': inpNo48,
+    'cin-total': inpTot48,
+    'cin-pagado': inpPag48,
+    'cin-hora-entrada': inpHor48,
+    'cin-hora-retiro': inpRet48,
+    'cin-es-momento': chkMom48,
+    'cin-momento-si': chkMom48
+  })[id] || createMockElement();
+  window._cinAutoSyncPagado = true;
+  recalcularPersonasCin();
+  assert.strictEqual(inpTot48.value, '12', 'Hab #03 con 1 adulto debe calcular $12');
+  inpAd48.value = '2';
+  recalcularPersonasCin();
+  assert.strictEqual(inpTot48.value, '25', 'Hab #03 con 2 adultos debe recalcular automáticamente a $25');
+  chkMom48.checked = true;
+  sumarHorasMomentoCin(1);
+  assert.strictEqual(inpTot48.value, '12', 'Al pulsar +1h en Momento debe asignar $12');
+  sumarHorasMomentoCin(2);
+  assert.strictEqual(inpTot48.value, '15', 'Al pulsar +2h en Momento debe asignar $15');
+
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 48: Tarifario oficial completo de 61 habitaciones, Momentos ($12/$15), recálculo en vivo por personas y Temporadas (Normal / Fin de Semana / Feriado) verificados.');
 
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (47/47) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (48/48) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });
