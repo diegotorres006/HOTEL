@@ -6,6 +6,45 @@
 window._ultimaCedulaCheckin = '';
 window._cinDetalleManual = false;
 window._cinAutoSyncPagado = true;
+window._cinModalidadMadrugada = 'dia_siguiente';
+
+function seleccionarModalidadMadrugadaCin(modalidad) {
+  window._cinModalidadMadrugada = modalidad === 'hoy_mediodia' ? 'hoy_mediodia' : 'dia_siguiente';
+  const rMan = document.getElementById('cin-madrugada-opt-manana');
+  const rHoy = document.getElementById('cin-madrugada-opt-hoy');
+  if (rMan) rMan.checked = window._cinModalidadMadrugada === 'dia_siguiente';
+  if (rHoy) rHoy.checked = window._cinModalidadMadrugada === 'hoy_mediodia';
+  recalcularEstadiaCin(true);
+}
+
+function obtenerPoliticaMadrugadaActualCin(horaOverride = null) {
+  const esReserva = typeof fechaSeleccionada !== 'undefined' && typeof FECHA_HOY !== 'undefined' && fechaSeleccionada > FECHA_HOY;
+  const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
+  const noches = esMom ? 1 : Math.max(1, Math.min(60, parseInt(document.getElementById('cin-noches')?.value, 10) || 1));
+  const tarifaBase = habitacionSeleccionada ? Number(habitacionSeleccionada.tarifa || 0) : 0;
+
+  if (esReserva || esMom || typeof calcularPoliticaMadrugada !== 'function') {
+    const fechaSal = esMom ? fechaSeleccionada : sumarDiasISO(fechaSeleccionada, noches);
+    return {
+      franja: 'normal',
+      modalidad: 'normal',
+      esMadrugada: false,
+      permiteElegirModalidad: false,
+      porcentajeRecargo: 0,
+      recargoAdicional: 0,
+      totalSugerido: Math.round(tarifaBase * noches * 100) / 100,
+      salidaMediodiaMismoDia: false,
+      diasHastaSalida: esMom ? 0 : noches,
+      fechaSalida: fechaSal,
+      etiquetaSalida: typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fechaSal) : fechaSal,
+      tituloPolitica: '',
+      descripcionPolitica: ''
+    };
+  }
+
+  const horaUI = horaOverride || document.getElementById('cin-hora-entrada')?.value || (typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date()));
+  return calcularPoliticaMadrugada(horaUI, tarifaBase, noches, fechaSeleccionada, window._cinModalidadMadrugada);
+}
 
 function toggleCampoPlacaCin(vieneConCarro) {
   const wrap = document.getElementById('cin-placa-wrap');
@@ -78,7 +117,11 @@ function actualizarDetalleFacturaDefaultCin() {
   if (!inpDet || window._cinDetalleManual) return;
   const noches = Math.max(1, parseInt(document.getElementById('cin-noches')?.value, 10) || 1);
   const habNum = habitacionSeleccionada?.numero || '--';
-  inpDet.value = `Servicio de hospedaje por ${noches} ${noches === 1 ? 'noche' : 'noches'} - Hab #${habNum}`;
+  const pol = obtenerPoliticaMadrugadaActualCin();
+  const sufMad = pol.porcentajeRecargo > 0
+    ? ` (+${pol.porcentajeRecargo}% ingreso anticipado)`
+    : '';
+  inpDet.value = `Servicio de hospedaje por ${noches} ${noches === 1 ? 'noche' : 'noches'}${sufMad} - Hab #${habNum}`;
 }
 
 function formatearDetallePersonas(adultos = 1, ninos = 0) {
@@ -268,8 +311,16 @@ function actualizarResumenEstadiaCin() {
     if (esMom) {
       resEl.innerText = `${pTxt} · Momento (Hoy${horaRet ? ' hasta ' + horaRet : ''}) · Tarifa ajustable`;
     } else {
+      const pol = obtenerPoliticaMadrugadaActualCin();
       const nTxt = `${noches} ${noches === 1 ? 'noche' : 'noches'}`;
-      resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)}/noche (Tarifa ajustable)`;
+      if (pol.porcentajeRecargo > 0) {
+        const etqRec = pol.porcentajeRecargo === 50 ? '+50% madrugada' : '+25% ingreso anticipado';
+        resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)} ${etqRec} (+$${pol.recargoAdicional.toFixed(2)})`;
+      } else if (pol.salidaMediodiaMismoDia) {
+        resEl.innerText = `${pTxt} · ${nTxt} · Madrugada (Salida Hoy 12:00 PM) · Base $${tarifaBase.toFixed(2)}/noche`;
+      } else {
+        resEl.innerText = `${pTxt} · ${nTxt} · Base $${tarifaBase.toFixed(2)}/noche (Tarifa ajustable)`;
+      }
     }
   }
 }
@@ -278,15 +329,49 @@ function recalcularEstadiaCin(recalcularMonto = false) {
   const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
   const inpNoches = document.getElementById('cin-noches');
   const noches = esMom ? 1 : Math.max(1, Math.min(60, parseInt(inpNoches?.value, 10) || 1));
-  const fechaSalida = esMom ? fechaSeleccionada : sumarDiasISO(fechaSeleccionada, noches);
+  const pol = obtenerPoliticaMadrugadaActualCin();
+  const fechaSalida = esMom ? fechaSeleccionada : pol.fechaSalida;
   const elSalida = document.getElementById('cin-fecha-salida-txt');
   if (elSalida) {
     const horaRet = (document.getElementById('cin-hora-retiro')?.value || '').trim();
-    elSalida.innerText = esMom ? `Hoy${horaRet ? ' · ' + horaRet : ''}` : formatearFechaCortaDMY(fechaSalida);
+    elSalida.innerText = esMom
+      ? `Hoy${horaRet ? ' · ' + horaRet : ''}`
+      : (pol.esMadrugada ? pol.etiquetaSalida : formatearFechaCortaDMY(fechaSalida));
+  }
+
+  // Banner informativo y selector opcional de madrugada (visible solo entre 00:00 y 07:59 en check-in de hoy)
+  const bannerMad = document.getElementById('cin-banner-madrugada');
+  if (bannerMad) {
+    bannerMad.classList.toggle('hidden', !pol.esMadrugada);
+    if (pol.esMadrugada) {
+      const elTit = document.getElementById('cin-madrugada-titulo');
+      const elDesc = document.getElementById('cin-madrugada-desc');
+      const elBadge = document.getElementById('cin-madrugada-recargo-badge');
+      const elOpts = document.getElementById('cin-madrugada-opciones');
+      const elPct = document.getElementById('cin-madrugada-pct-lbl');
+      const rMan = document.getElementById('cin-madrugada-opt-manana');
+      const rHoy = document.getElementById('cin-madrugada-opt-hoy');
+
+      if (elTit) elTit.innerText = pol.tituloPolitica;
+      if (elDesc) elDesc.innerText = pol.descripcionPolitica;
+      if (elBadge) {
+        elBadge.innerText = pol.recargoAdicional > 0
+          ? `+$${pol.recargoAdicional.toFixed(2)} (+${pol.porcentajeRecargo}%)`
+          : 'Sin recargo ($0.00)';
+      }
+      if (elOpts) elOpts.classList.toggle('hidden', !pol.permiteElegirModalidad);
+      if (elPct && pol.permiteElegirModalidad) {
+        elPct.innerText = pol.franja === 'madrugada_04_06' ? '+50% adicional' : '+25% (¼ noche)';
+      }
+      if (rMan) rMan.checked = pol.modalidad !== 'hoy_mediodia';
+      if (rHoy) rHoy.checked = pol.modalidad === 'hoy_mediodia';
+    }
   }
 
   if (recalcularMonto && habitacionSeleccionada) {
-    const nuevoTotal = Number(habitacionSeleccionada.tarifa || 0) * noches;
+    const nuevoTotal = esMom
+      ? Number(habitacionSeleccionada.tarifa || 0) * noches
+      : Number(pol.totalSugerido || 0);
     const inpTotal = document.getElementById('cin-total');
     const inpPag = document.getElementById('cin-pagado');
     if (inpTotal) inpTotal.value = Number.isInteger(nuevoTotal) ? String(nuevoTotal) : nuevoTotal.toFixed(2);
@@ -666,6 +751,7 @@ function clickCuadrado(id) {
 function limpiarCamposModalCheckin() {
   window._ultimaCedulaCheckin = '';
   window._cinDetalleManual = false;
+  window._cinModalidadMadrugada = 'dia_siguiente';
   ['cin-cedula', 'cin-nombre', 'cin-procedencia', 'cin-telefono', 'cin-placa', 'cin-obs', 'cin-ruc', 'cin-razon', 'cin-correo', 'cin-tel-factura', 'cin-factura-detalle']
     .forEach(id => {
       const el = document.getElementById(id);
@@ -809,8 +895,10 @@ async function guardarRegistro() {
     });
     return;
   }
-  if (typeof ValidadorHotelNorte !== 'undefined' && noches > 1) {
-    for (let dIdx = 1; dIdx < noches; dIdx++) {
+  const polMadrugada = obtenerPoliticaMadrugadaActualCin();
+  const diasBloqueadosCheck = polMadrugada.salidaMediodiaMismoDia ? Math.max(1, noches - 1) : noches;
+  if (typeof ValidadorHotelNorte !== 'undefined' && diasBloqueadosCheck > 1) {
+    for (let dIdx = 1; dIdx < diasBloqueadosCheck; dIdx++) {
       const fCheck = sumarDiasISO(fechaSeleccionada, dIdx);
       const valMulti = ValidadorHotelNorte.verificarDisponibilidadEstadia(habTarget.id, fCheck, 1, habTarget.codigoBooking, habTarget.estanciaId);
       if (!valMulti.disponible) {
@@ -888,17 +976,22 @@ async function guardarRegistro() {
   const detallePersonas = formatearDetallePersonas(adultos, ninos);
 
   habTarget.estado = esReserva ? 'reservada' : 'ocupada';
-  habTarget.venceHoy = esMomento || noches === 1;
+  habTarget.venceHoy = esMomento || Boolean(polMadrugada.salidaMediodiaMismoDia && noches === 1);
   habTarget.esMomento = esMomento;
   habTarget.horaRetiroPrevista = esMomento ? horaRetiroPrevista : '';
   habTarget.noches = noches;
   habTarget.fechaIngreso = fechaSeleccionada;
-  habTarget.fechaSalida = esMomento ? fechaSeleccionada : sumarDiasISO(fechaSeleccionada, noches);
+  habTarget.fechaSalida = esMomento ? fechaSeleccionada : polMadrugada.fechaSalida;
+  habTarget.politicaMadrugada = polMadrugada.franja;
+  habTarget.porcentajeRecargoMadrugada = Number(polMadrugada.porcentajeRecargo || 0);
+  habTarget.recargoMadrugada = Number(polMadrugada.recargoAdicional || 0);
+  habTarget.salidaMediodiaMismoDia = Boolean(polMadrugada.salidaMediodiaMismoDia);
   habTarget.adultos = adultos;
   habTarget.ninos = ninos;
   habTarget.detallePersonas = detallePersonas;
   habTarget.totalEstadia = total;
-  habTarget.tarifaCobrada = noches > 0 ? Math.round((total / noches) * 100) / 100 : Number(habTarget.tarifa || 0);
+  const baseSinRecargoMad = Math.max(0, total - Number(polMadrugada.recargoAdicional || 0));
+  habTarget.tarifaCobrada = noches > 0 ? Math.round((baseSinRecargoMad / noches) * 100) / 100 : Number(habTarget.tarifa || 0);
   habTarget.noAseo = noAseo;
   habTarget.vieneConCarro = vieneConCarro;
   habTarget.placa = placa;
@@ -1003,8 +1096,11 @@ async function guardarRegistro() {
     sesionActiva.totalDebito = Math.round(((sesionActiva.totalDebito || 0) + debito) * 100) / 100;
 
     const etqFac = modoFac === 'ninguna' ? 'Sin factura' : (modoFac === 'empresa' ? 'Factura Empresa (' + rucFac + ')' : 'Factura Usuario (' + rucFac + ')');
+    const etqMad = polMadrugada.porcentajeRecargo > 0
+      ? ` · +${polMadrugada.porcentajeRecargo}% madrugada (+$${polMadrugada.recargoAdicional.toFixed(2)})`
+      : (polMadrugada.salidaMediodiaMismoDia ? ' · Madrugada (Salida Hoy 12:00 PM)' : '');
     const tipo = esReserva ? 'RESERVA' : 'CHECK-IN';
-    registrarAccion(tipo, 'Hab #' + habTarget.numero + ' - ' + nom + ' [' + detallePersonas + '] (ID: ' + ci + ') · ' + (noAseo ? 'NO ASEO' : 'Sí Aseo') + ' · $' + pagado.toFixed(2) + ' ' + metodo + ' · ' + etqFac, habTarget.numero);
+    registrarAccion(tipo, 'Hab #' + habTarget.numero + ' - ' + nom + ' [' + detallePersonas + '] (ID: ' + ci + ') · ' + (noAseo ? 'NO ASEO' : 'Sí Aseo') + etqMad + ' · $' + pagado.toFixed(2) + ' ' + metodo + ' · ' + etqFac, habTarget.numero);
     guardarStorage('sesion_activa', sesionActiva);
   }
 

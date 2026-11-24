@@ -106,6 +106,10 @@ function ejecutarSalidaHuespedEfectiva() {
     noAseo: Boolean(habitacionSeleccionada.noAseo),
     esMomento: Boolean(habitacionSeleccionada.esMomento),
     horaRetiroPrevista: habitacionSeleccionada.horaRetiroPrevista || '',
+    politicaMadrugada: habitacionSeleccionada.politicaMadrugada || 'normal',
+    porcentajeRecargoMadrugada: Number(habitacionSeleccionada.porcentajeRecargoMadrugada || 0),
+    recargoMadrugada: Number(habitacionSeleccionada.recargoMadrugada || 0),
+    salidaMediodiaMismoDia: Boolean(habitacionSeleccionada.salidaMediodiaMismoDia),
     noLlegoADormir: Boolean(habitacionSeleccionada.noLlegoADormir),
     estadoRevisionAusencia: habitacionSeleccionada.estadoRevisionAusencia || '',
     totalEstadia: habitacionSeleccionada.totalEstadia ?? null,
@@ -158,6 +162,10 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.noAseo = false;
   habitacionSeleccionada.esMomento = false;
   habitacionSeleccionada.horaRetiroPrevista = '';
+  habitacionSeleccionada.politicaMadrugada = 'normal';
+  habitacionSeleccionada.porcentajeRecargoMadrugada = 0;
+  habitacionSeleccionada.recargoMadrugada = 0;
+  habitacionSeleccionada.salidaMediodiaMismoDia = false;
   habitacionSeleccionada.noLlegoADormir = false;
   habitacionSeleccionada.estadoRevisionAusencia = '';
   habitacionSeleccionada.vieneConCarro = false;

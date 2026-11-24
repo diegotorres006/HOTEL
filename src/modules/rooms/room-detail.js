@@ -78,9 +78,18 @@ function abrirModalDetalle(hab, contexto) {
   const elFechaSal = document.getElementById('det-fecha-salida');
   if (elFechaSal) {
     const salFmt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fechaSal) : fechaSal;
-    elFechaSal.innerText = hab.esMomento
-      ? `Hoy · Momento (Retirada: ${hab.horaRetiroPrevista || '—'})`
-      : `${salFmt} (${nNoches} ${nNoches === 1 ? 'noche' : 'noches'})`;
+    const pctMad = Number(hab.porcentajeRecargoMadrugada || 0);
+    const recMad = Number(hab.recargoMadrugada || 0);
+    if (hab.esMomento) {
+      elFechaSal.innerText = `Hoy · Momento (Retirada: ${hab.horaRetiroPrevista || '—'})`;
+    } else if (hab.salidaMediodiaMismoDia && fechaSal === (hab.fechaIngreso || fechaSeleccionada)) {
+      elFechaSal.innerText = `Hoy · 12:00 PM (Ingreso de madrugada)`;
+    } else if (pctMad > 0) {
+      const etqMad = pctMad === 50 ? '+50% madrugada' : '+25% anticipado';
+      elFechaSal.innerText = `${salFmt} · 12:00 PM (${nNoches} ${nNoches === 1 ? 'noche' : 'noches'} · ${etqMad}: +$${recMad.toFixed(2)})`;
+    } else {
+      elFechaSal.innerText = `${salFmt} (${nNoches} ${nNoches === 1 ? 'noche' : 'noches'})`;
+    }
   }
 
   const elDetSalida = document.getElementById('det-hora-salida');
@@ -591,7 +600,8 @@ function confirmarRenovacionEstadia(opcionesDirectas = null) {
   hab.noches = Number(hab.noches || 1) + 1;
   const inicio = hab.fechaIngreso || fechaSeleccionada;
   if (typeof sumarDiasISO === 'function') {
-    hab.fechaSalida = sumarDiasISO(inicio, hab.noches);
+    const diasSal = hab.salidaMediodiaMismoDia ? Math.max(0, hab.noches - 1) : hab.noches;
+    hab.fechaSalida = sumarDiasISO(inicio, diasSal);
   }
 
   // Aumentar siempre el valor total de la estadía

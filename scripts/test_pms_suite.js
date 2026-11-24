@@ -2704,9 +2704,143 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 46: Bloqueo sin stock en Bar, sub-modales Admin encima (z-85), Resumen compacto con desglose clickeable, Registrar Actividad y último reporte de salida verificados.');
 
+  // Test 47: Política oficial de la dueña para ingresos de madrugada / anticipados:
+  //          - 00:00–03:59: tarifa completa normal (0% recargo), salida HOY al mediodía (12:00 PM) + activa verificación 12 PM hoy
+  //          - 04:00–05:59: +50% adicional sobre 1 noche (ej. $20 -> $30), salida mañana 12:00 PM (y opción "solo hoy 12 PM" sin recargo)
+  //          - 06:00–07:59: +25% (cuarta parte, ej. $20 -> $25), salida mañana 12:00 PM
+  //          - 08:00+: sin valor adicional ($20), salida mañana 12:00 PM
+  const cinModalHtml47 = fs.readFileSync(path.resolve(__dirname, '../views/modals/checkin-modal.html'), 'utf8');
+  assert(cinModalHtml47.includes('id="cin-banner-madrugada"') && cinModalHtml47.includes('seleccionarModalidadMadrugadaCin'), 'Modal de Check-in debe incluir el banner y selector de política de madrugada');
+
+  const hoy47 = FECHA_HOY;
+  const manana47 = sumarDiasISO(hoy47, 1);
+
+  // 47.1 Franja 00:00 – 03:59 (ej. 02:30 AM, hab $20)
+  const p0230 = calcularPoliticaMadrugada('02:30', 20, 1, hoy47);
+  assert.strictEqual(p0230.franja, 'madrugada_00_03');
+  assert.strictEqual(p0230.porcentajeRecargo, 0, 'Hasta las 3:59 AM no hay recargo adicional');
+  assert.strictEqual(p0230.recargoAdicional, 0);
+  assert.strictEqual(p0230.totalSugerido, 20, 'Tarifa completa normal ($20)');
+  assert.strictEqual(p0230.fechaSalida, hoy47, 'Llegando hasta las 3 AM su salida es HOY al mediodía');
+  assert.strictEqual(p0230.salidaMediodiaMismoDia, true);
+
+  // 47.2 Franja 04:00 – 05:59 (ej. 04:00 AM y 05:30 AM, hab $20 -> $30 con +50% y salida mañana 12 PM)
+  const p0400 = calcularPoliticaMadrugada('04:00', 20, 1, hoy47);
+  assert.strictEqual(p0400.franja, 'madrugada_04_06');
+  assert.strictEqual(p0400.porcentajeRecargo, 50, 'De 4:00 AM a 5:59 AM aplica +50% adicional');
+  assert.strictEqual(p0400.recargoAdicional, 10, '50% de $20 debe ser $10');
+  assert.strictEqual(p0400.totalSugerido, 30, '$20 + $10 (50%) = $30');
+  assert.strictEqual(p0400.fechaSalida, manana47, 'Con +50% sale al siguiente día mediodía');
+  assert.strictEqual(p0400.salidaMediodiaMismoDia, false);
+
+  const p0530 = calcularPoliticaMadrugada('05:30', 20, 2, hoy47);
+  assert.strictEqual(p0530.totalSugerido, 50, '2 noches ($40) + 50% de 1 noche ($10) = $50');
+  assert.strictEqual(p0530.fechaSalida, sumarDiasISO(hoy47, 2));
+
+  // Opción flexible: si a las 04:30 AM elige solo hasta hoy mediodía -> sin recargo y sale hoy
+  const p0430Hoy = calcularPoliticaMadrugada('04:30', 20, 1, hoy47, 'hoy_mediodia');
+  assert.strictEqual(p0430Hoy.porcentajeRecargo, 0);
+  assert.strictEqual(p0430Hoy.totalSugerido, 20);
+  assert.strictEqual(p0430Hoy.fechaSalida, hoy47);
+  assert.strictEqual(p0430Hoy.salidaMediodiaMismoDia, true);
+
+  // 47.3 Franja 06:00 – 07:59 (ej. 06:00 AM y 07:30 AM, hab $20 -> $25 con +25% cuarta parte y salida mañana 12 PM)
+  const p0600 = calcularPoliticaMadrugada('06:00', 20, 1, hoy47);
+  assert.strictEqual(p0600.franja, 'madrugada_06_08');
+  assert.strictEqual(p0600.porcentajeRecargo, 25, 'De 6:00 AM a 7:59 AM aplica la cuarta parte (+25%)');
+  assert.strictEqual(p0600.recargoAdicional, 5, 'Cuarta parte (25%) de $20 debe ser $5');
+  assert.strictEqual(p0600.totalSugerido, 25, '$20 + $5 (25%) = $25');
+  assert.strictEqual(p0600.fechaSalida, manana47, 'Con +25% sale al siguiente día mediodía');
+  assert.strictEqual(p0600.salidaMediodiaMismoDia, false);
+
+  const p0745 = calcularPoliticaMadrugada('07:45', 30, 1, hoy47);
+  assert.strictEqual(p0745.recargoAdicional, 7.5, 'Cuarta parte (25%) de $30 debe ser $7.50');
+  assert.strictEqual(p0745.totalSugerido, 37.5);
+
+  // 47.4 Franja 08:00 en adelante (ej. 08:00 AM y 09:15 AM -> sin valor adicional)
+  const p0800 = calcularPoliticaMadrugada('08:00', 20, 1, hoy47);
+  assert.strictEqual(p0800.franja, 'normal');
+  assert.strictEqual(p0800.esMadrugada, false);
+  assert.strictEqual(p0800.porcentajeRecargo, 0, 'Desde las 8:00 AM ya no aplica valor adicional');
+  assert.strictEqual(p0800.recargoAdicional, 0);
+  assert.strictEqual(p0800.totalSugerido, 20);
+  assert.strictEqual(p0800.fechaSalida, manana47);
+
+  // 47.5 Integración en Check-in UI + Verificación de Mediodía + Renovación +1 Día
+  sesionActiva = null;
+  iniciarSesion(empRecep45, new Date());
+  fechaSeleccionada = hoy47;
+  const habs47 = obtenerHabitacionesDia(hoy47);
+  const hab47 = habs47.find(h => h.estado === 'libre') || habs47[10];
+  hab47.estado = 'libre';
+  hab47.huesped = null;
+  const tarifaOrig47 = hab47.tarifa;
+  hab47.tarifa = 20;
+  habitacionSeleccionada = hab47;
+
+  const mockHora47 = Object.assign(createMockElement('input'), { value: '04:15' });
+  const mockNoches47 = Object.assign(createMockElement('input'), { value: '1' });
+  const mockTotal47 = Object.assign(createMockElement('input'), { value: '20' });
+  const mockPag47 = Object.assign(createMockElement('input'), { value: '20' });
+  const mockDeb47 = Object.assign(createMockElement('input'), { value: '$0.00' });
+  const mockBanner47 = makeClassToggle();
+  const mockSalTxt47 = createMockElement('div');
+  const mockMap47 = {
+    'cin-hora-entrada': mockHora47,
+    'cin-noches': mockNoches47,
+    'cin-total': mockTotal47,
+    'cin-pagado': mockPag47,
+    'cin-debito': mockDeb47,
+    'cin-banner-madrugada': mockBanner47,
+    'cin-fecha-salida-txt': mockSalTxt47,
+    'cin-adultos': Object.assign(createMockElement('input'), { value: '1' }),
+    'cin-ninos': Object.assign(createMockElement('input'), { value: '0' }),
+    'cin-nombre': Object.assign(createMockElement('input'), { value: 'Cliente Madrugada Test' }),
+    'cin-cedula': Object.assign(createMockElement('input'), { value: '1710034065' }),
+    'cin-procedencia': Object.assign(createMockElement('input'), { value: 'Cuenca' }),
+    'cin-telefono': Object.assign(createMockElement('input'), { value: '0991122334' }),
+    'cin-controles': Object.assign(createMockElement('input'), { value: '1' }),
+    'cin-toallas': Object.assign(createMockElement('input'), { value: '2' }),
+    'cin-metodo-pago': Object.assign(createMockElement('select'), { value: 'Efectivo' }),
+    'cin-modo-factura': Object.assign(createMockElement('input'), { value: 'ninguna' })
+  };
+  document.getElementById = (id) => mockMap47[id] || createMockElement();
+  window._cinAutoSyncPagado = true;
+  window._cinModalidadMadrugada = 'dia_siguiente';
+
+  // Simular apertura a las 04:15 AM -> debe autocalcular $30 (+50%) y mostrar banner
+  recalcularEstadiaCin(true);
+  assert.strictEqual(mockTotal47.value, '30', 'A las 04:15 AM el total sugerido debe ser $30 ($20 + 50%)');
+  assert.strictEqual(mockPag47.value, '30');
+  assert(!mockBanner47.classList.contains('hidden'), 'Banner de madrugada debe mostrarse a las 04:15 AM');
+
+  // Guardar check-in de 04:15 AM -> verificar persistencia y tarifaCobrada ($20 sin incluir recargo único)
+  await guardarRegistro();
+  assert.strictEqual(hab47.totalEstadia, 30);
+  assert.strictEqual(hab47.porcentajeRecargoMadrugada, 50);
+  assert.strictEqual(hab47.recargoMadrugada, 10);
+  assert.strictEqual(hab47.tarifaCobrada, 20, 'tarifaCobrada por noche base debe ser $20 para futuras renovaciones');
+  assert.strictEqual(hab47.fechaSalida, manana47);
+  assert.strictEqual(hab47.salidaMediodiaMismoDia, false);
+
+  // Verificación de Mediodía: ingreso 04:15 AM (+50% hasta mañana) NO debe disparar verificación hoy a las 12 PM,
+  // pero ingreso 02:30 AM (salida hoy mediodía) SÍ debe disparar verificación hoy después de las 12 PM
+  const prevEsPost12_47 = global.esPost12PM;
+  global.esPost12PM = () => true;
+  assert.strictEqual(esPendienteVerificacionMediodia(hab47, hoy47), false, 'Huésped de 04:15 AM con +50% sale mañana y NO debe pedir verificación hoy 12 PM');
+
+  const habMad02 = { estado: 'ocupada', esMomento: false, fechaIngreso: hoy47, fechaSalida: hoy47, salidaMediodiaMismoDia: true, noches: 1, tarifa: 20, pagado: 20, debito: 0, totalEstadia: 20, huesped: { nombre: 'Madrugada 2AM' } };
+  assert.strictEqual(esPendienteVerificacionMediodia(habMad02, hoy47), true, 'Huésped llegado 02:30 AM con salida hoy mediodía SÍ debe pedir verificación después de las 12 PM');
+  global.esPost12PM = prevEsPost12_47;
+
+  // Limpiar hab47 y restaurar tarifa original
+  hab47.tarifa = tarifaOrig47;
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 47: Política de madrugada de la dueña (00-03:59 normal hoy 12PM, 04-05:59 +50% mañana, 06-07:59 +25% mañana, 08+ normal) verificada.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (46/46) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (47/47) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

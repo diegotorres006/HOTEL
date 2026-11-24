@@ -337,7 +337,9 @@ function renderCuadrados() {
         const modTxt = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
         const vigenciaTxt = hab.esMomento
           ? `<span class="bg-teal-900/95 text-teal-200 border border-teal-400/80 px-1 py-0.2 rounded text-[9px] font-extrabold uppercase">MOMENTO · Retira ${hab.horaRetiroPrevista || 'Hoy'}</span>`
-          : `Hasta: ${fSalTxt} (${nNoches}n)`;
+          : (hab.salidaMediodiaMismoDia && fSalRaw === fechaSeleccionada
+              ? `<span class="bg-amber-950/90 text-amber-200 border border-amber-500/70 px-1 py-0.2 rounded text-[9px] font-bold">Salida Hoy 12:00 PM</span>`
+              : `Hasta: ${fSalTxt} (${nNoches}n)${Number(hab.porcentajeRecargoMadrugada || 0) > 0 ? ` <span class="bg-amber-950/85 text-amber-200 border border-amber-600/70 px-1 py-0.2 rounded text-[8.5px] font-bold">+${hab.porcentajeRecargoMadrugada}%</span>` : ''}`);
         medio = `
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>

@@ -91,6 +91,28 @@
         </div>
       </div>
 
+      <!-- Política Automática de Ingreso de Madrugada (00:00–03:59 / 04:00–05:59 +50% / 06:00–07:59 +25%) -->
+      <div id="cin-banner-madrugada" class="hidden bg-amber-950/65 border border-amber-600/70 rounded-lg px-3.5 py-2.5 space-y-2 text-amber-100 hn-expand-reveal">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            <strong id="cin-madrugada-titulo" class="text-[11px] font-bold uppercase tracking-wide text-amber-200">Ingreso de Madrugada</strong>
+          </div>
+          <span id="cin-madrugada-recargo-badge" class="px-2 py-0.5 rounded bg-amber-900/90 border border-amber-500/60 font-mono text-[10px] font-bold text-amber-100">+$0.00</span>
+        </div>
+        <p id="cin-madrugada-desc" class="text-[11px] text-amber-200/90 leading-snug"></p>
+        <div id="cin-madrugada-opciones" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <label class="flex items-center gap-2 bg-slate-900/80 border border-amber-500/60 rounded-md px-2.5 py-1.5 cursor-pointer text-[11px] font-semibold text-white">
+            <input type="radio" name="cin-madrugada-mod" id="cin-madrugada-opt-manana" value="dia_siguiente" checked onchange="seleccionarModalidadMadrugadaCin('dia_siguiente')" class="accent-amber-400">
+            <span>Hasta mañana 12:00 PM (<strong id="cin-madrugada-pct-lbl" class="text-amber-300">+50%</strong>)</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-900/70 border border-slate-600/80 rounded-md px-2.5 py-1.5 cursor-pointer text-[11px] font-semibold text-slate-200">
+            <input type="radio" name="cin-madrugada-mod" id="cin-madrugada-opt-hoy" value="hoy_mediodia" onchange="seleccionarModalidadMadrugadaCin('hoy_mediodia')" class="accent-sky-400">
+            <span>Solo hasta hoy 12:00 PM (sin adicional)</span>
+          </label>
+        </div>
+      </div>
+
       <!-- Detalle de Personas (Adultos y Niños) -->
       <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
         <div class="grid grid-cols-3 gap-3 items-center">
