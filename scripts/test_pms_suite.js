@@ -3181,9 +3181,122 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 50: Caja Física Única ($250 fijo), contabilidad 100% diaria sin incongruencias y vista Administración completa al lado de Bar verificados.');
 
+  // =========================================================================
+  // Test 51: Ocultar botón "Reportar Salida" para la Administradora
+  //          + Pestaña "Resumen" con selector Día / Semana / Mes / Año (consolidado sin huéspedes individuales)
+  // =========================================================================
+  // 51.1 Reportar Salida visible SOLO para empleados operativos y OCULTO para la Administradora
+  const mockBtnSalida51 = makeClassToggle();
+  const mockBtnRetiro51 = makeClassToggle();
+  const mockBtnVistaAdm51 = makeClassToggle();
+  document.getElementById = (id) => ({
+    'btn-marcar-salida-top': mockBtnSalida51,
+    'btn-retirar-dinero-header': mockBtnRetiro51,
+    'btn-vista-admin': mockBtnVistaAdm51
+  })[id] || createMockElement();
+
+  iniciarSesion(empRecep45, new Date());
+  actualizarVisibilidadBotonAdmin();
+  assert(!mockBtnSalida51.classList.contains('hidden') && mockBtnSalida51.style.display === '', 'Recepcionista SÍ debe ver el botón Reportar Salida');
+
+  iniciarSesion(empAdmin45, new Date());
+  actualizarVisibilidadBotonAdmin();
+  assert(mockBtnSalida51.classList.contains('hidden') && mockBtnSalida51.style.display === 'none', 'Administradora NO debe ver el botón Reportar Salida');
+  assert(!mockBtnVistaAdm51.classList.contains('hidden'), 'Administradora SÍ debe ver el botón Administración al lado de Bar');
+
+  // 51.2 Pestaña se llama "Resumen" y ofrece Día / Semana / Mes / Año
+  const wsHtml51 = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
+  assert(wsHtml51.includes('id="tab-btn-diario"') && !wsHtml51.includes('</svg>\n          Resumen del Día'), 'Botón de pestaña debe decir Resumen');
+  assert(wsHtml51.includes('id="btn-resumen-periodo-dia"') && wsHtml51.includes('Resumen del Día'), 'Debe incluir selector Resumen del Día');
+  assert(wsHtml51.includes('id="btn-resumen-periodo-semana"') && wsHtml51.includes('Resumen de la Semana'), 'Debe incluir selector Resumen de la Semana');
+  assert(wsHtml51.includes('id="btn-resumen-periodo-mes"') && wsHtml51.includes('Resumen del Mes'), 'Debe incluir selector Resumen del Mes');
+  assert(wsHtml51.includes('id="btn-resumen-periodo-anio"') && wsHtml51.includes('Resumen del Año'), 'Debe incluir selector Resumen del Año');
+
+  // 51.3 Consolidado de Semana / Mes / Año oculta detalle individual de habitaciones y suma correctamente
+  const fA51 = '2026-03-10';
+  const fB51 = '2026-07-15';
+  delete registrosDiarios[fA51];
+  delete registrosDiarios[fB51];
+  const habsA51 = obtenerHabitacionesDia(fA51);
+  habsA51[0].estado = 'ocupada';
+  habsA51[0].fechaIngreso = fA51;
+  habsA51[0].huesped = { nombre: 'Huésped Marzo', cedula: '1710034065' };
+  habsA51[0].adultos = 2;
+  habsA51[0].ninos = 1;
+  habsA51[0].pagado = 36;
+  habsA51[0].debito = 0;
+  habsA51[0].metodoPago = 'Efectivo';
+
+  const habsB51 = obtenerHabitacionesDia(fB51);
+  habsB51[1].estado = 'ocupada';
+  habsB51[1].fechaIngreso = fB51;
+  habsB51[1].huesped = { nombre: 'Huésped Julio', cedula: '1710034065' };
+  habsB51[1].adultos = 2;
+  habsB51[1].ninos = 0;
+  habsB51[1].pagado = 25;
+  habsB51[1].debito = 0;
+  habsB51[1].metodoPago = 'Efectivo';
+
+  ventasBar.unshift({
+    id: 995101,
+    fecha: fB51,
+    hora: '17:00',
+    productoNombre: 'Agua Mineral',
+    cantidad: 4,
+    precioUnitario: 1.00,
+    total: 4.00,
+    destino: 'Venta en Barra',
+    estadoPago: 'pagado',
+    metodoPago: 'Efectivo',
+    registradoPor: empRecep45.nombre
+  });
+
+  const repSem51 = calcularResumenPeriodoHotel('semana', fB51);
+  assert.strictEqual(repSem51.desglose.length, 7, 'Resumen de la Semana debe mostrar los 7 días (Lunes a Domingo)');
+  assert(repSem51.totales.recaudadoTotal >= 29, 'Resumen semanal debe incluir $25 hotel + $4 bar = $29');
+
+  const repMes51 = calcularResumenPeriodoHotel('mes', fB51);
+  assert(repMes51.desglose.length >= 4 && repMes51.desglose.length <= 5, 'Resumen del Mes debe agruparse en 4 o 5 semanas');
+  assert.strictEqual(repMes51.totales.barVendidoTotal, 4, 'Resumen del Mes debe reportar $4.00 vendido en Bar');
+
+  const repAnio51 = calcularResumenPeriodoHotel('anio', fB51);
+  assert.strictEqual(repAnio51.desglose.length, 12, 'Resumen del Año debe consolidar exactamente 12 meses (Enero a Diciembre)');
+  assert(repAnio51.desglose[2].recaudadoHotel >= 36, 'Marzo debe reflejar al menos $36 de hospedaje');
+  assert(repAnio51.desglose[6].recaudadoHotel >= 25 && repAnio51.desglose[6].vendidoBar >= 4, 'Julio debe reflejar $25 hotel y $4 bar');
+
+  // En modo Año: se oculta #admdia-bloque-detalle-dia (sin huéspedes individuales) y se muestra #admdia-bloque-agregado
+  const mockBloqueDia51 = makeClassToggle();
+  const mockBloqueAgr51 = makeClassToggle();
+  const mockTbodyPer51 = createMockElement('tbody');
+  document.getElementById = (id) => ({
+    'admdia-bloque-detalle-dia': mockBloqueDia51,
+    'admdia-bloque-agregado': mockBloqueAgr51,
+    'tbody-admper-desglose': mockTbodyPer51
+  })[id] || createMockElement();
+
+  fechaSeleccionada = fB51;
+  seleccionarPeriodoResumenAdmin('anio');
+  assert(mockBloqueDia51.classList.contains('hidden'), 'En Resumen del Año NO se debe mostrar la tabla detallada de huéspedes individuales');
+  assert(!mockBloqueAgr51.classList.contains('hidden'), 'En Resumen del Año SÍ se debe mostrar el bloque consolidado ejecutivo');
+  assert(mockTbodyPer51.innerHTML.includes('Marzo 2026') && mockTbodyPer51.innerHTML.includes('Julio 2026'), 'Desglose anual debe listar los meses consolidados');
+  assert(!mockTbodyPer51.innerHTML.includes('Huésped Julio'), 'Desglose anual NO debe listar nombres de huéspedes individuales');
+
+  seleccionarPeriodoResumenAdmin('dia');
+  assert(!mockBloqueDia51.classList.contains('hidden'), 'Al volver a Resumen del Día sí se muestra el detalle del día');
+  assert(mockBloqueAgr51.classList.contains('hidden'), 'Al volver a Resumen del Día se oculta el bloque consolidado de período');
+
+  // Limpieza temporal Test 51
+  delete registrosDiarios[fA51];
+  delete registrosDiarios[fB51];
+  ventasBar = ventasBar.filter(v => v.id !== 995101);
+  fechaSeleccionada = FECHA_HOY;
+  periodoResumenAdminActivo = 'dia';
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 51: Reportar Salida oculto para Administradora + Pestaña Resumen con Día/Semana/Mes/Año consolidado verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (50/50) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (51/51) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

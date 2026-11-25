@@ -41,12 +41,15 @@ function actualizarVisibilidadBotonAdmin() {
     }
   });
 
-  const btnAct = document.getElementById('btn-registrar-actividad-header');
-  if (btnAct) {
-    btnAct.classList.toggle('hidden', !esEmpleadoOperativo);
-    btnAct.classList.toggle('flex', esEmpleadoOperativo);
-    if (btnAct.style) btnAct.style.display = esEmpleadoOperativo ? '' : 'none';
-  }
+  const idsSoloEmpleado = ['btn-registrar-actividad-header', 'btn-marcar-salida-top'];
+  idsSoloEmpleado.forEach(id => {
+    const btnEmp = document.getElementById(id);
+    if (btnEmp) {
+      btnEmp.classList.toggle('hidden', !esEmpleadoOperativo);
+      btnEmp.classList.toggle('flex', esEmpleadoOperativo);
+      if (btnEmp.style) btnEmp.style.display = esEmpleadoOperativo ? '' : 'none';
+    }
+  });
   if (typeof actualizarBadgeActividadesHeader === 'function') {
     actualizarBadgeActividadesHeader();
   }
@@ -58,8 +61,9 @@ function actualizarVisibilidadBotonAdmin() {
     }
     if (typeof cerrarModalRetirarDinero === 'function') cerrarModalRetirarDinero();
   }
-  if (!esEmpleadoOperativo && typeof cerrarModalRegistrarActividad === 'function') {
-    cerrarModalRegistrarActividad();
+  if (!esEmpleadoOperativo) {
+    if (typeof cerrarModalRegistrarActividad === 'function') cerrarModalRegistrarActividad();
+    if (typeof cerrarModalArqueo === 'function') cerrarModalArqueo();
   }
 }
 

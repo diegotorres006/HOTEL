@@ -1,9 +1,19 @@
 /* ==========================================================================
-   HOTEL NORTE — RESUMEN DIARIO E HISTORIAL GERENCIAL (ADMINISTRADORA)
+   HOTEL NORTE — RESUMEN GERENCIAL (DÍA / SEMANA / MES / AÑO)
    Archivo: src/modules/admin/admin-daily-summary.js
-   Muestra por día: recaudado total, Hotel vs Bar, Caja Física Única ($250 base),
-   habitaciones rentadas, huéspedes alojados, ventas Bar, gastos, retiros e historial.
+   - Resumen del Día: detalle completo (habitaciones rentadas, huéspedes, bar, caja $250, historial).
+   - Resumen de la Semana / Mes / Año: resumen ejecutivo consolidado (recaudado, vendido,
+     habitaciones rentadas, huéspedes, gastos, retiros y desglose compacto por día/semana/mes)
+     SIN listar huéspedes individuales.
    ========================================================================== */
+
+let periodoResumenAdminActivo = 'dia'; // 'dia' | 'semana' | 'mes' | 'anio'
+
+const _MESES_ADMIN_ES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+];
+const _DIAS_SEM_ADMIN_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 function _escAdmDia(txt) {
   return String(txt ?? '')
@@ -11,6 +21,23 @@ function _escAdmDia(txt) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function _r2Adm(n) {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+function _parseISOAdm(isoStr) {
+  const s = String(isoStr || (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : '2026-01-01')).slice(0, 10);
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y || 2026, (m || 1) - 1, d || 1, 12, 0, 0);
+}
+
+function _toISOAdm(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function seleccionarFechaAdminDiario(fechaIso) {
@@ -21,6 +48,29 @@ function seleccionarFechaAdminDiario(fechaIso) {
     fechaSeleccionada = fechaIso;
     renderAdminResumenDiario(fechaIso);
   }
+}
+
+function seleccionarPeriodoResumenAdmin(periodo) {
+  const validos = ['dia', 'semana', 'mes', 'anio'];
+  periodoResumenAdminActivo = validos.includes(periodo) ? periodo : 'dia';
+  renderAdminResumenDiario();
+  const cont = document.getElementById(periodoResumenAdminActivo === 'dia' ? 'admdia-bloque-detalle-dia' : 'admdia-bloque-agregado');
+  if (cont && typeof window !== 'undefined' && window.HotelNorteMotion) {
+    window.HotelNorteMotion.animarEntradaVista(cont);
+  }
+}
+
+function navegarADiaDesdeResumenAdmin(fechaIso) {
+  periodoResumenAdminActivo = 'dia';
+  seleccionarFechaAdminDiario(fechaIso);
+}
+
+function navegarAMesDesdeAnioAdmin(anio, mesIdx) {
+  const mStr = String(mesIdx + 1).padStart(2, '0');
+  const hoyISO = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : '';
+  const targetISO = hoyISO.startsWith(`${anio}-${mStr}-`) ? hoyISO : `${anio}-${mStr}-01`;
+  periodoResumenAdminActivo = 'mes';
+  seleccionarFechaAdminDiario(targetISO);
 }
 
 function abrirHabitacionDesdeResumenAdmin(habId, idxEstanciaPasada = null) {
@@ -38,42 +88,436 @@ function abrirHabitacionDesdeResumenAdmin(habId, idxEstanciaPasada = null) {
   }
 }
 
+/**
+ * Calcula las fechas [desde, hasta] y etiquetas legibles para Día / Semana / Mes / Año.
+ */
+function obtenerRangoFechasPeriodoResumen(periodo = 'dia', fechaRef = null) {
+  const baseStr = String(fechaRef || (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY) || FECHA_HOY).slice(0, 10);
+  const dBase = _parseISOAdm(baseStr);
+  const anio = dBase.getFullYear();
+  const mes = dBase.getMonth();
+
+  if (periodo === 'semana') {
+    const dow = dBase.getDay(); // 0=Dom..6=Sab -> Lunes es inicio
+    const diffLun = dow === 0 ? -6 : (1 - dow);
+    const dIni = new Date(anio, mes, dBase.getDate() + diffLun, 12, 0, 0);
+    const dFin = new Date(dIni.getFullYear(), dIni.getMonth(), dIni.getDate() + 6, 12, 0, 0);
+    const desde = _toISOAdm(dIni);
+    const hasta = _toISOAdm(dFin);
+    const fmtC = (iso) => (typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(iso) : iso);
+    return {
+      periodo: 'semana',
+      desde,
+      hasta,
+      anio,
+      mes,
+      tituloCorto: 'de la Semana',
+      etiqueta: `${fmtC(desde)} – ${fmtC(hasta)}`,
+      etiquetaLarga: `Semana del ${fmtC(desde)} al ${fmtC(hasta)} (${dFin.getFullYear()})`
+    };
+  }
+
+  if (periodo === 'mes') {
+    const dIni = new Date(anio, mes, 1, 12, 0, 0);
+    const dFin = new Date(anio, mes + 1, 0, 12, 0, 0);
+    const nomMes = _MESES_ADMIN_ES[mes] || String(mes + 1);
+    return {
+      periodo: 'mes',
+      desde: _toISOAdm(dIni),
+      hasta: _toISOAdm(dFin),
+      anio,
+      mes,
+      diasEnMes: dFin.getDate(),
+      tituloCorto: 'del Mes',
+      etiqueta: `${nomMes} ${anio}`,
+      etiquetaLarga: `${nomMes} ${anio}`
+    };
+  }
+
+  if (periodo === 'anio') {
+    return {
+      periodo: 'anio',
+      desde: `${anio}-01-01`,
+      hasta: `${anio}-12-31`,
+      anio,
+      mes,
+      tituloCorto: 'del Año',
+      etiqueta: `Año ${anio}`,
+      etiquetaLarga: `Consolidado Anual ${anio}`
+    };
+  }
+
+  const fCorta = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(baseStr) : baseStr;
+  const fLeg = typeof formatearFechaLegible === 'function' ? formatearFechaLegible(baseStr) : baseStr;
+  return {
+    periodo: 'dia',
+    desde: baseStr,
+    hasta: baseStr,
+    anio,
+    mes,
+    tituloCorto: 'del Día',
+    etiqueta: baseStr === FECHA_HOY ? `HOY · ${fCorta}` : fCorta,
+    etiquetaLarga: fLeg
+  };
+}
+
+function _crearAcumuladorPeriodo() {
+  return {
+    hospedajeEfectivo: 0,
+    hospedajeDigital: 0,
+    hospedajeCobradoTotal: 0,
+    barVendidoTotal: 0,
+    barCobradoEfectivo: 0,
+    barCobradoDigital: 0,
+    barCobradoTotal: 0,
+    barPendiente: 0,
+    barUnidadesVendidas: 0,
+    recaudadoTotal: 0,
+    recaudadoEfectivoBruto: 0,
+    recaudadoDigitalTotal: 0,
+    porCobrarTotal: 0,
+    gastosHotelTotal: 0,
+    anticiposTotal: 0,
+    prestamosCajaTotal: 0,
+    egresosOperativosTotal: 0,
+    retirosTotal: 0,
+    habitacionesRentadasTotal: 0,
+    totalEstancias: 0,
+    habitacionesReservadas: 0,
+    totalAdultos: 0,
+    totalNinos: 0,
+    totalHuespedes: 0,
+    diasConActividad: 0
+  };
+}
+
+function _sumarResumenDiarioAAcumulador(acc, r) {
+  if (!r) return;
+  acc.hospedajeEfectivo = _r2Adm(acc.hospedajeEfectivo + r.hospedajeEfectivo);
+  acc.hospedajeDigital = _r2Adm(acc.hospedajeDigital + r.hospedajeDigital);
+  acc.hospedajeCobradoTotal = _r2Adm(acc.hospedajeCobradoTotal + r.hospedajeCobradoTotal);
+  acc.barVendidoTotal = _r2Adm(acc.barVendidoTotal + r.barVendidoTotal);
+  acc.barCobradoEfectivo = _r2Adm(acc.barCobradoEfectivo + r.barCobradoEfectivo);
+  acc.barCobradoDigital = _r2Adm(acc.barCobradoDigital + r.barCobradoDigital);
+  acc.barCobradoTotal = _r2Adm(acc.barCobradoTotal + r.barCobradoTotal);
+  acc.barPendiente = _r2Adm(acc.barPendiente + r.barPendiente);
+  acc.barUnidadesVendidas += Number(r.barUnidadesVendidas || 0);
+  acc.recaudadoTotal = _r2Adm(acc.recaudadoTotal + r.recaudadoTotalDia);
+  acc.recaudadoEfectivoBruto = _r2Adm(acc.recaudadoEfectivoBruto + r.recaudadoEfectivoBrutoDia);
+  acc.recaudadoDigitalTotal = _r2Adm(acc.recaudadoDigitalTotal + r.recaudadoDigitalTotalDia);
+  acc.porCobrarTotal = _r2Adm(acc.porCobrarTotal + r.porCobrarDia);
+  acc.gastosHotelTotal = _r2Adm(acc.gastosHotelTotal + r.gastosHotelDia);
+  acc.anticiposTotal = _r2Adm(acc.anticiposTotal + r.anticiposDia);
+  acc.prestamosCajaTotal = _r2Adm(acc.prestamosCajaTotal + r.prestamosCajaDia);
+  acc.egresosOperativosTotal = _r2Adm(acc.egresosOperativosTotal + r.egresosOperativosCajaDia);
+  acc.retirosTotal = _r2Adm(acc.retirosTotal + r.retirosTotalDia);
+  acc.habitacionesRentadasTotal += Number(r.habitacionesRentadasUnicas || 0);
+  acc.totalEstancias += Number(r.totalEstanciasDia || 0);
+  acc.habitacionesReservadas += Number(r.habitacionesReservadasDia || 0);
+  acc.totalAdultos += Number(r.totalAdultos || 0);
+  acc.totalNinos += Number(r.totalNinos || 0);
+  acc.totalHuespedes += Number(r.totalHuespedes || 0);
+
+  const huboAct =
+    r.habitacionesRentadasUnicas > 0 ||
+    r.recaudadoTotalDia > 0 ||
+    r.barVendidoTotal > 0 ||
+    r.egresosOperativosCajaDia > 0 ||
+    r.retirosTotalDia > 0;
+  if (huboAct) acc.diasConActividad++;
+}
+
+/**
+ * Calcula el resumen ejecutivo consolidado para Semana, Mes o Año
+ * sin listar habitaciones ni huéspedes individuales.
+ */
+function calcularResumenPeriodoHotel(periodo = 'semana', fechaRef = null) {
+  const rango = obtenerRangoFechasPeriodoResumen(periodo, fechaRef);
+  const totales = _crearAcumuladorPeriodo();
+  const todasFechas = typeof obtenerFechasConActividadHotel === 'function' ? obtenerFechasConActividadHotel() : [];
+  const fechasEnRango = todasFechas.filter(f => f >= rango.desde && f <= rango.hasta).sort();
+
+  const cachePorFecha = new Map();
+  fechasEnRango.forEach(f => {
+    const rDia = calcularResumenDiarioHotel(f);
+    cachePorFecha.set(f, rDia);
+    _sumarResumenDiarioAAcumulador(totales, rDia);
+  });
+
+  const desglose = [];
+
+  if (rango.periodo === 'semana') {
+    const dIni = _parseISOAdm(rango.desde);
+    for (let i = 0; i < 7; i++) {
+      const cur = new Date(dIni.getFullYear(), dIni.getMonth(), dIni.getDate() + i, 12, 0, 0);
+      const iso = _toISOAdm(cur);
+      const rDia = cachePorFecha.get(iso) || calcularResumenDiarioHotel(iso);
+      const diaNom = _DIAS_SEM_ADMIN_ES[cur.getDay()];
+      const fCorta = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(iso) : iso;
+      desglose.push({
+        etiqueta: `${diaNom} ${fCorta}`,
+        subEtiqueta: iso === FECHA_HOY ? 'Hoy' : iso,
+        accionTipo: 'dia',
+        accionValor: iso,
+        habitacionesRentadas: rDia.habitacionesRentadasUnicas,
+        huespedes: rDia.totalHuespedes,
+        recaudadoHotel: rDia.hospedajeCobradoTotal,
+        vendidoBar: rDia.barVendidoTotal,
+        cobradoBar: rDia.barCobradoTotal,
+        egresos: rDia.egresosOperativosCajaDia,
+        retiros: rDia.retirosTotalDia,
+        recaudadoTotal: rDia.recaudadoTotalDia
+      });
+    }
+  } else if (rango.periodo === 'mes') {
+    const diasMes = rango.diasEnMes || 31;
+    const mStr = String(rango.mes + 1).padStart(2, '0');
+    for (let sem = 0; sem < 5; sem++) {
+      const d1 = sem * 7 + 1;
+      if (d1 > diasMes) break;
+      const d2 = Math.min(diasMes, d1 + 6);
+      const iso1 = `${rango.anio}-${mStr}-${String(d1).padStart(2, '0')}`;
+      const iso2 = `${rango.anio}-${mStr}-${String(d2).padStart(2, '0')}`;
+      const accSem = _crearAcumuladorPeriodo();
+      fechasEnRango.forEach(f => {
+        if (f >= iso1 && f <= iso2) _sumarResumenDiarioAAcumulador(accSem, cachePorFecha.get(f));
+      });
+      desglose.push({
+        etiqueta: `Semana ${sem + 1} (${String(d1).padStart(2, '0')} – ${String(d2).padStart(2, '0')} ${_MESES_ADMIN_ES[rango.mes].slice(0, 3)})`,
+        subEtiqueta: `${accSem.diasConActividad} día(s) activo(s)`,
+        accionTipo: 'semana',
+        accionValor: iso1,
+        habitacionesRentadas: accSem.habitacionesRentadasTotal,
+        huespedes: accSem.totalHuespedes,
+        recaudadoHotel: accSem.hospedajeCobradoTotal,
+        vendidoBar: accSem.barVendidoTotal,
+        cobradoBar: accSem.barCobradoTotal,
+        egresos: accSem.egresosOperativosTotal,
+        retiros: accSem.retirosTotal,
+        recaudadoTotal: accSem.recaudadoTotal
+      });
+    }
+  } else if (rango.periodo === 'anio') {
+    for (let mIdx = 0; mIdx < 12; mIdx++) {
+      const pref = `${rango.anio}-${String(mIdx + 1).padStart(2, '0')}-`;
+      const accMes = _crearAcumuladorPeriodo();
+      fechasEnRango.forEach(f => {
+        if (f.startsWith(pref)) _sumarResumenDiarioAAcumulador(accMes, cachePorFecha.get(f));
+      });
+      desglose.push({
+        etiqueta: `${_MESES_ADMIN_ES[mIdx]} ${rango.anio}`,
+        subEtiqueta: accMes.diasConActividad > 0 ? `${accMes.diasConActividad} día(s) activo(s)` : 'Sin movimientos',
+        accionTipo: 'mes',
+        accionValor: mIdx,
+        anio: rango.anio,
+        habitacionesRentadas: accMes.habitacionesRentadasTotal,
+        huespedes: accMes.totalHuespedes,
+        recaudadoHotel: accMes.hospedajeCobradoTotal,
+        vendidoBar: accMes.barVendidoTotal,
+        cobradoBar: accMes.barCobradoTotal,
+        egresos: accMes.egresosOperativosTotal,
+        retiros: accMes.retirosTotal,
+        recaudadoTotal: accMes.recaudadoTotal
+      });
+    }
+  }
+
+  const utilidadNetaOperativa = _r2Adm(totales.recaudadoTotal - totales.egresosOperativosTotal);
+  const promedioDiarioRecaudado = totales.diasConActividad > 0
+    ? _r2Adm(totales.recaudadoTotal / totales.diasConActividad)
+    : 0;
+
+  return {
+    ...rango,
+    totales,
+    utilidadNetaOperativa,
+    promedioDiarioRecaudado,
+    desglose
+  };
+}
+
+function _actualizarBotonesPeriodoResumenAdmin() {
+  const periodos = ['dia', 'semana', 'mes', 'anio'];
+  periodos.forEach(p => {
+    const btn = document.getElementById('btn-resumen-periodo-' + p);
+    if (!btn) return;
+    btn.className = p === periodoResumenAdminActivo
+      ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-800 text-white border border-blue-500 transition cursor-pointer shadow-xs'
+      : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer';
+  });
+}
+
 function renderAdminResumenDiario(fechaOverride = null) {
   if (typeof calcularResumenDiarioHotel !== 'function') return null;
   const fecha = String(fechaOverride || (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY) || FECHA_HOY).slice(0, 10);
+  const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+  const fmtSigned = (n) => (n < 0 ? '-$' + Math.abs(n).toFixed(2) : '+$' + n.toFixed(2));
+
+  _actualizarBotonesPeriodoResumenAdmin();
+
+  const bloqueDetalleDia = document.getElementById('admdia-bloque-detalle-dia');
+  const bloqueAgregado = document.getElementById('admdia-bloque-agregado');
+  const btnRetRap = document.getElementById('admdia-btn-retirar-rapido');
+
+  // =========================================================================
+  // MODO CONSOLIDADO: SEMANA / MES / AÑO (SIN LISTAR HUÉSPEDES INDIVIDUALES)
+  // =========================================================================
+  if (periodoResumenAdminActivo !== 'dia') {
+    const rep = calcularResumenPeriodoHotel(periodoResumenAdminActivo, fecha);
+    const t = rep.totales;
+
+    if (bloqueDetalleDia) bloqueDetalleDia.classList.add('hidden');
+    if (bloqueAgregado) bloqueAgregado.classList.remove('hidden');
+    if (btnRetRap) btnRetRap.classList.add('hidden');
+
+    setT('adm-subtitulo-fecha', `Resumen ${rep.tituloCorto} · ${rep.etiquetaLarga}`);
+    setT('admdia-rango-activo-label', rep.etiquetaLarga);
+
+    // KPI 1: Total Recaudado del Período
+    setT('admdia-kpi1-titulo', `Recaudado ${rep.tituloCorto}`);
+    setT('admdia-badge-fecha', rep.etiqueta);
+    setT('admdia-recaudado-total', '$' + t.recaudadoTotal.toFixed(2));
+    setT('admdia-recaudado-hotel', '$' + t.hospedajeCobradoTotal.toFixed(2));
+    setT('admdia-recaudado-bar', '$' + t.barCobradoTotal.toFixed(2));
+    setT('admdia-desglose-medios', `Efectivo: $${t.recaudadoEfectivoBruto.toFixed(2)} · Digital: $${t.recaudadoDigitalTotal.toFixed(2)}`);
+
+    // KPI 2: Vendido en Bar y Retiros del Período
+    const kpi2Tit = document.getElementById('admdia-kpi2-titulo');
+    if (kpi2Tit) kpi2Tit.innerText = `Vendido en Bar ${rep.tituloCorto}`;
+    setT('admdia-kpi2-lbl1', 'Cobrado:');
+    setT('admdia-kpi2-lbl2', 'Cantidad:');
+    setT('admdia-caja-fisica', '$' + t.barVendidoTotal.toFixed(2));
+    setT('admdia-caja-hotel', '$' + t.barCobradoTotal.toFixed(2));
+    setT('admdia-caja-bar', `${t.barUnidadesVendidas} uds`);
+    setT('admdia-retiros-info', `Retiros Admin: $${t.retirosTotal.toFixed(2)} · Pend. Bar: $${t.barPendiente.toFixed(2)}`);
+
+    // KPI 3: Habitaciones Rentadas y Huéspedes del Período
+    setT('admdia-kpi3-titulo', `Ocupación ${rep.tituloCorto}`);
+    setT('admdia-habs-rentadas', String(t.habitacionesRentadasTotal));
+    setT('admdia-total-huespedes', String(t.totalHuespedes));
+    setT('admdia-desglose-huespedes', `${t.totalAdultos}A + ${t.totalNinos}N`);
+    setT('admdia-estancias-extra', `${t.totalEstancias} estancia(s) · ${t.diasConActividad} día(s) activo(s)`);
+
+    // KPI 4: Por Cobrar y Egresos del Período
+    setT('admdia-kpi4-titulo', `Por Cobrar & Egresos ${rep.tituloCorto}`);
+    setT('admdia-por-cobrar', '$' + t.porCobrarTotal.toFixed(2));
+    setT('admdia-egresos-total', '-$' + t.egresosOperativosTotal.toFixed(2));
+    setT('admdia-bar-vendido', '$' + t.barVendidoTotal.toFixed(2));
+    setT('admdia-egresos-detalle', `Gastos: $${t.gastosHotelTotal.toFixed(2)} · Ant.: $${t.anticiposTotal.toFixed(2)} · Prést.: $${t.prestamosCajaTotal.toFixed(2)}`);
+
+    // Balance Ejecutivo del Período
+    setT('admper-titulo-balance', `Balance Ejecutivo ${rep.tituloCorto} — ${rep.etiquetaLarga}`);
+    setT('admper-subtitulo-balance', 'Resumen consolidado de lo recaudado, vendido, habitaciones rentadas y huéspedes (sin listar huéspedes uno a uno).');
+    setT('admper-dias-actividad-badge', `${t.diasConActividad} día(s) con actividad`);
+    setT('admper-stat-hotel', '$' + t.hospedajeCobradoTotal.toFixed(2));
+    setT('admper-stat-bar-vendido', '$' + t.barVendidoTotal.toFixed(2));
+    setT('admper-stat-bar-unid', `${t.barUnidadesVendidas} producto(s)`);
+    setT('admper-stat-egresos', '-$' + t.egresosOperativosTotal.toFixed(2));
+    setT('admper-stat-retiros', '$' + t.retirosTotal.toFixed(2));
+    setT('admper-stat-neto', (rep.utilidadNetaOperativa < 0 ? '-$' : '$') + Math.abs(rep.utilidadNetaOperativa).toFixed(2));
+    setT('admper-stat-promedio', '$' + rep.promedioDiarioRecaudado.toFixed(2));
+
+    // Tabla de desglose compacto (días de la semana / semanas del mes / meses del año)
+    const titTabla = rep.periodo === 'semana'
+      ? 'Resumen por Día de la Semana'
+      : (rep.periodo === 'mes' ? 'Resumen por Semanas del Mes' : `Resumen Mensual del Año ${rep.anio}`);
+    const colEtq = rep.periodo === 'semana' ? 'DÍA' : (rep.periodo === 'mes' ? 'SEMANA DEL MES' : 'MES');
+    setT('admper-tabla-titulo', titTabla);
+    setT('admper-tabla-subtitulo', rep.periodo === 'anio'
+      ? 'Totales consolidados por mes (clic en un mes para abrir su Resumen del Mes).'
+      : (rep.periodo === 'mes'
+          ? 'Totales agrupados por semana del mes (clic en una semana para ver su resumen).'
+          : 'Totales diarios de la semana (clic en un día para abrir su Resumen del Día).'));
+    setT('admper-col-etiqueta', colEtq);
+    setT('admper-tabla-badge', `${rep.desglose.length} período(s)`);
+
+    const tbodyPer = document.getElementById('tbody-admper-desglose');
+    const tfootPer = document.getElementById('tfoot-admper-desglose');
+    if (tbodyPer) {
+      tbodyPer.innerHTML = rep.desglose.map(row => {
+        const onclickAttr = row.accionTipo === 'dia'
+          ? `navegarADiaDesdeResumenAdmin('${row.accionValor}')`
+          : (row.accionTipo === 'mes'
+              ? `navegarAMesDesdeAnioAdmin(${row.anio}, ${row.accionValor})`
+              : `periodoResumenAdminActivo='semana'; seleccionarFechaAdminDiario('${row.accionValor}')`);
+        const sinMov = row.recaudadoTotal <= 0 && row.habitacionesRentadas === 0 && row.vendidoBar <= 0;
+        return `
+          <tr onclick="${onclickAttr}" class="border-b border-slate-800/80 hover:bg-slate-800/70 transition cursor-pointer ${sinMov ? 'opacity-60' : ''}">
+            <td class="py-2.5 px-3 font-semibold text-white whitespace-nowrap">
+              <span>${_escAdmDia(row.etiqueta)}</span>
+              <span class="text-[10px] text-slate-400 font-mono ml-1.5">${_escAdmDia(row.subEtiqueta)}</span>
+            </td>
+            <td class="py-2.5 px-3 text-center font-mono font-bold text-white">${row.habitacionesRentadas}</td>
+            <td class="py-2.5 px-3 text-center font-mono font-bold text-sky-300">${row.huespedes}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-semibold text-emerald-400">$${row.recaudadoHotel.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-semibold text-sky-400">$${row.vendidoBar.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-rose-400">${row.egresos > 0 ? '-$' + row.egresos.toFixed(2) : '$0.00'}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-amber-300">$${row.retiros.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-extrabold text-[#f3dfae]">$${row.recaudadoTotal.toFixed(2)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+    if (tfootPer) {
+      tfootPer.innerHTML = `
+        <tr class="bg-slate-950 font-bold text-xs border-t-2 border-[#d4b06a]/50">
+          <td class="py-2.5 px-3 uppercase tracking-wider text-[#f3dfae]">TOTAL ${_escAdmDia(rep.etiqueta)}</td>
+          <td class="py-2.5 px-3 text-center font-mono text-white">${t.habitacionesRentadasTotal}</td>
+          <td class="py-2.5 px-3 text-center font-mono text-sky-300">${t.totalHuespedes}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-emerald-400">$${t.hospedajeCobradoTotal.toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-sky-400">$${t.barVendidoTotal.toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-rose-400">${t.egresosOperativosTotal > 0 ? '-$' + t.egresosOperativosTotal.toFixed(2) : '$0.00'}</td>
+          <td class="py-2.5 px-3 text-right font-mono text-amber-300">$${t.retirosTotal.toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right font-mono font-extrabold text-[#f3dfae]">$${t.recaudadoTotal.toFixed(2)}</td>
+        </tr>
+      `;
+    }
+
+    return rep;
+  }
+
+  // =========================================================================
+  // MODO DETALLADO: RESUMEN DEL DÍA
+  // =========================================================================
+  if (bloqueDetalleDia) bloqueDetalleDia.classList.remove('hidden');
+  if (bloqueAgregado) bloqueAgregado.classList.add('hidden');
+
   const res = calcularResumenDiarioHotel(fecha);
   const esHoy = fecha === FECHA_HOY;
   const fechaLegible = typeof formatearFechaLegible === 'function' ? formatearFechaLegible(fecha) : fecha;
   const fechaCorta = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fecha) : fecha;
 
-  const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
-  const fmtSigned = (n) => (n < 0 ? '-$' + Math.abs(n).toFixed(2) : '+$' + n.toFixed(2));
-
-  setT('adm-subtitulo-fecha', `Registro Diario · ${fechaLegible} · Caja Física Única (Base $${res.fondoTotal.toFixed(2)})`);
+  setT('adm-subtitulo-fecha', `Resumen del Día · ${fechaLegible} · Caja Física Única (Base $${res.fondoTotal.toFixed(2)})`);
+  setT('admdia-rango-activo-label', fechaLegible);
   setT('admdia-badge-fecha', esHoy ? `HOY · ${fechaCorta}` : fechaCorta);
 
   // KPI 1: Recaudado del Día
+  setT('admdia-kpi1-titulo', 'Recaudado del Día');
   setT('admdia-recaudado-total', '$' + res.recaudadoTotalDia.toFixed(2));
   setT('admdia-recaudado-hotel', '$' + res.hospedajeCobradoTotal.toFixed(2));
   setT('admdia-recaudado-bar', '$' + res.barCobradoTotal.toFixed(2));
   setT('admdia-desglose-medios', `Efectivo: $${res.recaudadoEfectivoBrutoDia.toFixed(2)} · Digital: $${res.recaudadoDigitalTotalDia.toFixed(2)}`);
 
   // KPI 2: Caja Física Única ($250 base)
-  setT('admdia-caja-base', '$' + res.fondoTotal.toFixed(0));
+  const kpi2TitDia = document.getElementById('admdia-kpi2-titulo');
+  if (kpi2TitDia) kpi2TitDia.innerHTML = `Caja Física Única (<span id="admdia-caja-base">$${res.fondoTotal.toFixed(0)}</span>)`;
+  setT('admdia-kpi2-lbl1', 'Hotel:');
+  setT('admdia-kpi2-lbl2', 'Bar:');
   setT('admdia-caja-fisica', '$' + res.cajaFisicaTotal.toFixed(2));
   setT('admdia-caja-hotel', fmtSigned(res.netoEfectivoHotelDia));
   setT('admdia-caja-bar', fmtSigned(res.netoEfectivoBarDia));
   setT('admdia-retiros-info', `Retirado: $${res.retirosTotalDia.toFixed(2)} · Disp. retiro: $${res.disponibleRetiroTotal.toFixed(2)}`);
-  const btnRetRap = document.getElementById('admdia-btn-retirar-rapido');
   if (btnRetRap) btnRetRap.classList.toggle('hidden', !esHoy);
 
   // KPI 3: Habitaciones y Huéspedes
+  setT('admdia-kpi3-titulo', 'Habitaciones & Huéspedes');
   setT('admdia-habs-rentadas', String(res.habitacionesRentadasUnicas));
   setT('admdia-total-huespedes', String(res.totalHuespedes));
   setT('admdia-desglose-huespedes', `${res.totalAdultos}A + ${res.totalNinos}N`);
   setT('admdia-estancias-extra', `${res.totalEstanciasDia} estancia(s) · ${res.habitacionesReservadasDia} reserva(s)`);
 
   // KPI 4: Por Cobrar y Egresos
+  setT('admdia-kpi4-titulo', 'Por Cobrar & Egresos');
   setT('admdia-por-cobrar', '$' + res.porCobrarDia.toFixed(2));
   setT('admdia-egresos-total', '-$' + res.egresosOperativosCajaDia.toFixed(2));
   setT('admdia-bar-vendido', '$' + res.barVendidoTotal.toFixed(2));

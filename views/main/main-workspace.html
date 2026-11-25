@@ -141,7 +141,7 @@
       <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/80 p-1 rounded-xl flex-wrap">
         <button id="tab-btn-diario" onclick="cambiarTabAdmin('diario')" class="px-3.5 py-1.5 font-bold text-xs rounded-lg bg-purple-900 text-purple-100 border border-purple-500 transition flex items-center gap-1.5 cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-          Resumen del Día
+          Resumen
         </button>
         <button id="tab-btn-inventario" onclick="cambiarTabAdmin('inventario')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
@@ -163,15 +163,41 @@
     </div>
 
     <!-- ==================================================================== -->
-    <!-- PESTAÑA 0: RESUMEN DIARIO DEL HOTEL (RECAUDACIÓN, CAJA $250, HABS)   -->
+    <!-- PESTAÑA 0: RESUMEN GENERAL (DÍA / SEMANA / MES / AÑO)                -->
     <!-- ==================================================================== -->
     <div id="admin-content-diario" class="space-y-4">
-      <!-- KPIs Diarios Coherentes -->
+      <!-- Selector de Período del Resumen (Día · Semana · Mes · Año) -->
+      <div class="bg-white border border-slate-300 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" id="btn-resumen-periodo-dia" onclick="seleccionarPeriodoResumenAdmin('dia')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-800 text-white border border-blue-500 transition cursor-pointer">
+            Resumen del Día
+          </button>
+          <button type="button" id="btn-resumen-periodo-semana" onclick="seleccionarPeriodoResumenAdmin('semana')"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer">
+            Resumen de la Semana
+          </button>
+          <button type="button" id="btn-resumen-periodo-mes" onclick="seleccionarPeriodoResumenAdmin('mes')"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer">
+            Resumen del Mes
+          </button>
+          <button type="button" id="btn-resumen-periodo-anio" onclick="seleccionarPeriodoResumenAdmin('anio')"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer">
+            Resumen del Año
+          </button>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Período:</span>
+          <strong id="admdia-rango-activo-label" class="font-mono text-xs text-[#f3dfae] bg-slate-900 border border-[#d4b06a]/40 px-2.5 py-1 rounded-lg">—</strong>
+        </div>
+      </div>
+
+      <!-- KPIs Coherentes del Período Activo -->
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <!-- KPI 1: Recaudado Total del Día -->
+        <!-- KPI 1: Recaudado Total -->
         <div class="bg-white border border-emerald-500/45 rounded-xl p-4 space-y-1.5 shadow-md">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] uppercase font-bold tracking-wider text-emerald-300">Recaudado del Día</span>
+          <div class="flex items-center justify-between gap-2">
+            <span id="admdia-kpi1-titulo" class="text-[10px] uppercase font-bold tracking-wider text-emerald-300">Recaudado del Día</span>
             <span id="admdia-badge-fecha" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 text-[#f3dfae] border border-[#d4b06a]/40">—</span>
           </div>
           <div id="admdia-recaudado-total" class="font-mono text-2xl font-extrabold text-emerald-400">$0.00</div>
@@ -183,24 +209,24 @@
           <div id="admdia-desglose-medios" class="text-[10px] text-slate-400 font-mono">Efectivo: $0.00 · Digital: $0.00</div>
         </div>
 
-        <!-- KPI 2: Caja Física Única ($250 Base Fija) -->
+        <!-- KPI 2: Caja Física Única ($250 Base en Día) / Vendido Bar y Retiros (Semana/Mes/Año) -->
         <div class="bg-white border border-[#d4b06a]/50 rounded-xl p-4 space-y-1.5 shadow-md">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] uppercase font-bold tracking-wider text-[#f3dfae]">Caja Física Única (<span id="admdia-caja-base">$250</span>)</span>
+            <span id="admdia-kpi2-titulo" class="text-[10px] uppercase font-bold tracking-wider text-[#f3dfae]">Caja Física Única (<span id="admdia-caja-base">$250</span>)</span>
             <button type="button" id="admdia-btn-retirar-rapido" onclick="abrirModalRetirarDinero()" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-500/60 transition cursor-pointer">Retirar</button>
           </div>
           <div id="admdia-caja-fisica" class="font-mono text-2xl font-extrabold text-white">$250.00</div>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-300 pt-1 border-t border-slate-700/60">
-            <span>Hotel: <strong id="admdia-caja-hotel" class="font-mono text-emerald-300">+$0.00</strong></span>
+          <div id="admdia-kpi2-subrow" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-300 pt-1 border-t border-slate-700/60">
+            <span><span id="admdia-kpi2-lbl1">Hotel:</span> <strong id="admdia-caja-hotel" class="font-mono text-emerald-300">+$0.00</strong></span>
             <span>·</span>
-            <span>Bar: <strong id="admdia-caja-bar" class="font-mono text-sky-300">+$0.00</strong></span>
+            <span><span id="admdia-kpi2-lbl2">Bar:</span> <strong id="admdia-caja-bar" class="font-mono text-sky-300">+$0.00</strong></span>
           </div>
           <div id="admdia-retiros-info" class="text-[10px] text-slate-400 font-mono">Retirado hoy: $0.00 · Disp. retiro: $0.00</div>
         </div>
 
-        <!-- KPI 3: Ocupación y Huéspedes del Día -->
+        <!-- KPI 3: Ocupación y Huéspedes -->
         <div class="bg-white border border-blue-500/45 rounded-xl p-4 space-y-1.5 shadow-md">
-          <span class="text-[10px] uppercase font-bold tracking-wider text-sky-300 block">Habitaciones & Huéspedes</span>
+          <span id="admdia-kpi3-titulo" class="text-[10px] uppercase font-bold tracking-wider text-sky-300 block">Habitaciones & Huéspedes</span>
           <div class="flex items-baseline gap-2">
             <strong id="admdia-habs-rentadas" class="font-mono text-2xl font-extrabold text-white">0</strong>
             <span class="text-xs text-slate-300 font-semibold">habitaciones rentadas</span>
@@ -213,9 +239,9 @@
           <div id="admdia-estancias-extra" class="text-[10px] text-slate-400 font-mono">0 estancias · 0 reservas</div>
         </div>
 
-        <!-- KPI 4: Por Cobrar y Egresos del Día -->
+        <!-- KPI 4: Por Cobrar y Egresos -->
         <div class="bg-white border border-amber-500/45 rounded-xl p-4 space-y-1.5 shadow-md">
-          <span class="text-[10px] uppercase font-bold tracking-wider text-amber-300 block">Por Cobrar & Egresos</span>
+          <span id="admdia-kpi4-titulo" class="text-[10px] uppercase font-bold tracking-wider text-amber-300 block">Por Cobrar & Egresos</span>
           <div id="admdia-por-cobrar" class="font-mono text-2xl font-extrabold text-amber-400">$0.00</div>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-300 pt-1 border-t border-slate-700/60">
             <span>Gastos/Ant.: <strong id="admdia-egresos-total" class="font-mono text-rose-400">-$0.00</strong></span>
@@ -226,6 +252,79 @@
         </div>
       </div>
 
+      <!-- BLOQUE EJECUTIVO CONSOLIDADO (SOLO PARA SEMANA, MES Y AÑO — SIN LISTAS DE HUÉSPEDES INDIVIDUALES) -->
+      <div id="admdia-bloque-agregado" class="hidden space-y-4">
+        <!-- Balance Ejecutivo del Período -->
+        <div class="bg-white border border-[#d4b06a]/45 rounded-xl p-4 sm:p-5 space-y-4 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-700/70">
+            <div>
+              <h3 id="admper-titulo-balance" class="text-sm font-bold uppercase tracking-wider text-[#f3dfae] hn-font-serif">Balance Ejecutivo del Período</h3>
+              <p id="admper-subtitulo-balance" class="text-[11px] text-slate-400">Resumen consolidado de ingresos, ventas del bar, ocupación, huéspedes, gastos y retiros.</p>
+            </div>
+            <span id="admper-dias-actividad-badge" class="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-sky-300 font-mono text-[11px] font-bold">0 días con actividad</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+            <div class="bg-slate-950/75 border border-emerald-700/50 rounded-xl p-3">
+              <span class="text-[10px] uppercase font-bold text-emerald-300 block">Hospedaje</span>
+              <strong id="admper-stat-hotel" class="font-mono text-lg font-extrabold text-emerald-400 block mt-0.5">$0.00</strong>
+            </div>
+            <div class="bg-slate-950/75 border border-sky-700/50 rounded-xl p-3">
+              <span class="text-[10px] uppercase font-bold text-sky-300 block">Bar Vendido</span>
+              <strong id="admper-stat-bar-vendido" class="font-mono text-lg font-extrabold text-sky-300 block mt-0.5">$0.00</strong>
+              <span id="admper-stat-bar-unid" class="text-[10px] text-slate-400 font-mono">0 productos</span>
+            </div>
+            <div class="bg-slate-950/75 border border-rose-700/50 rounded-xl p-3">
+              <span class="text-[10px] uppercase font-bold text-rose-300 block">Gastos / Egresos</span>
+              <strong id="admper-stat-egresos" class="font-mono text-lg font-extrabold text-rose-400 block mt-0.5">-$0.00</strong>
+            </div>
+            <div class="bg-slate-950/75 border border-amber-700/50 rounded-xl p-3">
+              <span class="text-[10px] uppercase font-bold text-amber-300 block">Retiros Admin</span>
+              <strong id="admper-stat-retiros" class="font-mono text-lg font-extrabold text-amber-300 block mt-0.5">$0.00</strong>
+            </div>
+            <div class="bg-slate-950/75 border border-[#d4b06a]/50 rounded-xl p-3">
+              <span class="text-[10px] uppercase font-bold text-[#f3dfae] block">Neto Operativo</span>
+              <strong id="admper-stat-neto" class="font-mono text-lg font-extrabold text-[#f3dfae] block mt-0.5">$0.00</strong>
+            </div>
+            <div class="bg-slate-950/75 border border-blue-700/50 rounded-xl p-3">
+              <span class="text-[10px] uppercase font-bold text-blue-300 block">Promedio / Día</span>
+              <strong id="admper-stat-promedio" class="font-mono text-lg font-extrabold text-white block mt-0.5">$0.00</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desglose Compacto del Período (Días de la Semana / Semanas del Mes / Meses del Año) -->
+        <div class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-md">
+          <div class="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="admper-tabla-titulo" class="text-xs font-bold uppercase tracking-wider text-sky-300">Desglose Compacto del Período</h3>
+              <p id="admper-tabla-subtitulo" class="text-[10.5px] text-slate-400">Totales consolidados por sub-período sin detalle de huéspedes individuales.</p>
+            </div>
+            <span id="admper-tabla-badge" class="text-[10.5px] font-mono text-slate-300">—</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table id="tabla-admdia-periodo-resumen" class="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr class="bg-slate-950/70 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
+                  <th id="admper-col-etiqueta" class="py-2.5 px-3">PERÍODO</th>
+                  <th class="py-2.5 px-3 text-center">HAB. RENTADAS</th>
+                  <th class="py-2.5 px-3 text-center">HUÉSPEDES</th>
+                  <th class="py-2.5 px-3 text-right text-emerald-300">RECAUDADO HOTEL</th>
+                  <th class="py-2.5 px-3 text-right text-sky-300">VENDIDO BAR</th>
+                  <th class="py-2.5 px-3 text-right text-rose-300">GASTOS / EGRESOS</th>
+                  <th class="py-2.5 px-3 text-right text-amber-300">RETIROS ADMIN</th>
+                  <th class="py-2.5 px-3 text-right text-[#f3dfae]">TOTAL RECAUDADO</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-admper-desglose"></tbody>
+              <tfoot id="tfoot-admper-desglose"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOQUE DETALLADO DEL DÍA (VISIBLE ÚNICAMENTE EN "RESUMEN DEL DÍA") -->
+      <div id="admdia-bloque-detalle-dia" class="space-y-4">
       <!-- Habitaciones Rentadas y Huéspedes del Día -->
       <div class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-md">
         <div class="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
@@ -316,6 +415,7 @@
           </table>
         </div>
       </div>
+      </div> <!-- /#admdia-bloque-detalle-dia -->
     </div>
 
     <!-- ==================================================================== -->
