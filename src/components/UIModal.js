@@ -214,6 +214,7 @@ const UIModal = {
   cerrarDesdeFondoModal(modalId) {
     const mapasCierre = {
       'modal-checkin': () => { if (typeof cerrarModalCheckin === 'function') cerrarModalCheckin(); },
+      'modal-registro-grupal': () => { if (typeof cerrarModalRegistroGrupal === 'function') cerrarModalRegistroGrupal(); },
       'modal-detalle-hab': () => { if (typeof cerrarModalDetalle === 'function') cerrarModalDetalle(); },
       'modal-abono-reserva': () => { if (typeof cerrarModalAbonoReserva === 'function') cerrarModalAbonoReserva(); },
       'modal-cambiar-hab': () => { if (typeof cerrarModalCambiarHab === 'function') cerrarModalCambiarHab(); },
@@ -263,7 +264,7 @@ const UIModal = {
   cerrarModalesOperativos() {
     if (typeof document === 'undefined') return;
     [
-      'modal-checkin', 'modal-detalle-hab', 'modal-abono-reserva',
+      'modal-checkin', 'modal-registro-grupal', 'modal-detalle-hab', 'modal-abono-reserva',
       'modal-cambiar-hab', 'modal-renovar-estadia', 'modal-checkout', 'modal-cierre-sesion',
       'modal-venta-bar', 'modal-arqueo', 'modal-d2fac', 'modal-booking',
       'modal-admin-panel', 'modal-admin-producto-form',
@@ -297,6 +298,7 @@ const UIModal = {
 
     const modalIds = [
       'modal-checkin',
+      'modal-registro-grupal',
       'modal-detalle-hab',
       'modal-abono-reserva',
       'modal-cambiar-hab',

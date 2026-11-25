@@ -85,9 +85,16 @@ function crearFilaActualHabitacionTabla(hab, descripcionHtml, esExtra = false) {
   const lineaVigenciaTabla = hab.esMomento
     ? `<div class="text-[9.5px] font-bold font-mono text-teal-300">Momento · Retira: ${hab.horaRetiroPrevista || 'Hoy'}</div>`
     : `<div class="text-[9.5px] font-normal font-mono text-sky-300">Hasta: ${fSalTxt} (${hab.noches || 1}n)</div>`;
+  const avisoManTabla = (!tieneHuesped && !esReserva && fechaSeleccionada >= FECHA_HOY && typeof verificarDisponibilidadMananaHab === 'function')
+    ? verificarDisponibilidadMananaHab(hab.id, fechaSeleccionada)
+    : { bloqueada: false };
   const nombre = hab.huesped
-    ? `<div>${hab.huesped.nombre}</div><div class="text-[10px] font-semibold text-blue-300">${detPersTabla}</div>${lineaVigenciaTabla}`
-    : (esReserva ? (hab.origenBooking ? 'Reserva Booking' : 'Reserva Interna') : 'Disponible');
+    ? `<div>${hab.huesped.nombre}${hab.esRegistroGrupal ? ' <span class="text-[9px] font-bold px-1 rounded bg-indigo-950 text-indigo-200 border border-indigo-500/70 uppercase">Grupo</span>' : ''}</div><div class="text-[10px] font-semibold text-blue-300">${detPersTabla}</div>${lineaVigenciaTabla}`
+    : (esReserva
+        ? (hab.origenBooking ? 'Reserva Booking' : 'Reserva Interna')
+        : (avisoManTabla.bloqueada
+            ? `<span>Disponible</span> <span class="ml-1 inline-block text-[9px] font-extrabold text-amber-200 bg-amber-950/95 border border-amber-500/80 px-1.5 py-0.5 rounded uppercase" title="${avisoManTabla.motivoDetalle}">No disponible mañana</span>`
+            : 'Disponible'));
   const cedula = hab.huesped ? hab.huesped.cedula : '—';
   const procedencia = hab.huesped ? (hab.huesped.procedencia || '—') : '—';
   const telefono = hab.huesped ? (hab.huesped.telefono || '—') : '—';

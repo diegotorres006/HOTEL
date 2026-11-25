@@ -367,6 +367,87 @@ function esPendienteVerificacionMediodia(hab, fechaRef = (typeof fechaSelecciona
   return Boolean(hab.venceHoy && fIng && fIng < FECHA_HOY);
 }
 
+/**
+ * Verifica sin crear días vacíos en registrosDiarios si una habitación está
+ * reservada u ocupada el día siguiente a fechaRef (ej. libre hoy, reservada mañana).
+ */
+function verificarDisponibilidadMananaHab(habId, fechaRef = (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY)) {
+  const idNum = Number(habId);
+  const fechaBase = String(fechaRef || (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : '')).slice(0, 10);
+  const fechaManana = typeof sumarDiasISO === 'function'
+    ? sumarDiasISO(fechaBase, 1)
+    : (typeof nextDay === 'function' ? nextDay(fechaBase) : fechaBase);
+
+  const libreRes = {
+    bloqueada: false,
+    fechaManana,
+    estado: 'libre',
+    huesped: '',
+    origenBooking: false,
+    motivoCorto: '',
+    motivoDetalle: ''
+  };
+
+  if (!fechaManana || typeof registrosDiarios !== 'object' || !registrosDiarios) return libreRes;
+  const listaManana = registrosDiarios[fechaManana];
+  if (!Array.isArray(listaManana)) return libreRes;
+
+  const habManana = listaManana.find(x => Number(x.id) === idNum);
+  if (!habManana || (habManana.estado !== 'reservada' && habManana.estado !== 'ocupada')) {
+    return libreRes;
+  }
+
+  const nom = habManana.huesped?.nombre || (habManana.origenBooking ? 'Reserva Booking' : 'Otro huésped');
+  const etqEst = habManana.estado === 'reservada' ? 'Reservada' : 'Ocupada';
+  const fFmt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fechaManana) : fechaManana;
+
+  return {
+    bloqueada: true,
+    fechaManana,
+    estado: habManana.estado,
+    huesped: nom,
+    origenBooking: Boolean(habManana.origenBooking),
+    motivoCorto: 'No disponible mañana',
+    motivoDetalle: `${etqEst} mañana (${fFmt}) a nombre de ${nom}`
+  };
+}
+
+/**
+ * Verifica sin mutar registrosDiarios si una habitación tiene algún conflicto
+ * (ocupada o reservada) en el rango [fechaInicio + desdeDiaOffset, fechaInicio + noches - 1].
+ */
+function verificarConflictosRangoHab(habId, fechaInicio, noches = 1, desdeDiaOffset = 0) {
+  const idNum = Number(habId);
+  const totalNoches = Math.max(1, Math.min(60, parseInt(noches, 10) || 1));
+  const fechaBase = String(fechaInicio || (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : '')).slice(0, 10);
+  if (!fechaBase || typeof registrosDiarios !== 'object' || !registrosDiarios) {
+    return { disponible: true, conflicto: null };
+  }
+
+  for (let d = Math.max(0, Number(desdeDiaOffset) || 0); d < totalNoches; d++) {
+    const fDia = typeof sumarDiasISO === 'function' ? sumarDiasISO(fechaBase, d) : fechaBase;
+    const listaDia = registrosDiarios[fDia];
+    if (!Array.isArray(listaDia)) continue;
+    const habDia = listaDia.find(x => Number(x.id) === idNum);
+    if (habDia && (habDia.estado === 'ocupada' || habDia.estado === 'reservada')) {
+      const nom = habDia.huesped?.nombre || (habDia.origenBooking ? 'Reserva Booking' : 'Otro huésped');
+      const etq = habDia.estado === 'reservada' ? 'Reservada' : 'Ocupada';
+      const fFmt = typeof formatearFechaCortaDMY === 'function' ? formatearFechaCortaDMY(fDia) : fDia;
+      return {
+        disponible: false,
+        conflicto: {
+          fecha: fDia,
+          fechaFmt: fFmt,
+          estado: habDia.estado,
+          huesped: nom,
+          motivo: `Hab #${habDia.numero} ${etq.toLowerCase()} el ${fFmt} (${nom})`
+        }
+      };
+    }
+  }
+  return { disponible: true, conflicto: null };
+}
+
 function obtenerToallasDia(hab, fechaStr) {
   if (!hab) return 0;
   const mapa = hab.toallasPorDia;
@@ -539,6 +620,10 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
     hDia.facturaEmitida = habOrigen.facturaEmitida ? { ...habOrigen.facturaEmitida } : null;
     hDia.codigoBooking = habOrigen.codigoBooking || null;
     hDia.origenBooking = Boolean(habOrigen.origenBooking);
+    hDia.esRegistroGrupal = Boolean(habOrigen.esRegistroGrupal);
+    hDia.grupoId = habOrigen.grupoId || null;
+    hDia.grupoTotalHabitaciones = Number(habOrigen.grupoTotalHabitaciones || 0);
+    hDia.grupoHabitaciones = Array.isArray(habOrigen.grupoHabitaciones) ? [...habOrigen.grupoHabitaciones] : [];
   }
 }
 
@@ -586,6 +671,10 @@ function liberarDiasFuturosEstancia(habRef, desdeFechaExclusiva) {
       hDia.porcentajeRecargoMadrugada = 0;
       hDia.recargoMadrugada = 0;
       hDia.salidaMediodiaMismoDia = false;
+      hDia.esRegistroGrupal = false;
+      hDia.grupoId = null;
+      hDia.grupoTotalHabitaciones = 0;
+      hDia.grupoHabitaciones = [];
     }
   }
 }

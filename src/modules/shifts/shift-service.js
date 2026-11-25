@@ -20,10 +20,14 @@ function tickReloj() {
   if (typeof FECHA_HOY !== 'undefined' && hoyReal !== FECHA_HOY) {
     const estabaEnHoy = typeof fechaSeleccionada !== 'undefined' && fechaSeleccionada === FECHA_HOY;
     FECHA_HOY = hoyReal;
+    if (typeof asegurarSesionActivaDelDiaActual === 'function') {
+      asegurarSesionActivaDelDiaActual(FECHA_HOY);
+    }
     if (estabaEnHoy && typeof seleccionarFechaDirecta === 'function') {
       seleccionarFechaDirecta(FECHA_HOY);
-    } else if (typeof actualizarInterfazSegunFecha === 'function') {
-      actualizarInterfazSegunFecha();
+    } else {
+      if (typeof actualizarInterfazSegunFecha === 'function') actualizarInterfazSegunFecha();
+      if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
     }
   }
 
@@ -77,6 +81,15 @@ function formatearLineaResumenSesion(reg) {
   const tipo = String(reg.tipo || '').toUpperCase();
   const desc = String(reg.descripcion || '').trim();
   const horaFmt = reg.hora ? (typeof formatHora === 'function' ? formatHora(new Date(reg.hora)) : String(reg.hora).slice(11, 16)) : '';
+
+  if (tipo === 'CHECK-IN GRUPAL' || tipo === 'RESERVA GRUPAL') {
+    return {
+      texto: desc,
+      hora: horaFmt,
+      color: tipo === 'RESERVA GRUPAL' ? 'text-indigo-300' : 'text-emerald-300',
+      badge: tipo === 'RESERVA GRUPAL' ? 'RES. GRUPAL' : 'GRUPO'
+    };
+  }
 
   if (tipo === 'CHECK-IN' || tipo === 'RESERVA') {
     const habNum = reg.hab || (desc.match(/Hab\s*#?(\d+)/i)?.[1] || '');
@@ -234,20 +247,35 @@ function abrirModalArqueo() {
     abrirModalLoginEmpleado();
     return;
   }
+  if (typeof asegurarSesionActivaDelDiaActual === 'function') {
+    asegurarSesionActivaDelDiaActual();
+  }
   const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
   setT('arq-empleado', sesionActiva.empleado.nombre);
   setT('arq-turno', sesionActiva.turno);
   setT('arq-inicio', formatHoraCompleta(new Date(sesionActiva.horaInicio)));
   setT('arq-ahora', formatHoraCompleta(new Date()));
 
-  const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
-  const recEfectivoHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
-  const gavetaHosp = fBaseHosp + recEfectivoHosp;
-  const digHosp = Number(sesionActiva.recaudadoTransferenciaHospedaje || 0) + Number(sesionActiva.recaudadoDatafonoHospedaje || 0);
+  const resHoy = typeof calcularResumenDiarioHotel === 'function'
+    ? calcularResumenDiarioHotel(FECHA_HOY)
+    : null;
 
-  const fBaseBar = Number(configCajas?.fondoFijoBar || 50.00);
-  const recEfectivoBar = Number(sesionActiva.recaudadoEfectivoBar || 0);
-  const gavetaBar = fBaseBar + recEfectivoBar;
+  const fBaseUnica = resHoy ? resHoy.fondoTotal : (Number(configCajas?.fondoFijoHospedaje || 200) + Number(configCajas?.fondoFijoBar || 50));
+  const fBaseHosp = resHoy ? resHoy.fondoHotel : Number(configCajas?.fondoFijoHospedaje || 200.00);
+  const fBaseBar = resHoy ? resHoy.fondoBar : Number(configCajas?.fondoFijoBar || 50.00);
+
+  const recEfectivoHosp = resHoy ? resHoy.netoEfectivoHotelDia : Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
+  const gavetaHosp = resHoy ? resHoy.cajaContableHotel : (fBaseHosp + recEfectivoHosp);
+  const digHosp = resHoy ? resHoy.hospedajeDigital : (Number(sesionActiva.recaudadoTransferenciaHospedaje || 0) + Number(sesionActiva.recaudadoDatafonoHospedaje || 0));
+
+  const recEfectivoBar = resHoy ? resHoy.netoEfectivoBarDia : Number(sesionActiva.recaudadoEfectivoBar || 0);
+  const gavetaBar = resHoy ? resHoy.cajaContableBar : (fBaseBar + recEfectivoBar);
+  const cajaUnicaTotal = resHoy ? resHoy.cajaFisicaTotal : (gavetaHosp + gavetaBar);
+  const netoCajaUnica = resHoy ? resHoy.netoEfectivoCajaUnicaDia : (recEfectivoHosp + recEfectivoBar);
+
+  setT('arq-caja-unica-base', '$' + fBaseUnica.toFixed(2));
+  setT('arq-caja-unica-neto', (netoCajaUnica < 0 ? '-$' : '+$') + Math.abs(netoCajaUnica).toFixed(2));
+  setT('arq-caja-unica-total', '$' + cajaUnicaTotal.toFixed(2));
 
   setT('arq-hosp-fondo', '$' + fBaseHosp.toFixed(2));
   setT('arq-hosp-recaudado', (recEfectivoHosp < 0 ? '-$' + Math.abs(recEfectivoHosp).toFixed(2) : '+$' + recEfectivoHosp.toFixed(2)));
@@ -258,23 +286,14 @@ function abrirModalArqueo() {
   setT('arq-bar-recaudado', (recEfectivoBar < 0 ? '-$' + Math.abs(recEfectivoBar).toFixed(2) : '+$' + recEfectivoBar.toFixed(2)));
   setT('arq-bar-gaveta', '$' + gavetaBar.toFixed(2));
 
-  const totalRetiroAdmin = recEfectivoHosp + recEfectivoBar;
+  const totalRetiroAdmin = resHoy ? resHoy.disponibleRetiroTotal : Math.max(0, recEfectivoHosp + recEfectivoBar);
   setT('arq-retiro-admin', '$' + totalRetiroAdmin.toFixed(2));
-  let debitoRealHoy = 0;
-  if (typeof obtenerHabitacionesDia === 'function' && typeof FECHA_HOY !== 'undefined') {
-    obtenerHabitacionesDia(FECHA_HOY).forEach(h => {
-      debitoRealHoy += Number(h.debito || 0);
-      if (Array.isArray(h.estanciasPasadas)) {
-        h.estanciasPasadas.forEach(est => { debitoRealHoy += Number(est.debito || 0); });
-      }
-    });
-  }
-  const debitoMostrarArq = Math.max(Number(sesionActiva.totalDebito || 0), Math.round(debitoRealHoy * 100) / 100);
+  const debitoMostrarArq = resHoy ? resHoy.porCobrarDia : Number(sesionActiva.totalDebito || 0);
   setT('arq-debito', '$' + debitoMostrarArq.toFixed(2));
 
-  const gHospArq = Number(sesionActiva.totalGastosHospedaje || 0);
-  const antArq = Number(sesionActiva.totalAnticipos || 0);
-  const reemArq = Number(sesionActiva.totalReembolsos || 0);
+  const gHospArq = resHoy ? resHoy.gastosHotelDia : Number(sesionActiva.totalGastosHospedaje || 0);
+  const antArq = resHoy ? resHoy.anticiposDia : Number(sesionActiva.totalAnticipos || 0);
+  const reemArq = resHoy ? resHoy.reembolsosDia : Number(sesionActiva.totalReembolsos || 0);
   setT('arq-gastos-hosp', '-$' + gHospArq.toFixed(2));
   setT('arq-anticipos', '-$' + antArq.toFixed(2));
   setT('arq-reembolsos', '-$' + reemArq.toFixed(2));

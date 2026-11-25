@@ -7,9 +7,12 @@ function actualizarVisibilidadBarraFechasPorVista() {
   const barra = document.getElementById('barra-fechas');
   const btnAnt = document.getElementById('btn-dia-anterior');
   const btnSig = document.getElementById('btn-dia-siguiente');
+  const btnGrupal = document.getElementById('btn-registro-grupal');
   const inputFecha = document.getElementById('input-fecha-selector');
   const esBar = typeof modoVistaActual !== 'undefined' && modoVistaActual === 'bar';
+  const esAdminVista = typeof modoVistaActual !== 'undefined' && modoVistaActual === 'admin';
   const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
+  const esFechaPasada = typeof fechaSeleccionada !== 'undefined' && typeof FECHA_HOY !== 'undefined' && fechaSeleccionada < FECHA_HOY;
 
   if (!esBar) {
     if (barra) {
@@ -24,13 +27,23 @@ function actualizarVisibilidadBarraFechasPorVista() {
       btnSig.classList.remove('hidden');
       if (btnSig.style) btnSig.style.display = '';
     }
+    if (btnGrupal) {
+      const ocultarGrupal = esAdminVista || esFechaPasada;
+      btnGrupal.classList.toggle('hidden', ocultarGrupal);
+      if (btnGrupal.style) btnGrupal.style.display = ocultarGrupal ? 'none' : '';
+    }
     if (inputFecha && typeof inputFecha.removeAttribute === 'function') {
       inputFecha.removeAttribute('max');
     }
     return;
   }
 
-  // En vista Bar:
+  // En vista Bar: ocultar siempre "Registrar varias habitaciones"
+  if (btnGrupal) {
+    btnGrupal.classList.add('hidden');
+    if (btnGrupal.style) btnGrupal.style.display = 'none';
+  }
+
   // - Recepcionistas: se oculta la barra de fechas por completo (solo ventas del día actual)
   // - Administradora: se muestra solo navegación a días anteriores (nunca "Día Siguiente" hacia el futuro)
   if (!esAdmin) {
@@ -92,9 +105,15 @@ function seleccionarFechaDirecta(f) {
   }
   fechaSeleccionada = fechaFinal;
   actualizarInterfazSegunFecha();
+  if (typeof actualizarIndicadoresCajaHeader === 'function') {
+    actualizarIndicadoresCajaHeader(fechaSeleccionada);
+  }
   renderCuadrados();
   if (esBar && typeof renderVistaBar === 'function') {
     renderVistaBar();
+  }
+  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'admin' && typeof renderAdminResumenDiario === 'function') {
+    renderAdminResumenDiario();
   }
 }
 

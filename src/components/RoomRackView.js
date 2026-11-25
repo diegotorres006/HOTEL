@@ -235,6 +235,13 @@ function renderCuadrados() {
           hab.numero.includes(busquedaActivosTexto);
       }
 
+      const avisoManana = (!esPasado && (hab.estado === 'libre' || hab.estado === 'sucia') && typeof verificarDisponibilidadMananaHab === 'function')
+        ? verificarDisponibilidadMananaHab(hab.id, fechaSeleccionada)
+        : { bloqueada: false };
+      const badgeNoDispManana = avisoManana.bloqueada
+        ? `<span class="bg-amber-950/95 text-amber-200 border border-amber-500/85 text-[8.5px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tight shadow-2xs" title="${avisoManana.motivoDetalle}">No disponible mañana</span>`
+        : '';
+
       let stateClass = 'room-libre', badge = '';
       if (matchB1) {
         stateClass = 'ring-2 ring-blue-500 bg-blue-950/90 border-l-4 border-l-blue-400';
@@ -255,26 +262,29 @@ function renderCuadrados() {
       } else if (hab.estado === 'sucia') {
         hab.estado = 'libre';
         stateClass = esPasado ? 'room-pasado' : 'room-libre';
-        badge = esPasado
+        const baseDispS = esPasado
           ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
           : (esFuturo
               ? '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
               : '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">Disponible</span>');
+        badge = badgeNoDispManana ? `<div class="flex items-center gap-1 flex-wrap justify-end">${baseDispS}${badgeNoDispManana}</div>` : baseDispS;
       } else {
         const cantEst = (hab.estanciasPasadas || []).length;
         stateClass = esPasado ? 'room-pasado' : 'room-libre';
-        badge = esPasado
+        const baseDispL = esPasado
           ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
           : (cantEst > 0
               ? `<span class="bg-emerald-950 text-emerald-300 border border-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-2xs">${cantEst}x hoy · Libre</span>`
               : (esFuturo
                   ? '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
                   : '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">Disponible</span>'));
+        badge = badgeNoDispManana ? `<div class="flex items-center gap-1 flex-wrap justify-end">${baseDispL}${badgeNoDispManana}</div>` : baseDispL;
       }
 
       const tieneSaldoPendiente = Number(hab.debito || 0) > 0.05;
+      const bordeManana = avisoManana.bloqueada && !tieneSaldoPendiente ? ' ring-1 ring-amber-500/60 border-amber-500/60' : '';
       const card = document.createElement('div');
-      card.className = 'room-card' + (animarCascada ? ' hn-card-reveal' : '') + ' p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : '');
+      card.className = 'room-card' + (animarCascada ? ' hn-card-reveal' : '') + ' p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : bordeManana);
       if (animarCascada && card.style && typeof card.style.setProperty === 'function') {
         card.style.setProperty('--hn-delay', `${Math.min(240, (totalRenderizadas - 1) * 10)}ms`);
       }
@@ -340,13 +350,16 @@ function renderCuadrados() {
           : (hab.salidaMediodiaMismoDia && fSalRaw === fechaSeleccionada
               ? `<span class="bg-amber-950/90 text-amber-200 border border-amber-500/70 px-1 py-0.2 rounded text-[9px] font-bold">Salida Hoy 12:00 PM</span>`
               : `Hasta: ${fSalTxt} (${nNoches}n)${Number(hab.porcentajeRecargoMadrugada || 0) > 0 ? ` <span class="bg-amber-950/85 text-amber-200 border border-amber-600/70 px-1 py-0.2 rounded text-[8.5px] font-bold">+${hab.porcentajeRecargoMadrugada}%</span>` : ''}`);
+        const grupoBadgeCard = hab.esRegistroGrupal
+          ? ' <span class="ml-1 bg-indigo-950/90 text-indigo-200 border border-indigo-400/75 px-1 py-0.2 rounded text-[8.5px] font-extrabold uppercase tracking-wide">Grupo</span>'
+          : '';
         medio = `
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>
             <span class="text-[9px] bg-blue-950 text-blue-200 border border-blue-700/80 px-1 py-0.2 rounded font-semibold font-mono">${adCnt > 0 && niCnt > 0 ? adCnt + 'A+' + niCnt + 'N' : (adCnt > 0 ? adCnt + 'A' : niCnt + 'N')}</span>
           </div>
           <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
-          <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}</div>
+          <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}${grupoBadgeCard}</div>
           <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
           <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">${vigenciaTxt}${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${reembBadge}</div>
           <div class="flex items-center justify-between gap-1 mt-1">
@@ -382,6 +395,9 @@ function renderCuadrados() {
             etiquetaTarifaCard = `$${unitShow.toFixed(0)} / pers${tagTemp}`;
           }
         }
+        const alertaMananaLinea = avisoManana.bloqueada
+          ? `<div class="text-[9.5px] text-amber-200 bg-amber-950/70 border border-amber-500/60 rounded px-1.5 py-0.5 font-semibold truncate mt-1 flex items-center gap-1" title="${avisoManana.motivoDetalle}"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span><span class="truncate">No disponible mañana${avisoManana.huesped ? ' · ' + avisoManana.huesped : ''}</span></div>`
+          : '';
         medio = `
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span class="font-bold text-slate-200 truncate">${hab.tipo}</span>
@@ -389,6 +405,7 @@ function renderCuadrados() {
           </div>
           <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
           <div class="text-xs font-bold text-slate-200 font-mono mt-1">${etiquetaTarifaCard}</div>
+          ${alertaMananaLinea}
           ${ultEst ? '<div class="text-[9.5px] text-emerald-400 font-mono truncate mt-0.5">Desocupada ' + ultEst.horaSalida + ' · Lista</div>' : (hab.registroSalidaPrevio ? '<div class="text-[9px] text-slate-400 font-mono truncate mt-0.5">Sal: ' + hab.registroSalidaPrevio.horaSalida + '</div>' : '')}
         `;
       }
@@ -445,9 +462,8 @@ function renderCuadrados() {
   setElText('count-pendientes', pendientes);
   if (typeof actualizarContadoresCatalogoUI === 'function') actualizarContadoresCatalogoUI();
 
-  if (sesionActiva) {
-    setElText('top-pagado', '$' + (sesionActiva.totalPagado || 0).toFixed(2));
-    setElText('top-debito', '$' + totalDeb.toFixed(2));
+  if (typeof actualizarIndicadoresCajaHeader === 'function') {
+    actualizarIndicadoresCajaHeader(fechaSeleccionada);
   } else {
     setElText('top-pagado', '$' + totalPag.toFixed(2));
     setElText('top-debito', '$' + totalDeb.toFixed(2));
@@ -455,28 +471,42 @@ function renderCuadrados() {
 }
 
 function cambiarModoVista(modo) {
-  modoVistaActual = modo;
+  const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
+  const modoFinal = (modo === 'admin' && !esAdmin) ? 'rack' : modo;
+  modoVistaActual = modoFinal;
+
   const btnRack = document.getElementById('btn-vista-rack');
   const btnHoja = document.getElementById('btn-vista-hoja');
   const btnBar = document.getElementById('btn-vista-bar');
+  const btnAdmin = document.getElementById('btn-vista-admin');
   const gridHab = document.getElementById('grid-habitaciones');
   const tablaHoja = document.getElementById('contenedor-tabla-registro');
   const vistaBar = document.getElementById('contenedor-vista-bar');
+  const vistaAdmin = document.getElementById('contenedor-vista-admin');
   const leyenda = document.getElementById('leyenda-plano');
 
-  const estiloInactivo = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
-  const estiloActivo = 'px-3 py-1 rounded-md bg-slate-900 text-white flex items-center gap-1.5 shadow-2xs transition';
+  const estiloInactivo = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition cursor-pointer';
+  const estiloActivo = 'px-3 py-1 rounded-md bg-slate-900 text-white flex items-center gap-1.5 shadow-2xs transition cursor-pointer';
+  const estiloAdminInactivo = 'px-3 py-1 rounded-md text-purple-300 hover:text-white flex items-center gap-1.5 transition cursor-pointer';
+  const estiloAdminActivo = 'px-3 py-1 rounded-md bg-purple-900 text-white border border-purple-500/80 flex items-center gap-1.5 shadow-2xs transition cursor-pointer';
 
-  if (btnRack) btnRack.className = (modo === 'rack') ? estiloActivo : estiloInactivo;
-  if (btnHoja) btnHoja.className = (modo === 'hoja') ? estiloActivo : estiloInactivo;
-  if (btnBar) btnBar.className = (modo === 'bar') ? estiloActivo : estiloInactivo;
+  if (btnRack) btnRack.className = (modoFinal === 'rack') ? estiloActivo : estiloInactivo;
+  if (btnHoja) btnHoja.className = (modoFinal === 'hoja') ? estiloActivo : estiloInactivo;
+  if (btnBar) btnBar.className = (modoFinal === 'bar') ? estiloActivo : estiloInactivo;
+  if (btnAdmin && esAdmin) {
+    btnAdmin.className = (modoFinal === 'admin') ? estiloAdminActivo : estiloAdminInactivo;
+    if (btnAdmin.style) btnAdmin.style.display = '';
+  }
 
-  if (gridHab) gridHab.classList.toggle('hidden', modo !== 'rack');
-  if (tablaHoja) tablaHoja.classList.toggle('hidden', modo !== 'hoja');
-  if (vistaBar) vistaBar.classList.toggle('hidden', modo !== 'bar');
+  if (gridHab) gridHab.classList.toggle('hidden', modoFinal !== 'rack');
+  if (tablaHoja) tablaHoja.classList.toggle('hidden', modoFinal !== 'hoja');
+  if (vistaBar) vistaBar.classList.toggle('hidden', modoFinal !== 'bar');
+  if (vistaAdmin) vistaAdmin.classList.toggle('hidden', modoFinal !== 'admin');
 
-  const esBar = modo === 'bar';
-  const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
+  const esBar = modoFinal === 'bar';
+  const esVistaAdmin = modoFinal === 'admin';
+  const ocultarFiltrosHab = esBar || esVistaAdmin;
+
   if (esBar) {
     if (!esAdmin || fechaSeleccionada > FECHA_HOY) {
       fechaSeleccionada = FECHA_HOY;
@@ -489,33 +519,36 @@ function cambiarModoVista(modo) {
   }
 
   if (leyenda) {
-    leyenda.classList.toggle('hidden', esBar);
-    leyenda.classList.toggle('xl:flex', !esBar);
-    if (leyenda.style) leyenda.style.display = esBar ? 'none' : '';
+    leyenda.classList.toggle('hidden', ocultarFiltrosHab);
+    leyenda.classList.toggle('xl:flex', !ocultarFiltrosHab);
+    if (leyenda.style) leyenda.style.display = ocultarFiltrosHab ? 'none' : '';
   }
 
   const fEstado = document.getElementById('filtros-habitaciones-estado');
   const fPisoTipo = document.getElementById('filtros-habitaciones-piso-tipo');
   const fRow1 = document.getElementById('filter-toolbar-row1');
   if (fEstado) {
-    fEstado.classList.toggle('hidden', esBar);
-    if (fEstado.style) fEstado.style.display = esBar ? 'none' : '';
+    fEstado.classList.toggle('hidden', ocultarFiltrosHab);
+    if (fEstado.style) fEstado.style.display = ocultarFiltrosHab ? 'none' : '';
   }
   if (fPisoTipo) {
-    fPisoTipo.classList.toggle('hidden', esBar);
-    if (fPisoTipo.style) fPisoTipo.style.display = esBar ? 'none' : '';
+    fPisoTipo.classList.toggle('hidden', ocultarFiltrosHab);
+    if (fPisoTipo.style) fPisoTipo.style.display = ocultarFiltrosHab ? 'none' : '';
   }
   if (fRow1) {
-    fRow1.classList.toggle('justify-end', esBar);
-    fRow1.classList.toggle('justify-between', !esBar);
+    fRow1.classList.toggle('justify-end', ocultarFiltrosHab);
+    fRow1.classList.toggle('justify-between', !ocultarFiltrosHab);
   }
 
-  if (modo === 'hoja') {
+  if (modoFinal === 'hoja') {
     if (typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
     if (window.HotelNorteMotion && tablaHoja) window.HotelNorteMotion.animarEntradaVista(tablaHoja);
-  } else if (modo === 'bar') {
+  } else if (modoFinal === 'bar') {
     if (typeof renderVistaBar === 'function') renderVistaBar();
     if (window.HotelNorteMotion && vistaBar) window.HotelNorteMotion.animarEntradaVista(vistaBar);
+  } else if (modoFinal === 'admin') {
+    if (typeof cambiarTabAdmin === 'function') cambiarTabAdmin(typeof tabAdminActivo !== 'undefined' ? tabAdminActivo : 'diario');
+    if (window.HotelNorteMotion && vistaAdmin) window.HotelNorteMotion.animarEntradaVista(vistaAdmin);
   } else if (window.HotelNorteMotion && gridHab) {
     window.HotelNorteMotion.animarEntradaVista(gridHab);
   }

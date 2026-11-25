@@ -1,0 +1,261 @@
+<!-- COMPONENTE MODAL: Registro Grupal / Varias Habitaciones en 2 Pasos (views/modals/group-checkin-modal.html) -->
+<div id="modal-registro-grupal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs hidden flex items-center justify-center p-3 sm:p-4">
+  <div class="bg-white border border-slate-300 w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[93vh] modal-animate-in">
+
+    <!-- Cabecera Ejecutiva con Indicador de 2 Pasos -->
+    <div class="bg-slate-900 px-5 sm:px-6 py-4 flex flex-wrap justify-between items-center gap-3 text-white border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="bg-blue-700 text-white font-mono font-bold text-xs px-2.5 py-1.5 rounded-lg border border-blue-400/50 uppercase">Grupal</span>
+        <div>
+          <h3 id="grp-modal-titulo" class="font-bold text-white text-sm uppercase tracking-wider hn-font-serif">Registrar Varias Habitaciones</h3>
+          <p id="grp-modal-subtitulo" class="text-[11px] text-slate-300">Seleccione las habitaciones y asigne cuántas personas van en cada una bajo un organizador.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="hidden sm:flex items-center gap-1.5 bg-slate-950/80 border border-slate-700 rounded-lg px-2 py-1 text-[11px]">
+          <span id="grp-step-pill-1" class="px-2 py-0.5 rounded font-bold bg-blue-700 text-white">1. Habitaciones</span>
+          <span class="text-slate-500">→</span>
+          <span id="grp-step-pill-2" class="px-2 py-0.5 rounded font-semibold text-slate-400">2. Personas y Organizador</span>
+        </div>
+        <button type="button" onclick="cerrarModalRegistroGrupal()" class="text-slate-400 hover:text-white p-1 transition cursor-pointer" title="Cerrar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- PASO 1: SELECCIÓN DE HABITACIONES CON CHECK                          -->
+    <!-- ==================================================================== -->
+    <div id="grp-paso-1" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+      <!-- Barra de herramientas Paso 1 -->
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0 text-xs">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[10px] uppercase font-bold text-slate-400 mr-1">Piso:</span>
+          <button type="button" id="grp-fp-todos" onclick="filtrarPisoGrupal('todos')" class="px-2.5 py-1 rounded-md bg-blue-800 text-white border border-blue-500 font-semibold text-xs transition cursor-pointer">Todos</button>
+          <button type="button" id="grp-fp-pb" onclick="filtrarPisoGrupal('pb')" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Planta Baja</button>
+          <button type="button" id="grp-fp-piso1" onclick="filtrarPisoGrupal('piso1')" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">1° Piso</button>
+          <button type="button" id="grp-fp-piso2" onclick="filtrarPisoGrupal('piso2')" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">2° Piso</button>
+          <button type="button" id="grp-fp-piso3" onclick="filtrarPisoGrupal('piso3')" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">3° Piso</button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <input type="text" id="grp-buscar-hab" oninput="renderGridHabitacionesGrupal()" placeholder="Buscar # hab. o tipo..."
+            class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs text-slate-900 w-40 focus:outline-none focus:border-blue-500">
+          <button type="button" onclick="limpiarSeleccionHabitacionesGrupal()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[11px] font-semibold transition cursor-pointer">
+            Limpiar
+          </button>
+          <span id="grp-contador-sel-top" class="px-2.5 py-1 rounded-md bg-blue-950/90 text-sky-200 border border-blue-600/70 font-mono text-[11px] font-bold">
+            0 seleccionadas · Cap. 0 pers.
+          </span>
+        </div>
+      </div>
+
+      <!-- Grilla de Todas las Habitaciones con Check -->
+      <div id="grp-grid-seleccion" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- Generado dinámicamente por piso -->
+      </div>
+
+      <!-- Pie Paso 1 -->
+      <div class="bg-slate-50 px-5 py-3.5 border-t border-slate-200 flex flex-wrap justify-between items-center gap-3 shrink-0">
+        <button type="button" onclick="cerrarModalRegistroGrupal()" class="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer">
+          Cancelar
+        </button>
+        <div class="flex items-center gap-3">
+          <span id="grp-resumen-pie-p1" class="text-xs text-slate-300 font-medium">Marque al menos una habitación disponible</span>
+          <button type="button" id="btn-grp-siguiente" onclick="irPaso2RegistroGrupal()" disabled
+            class="bg-blue-700 hover:bg-blue-600 disabled:opacity-45 disabled:cursor-not-allowed text-white font-extrabold uppercase tracking-wider px-6 py-2.5 rounded-lg transition text-xs shadow-md flex items-center gap-1.5 cursor-pointer">
+            <span>Siguiente</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- PASO 2: ORGANIZADOR DEL GRUPO + PERSONAS POR HABITACIÓN + COBRO      -->
+    <!-- ==================================================================== -->
+    <div id="grp-paso-2" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden">
+      <div class="p-5 space-y-4 overflow-y-auto flex-1 text-xs text-slate-700">
+
+        <!-- Aviso de Reserva Futura Grupal -->
+        <div id="grp-aviso-futuro" class="hidden bg-indigo-950/75 border border-indigo-600 p-3 rounded-lg flex items-center justify-between text-indigo-200">
+          <div>
+            <strong class="text-xs font-bold uppercase block">Reserva Grupal Programada</strong>
+            <p id="grp-aviso-fecha-texto" class="text-[11px] text-indigo-300"></p>
+          </div>
+          <span class="bg-indigo-900 text-indigo-200 text-[10px] font-bold px-2.5 py-0.5 rounded border border-indigo-500 uppercase">Reserva</span>
+        </div>
+
+        <!-- Bloque 1: Datos del Organizador / Titular Único -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-200">
+            <span class="font-bold text-slate-900 uppercase text-xs tracking-wide">1. Organizador / Titular del Grupo</span>
+            <span class="text-[10.5px] text-slate-400">Todas las habitaciones seleccionadas se registran a nombre de este titular</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-4 relative">
+              <label for="grp-cedula" class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Cédula / RUC / Pasaporte *</label>
+              <input type="text" id="grp-cedula" maxlength="20" autocomplete="off" oninput="procesarBusquedaCedulaGrupal(this.value)"
+                placeholder="Documento del organizador"
+                class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 font-mono tracking-wider focus:outline-none focus:border-blue-600">
+              <span id="grp-cedula-badge" class="hidden absolute right-2 top-7 text-[9.5px] font-bold px-1.5 py-0.5 rounded"></span>
+            </div>
+            <div class="sm:col-span-5">
+              <label for="grp-nombre" class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Nombre Completo del Organizador *</label>
+              <input type="text" id="grp-nombre" placeholder="Apellidos y nombres del responsable"
+                class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none">
+            </div>
+            <div class="sm:col-span-3">
+              <label for="grp-telefono" class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Teléfono</label>
+              <input type="tel" id="grp-telefono" placeholder="Celular / Contacto"
+                class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 font-mono focus:outline-none">
+            </div>
+          </div>
+
+          <!-- Alerta Lista Negra Organizador -->
+          <div id="grp-alerta-lista-negra" class="hidden bg-red-950/85 border-l-4 border-l-red-500 border border-red-800 p-3 rounded-lg text-red-200 text-xs">
+            <strong class="uppercase font-bold block">Restricción de Admisión — Titular Reportado</strong>
+            <span id="grp-lista-negra-motivo" class="text-[11px] text-red-300"></span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-3 items-end">
+            <div class="col-span-2 sm:col-span-4">
+              <label for="grp-procedencia" class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Procedencia / Nombre del Grupo o Bus</label>
+              <input type="text" id="grp-procedencia" placeholder="Ej: Bus Turismo Quito / Delegación"
+                class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none">
+            </div>
+            <div class="col-span-1 sm:col-span-2">
+              <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Hora Ingreso</label>
+              <input type="time" id="grp-hora-entrada" readonly tabindex="-1"
+                class="w-full h-[34px] bg-slate-100 border border-slate-300 rounded-md px-2 text-slate-900 font-mono font-semibold text-xs cursor-not-allowed">
+            </div>
+            <div class="col-span-1 sm:col-span-2">
+              <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Noches</label>
+              <div class="flex items-center gap-1 h-[34px]">
+                <button type="button" onclick="cambiarNochesGrupal(-1)" class="w-7 h-[34px] shrink-0 rounded-md bg-slate-800 border border-slate-600 hover:bg-slate-700 hover:border-[#d4b06a] font-bold text-sm text-white flex items-center justify-center transition cursor-pointer">−</button>
+                <input type="number" id="grp-noches" value="1" min="1" max="60" oninput="recalcularTotalesGrupal(true)" onchange="recalcularTotalesGrupal(true)"
+                  class="no-number-spinner flex-1 min-w-0 h-[34px] bg-white border border-slate-300 rounded-md px-1 text-slate-900 font-mono font-bold text-xs text-center focus:outline-none">
+                <button type="button" onclick="cambiarNochesGrupal(1)" class="w-7 h-[34px] shrink-0 rounded-md bg-slate-800 border border-slate-600 hover:bg-slate-700 hover:border-[#d4b06a] font-bold text-sm text-white flex items-center justify-center transition cursor-pointer">+</button>
+              </div>
+            </div>
+            <div class="col-span-1 sm:col-span-2">
+              <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">Hasta</label>
+              <div id="grp-fecha-salida-txt" class="w-full h-[34px] flex items-center justify-center bg-slate-100 border border-slate-300 rounded-md px-2 text-sky-300 font-mono font-bold text-xs text-center">—</div>
+            </div>
+            <div class="col-span-1 sm:col-span-2">
+              <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1">¿Aseo?</label>
+              <div class="flex items-center justify-around h-[34px] bg-slate-50 border border-slate-300 rounded-md px-2 text-xs">
+                <label class="flex items-center gap-1 cursor-pointer font-semibold text-slate-800">
+                  <input type="radio" name="grp-aseo-opt" id="grp-aseo-si" value="si" checked>
+                  <span>Sí</span>
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer font-semibold text-slate-800">
+                  <input type="radio" name="grp-aseo-opt" id="grp-aseo-no" value="no">
+                  <span>No</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Política Automática de Madrugada Grupal (00:00–07:59) -->
+          <div id="grp-banner-madrugada" class="hidden bg-amber-950/65 border border-amber-600/70 rounded-lg px-3 py-2 space-y-1.5 text-amber-100">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <strong id="grp-madrugada-titulo" class="text-[11px] font-bold uppercase text-amber-200">Ingreso de Madrugada</strong>
+              <span id="grp-madrugada-badge" class="px-2 py-0.5 rounded bg-amber-900 border border-amber-500/60 font-mono text-[10px] font-bold text-amber-100">+0%</span>
+            </div>
+            <div id="grp-madrugada-opciones" class="hidden flex flex-wrap gap-3 text-[11px]">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="grp-mad-mod" id="grp-mad-opt-manana" value="dia_siguiente" checked onchange="seleccionarModalidadMadrugadaGrupal('dia_siguiente')" class="accent-amber-400">
+                <span>Hasta mañana 12:00 PM (<strong id="grp-mad-pct-lbl" class="text-amber-300">+50%</strong>)</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="grp-mad-mod" id="grp-mad-opt-hoy" value="hoy_mediodia" onchange="seleccionarModalidadMadrugadaGrupal('hoy_mediodia')" class="accent-sky-400">
+                <span>Solo hasta hoy 12:00 PM (sin adicional)</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label for="grp-obs" class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Observaciones Generales (Opcional)</label>
+            <input type="text" id="grp-obs" maxlength="200" placeholder="Ej: Bus placa ABC-1234, salen temprano a las 07:00 AM..."
+              class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Bloque 2: Cada Habitación Seleccionada y Cuántas Personas Van en Cada Una -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-200">
+            <div>
+              <span class="font-bold text-slate-900 uppercase text-xs tracking-wide block">2. Personas por Habitación</span>
+              <span class="text-[10.5px] text-slate-400">Ajuste cuántas personas se alojan en cada habitación; las tarifas se recalculan al instante.</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="aplicarPersonasMasivoGrupal('capacidad')" class="px-2.5 py-1 rounded-md bg-blue-900/80 hover:bg-blue-800 text-blue-100 border border-blue-500/70 text-[10.5px] font-bold transition cursor-pointer">
+                Llenar a capacidad máx.
+              </button>
+              <button type="button" onclick="aplicarPersonasMasivoGrupal('uno')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10.5px] font-semibold transition cursor-pointer">
+                1 persona c/u
+              </button>
+              <span id="grp-resumen-pers-badge" class="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-sky-300 font-mono text-[10.5px] font-bold">
+                0 hab. · 0 pers.
+              </span>
+            </div>
+          </div>
+
+          <div id="grp-alerta-conflictos-p2" class="hidden bg-rose-950/85 border border-rose-600 rounded-lg px-3 py-2 text-[11px] text-rose-200 font-semibold"></div>
+
+          <div id="grp-lista-personas-habs" class="space-y-2">
+            <!-- Filas por habitación generadas dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Bloque 3: Liquidación Total del Grupo -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap justify-between items-center gap-2 pb-1.5 border-b border-slate-200">
+            <span class="font-bold text-slate-900 uppercase text-xs tracking-wide">3. Liquidación Total del Grupo</span>
+            <span id="grp-resumen-financiero-txt" class="text-[11px] font-mono text-sky-300 font-semibold">0 habitaciones · 0 huéspedes</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div>
+              <label class="block text-slate-600 mb-1 font-bold uppercase text-[10px]">Total Estadía ($)</label>
+              <input type="text" id="grp-total-general" value="$0.00" readonly
+                class="w-full bg-slate-100 border border-slate-300 rounded-md p-2 text-white font-mono font-extrabold text-sm">
+            </div>
+            <div>
+              <label for="grp-pagado-general" id="grp-lbl-pagado" class="block text-emerald-400 mb-1 font-bold uppercase text-[10px]">Valor Pagado ($)</label>
+              <input type="number" id="grp-pagado-general" step="0.01" min="0" value="0" oninput="window._grpAutoSyncPagado=false; calcularDebitoGrupal();"
+                class="no-number-spinner w-full bg-white border-2 border-emerald-600 rounded-md p-2 text-emerald-400 font-mono font-bold text-sm focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-amber-400 mb-1 font-bold uppercase text-[10px]">Saldo Débito ($)</label>
+              <input type="text" id="grp-debito-general" value="$0.00" readonly
+                class="w-full bg-slate-100 border border-slate-300 rounded-md p-2 text-amber-400 font-mono font-bold text-sm">
+            </div>
+            <div>
+              <label for="grp-metodo-pago" class="block text-slate-600 mb-1 font-bold uppercase text-[10px]">Forma de Pago</label>
+              <select id="grp-metodo-pago" class="w-full bg-white border border-slate-300 rounded-md p-2 text-slate-900 text-xs font-semibold">
+                <option value="Efectivo">Efectivo en Caja</option>
+                <option value="Transferencia">Transferencia Bancaria</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pie Paso 2 -->
+      <div class="bg-slate-50 px-5 py-3.5 border-t border-slate-200 flex flex-wrap justify-between items-center gap-3 shrink-0">
+        <button type="button" onclick="volverPaso1RegistroGrupal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          Volver a Habitaciones
+        </button>
+        <button type="button" id="btn-grp-confirmar" onclick="guardarRegistroGrupal()"
+          class="bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-7 py-2.5 rounded-lg transition text-xs shadow-md cursor-pointer">
+          REGISTRAR HABITACIONES
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

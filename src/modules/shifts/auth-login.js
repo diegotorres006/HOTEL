@@ -243,10 +243,16 @@ function iniciarSesion(empleado, fechaHoraOverride = null) {
     registroDia = registrarIngresoPinDia(empReal, ahora);
   }
 
+  const fechaHoyLogin = typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO(ahora) : FECHA_HOY;
+  if (typeof asegurarSesionActivaDelDiaActual === 'function') {
+    asegurarSesionActivaDelDiaActual(fechaHoyLogin);
+  }
+
   const yaHayCajaAbierta = Boolean(sesionActiva && sesionActiva.empleado);
   if (yaHayCajaAbierta) {
     sesionActiva.empleado = empReal;
     sesionActiva.turno = empReal.turno;
+    sesionActiva.fechaOperativa = fechaHoyLogin;
     sesionActiva.ultimoCambioPinAt = ahora.toISOString();
     if (!Array.isArray(sesionActiva.operadoresParticipantes)) {
       sesionActiva.operadoresParticipantes = [];
@@ -257,6 +263,7 @@ function iniciarSesion(empleado, fechaHoraOverride = null) {
   } else {
     sesionActiva = {
       idTurno: 'TUR-' + Date.now().toString().slice(-6),
+      fechaOperativa: fechaHoyLogin,
       empleado: empReal,
       turno: empReal.turno,
       horaInicio: (registroDia && registroDia.horaIngreso) ? registroDia.horaIngreso : ahora.toISOString(),
@@ -264,21 +271,21 @@ function iniciarSesion(empleado, fechaHoraOverride = null) {
       operadoresParticipantes: [empReal.nombre],
       registros: [],
 
-      // Caja Hospedaje Independiente (Fondo Fijo $200.00)
+      // Caja Física Única ($250.00 fijo) dividida contablemente en Hospedaje ($200) y Bar ($50)
       fondoInicialHospedaje: fFijoHosp,
       recaudadoEfectivoHospedaje: 0,
       recaudadoTransferenciaHospedaje: 0,
       recaudadoDatafonoHospedaje: 0,
 
-      // Caja Bar Independiente (Fondo Fijo $50.00)
       fondoInicialBar: fFijoBar,
       recaudadoEfectivoBar: 0,
       recaudadoTransferenciaBar: 0,
       recaudadoDatafonoBar: 0,
 
-      // Gastos Operativos, Anticipos y Reembolsos del Turno
+      // Gastos Operativos, Anticipos, Reembolsos y Retiros del Día
       gastosTurno: [],
       reembolsosTurno: [],
+      retirosAdmin: [],
       totalGastosHospedaje: 0,
       totalGastosBar: 0,
       totalAnticipos: 0,
@@ -295,9 +302,10 @@ function iniciarSesion(empleado, fechaHoraOverride = null) {
 
   guardarStorage('sesion_activa', sesionActiva);
   const horaIngresoStr = registroDia && registroDia.horaIngreso ? formatHora(new Date(registroDia.horaIngreso)) : formatHora(ahora);
+  const fondoUnicoTxt = (Number(sesionActiva.fondoInicialHospedaje || fFijoHosp) + Number(sesionActiva.fondoInicialBar || fFijoBar)).toFixed(2);
   registrarAccion(
     yaHayCajaAbierta ? 'CAMBIO DE OPERADOR (PIN)' : 'INGRESO POR PIN',
-    empReal.nombre + ' validó PIN (Ingreso del día: ' + horaIngresoStr + ') · Fondo Hospedaje: $' + Number(sesionActiva.fondoInicialHospedaje || fFijoHosp).toFixed(2) + ' · Fondo Bar: $' + Number(sesionActiva.fondoInicialBar || fFijoBar).toFixed(2)
+    empReal.nombre + ' validó PIN (Ingreso del día: ' + horaIngresoStr + ') · Caja Única Base: $' + fondoUnicoTxt
   );
 
   const elLogin = document.getElementById('pantalla-login');

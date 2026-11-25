@@ -17,7 +17,19 @@
         <strong id="arq-empleado" class="text-slate-900 font-bold"></strong>
       </div>
 
-      <!-- Cuadrante de Cajas Independientes -->
+      <!-- Caja Física Única ($250 base fija) -->
+      <div class="bg-slate-950/85 border border-[#d4b06a]/50 rounded-lg p-3 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-[#f3dfae] uppercase text-[11px] tracking-wide">Caja Física Única del Día</span>
+          <strong id="arq-caja-unica-total" class="font-mono text-base font-extrabold text-white">$250.00</strong>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-300 pt-1 border-t border-slate-800">
+          <span>Base fija: <strong id="arq-caja-unica-base" class="font-mono text-white">$250.00</strong></span>
+          <span>Recaudado neto hoy: <strong id="arq-caja-unica-neto" class="font-mono text-emerald-400 font-bold">+$0.00</strong></span>
+        </div>
+      </div>
+
+      <!-- División Contable Diaria (Hotel + Bar) -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <!-- Caja 1: Caja Hotel -->
         <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">

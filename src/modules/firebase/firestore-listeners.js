@@ -31,8 +31,8 @@ function refrescarVistasDespuesDeSync() {
       if (elInicio) elInicio.innerText = '—';
     }
 
-    const modalAdmin = document.getElementById('modal-admin-panel');
-    if (modalAdmin && !modalAdmin.classList.contains('hidden') && typeof cambiarTabAdmin === 'function' && typeof tabAdminActivo !== 'undefined') {
+    const vistaAdmin = document.getElementById('contenedor-vista-admin');
+    if (vistaAdmin && !vistaAdmin.classList.contains('hidden') && typeof cambiarTabAdmin === 'function' && typeof tabAdminActivo !== 'undefined') {
       cambiarTabAdmin(tabAdminActivo);
     }
   } catch (e) {

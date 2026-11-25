@@ -6,6 +6,9 @@
 let _appInterfazInicializada = false;
 
 function finalizarArranqueAplicacion() {
+  if (typeof asegurarSesionActivaDelDiaActual === 'function') {
+    asegurarSesionActivaDelDiaActual();
+  }
   const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
   const fBaseBar = Number(configCajas?.fondoFijoBar || 50.00);
 

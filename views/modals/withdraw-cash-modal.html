@@ -18,7 +18,31 @@
 
     <!-- Cuerpo -->
     <div class="p-5 space-y-4 overflow-y-auto flex-1">
-      <!-- Dos Cajas lado a lado: Caja Hotel + Caja Bar -->
+      <!-- Resumen de Caja Física Única ($250.00 fijo) -->
+      <div class="bg-slate-950/85 border border-[#d4b06a]/45 rounded-xl p-3.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] uppercase font-bold tracking-wider text-[#f3dfae] block">Caja Física Única (Fondo Fijo <span id="retiro-caja-unica-base">$250.00</span>)</span>
+            <span class="text-[11px] text-slate-400">Físicamente es una sola caja dividida contablemente en Hotel y Bar</span>
+          </div>
+          <button type="button" onclick="llenarRetiroRecaudado('todo')"
+            class="px-2.5 py-1 rounded-lg bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-500/60 text-[10.5px] font-bold transition cursor-pointer">
+            Retirar todo lo recaudado (dejar $250)
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-1.5 border-t border-slate-800 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Total físico en caja:</span>
+            <strong id="retiro-caja-unica-total" class="font-mono font-extrabold text-white">$250.00</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Recaudado neto hoy:</span>
+            <strong id="retiro-caja-unica-rec" class="font-mono font-bold text-emerald-400">+$0.00</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- División Contable: Hotel + Bar -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <!-- Caja Hotel -->
         <div class="bg-slate-50 border border-emerald-500/40 rounded-xl p-3.5 space-y-2.5">
@@ -92,13 +116,17 @@
           <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Total a Retirar</span>
           <strong id="retiro-total-preview" class="font-mono text-lg font-extrabold text-[#f3dfae]">$0.00</strong>
         </div>
+        <div class="flex items-center justify-between text-xs pb-1.5 border-b border-slate-800/80">
+          <span class="text-slate-300 font-semibold">Quedaría en Caja Física Única:</span>
+          <strong id="retiro-queda-unica" class="font-mono font-extrabold text-emerald-400">$250.00</strong>
+        </div>
         <div class="grid grid-cols-2 gap-3 text-[11px]">
           <div class="flex justify-between">
-            <span class="text-slate-400">Quedaría Caja Hotel:</span>
+            <span class="text-slate-400">Contabilidad Hotel:</span>
             <strong id="retiro-queda-hotel" class="font-mono font-bold text-emerald-400">$200.00</strong>
           </div>
           <div class="flex justify-between">
-            <span class="text-slate-400">Quedaría Caja Bar:</span>
+            <span class="text-slate-400">Contabilidad Bar:</span>
             <strong id="retiro-queda-bar" class="font-mono font-bold text-sky-400">$50.00</strong>
           </div>
         </div>

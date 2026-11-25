@@ -305,7 +305,12 @@ function validarHoraRetiroMomentoUI(horasDirectas = null) {
 function sumarHorasMomentoCin(horas) {
   const inp = document.getElementById('cin-hora-retiro');
   if (!inp) return;
-  const sugerida = calcularHoraRetiroSugeridaCin(horas);
+  const ahoraStr = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
+  const entStr = document.getElementById('cin-hora-entrada')?.value || '';
+  const mA = parseHoraAMinutosCin(ahoraStr);
+  const mE = parseHoraAMinutosCin(entStr);
+  const baseStr = (mE !== null && (mA === null || mE > mA)) ? entStr : ahoraStr;
+  const sugerida = calcularHoraRetiroSugeridaCin(horas, baseStr);
   inp.value = sugerida;
   validarHoraRetiroMomentoUI(horas);
 }
@@ -394,6 +399,48 @@ function actualizarResumenEstadiaCin() {
   }
 }
 
+function actualizarAvisoDisponibilidadMananaCin() {
+  const banner = document.getElementById('cin-aviso-manana-ocupada');
+  const elTit = document.getElementById('cin-aviso-manana-titulo');
+  const elTxt = document.getElementById('cin-aviso-manana-texto');
+  if (!banner || !habitacionSeleccionada) {
+    if (banner) banner.classList.add('hidden');
+    return null;
+  }
+
+  const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
+  const noches = esMom ? 1 : Math.max(1, Math.min(60, parseInt(document.getElementById('cin-noches')?.value, 10) || 1));
+  const avisoMan = typeof verificarDisponibilidadMananaHab === 'function'
+    ? verificarDisponibilidadMananaHab(habitacionSeleccionada.id, fechaSeleccionada)
+    : { bloqueada: false };
+  const checkRango = (!esMom && noches > 1 && typeof verificarConflictosRangoHab === 'function')
+    ? verificarConflictosRangoHab(habitacionSeleccionada.id, fechaSeleccionada, noches, 1)
+    : { disponible: true, conflicto: null };
+
+  if (!checkRango.disponible && checkRango.conflicto) {
+    banner.className = 'bg-rose-950/85 border-l-4 border-l-rose-500 border border-rose-700 p-3 rounded-lg flex items-start gap-2.5 text-rose-100 hn-expand-reveal';
+    if (elTit) elTit.innerText = 'Conflicto de Reserva: Habitación ocupada/reservada en esas noches';
+    if (elTxt) elTxt.innerText = `${checkRango.conflicto.motivo}. Reduzca las noches o elija otra habitación disponible para toda la estadía.`;
+    banner.classList.remove('hidden');
+    return { tipo: 'conflicto', detalle: checkRango.conflicto };
+  }
+
+  if (avisoMan.bloqueada) {
+    banner.className = 'bg-amber-950/80 border-l-4 border-l-amber-400 border border-amber-600/80 p-3 rounded-lg flex items-start gap-2.5 text-amber-100 hn-expand-reveal';
+    if (elTit) elTit.innerText = 'Advertencia: Habitación no disponible mañana';
+    if (elTxt) {
+      elTxt.innerText = esMom
+        ? `${avisoMan.motivoDetalle}. Puede alojar por Momento hoy sin afectar la reserva de mañana.`
+        : `${avisoMan.motivoDetalle}. Puede alojar solo 1 noche (salida mañana 12:00 PM); si el huésped desea más noches, avísele o elija otra habitación.`;
+    }
+    banner.classList.remove('hidden');
+    return { tipo: 'aviso_manana', detalle: avisoMan };
+  }
+
+  banner.classList.add('hidden');
+  return null;
+}
+
 function recalcularEstadiaCin(recalcularMonto = false) {
   const esMom = Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
   const inpNoches = document.getElementById('cin-noches');
@@ -458,6 +505,7 @@ function recalcularEstadiaCin(recalcularMonto = false) {
   }
   actualizarResumenEstadiaCin();
   actualizarDetalleFacturaDefaultCin();
+  actualizarAvisoDisponibilidadMananaCin();
 }
 
 function procesarBusquedaCedula(cedula) {

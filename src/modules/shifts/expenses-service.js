@@ -14,14 +14,15 @@ function _escaparHTMLGasto(texto) {
     .replace(/'/g, '&#39;');
 }
 
-function obtenerEfectivoEnCaja(caja = 'hospedaje') {
+function obtenerEfectivoEnCaja(caja = 'unica') {
   if (!sesionActiva) return 0;
+  const fHosp = Number(sesionActiva.fondoInicialHospedaje ?? configCajas?.fondoFijoHospedaje ?? 200);
+  const fBar = Number(sesionActiva.fondoInicialBar ?? configCajas?.fondoFijoBar ?? 50);
   if (caja === 'bar') {
-    const fBar = Number(sesionActiva.fondoInicialBar ?? configCajas?.fondoFijoBar ?? 50);
     return Math.round((fBar + Number(sesionActiva.recaudadoEfectivoBar || 0)) * 100) / 100;
   }
-  const fHosp = Number(sesionActiva.fondoInicialHospedaje ?? configCajas?.fondoFijoHospedaje ?? 200);
-  return Math.round((fHosp + Number(sesionActiva.recaudadoEfectivoHospedaje || 0)) * 100) / 100;
+  // Físicamente existe UNA sola caja ($250 fijo base + efectivo neto de Hotel y Bar)
+  return Math.round((fHosp + fBar + Number(sesionActiva.recaudadoEfectivoHospedaje || 0) + Number(sesionActiva.recaudadoEfectivoBar || 0)) * 100) / 100;
 }
 
 function actualizarBadgeGastosHeader() {
@@ -370,7 +371,9 @@ function registrarGastoTurno() {
   const esperado = Math.round((efectivoAntes - monto) * 100) / 100;
   if (Math.abs(efectivoDespues - esperado) > 0.01) {
     const fHosp = Number(sesionActiva.fondoInicialHospedaje ?? configCajas?.fondoFijoHospedaje ?? 200);
-    sesionActiva.recaudadoEfectivoHospedaje = Math.round((esperado - fHosp) * 100) / 100;
+    const fBar = Number(sesionActiva.fondoInicialBar ?? configCajas?.fondoFijoBar ?? 50);
+    const recBarAct = Number(sesionActiva.recaudadoEfectivoBar || 0);
+    sesionActiva.recaudadoEfectivoHospedaje = Math.round((esperado - fHosp - fBar - recBarAct) * 100) / 100;
   }
 
   sesionActiva.gastosTurno.push(item);
@@ -419,6 +422,9 @@ function registrarGastoTurno() {
 
   if (typeof renderAdminResumenEmpleados === 'function') {
     renderAdminResumenEmpleados();
+  }
+  if (typeof renderAdminResumenDiario === 'function' && typeof modoVistaActual !== 'undefined' && modoVistaActual === 'admin') {
+    renderAdminResumenDiario();
   }
 
   UIModal.aviso({
@@ -476,6 +482,9 @@ function eliminarGastoTurno(gastoId) {
 
   if (typeof renderAdminResumenEmpleados === 'function') {
     renderAdminResumenEmpleados();
+  }
+  if (typeof renderAdminResumenDiario === 'function' && typeof modoVistaActual !== 'undefined' && modoVistaActual === 'admin') {
+    renderAdminResumenDiario();
   }
 
   return true;

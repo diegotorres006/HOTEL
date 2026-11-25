@@ -95,6 +95,7 @@ loadInGlobal('src/modules/rooms/loan-service.js');
 loadInGlobal('src/modules/rooms/refund-service.js');
 loadInGlobal('src/modules/rooms/rooms-navigation.js');
 loadInGlobal('src/modules/rooms/checkin-service.js');
+loadInGlobal('src/modules/rooms/group-checkin-service.js');
 loadInGlobal('src/modules/rooms/room-detail.js');
 loadInGlobal('src/modules/rooms/reservations.js');
 loadInGlobal('src/modules/rooms/checkout-service.js');
@@ -105,6 +106,7 @@ loadInGlobal('src/modules/booking/booking-modal-ui.js');
 loadInGlobal('src/modules/bar/bar-catalog.js');
 loadInGlobal('src/modules/bar/bar-sales.js');
 loadInGlobal('src/modules/admin/admin-core.js');
+loadInGlobal('src/modules/admin/admin-daily-summary.js');
 loadInGlobal('src/modules/admin/admin-inventory.js');
 loadInGlobal('src/modules/admin/admin-employees.js');
 loadInGlobal('src/modules/admin/admin-cloud-users.js');
@@ -421,7 +423,8 @@ assert(!compHtml.includes('Fondo Fijo Recomendado:'), 'Modal admin no debe mostr
 assert(!compHtml.includes('Base de Datos Atómica Persistente en Disco'), 'Modal admin no debe mostrar texto obsoleto de Base de Datos en Disco');
 assert(!hdrHtml.includes('abrirModalBitacora'), 'Header no debe mostrar botón Bitácora');
 assert(!compHtml.includes('id="modal-bitacora"') && !compHtml.includes('Registro cronológico auditable'), 'No debe existir modal Bitácora');
-assert(hdrHtml.includes('id="btn-admin-header"') && hdrHtml.includes('class="hidden '), 'Botón Administración debe iniciar oculto en header');
+const filterToolbarHtml14 = fs.readFileSync(path.resolve(__dirname, '../views/layout/filter-toolbar.html'), 'utf8');
+assert(filterToolbarHtml14.includes('id="btn-vista-admin"') && filterToolbarHtml14.includes('class="hidden '), 'Botón Administración debe iniciar oculto al lado de Bar');
 assert(!compHtml.includes('Abrir Portal D2Fac'), 'Modal D2Fac no debe mostrar botón Abrir Portal D2Fac');
 assert(!compHtml.includes('Limpiar Campos'), 'Modal D2Fac no debe mostrar botón Limpiar Campos');
 assert(!compHtml.includes('Seleccione si desea facturar'), 'Modal D2Fac no debe mostrar texto introductorio de selección de factura');
@@ -429,7 +432,7 @@ assert(!compHtml.includes('buscarIdEnD2FacDirecto(document.getElementById'), 'Mo
 assert(!compHtml.includes('placeholder="Correo electrónico"'), 'Modales no deben mostrar placeholder Correo electrónico');
 assert(!compHtml.includes('placeholder="Nombre completo o Razón Social"'), 'Modal D2Fac no debe mostrar placeholder Nombre completo o Razón Social');
 assert(!compHtml.includes('placeholder="Cédula o RUC"'), 'Modal D2Fac no debe mostrar placeholder Cédula o RUC');
-assert(hdrHtml.includes('En Caja:') && !hdrHtml.includes('En Gaveta:') && !compHtml.includes('en Gaveta'), 'UI debe mostrar En Caja en lugar de En Gaveta');
+assert(hdrHtml.includes('id="hdr-caja-unica-total"') && !hdrHtml.includes('En Gaveta:') && !compHtml.includes('en Gaveta'), 'UI debe mostrar Caja Física Única ($250) sin En Gaveta');
 assert(!compHtml.includes('id="booking-live-status-badge"') && !compHtml.includes('Sincronización Automática Activa'), 'Modal Booking no debe mostrar badge Sincronización Automática Activa');
 assert(!compHtml.includes('Sincronización en segundo plano'), 'Modal Booking no debe mostrar subtítulo Sincronización en segundo plano');
 assert(!compHtml.includes('Control contable independiente'), 'Modal Arqueo no debe mostrar subtítulo Control contable independiente');
@@ -459,8 +462,8 @@ const mockAdminModal = {
   }
 };
 document.getElementById = (id) => {
-  if (id === 'btn-admin-header') return mockAdminBtn;
-  if (id === 'modal-admin-panel') return mockAdminModal;
+  if (id === 'btn-vista-admin') return mockAdminBtn;
+  if (id === 'contenedor-vista-admin') return mockAdminModal;
   return createMockElement();
 };
 const recepEmp = empleados.find(e => e.cargo !== 'Administración');
@@ -576,7 +579,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
       dispatchEvent: (ev) => { (listeners[ev.type] || []).forEach(fn => fn(ev)); }
     };
   }
-  const backdropIds = ['modal-checkin', 'modal-booking', 'modal-venta-bar', 'modal-admin-panel', 'modal-admin-empleado-form', 'pantalla-google-auth'];
+  const backdropIds = ['modal-checkin', 'modal-registro-grupal', 'modal-booking', 'modal-venta-bar', 'modal-admin-empleado-form', 'pantalla-google-auth'];
   const mocksBackdrop = Object.fromEntries(backdropIds.map(id => [id, createEventMock(id)]));
   const docEvtListeners = {};
   document.addEventListener = (evt, fn) => { docEvtListeners[evt] = docEvtListeners[evt] || []; docEvtListeners[evt].push(fn); };
@@ -584,7 +587,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   UIModal._mouseDownBound = false;
   UIModal.inicializarCierreModalesPorFondo();
 
-  ['modal-checkin', 'modal-booking', 'modal-venta-bar', 'modal-admin-panel', 'modal-admin-empleado-form'].forEach(id => {
+  ['modal-checkin', 'modal-registro-grupal', 'modal-booking', 'modal-venta-bar', 'modal-admin-empleado-form'].forEach(id => {
     const m = mocksBackdrop[id];
     m.classList.remove('hidden');
     // Clic dentro del panel interno NO debe cerrar
@@ -2012,7 +2015,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   filtroPisoActivo = 'todos';
 
   // Verificar contenedores de logo corporativo listos en cabecera y modales principales
-  ['views/layout/header.html', 'views/modals/login-modal.html', 'views/modals/bar-sale-modal.html', 'views/modals/d2fac-modal.html', 'views/modals/admin-panel-modal.html'].forEach(rel => {
+  ['views/layout/header.html', 'views/modals/login-modal.html', 'views/modals/bar-sale-modal.html', 'views/modals/d2fac-modal.html', 'views/main/main-workspace.html'].forEach(rel => {
     const content = fs.readFileSync(path.resolve(__dirname, '..', rel), 'utf8');
     assert(content.includes('data-hn-logo'), `${rel} debe tener contenedor data-hn-logo listo para el logo oficial`);
   });
@@ -2424,7 +2427,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   //          botón externo "Retirar Dinero" junto a Gastos (solo Admin), eliminación de pestañas Cajas y Respaldo,
   //          y Resumen de Empleados tipo Excel con selección de empleado primero + períodos (Hoy, Rango, Último mes, Último año)
   const headerHtml45 = fs.readFileSync(path.resolve(__dirname, '../views/layout/header.html'), 'utf8');
-  const adminHtml45 = fs.readFileSync(path.resolve(__dirname, '../views/modals/admin-panel-modal.html'), 'utf8');
+  const adminHtml45 = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
   const retiroModalHtml45 = fs.readFileSync(path.resolve(__dirname, '../views/modals/withdraw-cash-modal.html'), 'utf8');
 
   // 45.1 Header tiene Retirar Dinero inmediatamente después de Gastos y modal de retiro cubre Caja Hotel y Caja Bar
@@ -2579,7 +2582,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   //          botón "Registrar Actividad" para empleados (checks de habitaciones + otras actividades con visto)
   //          y regla del ÚLTIMO reporte de salida del día
   const cssComp46 = fs.readFileSync(path.resolve(__dirname, '../assets/css/components.css'), 'utf8');
-  const adminHtml46 = fs.readFileSync(path.resolve(__dirname, '../views/modals/admin-panel-modal.html'), 'utf8');
+  const adminHtml46 = fs.readFileSync(path.resolve(__dirname, '../views/modals/admin-panel-modal.html'), 'utf8') + '\n' + fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
   const headerHtml46 = fs.readFileSync(path.resolve(__dirname, '../views/layout/header.html'), 'utf8');
   const actModalHtml46 = fs.readFileSync(path.resolve(__dirname, '../views/modals/activity-log-modal.html'), 'utf8');
 
@@ -2897,7 +2900,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
 
   // Verificar botones +1h ($12), +2h ($15), +3h ($15) en UI y panel Temporada en Admin
   assert(cinModalHtml47.includes('+1h ($12)') && cinModalHtml47.includes('+2h ($15)') && cinModalHtml47.includes('+3h ($15)'), 'Botones rápidos de Momento deben indicar $12 (1h) y $15 (2-3h)');
-  const adminHtml48 = fs.readFileSync(path.resolve(__dirname, '../views/modals/admin-panel-modal.html'), 'utf8');
+  const adminHtml48 = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
   assert(adminHtml48.includes('id="btn-temp-normal"') && adminHtml48.includes('id="btn-temp-fin_semana"') && adminHtml48.includes('id="btn-temp-feriado"'), 'Panel Admin → Habitaciones debe incluir conmutador Normal / Fin de Semana / Feriado');
 
   // 48.5 Recálculo en vivo al cambiar personas en Check-in (#03: 1p=$12 -> 2p=$25; Momento +1h=$12 -> +2h=$15)
@@ -2936,9 +2939,251 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 48: Tarifario oficial completo de 61 habitaciones, Momentos ($12/$15), recálculo en vivo por personas y Temporadas (Normal / Fin de Semana / Feriado) verificados.');
 
+  // =========================================================================
+  // Test 49: Botón "Registrar varias habitaciones" (2 pasos para buses/grupos)
+  //          + Advertencia "No disponible mañana" en Rack, Planilla, Check-in y Grupal
+  // =========================================================================
+  const dateBarHtml49 = fs.readFileSync(path.resolve(__dirname, '../views/layout/date-bar.html'), 'utf8');
+  const grpModalHtml49 = fs.readFileSync(path.resolve(__dirname, '../views/modals/group-checkin-modal.html'), 'utf8');
+  const cinModalHtml49 = fs.readFileSync(path.resolve(__dirname, '../views/modals/checkin-modal.html'), 'utf8');
+
+  // 49.1 Botón "Registrar varias habitaciones" está inmediatamente al lado de "Día Siguiente"
+  const posSig49 = dateBarHtml49.indexOf('id="btn-dia-siguiente"');
+  const posGrp49 = dateBarHtml49.indexOf('id="btn-registro-grupal"');
+  assert(posSig49 > -1 && posGrp49 > posSig49, 'Botón Registrar varias habitaciones debe estar al lado de Día Siguiente');
+  assert(dateBarHtml49.includes('Registrar varias habitaciones'), 'Texto exacto del botón debe decir Registrar varias habitaciones');
+  assert(grpModalHtml49.includes('id="grp-paso-1"') && grpModalHtml49.includes('id="grp-paso-2"') && grpModalHtml49.includes('id="btn-grp-siguiente"'), 'Modal grupal debe tener Paso 1 (checks) -> Siguiente -> Paso 2 (personas por habitación)');
+  assert(cinModalHtml49.includes('id="cin-aviso-manana-ocupada"'), 'Modal check-in individual debe incluir banner de advertencia No disponible mañana');
+
+  // 49.2 Advertencia "No disponible mañana" sin crear días vacíos en registrosDiarios
+  const fechaBase49 = '2026-12-10';
+  const fechaManana49 = '2026-12-11';
+  const fechaLibreSinRegistro49 = '2026-12-12';
+  delete registrosDiarios[fechaBase49];
+  delete registrosDiarios[fechaManana49];
+  delete registrosDiarios[fechaLibreSinRegistro49];
+
+  // Verificar que consultar un día sin registros de mañana NO crea la entrada del día siguiente
+  const avSinReg = verificarDisponibilidadMananaHab(3, fechaManana49);
+  assert.strictEqual(avSinReg.bloqueada, false);
+  assert.strictEqual(registrosDiarios[fechaLibreSinRegistro49], undefined, 'verificarDisponibilidadMananaHab no debe crear días futuros vacíos');
+
+  // Crear reserva mañana en Hab #03 (mientras hoy sigue disponible)
+  const habsHoy49 = obtenerHabitacionesDia(fechaBase49);
+  const habsMan49 = obtenerHabitacionesDia(fechaManana49);
+  const hab03Man49 = habsMan49.find(h => h.id === 3);
+  hab03Man49.estado = 'reservada';
+  hab03Man49.huesped = { nombre: 'Reserva Mañana Test', cedula: '1710034065' };
+
+  const avHab03Hoy = verificarDisponibilidadMananaHab(3, fechaBase49);
+  assert.strictEqual(avHab03Hoy.bloqueada, true, 'Hab #03 libre hoy pero reservada mañana debe marcarse bloqueada mañana');
+  assert.strictEqual(avHab03Hoy.motivoCorto, 'No disponible mañana');
+  assert(avHab03Hoy.motivoDetalle.includes('Reserva Mañana Test'));
+
+  // Verificar renderizado real en RoomRackView y RoomTableView mostrando "No disponible mañana" al lado de Disponible
+  FECHA_HOY = fechaBase49;
+  fechaSeleccionada = fechaBase49;
+  filtroActivo = 'todas';
+  filtroPisoActivo = 'todos';
+  filtroTipoActivo = 'todos';
+  busquedaActivosTexto = '';
+  const mockGrid49 = createMockElement('div');
+  document.getElementById = (id) => (id === 'grid-habitaciones' ? mockGrid49 : createMockElement());
+  renderCuadrados();
+  const cardHab03 = mockGrid49.children.find(c => c.innerHTML && c.innerHTML.includes('#03'));
+  assert(cardHab03 && cardHab03.innerHTML.includes('Disponible') && cardHab03.innerHTML.includes('No disponible mañana'), 'Tarjeta de Hab #03 en Rack debe mostrar advertencia No disponible mañana junto a Disponible');
+
+  const hab03Hoy49 = habsHoy49.find(h => h.id === 3);
+  const filaHab03Tabla = crearFilaActualHabitacionTabla(hab03Hoy49, 'Matrimonial', false);
+  assert(filaHab03Tabla.innerHTML.includes('Disponible') && filaHab03Tabla.innerHTML.includes('No disponible mañana'), 'Planilla debe mostrar advertencia No disponible mañana junto a Disponible');
+
+  // Verificar banner de advertencia en modal check-in individual (1 noche = aviso ámbar; 2 noches = conflicto rojo)
+  habitacionSeleccionada = hab03Hoy49;
+  const mockBannerMan49 = createMockElement('div');
+  const mockTitMan49 = createMockElement('strong');
+  const mockTxtMan49 = createMockElement('p');
+  const inpNochesCin49 = Object.assign(createMockElement('input'), { value: '1' });
+  document.getElementById = (id) => ({
+    'cin-aviso-manana-ocupada': mockBannerMan49,
+    'cin-aviso-manana-titulo': mockTitMan49,
+    'cin-aviso-manana-texto': mockTxtMan49,
+    'cin-noches': inpNochesCin49
+  })[id] || createMockElement();
+  const avCin1 = actualizarAvisoDisponibilidadMananaCin();
+  assert(avCin1 && avCin1.tipo === 'aviso_manana', 'Check-in de 1 noche debe mostrar aviso ámbar No disponible mañana');
+  inpNochesCin49.value = '2';
+  const avCin2 = actualizarAvisoDisponibilidadMananaCin();
+  assert(avCin2 && avCin2.tipo === 'conflicto', 'Check-in de 2 noches debe elevar a conflicto de reserva');
+
+  // 49.3 Flujo completo en 2 pasos de Registro Grupal (Bus de 3 habitaciones: #01 3p, #03 2p, #41 2p)
+  guardarConfigTemporadaTarifas({ modo: 'normal' });
+  sesionActiva = null;
+  iniciarSesion(empRecep45, new Date());
+  fechaSeleccionada = fechaBase49;
+  FECHA_HOY = fechaBase49; // Simular check-in grupal en el día actual
+  document.getElementById = (id) => createMockElement();
+  assert.strictEqual(abrirModalRegistroGrupal(), true, 'Debe abrir modal de registro grupal');
+
+  // Paso 1: marcar con check #01 ($12/p), #03 (matrimonial c/ventana 2p=$25), #41 (económica $10/p)
+  assert.strictEqual(toggleSeleccionHabitacionGrupal(1, true), true);
+  assert.strictEqual(toggleSeleccionHabitacionGrupal(3, true), true);
+  assert.strictEqual(toggleSeleccionHabitacionGrupal(41, true), true);
+  assert.strictEqual(irPaso2RegistroGrupal(), true, 'Con 3 habitaciones seleccionadas debe avanzar al Paso 2');
+
+  // Paso 2: configurar distintas personas por habitación: #01 -> 3A, #03 -> 2A, #41 -> 1A+1N (2p)
+  cambiarPersonasHabGrupal(1, 'adultos', 2);  // 1 -> 3 adultos ($36)
+  cambiarPersonasHabGrupal(3, 'adultos', 1);  // 1 -> 2 adultos ($25)
+  cambiarPersonasHabGrupal(41, 'ninos', 1);   // 1A + 1N = 2 pers ($20)
+  // Total esperado 1 noche: $36 + $25 + $20 = $81.00
+
+  // Primero probar que si pone 2 noches, bloquea porque #03 está reservada mañana
+  const mockInputsGrp49 = {
+    'grp-cedula': Object.assign(createMockElement('input'), { value: '1710034065' }),
+    'grp-nombre': Object.assign(createMockElement('input'), { value: 'Carlos Organizador Bus' }),
+    'grp-telefono': Object.assign(createMockElement('input'), { value: '0991234567' }),
+    'grp-procedencia': Object.assign(createMockElement('input'), { value: 'Bus Turismo Quito' }),
+    'grp-obs': Object.assign(createMockElement('input'), { value: 'Delegación deportiva' }),
+    'grp-noches': Object.assign(createMockElement('input'), { value: '2' }),
+    'grp-hora-entrada': Object.assign(createMockElement('input'), { value: '14:00' }),
+    'grp-pagado-general': Object.assign(createMockElement('input'), { value: '162' }),
+    'grp-metodo-pago': Object.assign(createMockElement('select'), { value: 'Efectivo' }),
+    'grp-aseo-no': Object.assign(createMockElement('input'), { checked: false })
+  };
+  document.getElementById = (id) => mockInputsGrp49[id] || createMockElement();
+  assert.strictEqual(guardarRegistroGrupal(), null, 'Debe bloquear registro grupal de 2 noches cuando #03 tiene reserva mañana');
+
+  // Ahora 1 noche con pago parcial ($50 pagado, $31 débito) -> debe guardar las 3 habitaciones con exactitud al centavo
+  mockInputsGrp49['grp-noches'].value = '1';
+  mockInputsGrp49['grp-pagado-general'].value = '50';
+  const resGrp49 = guardarRegistroGrupal();
+  assert(resGrp49 && resGrp49.habitaciones.length === 3, 'Debe registrar las 3 habitaciones en bloque');
+  assert.strictEqual(resGrp49.totalGrupo, 81, 'Total oficial del grupo debe ser $36 + $25 + $20 = $81.00');
+  assert.strictEqual(resGrp49.pagadoGrupo, 50);
+  assert.strictEqual(resGrp49.debitoGrupo, 31);
+  assert.strictEqual(resGrp49.totalHuespedes, 7, 'Total huéspedes debe ser 3 + 2 + 2 = 7');
+
+  const h1Grp = habsHoy49.find(h => h.id === 1);
+  const h3Grp = habsHoy49.find(h => h.id === 3);
+  const h41Grp = habsHoy49.find(h => h.id === 41);
+  assert.strictEqual(h1Grp.huesped.nombre, 'Carlos Organizador Bus');
+  assert.strictEqual(h3Grp.huesped.nombre, 'Carlos Organizador Bus');
+  assert.strictEqual(h41Grp.huesped.nombre, 'Carlos Organizador Bus');
+  assert.strictEqual(h1Grp.numHuespedes, 3);
+  assert.strictEqual(h3Grp.numHuespedes, 2);
+  assert.strictEqual(h41Grp.adultos, 1);
+  assert.strictEqual(h41Grp.ninos, 1);
+  assert.strictEqual(h1Grp.esRegistroGrupal, true);
+  const sumaPagGrp = Math.round((h1Grp.pagado + h3Grp.pagado + h41Grp.pagado) * 100) / 100;
+  const sumaDebGrp = Math.round((h1Grp.debito + h3Grp.debito + h41Grp.debito) * 100) / 100;
+  assert.strictEqual(sumaPagGrp, 50, 'Suma distribuida de pagado en las 3 habitaciones debe ser exactamente $50.00');
+  assert.strictEqual(sumaDebGrp, 31, 'Suma distribuida de débito en las 3 habitaciones debe ser exactamente $31.00');
+  console.log('✓ Test 49: Registro Grupal en 2 pasos (bus/organizador + personas por habitación) y advertencia "No disponible mañana" verificados.');
+
+  // =========================================================================
+  // Test 50: Caja Física Única ($250 fijo) 100% diaria sin incongruencias entre fechas
+  //          + Botón Administración al lado de Bar (solo Administradora) con Resumen Diario en grande
+  // =========================================================================
+  // 50.1 Verificar día completamente vacío (ej. 2026-12-15) aunque sesionActiva tenga cobros previos de otro día:
+  //      Recaudado DEBE ser $0.00, Por Cobrar $0.00, Caja Física Única = $250.00 (CERO incongruencias!)
+  const fechaVacia50 = '2026-12-15';
+  delete registrosDiarios[fechaVacia50];
+  const resVacio50 = calcularResumenDiarioHotel(fechaVacia50);
+  assert.strictEqual(resVacio50.recaudadoTotalDia, 0, 'Día sin huéspedes ni ventas del bar debe reportar $0.00 recaudado');
+  assert.strictEqual(resVacio50.porCobrarDia, 0, 'Día vacío debe reportar $0.00 por cobrar');
+  assert.strictEqual(resVacio50.fondoTotal, 250, 'Fondo fijo único de la caja física debe ser exactamente $250.00');
+  assert.strictEqual(resVacio50.cajaFisicaTotal, 250, 'Caja física en un día sin movimientos debe ser exactamente $250.00');
+  assert.strictEqual(resVacio50.habitacionesRentadasUnicas, 0);
+  assert.strictEqual(resVacio50.totalHuespedes, 0);
+
+  // Verificar que los indicadores del header para esa fecha vacía muestran $0.00 recaudado y $250.00 en caja
+  const mockTopPag50 = createMockElement('strong');
+  const mockTopDeb50 = createMockElement('strong');
+  const mockCajaUnica50 = createMockElement('strong');
+  document.getElementById = (id) => ({
+    'top-pagado': mockTopPag50,
+    'top-debito': mockTopDeb50,
+    'hdr-caja-unica-total': mockCajaUnica50
+  })[id] || createMockElement();
+  actualizarIndicadoresCajaHeader(fechaVacia50);
+  assert.strictEqual(mockTopPag50.innerText, '$0.00', 'Header Recaudado en día vacío debe ser $0.00 (nunca arrastrar cobros de otro día)');
+  assert.strictEqual(mockTopDeb50.innerText, '$0.00');
+  assert.strictEqual(mockCajaUnica50.innerText, '$250.00', 'Header Caja Única en día vacío debe ser $250.00');
+
+  // 50.2 Verificar coherencia matemática exacta en el día del registro grupal (fechaBase49: $50 Hotel + $5 Bar = $55 recaudado, Caja Física = $305)
+  ventasBar.unshift({
+    id: 995001,
+    fecha: fechaBase49,
+    hora: '15:00',
+    productoNombre: 'Cola Personal',
+    cantidad: 2,
+    precioUnitario: 2.50,
+    total: 5.00,
+    destino: 'Venta en Barra',
+    estadoPago: 'pagado',
+    metodoPago: 'Efectivo',
+    registradoPor: empRecep45.nombre
+  });
+  const resDia50 = calcularResumenDiarioHotel(fechaBase49);
+  assert.strictEqual(resDia50.habitacionesRentadasUnicas, 3, 'Debe contar 3 habitaciones rentadas ese día');
+  assert.strictEqual(resDia50.totalHuespedes, 7, 'Debe contar 7 huéspedes ese día');
+  assert.strictEqual(resDia50.hospedajeCobradoTotal, 50, 'Hospedaje cobrado del día debe ser $50.00');
+  assert.strictEqual(resDia50.barCobradoTotal, 5, 'Bar cobrado del día debe ser $5.00');
+  assert.strictEqual(resDia50.recaudadoTotalDia, 55, 'Total recaudado diario debe ser exactamente $55.00');
+  assert.strictEqual(resDia50.porCobrarDia, 31, 'Por cobrar del día debe ser exactamente $31.00');
+  assert.strictEqual(resDia50.cajaFisicaTotal, 305, 'Caja física única ($250 fijo + $55 efectivo) debe ser $305.00');
+  assert.strictEqual(resDia50.disponibleRetiroTotal, 55, 'Disponible para retiro de administradora (dejando $250 fijos) debe ser $55.00');
+
+  // 50.3 Rotación automática diaria de sesionActiva al cambiar de día (ej. 2026-12-10 -> 2026-12-11)
+  sesionActiva.fechaOperativa = fechaBase49;
+  const rotoDia50 = asegurarSesionActivaDelDiaActual(fechaManana49);
+  assert.strictEqual(rotoDia50, true, 'Al cambiar de día debe rotar automáticamente sesionActiva');
+  assert.strictEqual(sesionActiva.totalPagado, 0, 'Al iniciar nuevo día sesionActiva.totalPagado debe arrancar en $0.00');
+  assert.strictEqual(sesionActiva.recaudadoEfectivoHospedaje, 0);
+  assert.strictEqual(sesionActiva.recaudadoEfectivoBar, 0);
+
+  // 50.4 Botón Administración al lado de Bar (SOLO para Administradora) y vista completa en pantalla grande
+  const ftHtml50 = fs.readFileSync(path.resolve(__dirname, '../views/layout/filter-toolbar.html'), 'utf8');
+  const wsHtml50 = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
+  const posBar50 = ftHtml50.indexOf('id="btn-vista-bar"');
+  const posAdm50 = ftHtml50.indexOf('id="btn-vista-admin"');
+  assert(posBar50 > -1 && posAdm50 > posBar50, 'Botón Administración debe ubicarse justo al lado del botón Bar');
+  assert(!headerHtml46.includes('id="btn-admin-header"'), 'No debe haber botón Administración duplicado en el header');
+  assert(wsHtml50.includes('id="contenedor-vista-admin"') && wsHtml50.includes('id="admin-content-diario"') && wsHtml50.includes('id="tbody-admdia-habitaciones"'), 'Vista Administración en grande debe incluir Resumen Diario, Habitaciones Rentadas, Stock Bar, Horarios y Empleados');
+
+  // Solo Administradora puede entrar a vista 'admin'; recepcionista es redirigido a 'rack'
+  iniciarSesion(empRecep45, new Date());
+  document.getElementById = (id) => createMockElement();
+  cambiarModoVista('admin');
+  assert.strictEqual(modoVistaActual, 'rack', 'Recepcionista no puede activar la vista Administración');
+
+  iniciarSesion(empAdmin45, new Date());
+  const mockTbodyHabsAdm50 = createMockElement('tbody');
+  const mockTbodyBarAdm50 = createMockElement('tbody');
+  const mockTbodyHistAdm50 = createMockElement('tbody');
+  document.getElementById = (id) => ({
+    'tbody-admdia-habitaciones': mockTbodyHabsAdm50,
+    'tbody-admdia-bar': mockTbodyBarAdm50,
+    'tbody-admdia-historial': mockTbodyHistAdm50
+  })[id] || createMockElement();
+  fechaSeleccionada = fechaBase49;
+  cambiarModoVista('admin');
+  assert.strictEqual(modoVistaActual, 'admin', 'Administradora sí puede abrir la vista completa Administración');
+  assert(mockTbodyHabsAdm50.innerHTML.includes('Carlos Organizador Bus'), 'Resumen Diario debe listar las habitaciones rentadas y el titular del día');
+  assert(mockTbodyBarAdm50.innerHTML.includes('Cola Personal'), 'Resumen Diario debe listar las ventas del Bar del día');
+  assert(mockTbodyHistAdm50.innerHTML.includes(fechaBase49), 'Historial Diario debe incluir el registro del día consultado');
+
+  // Limpiar datos de prueba temporales
+  delete registrosDiarios[fechaBase49];
+  delete registrosDiarios[fechaManana49];
+  ventasBar = ventasBar.filter(v => v.id !== 995001);
+  FECHA_HOY = obtenerFechaLocalISO(new Date());
+  fechaSeleccionada = FECHA_HOY;
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 50: Caja Física Única ($250 fijo), contabilidad 100% diaria sin incongruencias y vista Administración completa al lado de Bar verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (48/48) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (50/50) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });
