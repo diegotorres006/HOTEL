@@ -617,13 +617,21 @@ async function procesarBusquedaCedulaGrupal(cedulaRaw) {
 
   if (cedula !== _grpUltimaCedula) {
     _grpUltimaCedula = '';
+    ['grp-nombre', 'grp-telefono', 'grp-procedencia'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    const elGrpProcReset = document.getElementById('grp-procedencia');
+    if (elGrpProcReset) elGrpProcReset.title = '';
   }
   if (cedula.length < 10) return;
   _grpUltimaCedula = cedula;
 
-  const c = (typeof baseHistoricaHuespedes !== 'undefined' && Array.isArray(baseHistoricaHuespedes))
-    ? baseHistoricaHuespedes.find(x => String(x.cedula || '').trim() === cedula)
-    : null;
+  const c = typeof buscarClienteMasRecienteEnBD === 'function'
+    ? buscarClienteMasRecienteEnBD(cedula)
+    : ((typeof baseHistoricaHuespedes !== 'undefined' && Array.isArray(baseHistoricaHuespedes))
+        ? baseHistoricaHuespedes.find(x => String(x.cedula || '').trim() === cedula)
+        : null);
 
   if (c) {
     if (c.esListaNegra && alertaLN) {
@@ -638,10 +646,18 @@ async function procesarBusquedaCedulaGrupal(cedulaRaw) {
         : 'absolute right-2 top-7 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700';
       badge.classList.remove('hidden');
     }
+    const procRecienteGrp = typeof obtenerProcedenciaMasRecienteHuesped === 'function'
+      ? obtenerProcedenciaMasRecienteHuesped(c)
+      : (c.procedencia || c.direccion || '');
+    const procsPrevGrp = typeof obtenerProcedenciasAnterioresHuesped === 'function'
+      ? obtenerProcedenciasAnterioresHuesped(c, procRecienteGrp)
+      : [];
     if (document.getElementById('grp-nombre')) document.getElementById('grp-nombre').value = c.nombre || '';
     if (document.getElementById('grp-telefono')) document.getElementById('grp-telefono').value = c.telefono || c.telFactura || '';
-    if (document.getElementById('grp-procedencia') && !document.getElementById('grp-procedencia').value) {
-      document.getElementById('grp-procedencia').value = c.procedencia || c.direccion || '';
+    const elGrpProc = document.getElementById('grp-procedencia');
+    if (elGrpProc) {
+      elGrpProc.value = procRecienteGrp;
+      elGrpProc.title = procsPrevGrp.length > 0 ? ('Historial anterior: ' + procsPrevGrp.join(', ')) : '';
     }
     return;
   }
@@ -658,8 +674,8 @@ async function procesarBusquedaCedulaGrupal(cedulaRaw) {
       if (resApi && resApi.nombres) {
         if (document.getElementById('grp-nombre')) document.getElementById('grp-nombre').value = resApi.nombres;
         if (document.getElementById('grp-telefono') && resApi.telefono) document.getElementById('grp-telefono').value = resApi.telefono;
-        if (document.getElementById('grp-procedencia') && resApi.direccion && !document.getElementById('grp-procedencia').value) {
-          document.getElementById('grp-procedencia').value = resApi.direccion;
+        if (document.getElementById('grp-procedencia') && (resApi.procedencia || resApi.direccion) && !document.getElementById('grp-procedencia').value) {
+          document.getElementById('grp-procedencia').value = resApi.procedencia || resApi.direccion;
         }
         if (badge) {
           badge.innerText = 'ENCONTRADO';

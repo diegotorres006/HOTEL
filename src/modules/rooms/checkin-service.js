@@ -514,10 +514,15 @@ function procesarBusquedaCedula(cedula) {
   const alertaLN = document.getElementById('alerta-lista-negra');
   const notifFrec = document.getElementById('notif-cliente-frecuente');
   const btnConf = document.getElementById('btn-confirmar-ingreso');
+  const elProcHist = document.getElementById('cin-procedencia-historial');
 
   alertaLN.classList.add('hidden');
   notifFrec.classList.add('hidden');
   badge.classList.add('hidden');
+  if (elProcHist) {
+    elProcHist.innerText = '';
+    elProcHist.classList.add('hidden');
+  }
   btnConf.disabled = false;
   btnConf.className = 'bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md';
   btnConf.innerText = fechaSeleccionada > FECHA_HOY ? 'CONFIRMAR RESERVA' : 'REGISTRAR';
@@ -533,7 +538,9 @@ function procesarBusquedaCedula(cedula) {
 
   if (cedula.length < 10) return;
   window._ultimaCedulaCheckin = cedula;
-  const c = baseHistoricaHuespedes.find(x => x.cedula === cedula);
+  const c = typeof buscarClienteMasRecienteEnBD === 'function'
+    ? buscarClienteMasRecienteEnBD(cedula)
+    : baseHistoricaHuespedes.find(x => String(x?.cedula || '').trim() === cedula);
   if (!c) {
     badge.innerText = 'CONSULTANDO SRI / D2FAC...';
     badge.classList.remove('hidden');
@@ -541,15 +548,29 @@ function procesarBusquedaCedula(cedula) {
     consultarCedulaEnD2FacParaCheckin(cedula);
     return;
   }
+
+  const procActual = typeof obtenerProcedenciaMasRecienteHuesped === 'function'
+    ? obtenerProcedenciaMasRecienteHuesped(c)
+    : (c.procedencia || c.direccion || '');
+  const procsPrevias = typeof obtenerProcedenciasAnterioresHuesped === 'function'
+    ? obtenerProcedenciasAnterioresHuesped(c, procActual)
+    : [];
+
+  if (elProcHist && procsPrevias.length > 0) {
+    elProcHist.innerText = 'Historial anterior: ' + procsPrevias.join(', ');
+    elProcHist.title = 'Procedencias anteriores registradas: ' + procsPrevias.join(' → ');
+    elProcHist.classList.remove('hidden');
+  }
+
   if (c.esListaNegra) {
     badge.innerText = 'RESTRINGIDO';
     badge.classList.remove('hidden');
     badge.className = 'absolute right-3 top-2.5 text-[10px] font-bold px-2 py-0.5 rounded bg-red-700 text-white';
     document.getElementById('lista-negra-motivo').innerText = c.motivoListaNegra;
     alertaLN.classList.remove('hidden');
-    document.getElementById('cin-nombre').value = c.nombre;
-    document.getElementById('cin-procedencia').value = c.procedencia;
-    document.getElementById('cin-telefono').value = c.telefono;
+    document.getElementById('cin-nombre').value = c.nombre || '';
+    document.getElementById('cin-procedencia').value = procActual;
+    document.getElementById('cin-telefono').value = c.telefono || c.telFactura || '';
     btnConf.className = 'bg-red-800 hover:bg-red-700 text-white font-semibold px-6 py-2 rounded-lg transition text-xs shadow-xs';
     btnConf.innerText = 'Autorizar Ingreso Bajo Responsabilidad';
     return;
@@ -561,7 +582,7 @@ function procesarBusquedaCedula(cedula) {
   badge.classList.remove('hidden');
   badge.className = 'absolute right-3 top-2.5 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700';
   document.getElementById('cin-nombre').value = c.nombre || '';
-  document.getElementById('cin-procedencia').value = c.procedencia || c.direccion || '';
+  document.getElementById('cin-procedencia').value = procActual;
   document.getElementById('cin-telefono').value = c.telefono || c.telFactura || '';
   if (c.observaciones && document.getElementById('cin-obs')) {
     document.getElementById('cin-obs').value = c.observaciones;
@@ -573,11 +594,16 @@ function procesarBusquedaCedula(cedula) {
     if (document.getElementById('cin-ruc')) document.getElementById('cin-ruc').value = c.ruc || c.cedula || '';
     if (document.getElementById('cin-razon')) document.getElementById('cin-razon').value = c.razonSocial || c.nombre || '';
     if (document.getElementById('cin-correo')) document.getElementById('cin-correo').value = c.correo || '';
-    if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = c.direccion || c.procedencia || 'CUENCA';
+    const dirFacPrev = String(c.direccion || '').trim();
+    const dirEsProcAnt = dirFacPrev && procsPrevias.some(p => p.toLowerCase() === dirFacPrev.toLowerCase());
+    if (document.getElementById('cin-direccion')) {
+      document.getElementById('cin-direccion').value = (dirFacPrev && !dirEsProcAnt) ? dirFacPrev : (procActual || dirFacPrev || 'CUENCA');
+    }
     if (document.getElementById('cin-tel-factura')) document.getElementById('cin-tel-factura').value = c.telFactura || c.telefono || '';
   }
   const extrasFrec = [];
   if (c.telefono || c.telFactura) extrasFrec.push('Tel: ' + (c.telefono || c.telFactura));
+  if (procsPrevias.length > 0) extrasFrec.push('Procedencias previas: ' + procsPrevias.join(', '));
   if (c.placa) extrasFrec.push('Placa previa: ' + c.placa);
   if (c.ultimaHabitacion) extrasFrec.push('Última Hab: #' + c.ultimaHabitacion);
   const detalleExtras = extrasFrec.length > 0 ? ' · ' + extrasFrec.join(' · ') : '';
@@ -600,22 +626,32 @@ function guardarOActualizarClienteEnBD(datos) {
   const ci = String(datos?.cedula || '').trim();
   if (!ci) return null;
 
-  const agregarUnico = (arr, val) => {
+  const agregarHistorialReciente = (arr, valorPrevio, valorNuevo, maxItems = 100, maxLen = 300) => {
+    if (typeof registrarValorEnHistorialReciente === 'function') {
+      return registrarValorEnHistorialReciente(arr, valorPrevio, valorNuevo, maxItems, maxLen);
+    }
     const lista = Array.isArray(arr) ? [...arr] : [];
-    const limpio = String(val || '').trim();
-    if (limpio && !lista.includes(limpio)) lista.push(limpio);
+    const prev = String(valorPrevio || '').trim();
+    const nuevo = String(valorNuevo || '').trim();
+    if (prev && !lista.some(x => String(x).toLowerCase() === prev.toLowerCase())) lista.push(prev);
+    if (nuevo) {
+      const idx = lista.findIndex(x => String(x).toLowerCase() === nuevo.toLowerCase());
+      if (idx >= 0) lista.splice(idx, 1);
+      lista.push(nuevo);
+    }
     return lista;
   };
 
   const ahoraISO = new Date().toISOString();
   const fechaVisita = datos.fechaIngreso || fechaSeleccionada || FECHA_HOY;
-  const telLimpio = String(datos.telefono || '').trim();
-  const procLimpia = String(datos.procedencia || '').trim();
-  const correoLimpio = String(datos.correo || '').trim();
-  const dirLimpia = String(datos.direccion || '').trim();
-  const telFacLimpio = String(datos.telFactura || '').trim();
-  const placaLimpia = String(datos.placa || '').trim().toUpperCase();
-  const obsLimpia = String(datos.observaciones || '').trim();
+  const telLimpio = String(datos.telefono || '').trim().slice(0, 60);
+  const procLimpia = String(datos.procedencia || '').trim().slice(0, 300);
+  const correoLimpio = String(datos.correo || '').trim().slice(0, 254);
+  const dirLimpia = String(datos.direccion || '').trim().slice(0, 300);
+  const telFacLimpio = String(datos.telFactura || '').trim().slice(0, 60);
+  const placaLimpia = String(datos.placa || '').trim().toUpperCase().slice(0, 30);
+  const obsLimpia = String(datos.observaciones || '').trim().slice(0, 1000);
+  const habNumLimpia = String(datos.habitacionNumero || '').trim().slice(0, 20);
 
   const registroEstadia = {
     fechaIngreso: fechaVisita,
@@ -623,8 +659,9 @@ function guardarOActualizarClienteEnBD(datos) {
     horaEntrada: datos.horaEntrada || '',
     horaPago: datos.horaPago || '',
     horaSalida: datos.horaSalida || '',
-    habitacion: String(datos.habitacionNumero || ''),
+    habitacion: habNumLimpia,
     tipoHabitacion: datos.tipoHabitacion || '',
+    procedencia: procLimpia,
     noches: Number(datos.noches || 1),
     adultos: Number(datos.adultos ?? 1),
     ninos: Number(datos.ninos ?? 0),
@@ -646,7 +683,27 @@ function guardarOActualizarClienteEnBD(datos) {
     registradoEn: ahoraISO
   };
 
-  let cliente = baseHistoricaHuespedes.find(c => String(c.cedula || '').trim() === ci);
+  // Consolidar posibles duplicados históricos por cédula para que nunca sombreen al registro más reciente
+  const indicesCoincidentes = [];
+  for (let i = 0; i < baseHistoricaHuespedes.length; i++) {
+    if (String(baseHistoricaHuespedes[i]?.cedula || '').trim() === ci) {
+      indicesCoincidentes.push(i);
+    }
+  }
+  let cliente = null;
+  if (indicesCoincidentes.length === 1) {
+    cliente = baseHistoricaHuespedes[indicesCoincidentes[0]];
+  } else if (indicesCoincidentes.length > 1) {
+    const combinados = indicesCoincidentes.map(idx => baseHistoricaHuespedes[idx]);
+    cliente = typeof fusionarPerfilesHuespedPorCedula === 'function'
+      ? combinados.reduce((acc, cur) => fusionarPerfilesHuespedPorCedula(acc, cur))
+      : combinados[combinados.length - 1];
+    baseHistoricaHuespedes[indicesCoincidentes[0]] = cliente;
+    for (let k = indicesCoincidentes.length - 1; k >= 1; k--) {
+      baseHistoricaHuespedes.splice(indicesCoincidentes[k], 1);
+    }
+  }
+
   if (!cliente) {
     cliente = {
       cedula: ci,
@@ -670,7 +727,7 @@ function guardarOActualizarClienteEnBD(datos) {
       preferenciaNoAseo: Boolean(datos.noAseo),
       primeraFechaVisita: fechaVisita,
       ultimaFechaVisita: fechaVisita,
-      ultimaHabitacion: String(datos.habitacionNumero || ''),
+      ultimaHabitacion: habNumLimpia,
       ultimoTipoHabitacion: datos.tipoHabitacion || '',
       ultimaTarifa: Number(datos.tarifa || 0),
       ultimosAdultos: Number(datos.adultos ?? 1),
@@ -684,22 +741,35 @@ function guardarOActualizarClienteEnBD(datos) {
       esListaNegra: false,
       historialEstadias: [registroEstadia],
       creadoEn: ahoraISO,
-      actualizadoEn: ahoraISO
+      actualizadoEn: ahoraISO,
+      ultimaActualizacion: ahoraISO
     };
     baseHistoricaHuespedes.push(cliente);
   } else {
+    const procAnterior = String(cliente.procedencia || '').trim();
+    const telAnterior = String(cliente.telefono || '').trim();
+    const correoAnterior = String(cliente.correo || '').trim();
+    const placaAnterior = String(cliente.placa || '').trim();
+
     if (datos.nombre) cliente.nombre = datos.nombre;
     if (procLimpia) {
+      cliente.procedenciasHistorial = agregarHistorialReciente(cliente.procedenciasHistorial, procAnterior, procLimpia, 100, 300);
       cliente.procedencia = procLimpia;
-      cliente.procedenciasHistorial = agregarUnico(cliente.procedenciasHistorial, procLimpia);
+      // Si no se ingresó una dirección fiscal aparte y la dirección previa era la ciudad anterior (o vacía), actualizarla con la procedencia vigente
+      if (!dirLimpia) {
+        const dirActual = String(cliente.direccion || '').trim();
+        if (!dirActual || (procAnterior && dirActual.toLowerCase() === procAnterior.toLowerCase())) {
+          cliente.direccion = procLimpia;
+        }
+      }
     }
     if (telLimpio) {
+      cliente.telefonosHistorial = agregarHistorialReciente(cliente.telefonosHistorial, telAnterior, telLimpio, 100, 60);
       cliente.telefono = telLimpio;
-      cliente.telefonosHistorial = agregarUnico(cliente.telefonosHistorial, telLimpio);
     }
     if (correoLimpio) {
+      cliente.correosHistorial = agregarHistorialReciente(cliente.correosHistorial, correoAnterior, correoLimpio, 100, 254);
       cliente.correo = correoLimpio;
-      cliente.correosHistorial = agregarUnico(cliente.correosHistorial, correoLimpio);
     }
     if (dirLimpia) cliente.direccion = dirLimpia;
     if (telFacLimpio) cliente.telFactura = telFacLimpio;
@@ -710,8 +780,8 @@ function guardarOActualizarClienteEnBD(datos) {
     }
     cliente.vieneConCarro = Boolean(datos.vieneConCarro);
     if (placaLimpia) {
+      cliente.placasRegistradas = agregarHistorialReciente(cliente.placasRegistradas, placaAnterior, placaLimpia, 50, 30);
       cliente.placa = placaLimpia;
-      cliente.placasRegistradas = agregarUnico(cliente.placasRegistradas, placaLimpia);
     }
     if (obsLimpia) {
       cliente.observaciones = obsLimpia;
@@ -724,7 +794,7 @@ function guardarOActualizarClienteEnBD(datos) {
     cliente.preferenciaNoAseo = Boolean(datos.noAseo);
     if (!cliente.primeraFechaVisita) cliente.primeraFechaVisita = fechaVisita;
     cliente.ultimaFechaVisita = fechaVisita;
-    if (datos.habitacionNumero) cliente.ultimaHabitacion = String(datos.habitacionNumero);
+    if (habNumLimpia) cliente.ultimaHabitacion = habNumLimpia;
     if (datos.tipoHabitacion) cliente.ultimoTipoHabitacion = datos.tipoHabitacion;
     cliente.ultimaTarifa = Number(datos.tarifa || cliente.ultimaTarifa || 0);
     cliente.ultimosAdultos = Number(datos.adultos ?? 1);
@@ -738,6 +808,7 @@ function guardarOActualizarClienteEnBD(datos) {
     if (!Array.isArray(cliente.historialEstadias)) cliente.historialEstadias = [];
     cliente.historialEstadias.push(registroEstadia);
     cliente.actualizadoEn = ahoraISO;
+    cliente.ultimaActualizacion = ahoraISO;
   }
 
   guardarStorage('huespedes_db', baseHistoricaHuespedes, true);
@@ -818,7 +889,9 @@ function registrarCheckoutEnClienteBD(hab, est) {
       ...detalleCheckout
     });
   }
-  cliente.actualizadoEn = new Date().toISOString();
+  const ahoraOutISO = new Date().toISOString();
+  cliente.actualizadoEn = ahoraOutISO;
+  cliente.ultimaActualizacion = ahoraOutISO;
   guardarStorage('huespedes_db', baseHistoricaHuespedes, true);
   return cliente;
 }
@@ -887,6 +960,11 @@ function limpiarCamposModalCheckin() {
   toggleCampoPlacaCin(false);
   if (document.getElementById('cin-direccion')) document.getElementById('cin-direccion').value = 'CUENCA';
   if (document.getElementById('cin-estado-busqueda-d2fac')) document.getElementById('cin-estado-busqueda-d2fac').innerText = '';
+  const elProcHistReset = document.getElementById('cin-procedencia-historial');
+  if (elProcHistReset) {
+    elProcHistReset.innerText = '';
+    elProcHistReset.classList.add('hidden');
+  }
   seleccionarModoFacturaCin('ninguna');
 }
 
@@ -1121,8 +1199,8 @@ async function guardarRegistro() {
   habTarget.huesped = {
     nombre: nom,
     cedula: ci,
-    procedencia: document.getElementById('cin-procedencia').value,
-    telefono: document.getElementById('cin-telefono').value,
+    procedencia: (document.getElementById('cin-procedencia')?.value || '').trim(),
+    telefono: (document.getElementById('cin-telefono')?.value || '').trim(),
     obs: obsTexto,
     placa: placa
   };

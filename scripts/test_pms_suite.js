@@ -3294,9 +3294,138 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 51: Reportar Salida oculto para Administradora + Pestaña Resumen con Día/Semana/Mes/Año consolidado verificados.');
 
+  // =========================================================================
+  // Test 52: Procedencia más reciente en pantalla + historial acumulativo sin borrar anteriores
+  //          + consolidación de duplicados, hidratación local/nube y reconciliación desde registrosDiarios
+  // =========================================================================
+  const ced52 = '0109080706';
+  baseHistoricaHuespedes = baseHistoricaHuespedes.filter(x => String(x?.cedula || '').trim() !== ced52);
+
+  // 52.1 Registro legado inicial (tipo D2Fac/SRI) con procedencia Guayaquil y sin procedenciasHistorial
+  baseHistoricaHuespedes.push({
+    cedula: ced52,
+    nombre: 'Juan Diego Pruebas',
+    procedencia: 'Guayaquil',
+    direccion: 'Guayaquil',
+    telefono: '0991112233',
+    visitasPrevias: 0,
+    creadoEn: '2026-11-20T10:00:00.000Z',
+    ultimaActualizacion: '2026-11-20T10:00:00.000Z'
+  });
+
+  // 52.2 El huésped se registra cambiando procedencia a Cuenca (sin factura): debe guardar Cuenca como actual SIN borrar Guayaquil
+  const cli52Cuenca = guardarOActualizarClienteEnBD({
+    cedula: ced52,
+    nombre: 'Juan Diego Pruebas',
+    procedencia: 'Cuenca',
+    telefono: '0991112233',
+    modoFactura: 'ninguna',
+    direccion: '',
+    fechaIngreso: '2026-11-23',
+    habitacionNumero: '05',
+    noches: 1,
+    tarifa: 20,
+    pagado: 20,
+    debito: 0,
+    operador: 'Juan Diego'
+  });
+  assert.strictEqual(cli52Cuenca.procedencia, 'Cuenca', 'La procedencia activa debe actualizarse a Cuenca');
+  assert.strictEqual(cli52Cuenca.direccion, 'Cuenca', 'La dirección heredada de Guayaquil debe actualizarse a Cuenca si no hubo dirección fiscal aparte');
+  assert.deepStrictEqual(cli52Cuenca.procedenciasHistorial, ['Guayaquil', 'Cuenca'], 'Debe conservar Guayaquil en el historial y poner Cuenca como más reciente');
+  assert.strictEqual(cli52Cuenca.historialEstadias[0].procedencia, 'Cuenca', 'Cada estadía debe guardar su procedencia');
+
+  // 52.3 Al volver a ingresar la cédula en Check-in y en Registro Grupal debe salir Cuenca en pantalla y Guayaquil como historial previo
+  const mocks52 = {};
+  ['cin-cedula-badge', 'alerta-lista-negra', 'notif-cliente-frecuente', 'btn-confirmar-ingreso', 'cin-nombre', 'cin-procedencia', 'cin-procedencia-historial', 'cin-telefono', 'cin-obs', 'cin-placa', 'cin-ruc', 'cin-razon', 'cin-correo', 'cin-direccion', 'cin-tel-factura', 'frecuente-detalle', 'grp-cedula-badge', 'grp-alerta-lista-negra', 'grp-nombre', 'grp-telefono', 'grp-procedencia', 'det-hab-num', 'det-hab-tipo', 'det-hab-estado', 'det-huesped-nombre', 'det-huesped-ci', 'det-huesped-proc', 'det-huesped-tel', 'det-personas-desc', 'det-vehiculo-placa', 'det-observaciones', 'det-registrado-por', 'det-turno-registro', 'det-hora-registro', 'det-fecha-salida', 'det-hora-salida', 'det-pagado', 'det-debito', 'det-dotacion', 'det-aviso-pasado-bloqueado', 'det-aviso-reserva-futura', 'det-alerta-12pm']
+    .forEach(id => { mocks52[id] = makeClassToggle(['hidden']); });
+  document.getElementById = (id) => mocks52[id] || createMockElement();
+
+  window._ultimaCedulaCheckin = '';
+  procesarBusquedaCedula(ced52);
+  assert.strictEqual(mocks52['cin-procedencia'].value, 'Cuenca', 'Check-in debe mostrar la procedencia más reciente (Cuenca)');
+  assert(!mocks52['cin-procedencia-historial'].classList.contains('hidden') && mocks52['cin-procedencia-historial'].innerText.includes('Guayaquil'), 'Debe mostrar Guayaquil en el historial previo bajo Procedencia');
+  assert(mocks52['frecuente-detalle'].innerText.includes('Guayaquil'), 'Banner de cliente registrado debe mencionar procedencias previas');
+
+  const hitBD52 = buscarClienteEnBDPropiaHotelNorte(ced52);
+  assert.strictEqual(hitBD52.procedencia, 'Cuenca');
+  assert.strictEqual(hitBD52.direccion, 'Cuenca', 'Búsqueda BD propia/D2Fac NO debe devolver dirección obsoleta Guayaquil');
+
+  await procesarBusquedaCedulaGrupal(ced52);
+  assert.strictEqual(mocks52['grp-procedencia'].value, 'Cuenca', 'Registro grupal también debe cargar la procedencia más reciente (Cuenca)');
+
+  // 52.4 Nuevo viaje a Quito y luego regreso a Guayaquil: Cuenca y Quito NO se borran y Guayaquil pasa a ser la más reciente
+  guardarOActualizarClienteEnBD({
+    cedula: ced52,
+    nombre: 'Juan Diego Pruebas',
+    procedencia: 'Quito',
+    telefono: '0991112233',
+    fechaIngreso: '2026-11-24',
+    habitacionNumero: '08',
+    noches: 1,
+    tarifa: 20,
+    pagado: 20,
+    debito: 0,
+    operador: 'Juan Diego'
+  });
+  const cli52Regreso = guardarOActualizarClienteEnBD({
+    cedula: ced52,
+    nombre: 'Juan Diego Pruebas',
+    procedencia: 'Guayaquil',
+    telefono: '0991112233',
+    fechaIngreso: '2026-11-25',
+    habitacionNumero: '09',
+    noches: 1,
+    tarifa: 20,
+    pagado: 20,
+    debito: 0,
+    operador: 'Juan Diego'
+  });
+  assert.strictEqual(cli52Regreso.procedencia, 'Guayaquil', 'La más reciente ahora debe ser Guayaquil');
+  assert.deepStrictEqual(cli52Regreso.procedenciasHistorial, ['Cuenca', 'Quito', 'Guayaquil'], 'Cuenca y Quito deben permanecer intactas en el historial y Guayaquil quedar al final como más reciente');
+
+  window._ultimaCedulaCheckin = '';
+  procesarBusquedaCedula(ced52);
+  assert.strictEqual(mocks52['cin-procedencia'].value, 'Guayaquil', 'En pantalla debe mostrarse Guayaquil como más reciente');
+  assert(mocks52['cin-procedencia-historial'].innerText.includes('Cuenca') && mocks52['cin-procedencia-historial'].innerText.includes('Quito'), 'Historial anterior debe conservar Cuenca y Quito');
+
+  // Verificar visualización en Detalle de Habitación y exportación CSV
+  abrirModalDetalle({
+    numero: '09', estado: 'ocupada', noches: 1, fechaIngreso: '2026-11-25', fechaSalida: '2026-11-26',
+    adultos: 1, ninos: 0, pagado: 20, debito: 0, controles: 1, toallas: 1,
+    huesped: { nombre: 'Juan Diego Pruebas', cedula: ced52, procedencia: 'Guayaquil', telefono: '0991112233' }
+  }, 'hoy');
+  assert(mocks52['det-huesped-proc'].innerText.includes('Guayaquil') && mocks52['det-huesped-proc'].innerText.includes('Cuenca'), 'Detalle de habitación debe mostrar procedencia actual y anteriores');
+
+  const csv52 = construirCSVExportacionClientes();
+  assert(csv52.includes('Historial Procedencias') && csv52.includes('Cuenca / Quito / Guayaquil'), 'Exportación CSV de clientes debe incluir el historial de procedencias');
+
+  // 52.5 Fusión nube (viejo: Guayaquil) vs local (nuevo: Cuenca) en Modo Pruebas / hidratación: gana el más reciente y conserva historial completo
+  const fusionLista52 = fusionarListaHuespedesRemotaYLocal(
+    [{ cedula: ced52, nombre: 'Juan Diego Pruebas', procedencia: 'Guayaquil', direccion: 'Guayaquil', actualizadoEn: '2026-11-20T10:00:00.000Z' }],
+    [{ cedula: ced52, nombre: 'Juan Diego Pruebas', procedencia: 'Cuenca', procedenciasHistorial: ['Guayaquil', 'Cuenca'], direccion: 'Cuenca', actualizadoEn: '2026-11-25T13:00:00.000Z' }]
+  );
+  assert.strictEqual(fusionLista52.length, 1, 'Fusión remota+local debe deduplicar por cédula');
+  assert.strictEqual(fusionLista52[0].procedencia, 'Cuenca', 'Debe prevalecer el cambio más reciente (Cuenca) sobre la copia vieja de la nube (Guayaquil)');
+  assert.deepStrictEqual(fusionLista52[0].procedenciasHistorial, ['Guayaquil', 'Cuenca'], 'Debe conservar el historial completo tras fusionar');
+
+  // 52.6 Reconciliación desde registrosDiarios cuando una estadía más reciente ya registró Cuenca
+  const listaRec52 = [{ cedula: ced52, nombre: 'Juan Diego Pruebas', procedencia: 'Guayaquil', direccion: 'Guayaquil', ultimaFechaVisita: '2026-11-20' }];
+  const regRec52 = {
+    '2026-11-24': [{ numero: '05', fechaIngreso: '2026-11-24', horaEntrada: '15:00', huesped: { cedula: ced52, nombre: 'Juan Diego Pruebas', procedencia: 'Cuenca' } }]
+  };
+  const cambioRec52 = reconciliarProcedenciasDesdeRegistrosDiarios(listaRec52, regRec52);
+  assert.strictEqual(cambioRec52, true);
+  assert.strictEqual(listaRec52[0].procedencia, 'Cuenca', 'Reconciliación debe tomar Cuenca de la estadía más reciente');
+  assert.deepStrictEqual(listaRec52[0].procedenciasHistorial, ['Guayaquil', 'Cuenca'], 'Reconciliación no debe eliminar Guayaquil');
+
+  // Limpieza temporal Test 52
+  baseHistoricaHuespedes = baseHistoricaHuespedes.filter(x => String(x?.cedula || '').trim() !== ced52);
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 52: Procedencia más reciente en pantalla, historial acumulativo sin borrado, fusión nube/local y reconciliación verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (51/51) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (52/52) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

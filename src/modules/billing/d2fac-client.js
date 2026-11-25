@@ -9,8 +9,20 @@ function buscarClienteEnBDPropiaHotelNorte(identificacion) {
   if (idClean.length < 10) return null;
   if (typeof baseHistoricaHuespedes === 'undefined' || !Array.isArray(baseHistoricaHuespedes)) return null;
 
-  const exactCed = baseHistoricaHuespedes.find(c => String(c?.cedula || '').trim() === idClean);
-  const exactReg = exactCed || baseHistoricaHuespedes.find(c => String(c?.ruc || '').trim() === idClean);
+  const exactCed = typeof buscarClienteMasRecienteEnBD === 'function'
+    ? buscarClienteMasRecienteEnBD(idClean)
+    : baseHistoricaHuespedes.find(c => String(c?.cedula || '').trim() === idClean);
+  let exactReg = exactCed;
+  if (!exactReg) {
+    const porRuc = baseHistoricaHuespedes.filter(c => String(c?.ruc || '').trim() === idClean);
+    if (porRuc.length === 1) {
+      exactReg = porRuc[0];
+    } else if (porRuc.length > 1) {
+      exactReg = typeof fusionarPerfilesHuespedPorCedula === 'function'
+        ? porRuc.reduce((acc, cur) => fusionarPerfilesHuespedPorCedula(acc, cur))
+        : porRuc[porRuc.length - 1];
+    }
+  }
   if (!exactReg) return null;
 
   const esMatchEmpresaRuc = idClean.length === 13 && String(exactReg.ruc || '').trim() === idClean;
@@ -20,10 +32,23 @@ function buscarClienteEnBDPropiaHotelNorte(identificacion) {
 
   if (!nombreResuelto) return null;
 
+  const procReciente = typeof obtenerProcedenciaMasRecienteHuesped === 'function'
+    ? obtenerProcedenciaMasRecienteHuesped(exactReg)
+    : String(exactReg.procedencia || '').trim();
+  const procsPrevias = typeof obtenerProcedenciasAnterioresHuesped === 'function'
+    ? obtenerProcedenciasAnterioresHuesped(exactReg, procReciente)
+    : [];
+  const dirFiscal = String(exactReg.direccion || '').trim();
+  const dirEsCiudadAnterior = dirFiscal && procsPrevias.some(p => p.toLowerCase() === dirFiscal.toLowerCase());
+  const direccionResuelta = esMatchEmpresaRuc
+    ? (dirFiscal || procReciente || 'CUENCA')
+    : ((dirFiscal && !dirEsCiudadAnterior) ? dirFiscal : (procReciente || dirFiscal || 'CUENCA'));
+
   return {
     ruc: idClean,
     nombres: nombreResuelto,
-    direccion: (exactReg.direccion || exactReg.procedencia || 'CUENCA').trim(),
+    procedencia: procReciente || direccionResuelta,
+    direccion: direccionResuelta,
     telefono: (exactReg.telFactura || exactReg.telefono || '').trim(),
     email: (exactReg.correo || exactReg.email || '').trim(),
     origen: 'Base de Datos Hotel Norte',
@@ -37,16 +62,19 @@ function guardarClienteFacturacionEnBDPropia(datos) {
   const nombreClean = String(datos?.nombres || datos?.razonSocial || datos?.nombre || '').trim();
   if (idClean.length < 10 || !nombreClean) return null;
 
-  const dirClean = String(datos?.direccion || '').trim();
-  const telClean = String(datos?.telefono || '').trim();
-  const emailRaw = String(datos?.email || datos?.correo || '').trim();
+  const dirClean = String(datos?.direccion || '').trim().slice(0, 300);
+  const telClean = String(datos?.telefono || '').trim().slice(0, 60);
+  const emailRaw = String(datos?.email || datos?.correo || '').trim().slice(0, 254);
   const emailClean = emailRaw.toLowerCase() === 'hotelnortecuenca@gmail.com' ? '' : emailRaw;
   const esEmpresa = datos?.modo === 'empresa' || idClean.length === 13;
   const ahoraISO = new Date().toISOString();
 
-  const agregarUnico = (arr, val) => {
+  const agregarHistorial = (arr, prev, nuevo, maxItems = 100, maxLen = 300) => {
+    if (typeof registrarValorEnHistorialReciente === 'function') {
+      return registrarValorEnHistorialReciente(arr, prev, nuevo, maxItems, maxLen);
+    }
     const lista = Array.isArray(arr) ? [...arr] : [];
-    if (val && !lista.includes(val)) lista.push(val);
+    if (nuevo && !lista.includes(nuevo)) lista.push(nuevo);
     return lista;
   };
 
@@ -72,6 +100,7 @@ function guardarClienteFacturacionEnBDPropia(datos) {
       motivoListaNegra: '',
       historialEstadias: [],
       creadoEn: ahoraISO,
+      actualizadoEn: ahoraISO,
       ultimaActualizacion: ahoraISO,
       fuenteRegistro: datos?.origenExterno || 'Facturación Hotel Norte'
     };
@@ -82,18 +111,23 @@ function guardarClienteFacturacionEnBDPropia(datos) {
     if (!cliente.ruc || esEmpresa) cliente.ruc = idClean;
     if (dirClean) {
       cliente.direccion = dirClean;
-      if (!cliente.procedencia) cliente.procedencia = dirClean;
-      cliente.procedenciasHistorial = agregarUnico(cliente.procedenciasHistorial, dirClean);
+      if (!String(cliente.procedencia || '').trim()) {
+        cliente.procedencia = dirClean;
+        cliente.procedenciasHistorial = agregarHistorial(cliente.procedenciasHistorial, null, dirClean, 100, 300);
+      }
     }
     if (telClean) {
+      const telPrev = String(cliente.telefono || '').trim();
       cliente.telFactura = telClean;
-      if (!cliente.telefono) cliente.telefono = telClean;
-      cliente.telefonosHistorial = agregarUnico(cliente.telefonosHistorial, telClean);
+      if (!telPrev) cliente.telefono = telClean;
+      cliente.telefonosHistorial = agregarHistorial(cliente.telefonosHistorial, telPrev, telClean, 100, 60);
     }
     if (emailClean) {
+      const emailPrev = String(cliente.correo || '').trim();
       cliente.correo = emailClean;
-      cliente.correosHistorial = agregarUnico(cliente.correosHistorial, emailClean);
+      cliente.correosHistorial = agregarHistorial(cliente.correosHistorial, emailPrev, emailClean, 100, 254);
     }
+    cliente.actualizadoEn = ahoraISO;
     cliente.ultimaActualizacion = ahoraISO;
   }
 
@@ -200,7 +234,7 @@ async function consultarCedulaEnD2FacParaCheckin(cedula) {
   const inputProc = document.getElementById('cin-procedencia');
   const inputTel = document.getElementById('cin-telefono');
   if (inputNom && (!inputNom.value || !inputNom.value.trim())) inputNom.value = info.nombres || '';
-  if (inputProc && (!inputProc.value || !inputProc.value.trim())) inputProc.value = info.direccion || '';
+  if (inputProc && (!inputProc.value || !inputProc.value.trim())) inputProc.value = info.procedencia || info.direccion || '';
   if (inputTel && (!inputTel.value || !inputTel.value.trim()) && info.telefono) inputTel.value = info.telefono;
 
   const modoFac = document.getElementById('cin-modo-factura')?.value;

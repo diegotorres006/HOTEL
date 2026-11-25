@@ -55,7 +55,9 @@ function seleccionarModoFacturaCin(modo) {
     if (lblRazon) lblRazon.innerText = 'Razón Social de la Empresa *';
 
     const ciHuesped = document.getElementById('cin-cedula')?.value.trim() || '';
-    const c = baseHistoricaHuespedes.find(x => x.cedula === ciHuesped);
+    const c = typeof buscarClienteMasRecienteEnBD === 'function'
+      ? buscarClienteMasRecienteEnBD(ciHuesped)
+      : baseHistoricaHuespedes.find(x => String(x?.cedula || '').trim() === ciHuesped);
     if (c && c.ruc && c.ruc.length === 13) {
       document.getElementById('cin-ruc').value = c.ruc;
       document.getElementById('cin-razon').value = c.razonSocial || '';

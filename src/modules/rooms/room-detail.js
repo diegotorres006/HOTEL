@@ -18,7 +18,22 @@ function abrirModalDetalle(hab, contexto) {
   if (elEstDet) elEstDet.innerText = 'Información del Huésped';
   document.getElementById('det-huesped-nombre').innerText = hab.huesped?.nombre || '—';
   document.getElementById('det-huesped-ci').innerText = hab.huesped?.cedula || '—';
-  document.getElementById('det-huesped-proc').innerText = hab.huesped?.procedencia || '—';
+  const elDetProc = document.getElementById('det-huesped-proc');
+  if (elDetProc) {
+    const procDetActual = String(hab.huesped?.procedencia || '').trim();
+    const cliDet = (hab.huesped?.cedula && typeof buscarClienteMasRecienteEnBD === 'function')
+      ? buscarClienteMasRecienteEnBD(hab.huesped.cedula)
+      : null;
+    const procsPrevDet = (cliDet && typeof obtenerProcedenciasAnterioresHuesped === 'function')
+      ? obtenerProcedenciasAnterioresHuesped(cliDet, procDetActual)
+      : [];
+    elDetProc.innerText = procDetActual
+      ? (procsPrevDet.length > 0 ? `${procDetActual} (Antes: ${procsPrevDet.join(', ')})` : procDetActual)
+      : '—';
+    elDetProc.title = procsPrevDet.length > 0
+      ? `Procedencia actual: ${procDetActual} · Historial previo: ${procsPrevDet.join(' → ')}`
+      : (procDetActual || '');
+  }
   document.getElementById('det-huesped-tel').innerText = hab.huesped?.telefono || '—';
 
   const adCount = Number(hab.adultos ?? hab.numHuespedes ?? 1);
@@ -680,16 +695,26 @@ function reportarHuespedListaNegra() {
     textoConfirmar: 'Sí, Registrar Restricción',
     tipo: 'alerta',
     onConfirm: () => {
-      const idx = baseHistoricaHuespedes.findIndex(c => c.cedula === ci);
+      const ciTrim = String(ci || '').trim();
+      const ahoraISO = new Date().toISOString();
+      const idx = baseHistoricaHuespedes.findIndex(c => String(c?.cedula || '').trim() === ciTrim);
       if (idx >= 0) {
         baseHistoricaHuespedes[idx].esListaNegra = true;
         baseHistoricaHuespedes[idx].motivoListaNegra = 'Reportado desde recepción / Incumplimiento de políticas';
+        baseHistoricaHuespedes[idx].actualizadoEn = ahoraISO;
+        baseHistoricaHuespedes[idx].ultimaActualizacion = ahoraISO;
       } else {
+        const procLN = String(habitacionSeleccionada.huesped?.procedencia || '').trim();
         baseHistoricaHuespedes.push({
-          cedula: ci,
+          cedula: ciTrim,
           nombre: nom,
+          procedencia: procLN,
+          procedenciasHistorial: procLN ? [procLN] : [],
           esListaNegra: true,
-          motivoListaNegra: 'Reportado desde recepción / Incumplimiento de políticas'
+          motivoListaNegra: 'Reportado desde recepción / Incumplimiento de políticas',
+          creadoEn: ahoraISO,
+          actualizadoEn: ahoraISO,
+          ultimaActualizacion: ahoraISO
         });
       }
       guardarStorage('huespedes_db', baseHistoricaHuespedes);

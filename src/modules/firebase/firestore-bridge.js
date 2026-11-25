@@ -158,7 +158,33 @@ async function hidratarYSuscribirFirestore(opciones = {}) {
         try { localStorage.setItem('hotel_norte_registros_diarios', JSON.stringify(registrosDiarios)); } catch (e) {}
       }
 
-      baseHistoricaHuespedes = extraerListaDesdeSnapshot(snapHuesp, _hashesSync.huespedes, 'huespedes_db');
+      let huespedesLocalesPrevios = [];
+      try {
+        const rawLocalHuesp = localStorage.getItem('hotel_norte_huespedes_db');
+        if (rawLocalHuesp) {
+          const parsedLocal = JSON.parse(rawLocalHuesp);
+          if (Array.isArray(parsedLocal)) huespedesLocalesPrevios = parsedLocal;
+        }
+      } catch (e) {}
+      if (huespedesLocalesPrevios.length === 0 && typeof baseHistoricaHuespedes !== 'undefined' && Array.isArray(baseHistoricaHuespedes)) {
+        huespedesLocalesPrevios = [...baseHistoricaHuespedes];
+      }
+
+      const huespedesRemotos = [];
+      Object.keys(_hashesSync.huespedes).forEach(k => delete _hashesSync.huespedes[k]);
+      snapHuesp.forEach(d => {
+        const { updatedAt, updatedBy, ...row } = d.data();
+        huespedesRemotos.push(row);
+        _hashesSync.huespedes[d.id] = JSON.stringify(sanitizarValorFirestore(row));
+      });
+      baseHistoricaHuespedes = typeof fusionarListaHuespedesRemotaYLocal === 'function'
+        ? fusionarListaHuespedesRemotaYLocal(huespedesRemotos, huespedesLocalesPrevios)
+        : huespedesRemotos;
+      if (typeof reconciliarProcedenciasDesdeRegistrosDiarios === 'function') {
+        reconciliarProcedenciasDesdeRegistrosDiarios(baseHistoricaHuespedes, registrosDiarios);
+      }
+      try { localStorage.setItem('hotel_norte_huespedes_db', JSON.stringify(baseHistoricaHuespedes)); } catch (e) {}
+
       turnosHistoricos = extraerListaDesdeSnapshot(snapTurnos, _hashesSync.turnos_historicos, 'turnos_historicos',
         (a, b) => String(b.horaFin || b.horaInicio || '').localeCompare(String(a.horaFin || a.horaInicio || '')));
       ventasBar = extraerListaDesdeSnapshot(snapVentas, _hashesSync.ventas_bar, 'ventas_bar',
@@ -170,6 +196,12 @@ async function hidratarYSuscribirFirestore(opciones = {}) {
     _cloudReady = true;
 
     if (!soloLectura) {
+      if (inst.auth && inst.auth.currentUser && Array.isArray(baseHistoricaHuespedes) && baseHistoricaHuespedes.length > 0) {
+        const diffHuesp = extraerCambiosListaPorId(baseHistoricaHuespedes, h => String(h.cedula || h.nombre || '').trim(), _hashesSync.huespedes);
+        if (diffHuesp.upsert.length > 0) {
+          sincronizarTablaConFirestore('huespedes_db', baseHistoricaHuespedes).catch(() => {});
+        }
+      }
       suscribirTiempoRealFirestore(inst);
     }
     refrescarVistasDespuesDeSync();
@@ -234,7 +266,7 @@ async function sincronizarTablaConFirestore(clave, valor) {
     }
 
     const configColeccion = {
-      huespedes_db: { col: 'huespedes', hashMap: _hashesSync.huespedes, getId: h => h.cedula || h.nombre },
+      huespedes_db: { col: 'huespedes', hashMap: _hashesSync.huespedes, getId: h => String(h.cedula || h.nombre || '').trim() },
       turnos_historicos: { col: 'turnos_historicos', hashMap: _hashesSync.turnos_historicos, getId: t => t.id },
       ventas_bar: { col: 'ventas_bar', hashMap: _hashesSync.ventas_bar, getId: v => v.id }
     };
