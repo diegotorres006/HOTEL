@@ -29,36 +29,31 @@
         </div>
       </div>
 
-      <!-- División Contable Diaria (Hotel + Bar) -->
+      <!-- División Contable Diaria (Hotel + Bar dentro de la misma caja física de $250) -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <!-- Caja 1: Caja Hotel -->
+        <!-- Contabilidad Hotel -->
         <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">
           <div class="border-b border-slate-200 pb-1.5">
-            <span class="font-bold text-slate-900 uppercase text-[11px] tracking-wide">Caja Hotel</span>
+            <span class="font-bold text-slate-900 uppercase text-[11px] tracking-wide">Contabilidad Hotel</span>
           </div>
-          <div class="flex justify-between text-[11px]"><span class="text-slate-400">Efectivo en caja:</span> <strong id="arq-hosp-fondo" class="font-mono text-slate-800">$200.00</strong></div>
           <div class="flex justify-between text-[11px]"><span class="text-slate-400">Recaudado:</span> <strong id="arq-hosp-recaudado" class="font-mono text-emerald-400 font-bold">+$0.00</strong></div>
-          <div class="flex justify-between text-[11px] pt-1.5 border-t border-slate-200 bg-emerald-950/35 px-2 py-1.5 rounded">
-            <span class="font-bold text-slate-900">Total:</span>
-            <strong id="arq-hosp-gaveta" class="font-mono text-emerald-400 font-bold text-xs">$200.00</strong>
-          </div>
-          <div class="flex justify-between text-[10.5px] text-slate-400 pt-0.5">
+          <div class="flex justify-between text-[10.5px] text-slate-400 pt-0.5 border-t border-slate-200/70">
             <span>Cobros Digitales:</span>
             <strong id="arq-hosp-digitales" class="font-mono text-slate-200">$0.00</strong>
           </div>
+          <span id="arq-hosp-fondo" class="hidden">$200.00</span>
+          <span id="arq-hosp-gaveta" class="hidden">$200.00</span>
         </div>
 
-        <!-- Caja 2: Caja Bar (siempre en efectivo) -->
+        <!-- Contabilidad Bar (siempre en efectivo) -->
         <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">
           <div class="border-b border-slate-200 pb-1.5">
-            <span class="font-bold text-slate-900 uppercase text-[11px] tracking-wide">Caja Bar</span>
+            <span class="font-bold text-slate-900 uppercase text-[11px] tracking-wide">Contabilidad Bar</span>
           </div>
-          <div class="flex justify-between text-[11px]"><span class="text-slate-400">Efectivo en caja:</span> <strong id="arq-bar-fondo" class="font-mono text-slate-800">$50.00</strong></div>
           <div class="flex justify-between text-[11px]"><span class="text-slate-400">Recaudado en efectivo:</span> <strong id="arq-bar-recaudado" class="font-mono text-sky-400 font-bold">+$0.00</strong></div>
-          <div class="flex justify-between text-[11px] pt-1.5 border-t border-slate-200 bg-sky-950/35 px-2 py-1.5 rounded">
-            <span class="font-bold text-slate-900">Total:</span>
-            <strong id="arq-bar-gaveta" class="font-mono text-sky-400 font-bold text-xs">$50.00</strong>
-          </div>
+          <div class="text-[10px] text-slate-400 pt-0.5 border-t border-slate-200/70">Integrado en la caja física única ($250 base)</div>
+          <span id="arq-bar-fondo" class="hidden">$50.00</span>
+          <span id="arq-bar-gaveta" class="hidden">$50.00</span>
         </div>
       </div>
 
