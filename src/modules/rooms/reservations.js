@@ -341,8 +341,26 @@ function cancelarReservaModal() {
 }
 
 function iniciarCheckinDesdeDetalleReserva() {
-  if (!habitacionSeleccionada) return;
+  if (!habitacionSeleccionada) return false;
   const hab = habitacionSeleccionada;
+
+  const permitidoHoy = typeof esDiaPermitidoCheckinReserva === 'function'
+    ? esDiaPermitidoCheckinReserva(hab, fechaSeleccionada)
+    : (hab.estado === 'reservada' && fechaSeleccionada === FECHA_HOY && (!hab.fechaIngreso || hab.fechaIngreso <= FECHA_HOY));
+
+  if (!permitidoHoy) {
+    const fProg = hab.fechaIngreso || fechaSeleccionada;
+    const fProgLeg = typeof formatearFechaLegible === 'function' ? formatearFechaLegible(fProg) : fProg;
+    const fHoyLeg = typeof formatearFechaLegible === 'function' ? formatearFechaLegible(FECHA_HOY) : FECHA_HOY;
+    UIModal.aviso({
+      titulo: 'Ingreso Oficial Aún No Habilitado',
+      subtitulo: `Habitación #${hab.numero} · Reserva Pendiente`,
+      mensaje: `Esta reserva está programada para el ${fProgLeg}.\n\nNo se puede registrar el ingreso antes de la fecha de la reserva (Hoy: ${fHoyLeg}).`,
+      tipo: 'alerta'
+    });
+    return false;
+  }
+
   cerrarModalDetalle();
 
   abrirModalCheckin(hab, 'checkin');

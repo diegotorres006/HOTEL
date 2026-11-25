@@ -367,11 +367,15 @@ function recopilarActividadesLimpiezaEmpleado(emp, periodo = 'hoy', rangoPersona
     const reg = emp.actividadesDiarias[f];
     if (!reg) return;
     const habs = Array.isArray(reg.habitaciones) ? [...reg.habitaciones] : [];
+    const aseoHabs = Array.isArray(reg.aseoHabitaciones) ? [...reg.aseoHabitaciones] : [];
+    const limpiezaHabs = Array.isArray(reg.limpiezaHabitaciones) ? [...reg.limpiezaHabitaciones] : [];
     const extras = Array.isArray(reg.extras) ? reg.extras.map(x => ({ ...x })) : [];
-    if (habs.length === 0 && extras.length === 0) return;
+    if (habs.length === 0 && aseoHabs.length === 0 && limpiezaHabs.length === 0 && extras.length === 0) return;
     lista.push({
       fecha: f,
       habitaciones: habs,
+      aseoHabitaciones: aseoHabs,
+      limpiezaHabitaciones: limpiezaHabs,
       extras,
       actualizadoEn: reg.actualizadoEn || null,
       bloqueadoEnSalida: Boolean(reg.bloqueadoEnSalida)
@@ -526,6 +530,8 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
   actsPeriodo.forEach(a => {
     const fila = asegurarFila(a.fecha);
     fila.actividadesHabs = a.habitaciones;
+    fila.actividadesAseo = a.aseoHabitaciones || [];
+    fila.actividadesLimpieza = a.limpiezaHabitaciones || [];
     fila.actividadesExtras = a.extras;
   });
 
@@ -785,9 +791,19 @@ function _renderBloquesActividadesLimpiezaHtml(listaActs) {
     return '<div class="text-slate-500 italic text-center py-2 text-[11px]">Sin actividades de aseo o limpieza registradas en este período.</div>';
   }
   return listaActs.map(a => {
-    const chipsHabs = a.habitaciones.length > 0
-      ? a.habitaciones.map(n => `<span class="px-2 py-0.5 rounded bg-teal-950/90 text-teal-200 border border-teal-700/70 font-mono text-[10.5px] font-bold">✓ Hab #${_escAnaHtml(n)}</span>`).join('')
-      : '<span class="text-[11px] text-slate-500 italic">Sin habitaciones marcadas</span>';
+    const aseoList = Array.isArray(a.aseoHabitaciones) ? a.aseoHabitaciones : [];
+    const limpList = Array.isArray(a.limpiezaHabitaciones) ? a.limpiezaHabitaciones : [];
+    const tieneDesglose = aseoList.length > 0 || limpList.length > 0;
+    let chipsHabs = '';
+    if (tieneDesglose) {
+      const chipsAseo = aseoList.map(n => `<span class="px-2 py-0.5 rounded bg-sky-950/90 text-sky-200 border border-sky-700/70 font-mono text-[10.5px] font-bold">✓ Aseo · Hab #${_escAnaHtml(n)}</span>`).join('');
+      const chipsLimp = limpList.map(n => `<span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-200 border border-amber-700/70 font-mono text-[10.5px] font-bold">✓ Limpieza · Hab #${_escAnaHtml(n)}</span>`).join('');
+      chipsHabs = chipsAseo + chipsLimp;
+    } else if (a.habitaciones.length > 0) {
+      chipsHabs = a.habitaciones.map(n => `<span class="px-2 py-0.5 rounded bg-teal-950/90 text-teal-200 border border-teal-700/70 font-mono text-[10.5px] font-bold">✓ Hab #${_escAnaHtml(n)}</span>`).join('');
+    } else {
+      chipsHabs = '<span class="text-[11px] text-slate-500 italic">Sin habitaciones marcadas</span>';
+    }
 
     const extrasHtml = a.extras.length > 0
       ? `<div class="space-y-1 pt-1.5 border-t border-slate-800/80">
@@ -800,11 +816,15 @@ function _renderBloquesActividadesLimpiezaHtml(listaActs) {
         </div>`
       : '';
 
+    const resumenHabsTxt = tieneDesglose
+      ? `${aseoList.length} aseo · ${limpList.length} limpieza · ${a.extras.length} adicional(es)`
+      : `${a.habitaciones.length} hab(s) · ${a.extras.length} adicional(es)`;
+
     return `
       <div class="bg-slate-950/75 border border-slate-800 rounded-lg p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <span class="font-mono text-[11px] font-bold text-white">${_escAnaHtml(a.fecha)}</span>
-          <span class="text-[10px] text-teal-300 font-semibold">${a.habitaciones.length} hab(s) · ${a.extras.length} adicional(es)</span>
+          <span class="text-[10px] text-teal-300 font-semibold">${resumenHabsTxt}</span>
         </div>
         <div class="flex flex-wrap gap-1.5">${chipsHabs}</div>
         ${extrasHtml}
@@ -1049,7 +1069,14 @@ function exportarResumenEmpleadoExcelCSV() {
     const ing = f.horaIngreso ? formatHora(new Date(f.horaIngreso)) : '';
     const sal = f.horaSalida ? formatHora(new Date(f.horaSalida)) : (f.enTurnoActivo ? 'En turno' : '');
     const est = f.turnosCerrados > 0 ? 'Reporto salida' : (f.enTurnoActivo ? 'En turno' : 'Sin salida');
-    const habsTxt = (f.actividadesHabs || []).map(n => '#' + n).join(' ');
+    const aseoCsv = Array.isArray(f.actividadesAseo) ? f.actividadesAseo : [];
+    const limpCsv = Array.isArray(f.actividadesLimpieza) ? f.actividadesLimpieza : [];
+    const habsTxt = (aseoCsv.length > 0 || limpCsv.length > 0)
+      ? [
+          aseoCsv.length > 0 ? 'Aseo: ' + aseoCsv.map(n => '#' + n).join(' ') : '',
+          limpCsv.length > 0 ? 'Limpieza: ' + limpCsv.map(n => '#' + n).join(' ') : ''
+        ].filter(Boolean).join(' | ')
+      : (f.actividadesHabs || []).map(n => '#' + n).join(' ');
     const extTxt = (f.actividadesExtras || []).map(x => x.texto).join(' | ');
     lineas.push([
       emp.nombre,

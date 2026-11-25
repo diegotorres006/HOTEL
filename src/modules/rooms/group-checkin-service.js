@@ -70,6 +70,7 @@ function abrirModalRegistroGrupal() {
   if (inpHora) inpHora.value = ahoraHora;
 
   document.getElementById('grp-aviso-futuro')?.classList.toggle('hidden', !esReserva);
+  document.getElementById('grp-seccion-aseo')?.classList.toggle('hidden', esReserva);
   if (esReserva) setT('grp-aviso-fecha-texto', typeof formatearFechaLegible === 'function' ? formatearFechaLegible(fechaSeleccionada) : fechaSeleccionada);
   setT('grp-lbl-pagado', esReserva ? 'Anticipo Recibido ($)' : 'Valor Pagado ($)');
   document.getElementById('grp-alerta-lista-negra')?.classList.add('hidden');
@@ -587,7 +588,7 @@ function recalcularTotalesGrupal(sincronizarPagado = false) {
   const btnConf = document.getElementById('btn-grp-confirmar');
   if (btnConf) {
     btnConf.innerText = esReserva
-      ? `CONFIRMAR RESERVA (${filas.length} HAB.)`
+      ? `GUARDAR RESERVA (${filas.length} HAB.)`
       : `REGISTRAR ${filas.length} HABITACIONES`;
   }
 
@@ -817,7 +818,7 @@ function guardarRegistroGrupal() {
   const tel = (document.getElementById('grp-telefono')?.value || '').trim();
   const obsTexto = (document.getElementById('grp-obs')?.value || '').trim();
   const metodo = document.getElementById('grp-metodo-pago')?.value || 'Efectivo';
-  const noAseo = Boolean(document.getElementById('grp-aseo-no')?.checked);
+  const noAseo = esReserva ? false : Boolean(document.getElementById('grp-aseo-no')?.checked);
   const noches = Math.max(1, Math.min(60, parseInt(document.getElementById('grp-noches')?.value, 10) || 1));
 
   const ahora = new Date();
@@ -843,6 +844,11 @@ function guardarRegistroGrupal() {
       : `${adultos} adultos${ninos > 0 ? ' y ' + ninos + ' niños' : ''}`;
 
     habTarget.estado = esReserva ? 'reservada' : 'ocupada';
+    if (!esReserva) {
+      habTarget.pendienteLimpieza = false;
+      habTarget.limpiezaCompletadaHoy = false;
+      habTarget.aseoRealizadoHoy = false;
+    }
     habTarget.venceHoy = Boolean(f.pol.salidaMediodiaMismoDia && noches === 1);
     habTarget.esMomento = false;
     habTarget.horaRetiroPrevista = '';

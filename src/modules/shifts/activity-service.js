@@ -1,9 +1,16 @@
 /* ==========================================================================
    HOTEL NORTE — REGISTRO DIARIO DE ACTIVIDADES DEL EMPLEADO (ASEO / LIMPIEZA)
    Archivo: src/modules/shifts/activity-service.js
+   Reglas oficiales:
+     - ASEO: únicamente en habitaciones OCUPADAS (huésped alojado, sin "No desea aseo"):
+             tender cama y limpiar baño.
+     - LIMPIEZA: únicamente en habitaciones SUCIAS / DESOCUPADAS tras Check-out:
+             cambio de sábanas y limpieza completa.
    ========================================================================== */
 
 let _borradorActividadesHabSet = new Set();
+let _borradorActividadesAseoSet = new Set();
+let _borradorActividadesLimpiezaSet = new Set();
 let _borradorActividadesExtras = [];
 let _filtroHabActividad = '';
 
@@ -31,15 +38,144 @@ function _escActHtml(txt) {
     .replace(/"/g, '&quot;');
 }
 
+function _sincronizarUnionBorradorActividades() {
+  _borradorActividadesHabSet = new Set([
+    ...Array.from(_borradorActividadesAseoSet),
+    ...Array.from(_borradorActividadesLimpiezaSet)
+  ]);
+}
+
+function _ordenarNumerosHabActividad(lista) {
+  return Array.from(new Set((Array.isArray(lista) ? lista : []).map(n => String(n).trim()).filter(Boolean)))
+    .sort((a, b) => Number(a) - Number(b));
+}
+
+/**
+ * Determina qué tipo de actividad ('aseo' | 'limpieza' | null) está permitida para una habitación
+ * según su estado real del día:
+ *  - 'aseo': SOLO si está OCUPADA, no es Momento y NO tiene marcado "No desea aseo".
+ *  - 'limpieza': SOLO si está SUCIA / pendiente de limpieza tras Check-out (huésped ya se retiró).
+ *  - null: libre limpia, reservada pendiente, ocupada con "No desea aseo" o en Momento.
+ */
+function obtenerActividadPermitidaHabitacion(numeroHab, fechaISO = null) {
+  const num = String(numeroHab || '').trim();
+  const fecha = fechaISO || _obtenerFechaActividadHoy();
+  const habsDia = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(fecha) : [];
+  const hab = habsDia.find(h => String(h?.numero || '').trim() === num) || null;
+
+  if (!hab) {
+    return { permitida: null, hab: null, estadoVisual: 'inexistente', motivo: 'Habitación no encontrada en el día actual.' };
+  }
+
+  if (hab.estado === 'ocupada') {
+    if (hab.noAseo) {
+      return {
+        permitida: null,
+        hab,
+        estadoVisual: 'ocupada_no_aseo',
+        motivo: `La Habitación #${num} está ocupada y el huésped indicó «No desea aseo». Tampoco puede hacerse limpieza antes del Check-out.`
+      };
+    }
+    if (hab.esMomento) {
+      return {
+        permitida: null,
+        hab,
+        estadoVisual: 'ocupada_momento',
+        motivo: `La Habitación #${num} está en uso por Momento. La limpieza completa se habilita cuando realice el Check-out.`
+      };
+    }
+    return {
+      permitida: 'aseo',
+      hab,
+      estadoVisual: 'ocupada_aseo',
+      motivo: `La Habitación #${num} está ocupada: solo corresponde Aseo (no se puede hacer Limpieza mientras el huésped siga alojado).`
+    };
+  }
+
+  const requiereLimpieza =
+    hab.estado === 'sucia' ||
+    (hab.estado === 'libre' && (
+      hab.pendienteLimpieza === true ||
+      (hab.pendienteLimpieza === undefined && Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0 && !hab.limpiezaCompletadaHoy)
+    ));
+
+  if (requiereLimpieza) {
+    return {
+      permitida: 'limpieza',
+      hab,
+      estadoVisual: 'sucia_limpieza',
+      motivo: `La Habitación #${num} está desocupada tras Check-out: solo corresponde Limpieza completa (no Aseo).`
+    };
+  }
+
+  if (hab.estado === 'reservada') {
+    return {
+      permitida: null,
+      hab,
+      estadoVisual: 'reservada',
+      motivo: `La Habitación #${num} tiene una reserva pendiente y el huésped aún no ha llegado.`
+    };
+  }
+
+  return {
+    permitida: null,
+    hab,
+    estadoVisual: 'libre_limpia',
+    motivo: `La Habitación #${num} está libre y limpia: no corresponde Aseo (no está ocupada) ni Limpieza (no tiene salida pendiente).`
+  };
+}
+
+function obtenerHabitacionesElegiblesActividad(fechaISO = null) {
+  const fecha = fechaISO || _obtenerFechaActividadHoy();
+  const habsDia = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(fecha) : [];
+  const paraAseo = [];
+  const paraLimpieza = [];
+  const excluidasNoAseo = [];
+
+  habsDia.forEach(hab => {
+    const num = String(hab.numero);
+    const info = obtenerActividadPermitidaHabitacion(num, fecha);
+    const yaEnAseo = _borradorActividadesAseoSet.has(num);
+    const yaEnLimpieza = _borradorActividadesLimpiezaSet.has(num);
+
+    if (info.permitida === 'aseo' || yaEnAseo) {
+      paraAseo.push({ hab, info, yaRegistrada: yaEnAseo });
+    }
+    if (info.permitida === 'limpieza' || yaEnLimpieza) {
+      paraLimpieza.push({ hab, info, yaRegistrada: yaEnLimpieza });
+    }
+    if (info.estadoVisual === 'ocupada_no_aseo' && !yaEnAseo) {
+      excluidasNoAseo.push(num);
+    }
+  });
+
+  return { paraAseo, paraLimpieza, excluidasNoAseo };
+}
+
 function obtenerRegistroActividadesEmpleadoDia(emp, fechaISO = null) {
   const fecha = fechaISO || _obtenerFechaActividadHoy();
   if (!emp || !emp.actividadesDiarias || !emp.actividadesDiarias[fecha]) {
-    return { fecha, habitaciones: [], extras: [], actualizadoEn: null, bloqueadoEnSalida: false };
+    return {
+      fecha,
+      habitaciones: [],
+      aseoHabitaciones: [],
+      limpiezaHabitaciones: [],
+      extras: [],
+      actualizadoEn: null,
+      bloqueadoEnSalida: false
+    };
   }
   const raw = emp.actividadesDiarias[fecha];
+  const aseoList = Array.isArray(raw.aseoHabitaciones) ? _ordenarNumerosHabActividad(raw.aseoHabitaciones) : [];
+  const limpList = Array.isArray(raw.limpiezaHabitaciones) ? _ordenarNumerosHabActividad(raw.limpiezaHabitaciones) : [];
+  const habsLegacy = Array.isArray(raw.habitaciones) ? _ordenarNumerosHabActividad(raw.habitaciones) : [];
+  const habsUnion = _ordenarNumerosHabActividad([...habsLegacy, ...aseoList, ...limpList]);
+
   return {
     fecha,
-    habitaciones: Array.isArray(raw.habitaciones) ? [...raw.habitaciones] : [],
+    habitaciones: habsUnion,
+    aseoHabitaciones: aseoList,
+    limpiezaHabitaciones: limpList,
     extras: Array.isArray(raw.extras) ? raw.extras.map(x => ({ ...x })) : [],
     actualizadoEn: raw.actualizadoEn || null,
     bloqueadoEnSalida: Boolean(raw.bloqueadoEnSalida)
@@ -73,7 +209,19 @@ function abrirModalRegistrarActividad() {
 
   const hoy = _obtenerFechaActividadHoy();
   const existente = obtenerRegistroActividadesEmpleadoDia(emp, hoy);
-  _borradorActividadesHabSet = new Set(existente.habitaciones.map(n => String(n)));
+  _borradorActividadesAseoSet = new Set(existente.aseoHabitaciones.map(n => String(n)));
+  _borradorActividadesLimpiezaSet = new Set(existente.limpiezaHabitaciones.map(n => String(n)));
+
+  // Compatibilidad con registros antiguos que solo guardaban `habitaciones` sin distinguir aseo/limpieza
+  if (_borradorActividadesAseoSet.size === 0 && _borradorActividadesLimpiezaSet.size === 0 && existente.habitaciones.length > 0) {
+    existente.habitaciones.forEach(num => {
+      const info = obtenerActividadPermitidaHabitacion(num, hoy);
+      if (info.permitida === 'aseo') _borradorActividadesAseoSet.add(String(num));
+      else _borradorActividadesLimpiezaSet.add(String(num));
+    });
+  }
+  _sincronizarUnionBorradorActividades();
+
   _borradorActividadesExtras = existente.extras.map(x => ({ ...x }));
   _filtroHabActividad = '';
 
@@ -101,61 +249,63 @@ function filtrarHabitacionesActividad(query) {
   renderGridHabitacionesActividad();
 }
 
-function renderGridHabitacionesActividad() {
-  const cont = document.getElementById('act-grid-habitaciones');
-  const contador = document.getElementById('act-contador-habs');
-  if (contador) {
-    const n = _borradorActividadesHabSet.size;
-    contador.innerText = `${n} ${n === 1 ? 'marcada' : 'marcadas'}`;
-  }
+function _renderBloqueGridTipoActividad(cont, items, tipo, emptyMsg) {
   if (!cont) return;
-
-  const listaHabs = (typeof habitacionesConfig !== 'undefined' && Array.isArray(habitacionesConfig) && habitacionesConfig.length > 0)
-    ? habitacionesConfig
-    : (typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(_obtenerFechaActividadHoy()) : []);
-
-  const filtradas = listaHabs.filter(h => {
+  const filtrados = items.filter(({ hab }) => {
     if (!_filtroHabActividad) return true;
-    const numStr = String(h.numero || '').toLowerCase();
-    const pisoStr = String(h.piso || '').toLowerCase();
-    return numStr.includes(_filtroHabActividad) || pisoStr.includes(_filtroHabActividad);
+    const numStr = String(hab.numero || '').toLowerCase();
+    const pisoStr = String(hab.piso || '').toLowerCase();
+    const nomStr = String(hab.huesped?.nombre || '').toLowerCase();
+    return numStr.includes(_filtroHabActividad) || pisoStr.includes(_filtroHabActividad) || nomStr.includes(_filtroHabActividad);
   });
 
-  if (filtradas.length === 0) {
-    cont.innerHTML = '<div class="text-center text-slate-500 italic py-4 text-[11px]">No se encontraron habitaciones con ese filtro.</div>';
+  if (filtrados.length === 0) {
+    cont.innerHTML = `<div class="text-center text-slate-500 italic py-3 text-[11px]">${_escActHtml(emptyMsg)}</div>`;
     return;
   }
 
-  const ordenPisos = ['Planta Baja', 'Piso 1', 'Piso 2', 'Piso 3'];
+  const esAseo = tipo === 'aseo';
+  const setObjetivo = esAseo ? _borradorActividadesAseoSet : _borradorActividadesLimpiezaSet;
+  const ordenPisos = ['PLANTA BAJA', 'PRIMER PISO ALTO', 'SEGUNDO PISO ALTO', 'TERCER PISO ALTO', 'Planta Baja', 'Piso 1', 'Piso 2', 'Piso 3'];
   const pisosPresentes = [
-    ...ordenPisos.filter(p => filtradas.some(h => h.piso === p)),
-    ...[...new Set(filtradas.map(h => h.piso || 'Otros'))].filter(p => !ordenPisos.includes(p))
+    ...ordenPisos.filter(p => filtrados.some(x => x.hab.piso === p)),
+    ...[...new Set(filtrados.map(x => x.hab.piso || 'Otros'))].filter(p => !ordenPisos.includes(p))
   ];
 
   cont.innerHTML = pisosPresentes.map(piso => {
-    const habsPiso = filtradas.filter(h => (h.piso || 'Otros') === piso);
-    const itemsHtml = habsPiso.map(h => {
-      const num = String(h.numero);
-      const checked = _borradorActividadesHabSet.has(num);
+    const habsPiso = filtrados.filter(x => (x.hab.piso || 'Otros') === piso);
+    const itemsHtml = habsPiso.map(({ hab }) => {
+      const num = String(hab.numero);
+      const checked = setObjetivo.has(num);
       const numEsc = _escActHtml(num);
       const clsTile = checked
-        ? 'bg-teal-950/90 border-teal-400 text-teal-100 shadow-xs'
+        ? (esAseo
+            ? 'bg-sky-950/95 border-sky-400 text-sky-100 shadow-xs'
+            : 'bg-amber-950/95 border-amber-400 text-amber-100 shadow-xs')
         : 'bg-slate-900/90 border-slate-700/80 text-slate-300 hover:border-slate-500 hover:text-white';
+      const subTxt = esAseo
+        ? (hab.huesped?.nombre ? hab.huesped.nombre.split(' ')[0] : 'Ocupada')
+        : (hab.ultimaSalidaParaLimpieza ? `Sal. ${hab.ultimaSalidaParaLimpieza}` : (hab.limpiezaCompletadaHoy ? 'Limpia ✓' : 'Sucia'));
+      const accentCls = esAseo ? 'accent-sky-400' : 'accent-amber-400';
+
       return `
-        <label class="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg border cursor-pointer transition select-none ${clsTile}">
-          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleHabitacionActividad('${numEsc}')" class="accent-teal-400 w-3.5 h-3.5 cursor-pointer shrink-0">
-          <span class="font-mono font-bold text-[11px]">#${numEsc}</span>
+        <label class="flex flex-col justify-center gap-0.5 px-2.5 py-2 rounded-lg border cursor-pointer transition select-none ${clsTile}">
+          <div class="flex items-center gap-1.5">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleHabitacionActividad('${numEsc}', '${tipo}')" class="${accentCls} w-3.5 h-3.5 cursor-pointer shrink-0">
+            <span class="font-mono font-bold text-[11px]">#${numEsc}</span>
+          </div>
+          <span class="text-[9.5px] opacity-80 truncate pl-5">${_escActHtml(subTxt)}</span>
         </label>
       `;
     }).join('');
 
     return `
       <div class="space-y-1.5">
-        <div class="text-[10px] font-bold uppercase tracking-widest text-[#d4b06a] flex items-center gap-1.5">
+        <div class="text-[9.5px] font-bold uppercase tracking-widest text-[#d4b06a] flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-[#d4b06a]"></span>
           <span>${_escActHtml(piso)}</span>
         </div>
-        <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5">
+        <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-1.5">
           ${itemsHtml}
         </div>
       </div>
@@ -163,15 +313,98 @@ function renderGridHabitacionesActividad() {
   }).join('');
 }
 
-function toggleHabitacionActividad(numeroHab) {
-  const num = String(numeroHab || '').trim();
-  if (!num) return;
-  if (_borradorActividadesHabSet.has(num)) {
-    _borradorActividadesHabSet.delete(num);
-  } else {
-    _borradorActividadesHabSet.add(num);
+function renderGridHabitacionesActividad() {
+  _sincronizarUnionBorradorActividades();
+
+  const contador = document.getElementById('act-contador-habs');
+  const contAseoCount = document.getElementById('act-contador-aseo');
+  const contLimpCount = document.getElementById('act-contador-limpieza');
+  const nAseo = _borradorActividadesAseoSet.size;
+  const nLimp = _borradorActividadesLimpiezaSet.size;
+  const nTotal = _borradorActividadesHabSet.size;
+
+  if (contador) contador.innerText = `${nTotal} ${nTotal === 1 ? 'marcada' : 'marcadas'}`;
+  if (contAseoCount) contAseoCount.innerText = `${nAseo} aseo`;
+  if (contLimpCount) contLimpCount.innerText = `${nLimp} limpieza`;
+
+  const gridAseo = document.getElementById('act-grid-aseo');
+  const gridLimpieza = document.getElementById('act-grid-limpieza');
+  const notaNoAseo = document.getElementById('act-nota-no-aseo');
+
+  const hoy = _obtenerFechaActividadHoy();
+  const { paraAseo, paraLimpieza, excluidasNoAseo } = obtenerHabitacionesElegiblesActividad(hoy);
+
+  _renderBloqueGridTipoActividad(
+    gridAseo,
+    paraAseo,
+    'aseo',
+    _filtroHabActividad
+      ? 'Ninguna habitación ocupada para aseo coincide con la búsqueda.'
+      : 'No hay habitaciones ocupadas disponibles para Aseo en este momento.'
+  );
+
+  _renderBloqueGridTipoActividad(
+    gridLimpieza,
+    paraLimpieza,
+    'limpieza',
+    _filtroHabActividad
+      ? 'Ninguna habitación pendiente de limpieza coincide con la búsqueda.'
+      : 'No hay habitaciones sucias tras Check-out pendientes de Limpieza.'
+  );
+
+  if (notaNoAseo) {
+    if (excluidasNoAseo.length > 0) {
+      notaNoAseo.innerText = `No aparecen porque marcaron «No desea aseo»: ${excluidasNoAseo.map(n => '#' + n).join(', ')}`;
+      notaNoAseo.classList.remove('hidden');
+    } else {
+      notaNoAseo.innerText = '';
+      notaNoAseo.classList.add('hidden');
+    }
   }
+}
+
+function toggleHabitacionActividad(numeroHab, tipoSolicitado = null) {
+  const num = String(numeroHab || '').trim();
+  if (!num) return false;
+  const tipoNorm = (tipoSolicitado === 'aseo' || tipoSolicitado === 'limpieza') ? tipoSolicitado : null;
+
+  // Permitir siempre desmarcar una habitación que ya estaba marcada en el borrador
+  if (tipoNorm === 'aseo' && _borradorActividadesAseoSet.has(num)) {
+    _borradorActividadesAseoSet.delete(num);
+    _sincronizarUnionBorradorActividades();
+    renderGridHabitacionesActividad();
+    return true;
+  }
+  if (tipoNorm === 'limpieza' && _borradorActividadesLimpiezaSet.has(num)) {
+    _borradorActividadesLimpiezaSet.delete(num);
+    _sincronizarUnionBorradorActividades();
+    renderGridHabitacionesActividad();
+    return true;
+  }
+  if (!tipoNorm && (_borradorActividadesAseoSet.has(num) || _borradorActividadesLimpiezaSet.has(num))) {
+    _borradorActividadesAseoSet.delete(num);
+    _borradorActividadesLimpiezaSet.delete(num);
+    _sincronizarUnionBorradorActividades();
+    renderGridHabitacionesActividad();
+    return true;
+  }
+
+  // Al marcar: validar estrictamente el estado real de la habitación
+  const hoy = _obtenerFechaActividadHoy();
+  const info = obtenerActividadPermitidaHabitacion(num, hoy);
+  if (!info.permitida || (tipoNorm && info.permitida !== tipoNorm)) {
+    renderGridHabitacionesActividad();
+    return false;
+  }
+
+  if (info.permitida === 'aseo') {
+    _borradorActividadesAseoSet.add(num);
+  } else if (info.permitida === 'limpieza') {
+    _borradorActividadesLimpiezaSet.add(num);
+  }
+  _sincronizarUnionBorradorActividades();
   renderGridHabitacionesActividad();
+  return true;
 }
 
 function agregarActividadExtraEmpleado(textoDirecto = null) {
@@ -243,7 +476,13 @@ function guardarActividadesEmpleadoHoy() {
   }
 
   const hoy = _obtenerFechaActividadHoy();
-  const habsOrdenadas = Array.from(_borradorActividadesHabSet).sort((a, b) => Number(a) - Number(b));
+  const prevReg = obtenerRegistroActividadesEmpleadoDia(emp, hoy);
+  const prevAseoSet = new Set(prevReg.aseoHabitaciones.map(String));
+  const prevLimpSet = new Set(prevReg.limpiezaHabitaciones.map(String));
+
+  const aseoOrdenadas = _ordenarNumerosHabActividad(Array.from(_borradorActividadesAseoSet));
+  const limpiezaOrdenadas = _ordenarNumerosHabActividad(Array.from(_borradorActividadesLimpiezaSet));
+  const habsOrdenadas = _ordenarNumerosHabActividad([...aseoOrdenadas, ...limpiezaOrdenadas]);
   const extrasCopia = _borradorActividadesExtras.map(x => ({
     id: x.id,
     texto: x.texto,
@@ -257,6 +496,8 @@ function guardarActividadesEmpleadoHoy() {
   emp.actividadesDiarias[hoy] = {
     fecha: hoy,
     habitaciones: habsOrdenadas,
+    aseoHabitaciones: aseoOrdenadas,
+    limpiezaHabitaciones: limpiezaOrdenadas,
     extras: extrasCopia,
     actualizadoEn: new Date().toISOString(),
     bloqueadoEnSalida: false
@@ -266,21 +507,67 @@ function guardarActividadesEmpleadoHoy() {
     sesionActiva.empleado.actividadesDiarias = emp.actividadesDiarias;
   }
 
+  // Actualizar estado operativo de limpieza y aseo en las habitaciones del día
+  const horaStr = typeof obtenerHoraLocalActual === 'function'
+    ? obtenerHoraLocalActual()
+    : (typeof formatHora === 'function' ? formatHora(new Date()) : new Date().toTimeString().slice(0, 5));
+  const habsDia = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(hoy) : [];
+  let huboCambioHabs = false;
+
+  habsDia.forEach(hab => {
+    const num = String(hab.numero);
+    if (_borradorActividadesLimpiezaSet.has(num)) {
+      if (hab.estado === 'sucia') hab.estado = 'libre';
+      if (hab.estado === 'libre') {
+        hab.pendienteLimpieza = false;
+        hab.limpiezaCompletadaHoy = true;
+        hab.limpiadaPor = emp.nombre || 'Operador';
+        hab.horaLimpieza = horaStr;
+        huboCambioHabs = true;
+      }
+    } else if (prevLimpSet.has(num) && hab.estado === 'libre' && Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0) {
+      hab.pendienteLimpieza = true;
+      hab.limpiezaCompletadaHoy = false;
+      huboCambioHabs = true;
+    }
+
+    if (_borradorActividadesAseoSet.has(num) && hab.estado === 'ocupada') {
+      hab.aseoRealizadoHoy = true;
+      hab.aseoRealizadoPor = emp.nombre || 'Operador';
+      hab.horaAseo = horaStr;
+      huboCambioHabs = true;
+    } else if (prevAseoSet.has(num) && hab.estado === 'ocupada') {
+      hab.aseoRealizadoHoy = false;
+      huboCambioHabs = true;
+    }
+  });
+
+  if (huboCambioHabs && typeof guardarStorage === 'function' && typeof registrosDiarios !== 'undefined') {
+    guardarStorage('registros_diarios', registrosDiarios, true);
+  }
+
   if (typeof guardarStorage === 'function' && Array.isArray(empleados)) {
     guardarStorage('empleados', empleados, true);
   }
   if (typeof registrarAccion === 'function') {
-    const resumenTxt = `${habsOrdenadas.length} hab(s) con aseo/limpieza` + (extrasCopia.length > 0 ? ` · ${extrasCopia.length} actividad(es) adicional(es)` : '');
+    const partes = [];
+    if (aseoOrdenadas.length > 0) partes.push(`${aseoOrdenadas.length} aseo (${aseoOrdenadas.map(n => '#' + n).join(', ')})`);
+    if (limpiezaOrdenadas.length > 0) partes.push(`${limpiezaOrdenadas.length} limpieza (${limpiezaOrdenadas.map(n => '#' + n).join(', ')})`);
+    if (extrasCopia.length > 0) partes.push(`${extrasCopia.length} adicional(es)`);
+    const resumenTxt = partes.length > 0 ? partes.join(' · ') : '0 actividades';
     registrarAccion('ACTIVIDADES', `Actividades guardadas: ${resumenTxt}`);
   }
 
   actualizarBadgeActividadesHeader();
   cerrarModalRegistrarActividad();
+  if (huboCambioHabs && typeof renderCuadrados === 'function') {
+    renderCuadrados();
+  }
 
   UIModal.aviso({
     titulo: 'Actividades Guardadas',
     subtitulo: `${emp.nombre} · ${hoy}`,
-    mensaje: `Se guardaron ${habsOrdenadas.length} habitación(es) marcadas y ${extrasCopia.length} actividad(es) adicional(es). Puede seguir editándolas hasta reportar salida.`,
+    mensaje: `Se guardaron ${aseoOrdenadas.length} aseo(s) en ocupadas, ${limpiezaOrdenadas.length} limpieza(s) tras check-out y ${extrasCopia.length} actividad(es) adicional(es). Puede seguir editándolas hasta reportar salida.`,
     tipo: 'exito'
   });
 

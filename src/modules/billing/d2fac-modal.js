@@ -113,6 +113,15 @@ function limpiarFormularioEmisionD2Fac(mostrarMensajeLimpio = false) {
 function emitirFacturaDesdeDetalle(modo) {
   if (!habitacionSeleccionada) return;
   const hab = habitacionSeleccionada;
+  if (hab.estado === 'reservada') {
+    UIModal.aviso({
+      titulo: 'Facturación Solo Después del Ingreso',
+      subtitulo: `Habitación #${hab.numero} · Reserva Pendiente`,
+      mensaje: 'La factura electrónica únicamente puede emitirse después de realizar el registro oficial (Check-in) cuando el huésped haya llegado.',
+      tipo: 'alerta'
+    });
+    return;
+  }
   cerrarModalDetalle();
   abrirModalD2Fac(hab.id, modo);
 }
@@ -132,7 +141,8 @@ function verPdfFacturaHabActual() {
 function abrirModalD2Fac(preselectHabId = null, preselectModo = 'usuario') {
   const selHab = document.getElementById('d2fac-select-hab');
   if (selHab) {
-    const habs = obtenerHabitacionesDia(fechaSeleccionada).filter(h => h.estado === 'ocupada' || h.estado === 'reservada');
+    // Únicamente habitaciones con Check-in oficial (ocupadas); las reservas pendientes aún no pueden facturarse
+    const habs = obtenerHabitacionesDia(fechaSeleccionada).filter(h => h.estado === 'ocupada');
     selHab.innerHTML = '<option value="">— Seleccionar Habitación Activa —</option>' +
       habs.map(h => '<option value="' + h.id + '">Hab #' + h.numero + ' — ' + (h.huesped ? h.huesped.nombre : '') + ' ($' + (h.pagado || h.tarifa) + ')</option>').join('');
     if (preselectHabId) {
@@ -300,6 +310,16 @@ async function ejecutarEmisionDirectaD2Fac() {
 
   const habs = obtenerHabitacionesDia(fechaSeleccionada);
   const habObj = habId ? habs.find(h => String(h.id) === String(habId)) : null;
+
+  if (habObj && habObj.estado === 'reservada') {
+    UIModal.aviso({
+      titulo: 'Facturación Solo Después del Ingreso',
+      subtitulo: `Habitación #${habObj.numero} · Reserva Pendiente`,
+      mensaje: 'No se puede emitir una factura para una reserva pendiente. Primero realice el Check-in oficial el día de llegada del huésped.',
+      tipo: 'alerta'
+    });
+    return;
+  }
 
   const btn = document.getElementById('btn-emitir-directo-d2fac');
   if (btn) {

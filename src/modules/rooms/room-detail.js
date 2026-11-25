@@ -3,7 +3,22 @@
    Archivo: src/modules/rooms/room-detail.js
    ========================================================================== */
 
+/**
+ * Verifica si una reserva pendiente puede ejecutar su Check-in oficial ("Registrar Ingreso").
+ * Regla de negocio: únicamente se permite el mismo día de la reserva (fechaSeleccionada === FECHA_HOY
+ * y fechaIngreso <= FECHA_HOY). En fechas futuras (ej. reserva del 27/dic consultada el 25/nov) está bloqueado.
+ */
+function esDiaPermitidoCheckinReserva(hab, fechaRef = (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY)) {
+  if (!hab || hab.estado !== 'reservada') return false;
+  const hoy = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : (typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO() : '');
+  if (!hoy || String(fechaRef || '') !== String(hoy)) return false;
+  const fIng = String(hab.fechaIngreso || '').trim();
+  if (fIng && fIng > hoy) return false;
+  return true;
+}
+
 function abrirModalDetalle(hab, contexto) {
+  const esReservaDet = contexto === 'reserva' || hab.estado === 'reservada';
   const pendiente = typeof esPendienteVerificacionMediodia === 'function'
     ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
     : false;
@@ -15,7 +30,9 @@ function abrirModalDetalle(hab, contexto) {
     elTipoDet.classList.add('hidden');
   }
   const elEstDet = document.getElementById('det-hab-estado');
-  if (elEstDet) elEstDet.innerText = 'Información del Huésped';
+  if (elEstDet) elEstDet.innerText = esReservaDet ? 'Detalle de Reserva Pendiente' : 'Información del Huésped';
+  const elLblTit = document.getElementById('det-lbl-titular');
+  if (elLblTit) elLblTit.innerText = esReservaDet ? 'Titular de Reserva:' : 'Titular Alojado:';
   document.getElementById('det-huesped-nombre').innerText = hab.huesped?.nombre || '—';
   document.getElementById('det-huesped-ci').innerText = hab.huesped?.cedula || '—';
   const elDetProc = document.getElementById('det-huesped-proc');
@@ -108,7 +125,7 @@ function abrirModalDetalle(hab, contexto) {
   }
 
   const elDetSalida = document.getElementById('det-hora-salida');
-  if (elDetSalida) elDetSalida.innerText = hab.horaSalida || 'Alojado actualmente';
+  if (elDetSalida) elDetSalida.innerText = hab.horaSalida || (esReservaDet ? 'Pendiente de llegada' : 'Alojado actualmente');
 
   const toallasHoy = typeof obtenerToallasDia === 'function' ? obtenerToallasDia(hab, fechaSeleccionada) : Number(hab.toallas || 0);
   document.getElementById('det-pagado').innerText = '$' + (hab.pagado || 0).toFixed(2);
@@ -116,8 +133,8 @@ function abrirModalDetalle(hab, contexto) {
   document.getElementById('det-dotacion').innerText = hab.estado === 'reservada' ? 'Pendiente entrega' : ((hab.controles || 0) + ' ctrl · ' + toallasHoy + ' toa');
 
   const wrapAseo = document.getElementById('det-aseo-wrap');
+  const mostrarAseo = Boolean(hab.huesped && hab.estado === 'ocupada');
   if (wrapAseo) {
-    const mostrarAseo = Boolean(hab.huesped);
     wrapAseo.classList.toggle('hidden', !mostrarAseo);
     if (mostrarAseo) {
       const chkAseo = document.getElementById('det-no-aseo-check');
@@ -130,8 +147,8 @@ function abrirModalDetalle(hab, contexto) {
   }
 
   const wrapToa = document.getElementById('det-toallas-dia-wrap');
+  const mostrarToallas = contexto !== 'pasado' && hab.estado === 'ocupada';
   if (wrapToa) {
-    const mostrarToallas = contexto !== 'pasado' && hab.estado === 'ocupada';
     wrapToa.classList.toggle('hidden', !mostrarToallas);
     if (mostrarToallas) {
       const lblF = document.getElementById('det-toallas-fecha-lbl');
@@ -143,6 +160,11 @@ function abrirModalDetalle(hab, contexto) {
         histEl.innerText = formatearHistorialToallas(hab.toallasPorDia || { [fechaSeleccionada]: toallasHoy });
       }
     }
+  }
+
+  const filaAseoToa = document.getElementById('det-fila-aseo-toallas');
+  if (filaAseoToa) {
+    filaAseoToa.classList.toggle('hidden', !mostrarAseo && !mostrarToallas);
   }
 
   const avisoPas = document.getElementById('det-aviso-pasado-bloqueado');
@@ -167,10 +189,22 @@ function abrirModalDetalle(hab, contexto) {
   if (contexto === 'pasado') {
     avisoPas.classList.remove('hidden');
     btnCer.classList.remove('hidden');
-  } else if (contexto === 'reserva' || hab.estado === 'reservada') {
+  } else if (esReservaDet) {
     avisoRes.classList.remove('hidden');
-    if (btnCheckin) btnCheckin.classList.remove('hidden');
-    if (btnPrest) btnPrest.classList.remove('hidden');
+    const puedeCheckinHoy = esDiaPermitidoCheckinReserva(hab, fechaSeleccionada);
+    const elResTit = document.getElementById('det-aviso-reserva-titulo');
+    const elResTxt = document.getElementById('det-aviso-reserva-texto');
+    const fechaProgTxt = typeof formatearFechaLegible === 'function'
+      ? formatearFechaLegible(hab.fechaIngreso || fechaSeleccionada)
+      : (hab.fechaIngreso || fechaSeleccionada);
+    if (elResTit) elResTit.innerText = puedeCheckinHoy ? 'Reserva Pendiente — Llegada Hoy' : 'Reserva Pendiente';
+    if (elResTxt) {
+      elResTxt.innerText = puedeCheckinHoy
+        ? 'Habitación reservada para hoy. Pulse «Registrar Ingreso» cuando llegue el huésped para realizar el check-in oficial.'
+        : `Programada para el ${fechaProgTxt}. El registro de ingreso y la facturación se habilitan únicamente el día de llegada.`;
+    }
+
+    if (btnCheckin && puedeCheckinHoy) btnCheckin.classList.remove('hidden');
     if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
     if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
 
@@ -202,11 +236,17 @@ function abrirModalDetalle(hab, contexto) {
     btnCO.classList.remove('hidden');
   }
 
+  const secFacD2 = document.getElementById('det-seccion-factura-d2fac');
   const txtFac = document.getElementById('det-estado-factura-txt');
   const btnsEmitida = document.getElementById('det-botones-factura-emitida');
   const btnsEmitirAhora = document.getElementById('det-botones-emitir-ahora');
+  const tieneFacturaEmitida = Boolean(hab.facturaEmitida && hab.facturaEmitida.claveAcceso);
+  if (secFacD2) {
+    // La factura electrónica se emite únicamente después del Check-in oficial (nunca en reserva pendiente)
+    secFacD2.classList.toggle('hidden', esReservaDet && !tieneFacturaEmitida);
+  }
   if (txtFac && btnsEmitida && btnsEmitirAhora) {
-    if (hab.facturaEmitida && hab.facturaEmitida.claveAcceso) {
+    if (tieneFacturaEmitida) {
       const tipoEtq = hab.facturaEmitida.modo === 'empresa' ? 'Datos de Empresa' : 'Datos del Usuario';
       txtFac.innerHTML = '<span class="text-emerald-400 font-bold">FACTURA EMITIDA (' + tipoEtq + '):</span> ' +
         '<span class="font-mono text-sky-300">' + (hab.facturaEmitida.secuencial || '001-002') + '</span> · ' +
@@ -216,7 +256,7 @@ function abrirModalDetalle(hab, contexto) {
     } else {
       txtFac.innerText = 'No solicitada por el cliente (Puede emitirla si el huésped la requiere)';
       btnsEmitida.classList.add('hidden');
-      if (contexto === 'pasado') {
+      if (contexto === 'pasado' || esReservaDet) {
         btnsEmitirAhora.classList.add('hidden');
       } else {
         btnsEmitirAhora.classList.remove('hidden');
@@ -324,7 +364,7 @@ function actualizarBadgeAseoDetalle(noAseo) {
 }
 
 function cambiarEstadoAseoDesdeDetalle(noAseoChecked) {
-  if (!habitacionSeleccionada) return;
+  if (!habitacionSeleccionada || habitacionSeleccionada.estado !== 'ocupada') return;
   const flag = Boolean(noAseoChecked);
   habitacionSeleccionada.noAseo = flag;
 

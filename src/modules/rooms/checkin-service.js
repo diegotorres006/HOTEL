@@ -525,7 +525,7 @@ function procesarBusquedaCedula(cedula) {
   }
   btnConf.disabled = false;
   btnConf.className = 'bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md';
-  btnConf.innerText = fechaSeleccionada > FECHA_HOY ? 'CONFIRMAR RESERVA' : 'REGISTRAR';
+  btnConf.innerText = fechaSeleccionada > FECHA_HOY ? 'GUARDAR RESERVA' : 'REGISTRAR';
 
   if (cedula !== window._ultimaCedulaCheckin) {
     window._ultimaCedulaCheckin = '';
@@ -990,11 +990,17 @@ function abrirModalCheckin(hab, modo) {
   if (document.getElementById('cin-ninos')) document.getElementById('cin-ninos').value = '0';
   if (document.getElementById('cin-num-huespedes')) document.getElementById('cin-num-huespedes').value = '1';
   document.getElementById('cin-seccion-dotacion').classList.toggle('hidden', esReserva);
+  const filaDotAseo = document.getElementById('cin-fila-dotacion-aseo');
+  if (filaDotAseo) filaDotAseo.classList.toggle('hidden', esReserva);
+  const secAseo = document.getElementById('cin-seccion-aseo');
+  if (secAseo) secAseo.classList.toggle('hidden', esReserva);
   const secMomento = document.getElementById('cin-seccion-momento');
   if (secMomento) secMomento.classList.toggle('hidden', esReserva);
+  const secFacturacion = document.getElementById('cin-seccion-facturacion');
+  if (secFacturacion) secFacturacion.classList.toggle('hidden', esReserva);
   document.getElementById('cin-titulo-pagos').innerText = esReserva ? 'Liquidación de Anticipo de Reserva' : 'Liquidación de Hospedaje';
   document.getElementById('cin-lbl-pagado').innerText = esReserva ? 'Anticipo Recibido ($)' : 'Valor Pagado ($)';
-  document.getElementById('btn-confirmar-ingreso').innerText = esReserva ? 'CONFIRMAR RESERVA' : 'REGISTRAR';
+  document.getElementById('btn-confirmar-ingreso').innerText = esReserva ? 'GUARDAR RESERVA' : 'REGISTRAR';
   document.getElementById('btn-confirmar-ingreso').className = 'bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md';
 
   limpiarCamposModalCheckin();
@@ -1137,8 +1143,8 @@ async function guardarRegistro() {
   const pagado = valPagado.valor;
   const debito = Math.max(0, Math.round((total - pagado) * 100) / 100);
 
-  // 4. Doble validación de datos de facturación electrónica SRI
-  const modoFac = document.getElementById('cin-modo-factura')?.value || 'ninguna';
+  // 4. Doble validación de datos de facturación electrónica SRI (solo permitido en Check-in oficial, nunca en reserva)
+  const modoFac = esReserva ? 'ninguna' : (document.getElementById('cin-modo-factura')?.value || 'ninguna');
   let rucFac = '', razonFac = '', correoFac = '', dirFac = '', telFac = '', detalleFac = '';
   if (modoFac !== 'ninguna') {
     rucFac = (document.getElementById('cin-ruc')?.value || '').trim();
@@ -1172,10 +1178,15 @@ async function guardarRegistro() {
   const horaSistema = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(ahora);
   const obsTexto = (document.getElementById('cin-obs')?.value || '').trim();
   const numHuesElegido = adultos + ninos;
-  const noAseo = Boolean(document.getElementById('cin-no-aseo')?.checked);
+  const noAseo = esReserva ? false : Boolean(document.getElementById('cin-no-aseo')?.checked);
   const detallePersonas = formatearDetallePersonas(adultos, ninos);
 
   habTarget.estado = esReserva ? 'reservada' : 'ocupada';
+  if (!esReserva) {
+    habTarget.pendienteLimpieza = false;
+    habTarget.limpiezaCompletadaHoy = false;
+    habTarget.aseoRealizadoHoy = false;
+  }
   habTarget.venceHoy = esMomento || Boolean(polMadrugada.salidaMediodiaMismoDia && noches === 1);
   habTarget.esMomento = esMomento;
   habTarget.horaRetiroPrevista = esMomento ? horaRetiroPrevista : '';

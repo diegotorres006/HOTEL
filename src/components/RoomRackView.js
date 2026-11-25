@@ -261,23 +261,27 @@ function renderCuadrados() {
           : '<span class="bg-blue-600 text-white border border-blue-400 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-xs">OCUPADA (CHECK-IN)</span>';
       } else if (hab.estado === 'sucia') {
         hab.estado = 'libre';
+        hab.pendienteLimpieza = true;
         stateClass = esPasado ? 'room-pasado' : 'room-libre';
         const baseDispS = esPasado
           ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
           : (esFuturo
               ? '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
-              : '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">Disponible</span>');
+              : '<span class="bg-amber-950 text-amber-300 border border-amber-500/80 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-2xs" title="Huésped ya se retiró: pendiente limpieza completa">Sucia · Limpieza</span>');
         badge = badgeNoDispManana ? `<div class="flex items-center gap-1 flex-wrap justify-end">${baseDispS}${badgeNoDispManana}</div>` : baseDispS;
       } else {
         const cantEst = (hab.estanciasPasadas || []).length;
+        const pendienteLimp = Boolean(!esPasado && !esFuturo && hab.pendienteLimpieza);
         stateClass = esPasado ? 'room-pasado' : 'room-libre';
         const baseDispL = esPasado
           ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
-          : (cantEst > 0
-              ? `<span class="bg-emerald-950 text-emerald-300 border border-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-2xs">${cantEst}x hoy · Libre</span>`
-              : (esFuturo
-                  ? '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
-                  : '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">Disponible</span>'));
+          : (pendienteLimp
+              ? '<span class="bg-amber-950 text-amber-300 border border-amber-500/80 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-2xs" title="Huésped ya hizo Check-out: pendiente limpieza completa (cambio de sábanas)">Sucia · Limpieza</span>'
+              : (cantEst > 0
+                  ? `<span class="bg-emerald-950 text-emerald-300 border border-emerald-700 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-2xs">${cantEst}x hoy · Libre</span>`
+                  : (esFuturo
+                      ? '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
+                      : '<span class="bg-sky-950/80 text-sky-300 border border-sky-800/80 text-[9px] font-semibold px-1.5 py-0.5 rounded">Disponible</span>')));
         badge = badgeNoDispManana ? `<div class="flex items-center gap-1 flex-wrap justify-end">${baseDispL}${badgeNoDispManana}</div>` : baseDispL;
       }
 
@@ -341,7 +345,9 @@ function renderCuadrados() {
         const prestBadge = prestCnt > 0 ? ` <span class="ml-1 bg-amber-950 text-amber-300 border border-amber-700 px-1 rounded text-[9px] font-semibold">Prést</span>` : '';
         const aseoBadge = hab.noAseo
           ? ` <span class="ml-1 bg-rose-700 text-white border border-rose-400 px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wide">NO ASEO</span>`
-          : ` <span class="ml-1 bg-emerald-950/90 text-emerald-300 border border-emerald-700 px-1 py-0.2 rounded text-[9px] font-semibold">✓ Aseo</span>`;
+          : (hab.aseoRealizadoHoy
+              ? ` <span class="ml-1 bg-teal-950/90 text-teal-200 border border-teal-500/70 px-1 py-0.2 rounded text-[9px] font-bold">✓ Aseo hecho</span>`
+              : ` <span class="ml-1 bg-emerald-950/90 text-emerald-300 border border-emerald-700 px-1 py-0.2 rounded text-[9px] font-semibold">✓ Aseo</span>`);
         const detPers = hab.detallePersonas || `${adCnt} ${adCnt === 1 ? 'adulto' : 'adultos'}${niCnt > 0 ? ' y ' + niCnt + (niCnt === 1 ? ' niño' : ' niños') : ''}`;
         const tarifaTxt = hab.totalEstadia ? ` · $${Number(hab.totalEstadia).toFixed(2)}` : '';
         const modTxt = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';

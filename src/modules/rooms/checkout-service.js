@@ -148,6 +148,10 @@ function ejecutarSalidaHuespedEfectiva() {
   }
 
   habitacionSeleccionada.estado = 'libre';
+  habitacionSeleccionada.pendienteLimpieza = true;
+  habitacionSeleccionada.limpiezaCompletadaHoy = false;
+  habitacionSeleccionada.ultimaSalidaParaLimpieza = horaSal;
+  habitacionSeleccionada.aseoRealizadoHoy = false;
   habitacionSeleccionada.esContinuacionEstancia = false;
   habitacionSeleccionada.estanciaId = null;
   habitacionSeleccionada.huesped = null;

@@ -2650,6 +2650,19 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   const reingreso1315 = new Date(hoyBase46.getFullYear(), hoyBase46.getMonth(), hoyBase46.getDate(), 13, 15, 0);
   const salida1430 = new Date(hoyBase46.getFullYear(), hoyBase46.getMonth(), hoyBase46.getDate(), 14, 30, 0);
 
+  // Preparar estados reales en habitaciones 01 (sucia tras check-out -> Limpieza), 05 y 10 (ocupadas -> Aseo)
+  const habsAct46 = obtenerHabitacionesDia(FECHA_HOY);
+  const h01Act46 = habsAct46.find(h => h.numero === '01');
+  const h05Act46 = habsAct46.find(h => h.numero === '05');
+  const h10Act46 = habsAct46.find(h => h.numero === '10');
+  const prevEstados46 = [h01Act46, h05Act46, h10Act46].map(h => h ? {
+    estado: h.estado, pendienteLimpieza: h.pendienteLimpieza, limpiezaCompletadaHoy: h.limpiezaCompletadaHoy,
+    noAseo: h.noAseo, esMomento: h.esMomento, aseoRealizadoHoy: h.aseoRealizadoHoy, huesped: h.huesped
+  } : null);
+  if (h01Act46) { h01Act46.estado = 'libre'; h01Act46.pendienteLimpieza = true; h01Act46.limpiezaCompletadaHoy = false; }
+  if (h05Act46) { h05Act46.estado = 'ocupada'; h05Act46.noAseo = false; h05Act46.esMomento = false; h05Act46.huesped = { nombre: 'Luis Paredes' }; }
+  if (h10Act46) { h10Act46.estado = 'ocupada'; h10Act46.noAseo = false; h10Act46.esMomento = false; h10Act46.huesped = { nombre: 'Cliente 10' }; }
+
   iniciarSesion(empRecep45, ingreso08);
   document.getElementById = (id) => createMockElement();
   abrirModalRegistrarActividad();
@@ -2659,6 +2672,8 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   agregarActividadExtraEmpleado('Limpié el pasillo');
   const regAct1 = guardarActividadesEmpleadoHoy();
   assert.deepStrictEqual(regAct1.habitaciones, ['01', '05'], 'Debe guardar habitaciones marcadas con check');
+  assert.deepStrictEqual(regAct1.limpiezaHabitaciones, ['01'], 'Hab #01 tras check-out debe registrarse como Limpieza');
+  assert.deepStrictEqual(regAct1.aseoHabitaciones, ['05'], 'Hab #05 ocupada debe registrarse como Aseo');
   assert.strictEqual(regAct1.extras.length, 2, 'Debe guardar las 2 actividades adicionales');
 
   // Registrar un check-in y una venta de bar para probar el desglose detallado
@@ -2703,6 +2718,10 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(!mockModalDesg46.classList.contains('hidden'), 'Debe abrir modal de desglose al hacer clic en Recaudado');
   assert(mockOps46.innerHTML.includes('Rentó Hab #05') && mockOps46.innerHTML.includes('Luis Paredes') && mockOps46.innerHTML.includes('3x Chupetes'), 'Desglose debe mostrar habitaciones rentadas y productos vendidos del bar');
   assert(mockActs46.innerHTML.includes('Hab #01') && mockActs46.innerHTML.includes('Hab #10') && mockActs46.innerHTML.includes('Limpié la sala') && mockActs46.innerHTML.includes('Limpié el pasillo'), 'Desglose debe mostrar las habitaciones con aseo y actividades adicionales del empleado');
+
+  [h01Act46, h05Act46, h10Act46].forEach((h, idx) => {
+    if (h && prevEstados46[idx]) Object.assign(h, prevEstados46[idx]);
+  });
 
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 46: Bloqueo sin stock en Bar, sub-modales Admin encima (z-85), Resumen compacto con desglose clickeable, Registrar Actividad y último reporte de salida verificados.');
@@ -3423,9 +3442,164 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 52: Procedencia más reciente en pantalla, historial acumulativo sin borrado, fusión nube/local y reconciliación verificados.');
 
+  // =========================================================================
+  // Test 53: Reservas Pendientes (sin "Confirmada", sin "No desea aseo", sin Facturación,
+  //          sin "Registrar Ingreso" antes del día de llegada) + Aseo vs Limpieza estrictos en Registrar Actividad
+  // =========================================================================
+  const detModalHtml53 = fs.readFileSync(path.resolve(__dirname, '../views/modals/room-detail-modal.html'), 'utf8');
+  assert(!detModalHtml53.includes('Reserva Confirmada') && detModalHtml53.includes('Reserva Pendiente'), 'El modal de detalle debe decir "Reserva Pendiente" y NO "Reserva Confirmada"');
+
+  const fechaFutura53 = sumarDiasISO(FECHA_HOY, 32);
+  const habsFut53 = obtenerHabitacionesDia(fechaFutura53);
+  const habResFut53 = habsFut53.find(h => h.numero === '03');
+  habResFut53.estado = 'reservada';
+  habResFut53.fechaIngreso = fechaFutura53;
+  habResFut53.fechaSalida = sumarDiasISO(fechaFutura53, 1);
+  habResFut53.noches = 1;
+  habResFut53.pagado = 15;
+  habResFut53.debito = 15;
+  habResFut53.huesped = { nombre: 'Cliente Reserva Futura', cedula: '0103344556', procedencia: 'Quito', telefono: '0993344556' };
+
+  const mocksDet53 = {};
+  [
+    'det-hab-num', 'det-hab-tipo', 'det-hab-estado', 'det-lbl-titular',
+    'det-huesped-nombre', 'det-huesped-ci', 'det-huesped-proc', 'det-huesped-tel',
+    'det-personas-desc', 'det-vehiculo-placa', 'det-observaciones',
+    'det-registrado-por', 'det-turno-registro', 'det-hora-registro',
+    'det-fecha-salida', 'det-hora-salida', 'det-pagado', 'det-debito', 'det-dotacion',
+    'det-aseo-wrap', 'det-toallas-dia-wrap', 'det-fila-aseo-toallas',
+    'det-aviso-pasado-bloqueado', 'det-aviso-reserva-futura', 'det-aviso-reserva-titulo', 'det-aviso-reserva-texto',
+    'det-alerta-12pm', 'det-seccion-factura-d2fac', 'det-estado-factura-txt',
+    'det-botones-factura-emitida', 'det-botones-emitir-ahora',
+    'btn-det-lista-negra', 'btn-det-extender', 'btn-det-checkout', 'btn-det-abonar', 'btn-det-abonar-txt',
+    'btn-det-cancelar-reserva', 'btn-det-cerrar-pasado', 'btn-det-hacer-checkin',
+    'btn-det-cambiar-hab', 'btn-det-agregar-lavanderia', 'btn-det-agregar-prestamo', 'btn-det-reembolso',
+    'modal-detalle-hab'
+  ].forEach(id => { mocksDet53[id] = makeClassToggle(['hidden']); });
+  document.getElementById = (id) => mocksDet53[id] || createMockElement();
+
+  // 53.1 Reserva en fecha futura: muestra "Reserva Pendiente", oculta "No desea aseo", oculta Facturación y oculta "Registrar Ingreso"
+  fechaSeleccionada = fechaFutura53;
+  habitacionSeleccionada = habResFut53;
+  abrirModalDetalle(habResFut53, 'reserva');
+  assert(!mocksDet53['det-aviso-reserva-futura'].classList.contains('hidden'), 'Debe mostrar banner de reserva pendiente');
+  assert.strictEqual(mocksDet53['det-aviso-reserva-titulo'].innerText, 'Reserva Pendiente', 'Título debe ser "Reserva Pendiente"');
+  assert(mocksDet53['det-aseo-wrap'].classList.contains('hidden'), 'En una reserva NO debe aparecer el control "No desea aseo"');
+  assert(mocksDet53['det-fila-aseo-toallas'].classList.contains('hidden'), 'La fila de aseo/toallas debe ocultarse en reservas');
+  assert(mocksDet53['det-seccion-factura-d2fac'].classList.contains('hidden'), 'En una reserva NO debe aparecer la sección de Facturación antes del Check-in');
+  assert(mocksDet53['btn-det-hacer-checkin'].classList.contains('hidden'), 'En una reserva de un día futuro NO debe aparecer el botón "Registrar Ingreso"');
+  assert.strictEqual(esDiaPermitidoCheckinReserva(habResFut53, fechaFutura53), false, 'esDiaPermitidoCheckinReserva debe ser false para fechas futuras');
+  assert.strictEqual(iniciarCheckinDesdeDetalleReserva(), false, 'iniciarCheckinDesdeDetalleReserva debe bloquearse si no es el día de la reserva');
+
+  // 53.2 Reserva programada para HOY: sigue ocultando Aseo y Facturación hasta el Check-in, pero SÍ habilita "Registrar Ingreso"
+  const habsHoy53 = obtenerHabitacionesDia(FECHA_HOY);
+  const habResHoy53 = habsHoy53.find(h => h.numero === '03');
+  const snapHab03_53 = { ...habResHoy53 };
+  habResHoy53.estado = 'reservada';
+  habResHoy53.fechaIngreso = FECHA_HOY;
+  habResHoy53.fechaSalida = sumarDiasISO(FECHA_HOY, 1);
+  habResHoy53.noches = 1;
+  habResHoy53.huesped = { nombre: 'Cliente Llega Hoy', cedula: '0104455667', procedencia: 'Loja', telefono: '0994455667' };
+
+  fechaSeleccionada = FECHA_HOY;
+  habitacionSeleccionada = habResHoy53;
+  abrirModalDetalle(habResHoy53, 'reserva');
+  assert(mocksDet53['det-aviso-reserva-titulo'].innerText.includes('Reserva Pendiente'), 'Reserva de hoy también debe figurar como Reserva Pendiente');
+  assert(mocksDet53['det-aseo-wrap'].classList.contains('hidden'), 'Reserva de hoy tampoco debe mostrar "No desea aseo" antes del Check-in');
+  assert(mocksDet53['det-seccion-factura-d2fac'].classList.contains('hidden'), 'Reserva de hoy tampoco debe permitir facturar antes del Check-in');
+  assert(!mocksDet53['btn-det-hacer-checkin'].classList.contains('hidden'), 'El mismo día de la reserva SÍ debe habilitarse "Registrar Ingreso"');
+  assert.strictEqual(esDiaPermitidoCheckinReserva(habResHoy53, FECHA_HOY), true);
+
+  // 53.3 Al abrir modal para CREAR reserva futura: oculta Aseo y Facturación SRI
+  const mocksCinRes53 = {};
+  ['cin-hab-num', 'cin-hab-info', 'cin-modal-titulo', 'cin-aviso-futuro', 'cin-aviso-fecha-texto', 'cin-seccion-dotacion', 'cin-fila-dotacion-aseo', 'cin-seccion-aseo', 'cin-seccion-momento', 'cin-seccion-facturacion', 'cin-titulo-pagos', 'cin-lbl-pagado', 'btn-confirmar-ingreso', 'alerta-lista-negra', 'notif-cliente-frecuente', 'cin-cedula-badge', 'modal-checkin', 'cin-cedula', 'cin-total', 'cin-pagado', 'cin-debito']
+    .forEach(id => { mocksCinRes53[id] = makeClassToggle(['hidden']); });
+  document.getElementById = (id) => mocksCinRes53[id] || createMockElement();
+  fechaSeleccionada = fechaFutura53;
+  abrirModalCheckin(habsFut53.find(h => h.numero === '08'), 'reserva');
+  assert(mocksCinRes53['cin-seccion-aseo'].classList.contains('hidden'), 'Al crear reserva futura no debe mostrarse "¿Desea aseo?"');
+  assert(mocksCinRes53['cin-seccion-facturacion'].classList.contains('hidden'), 'Al crear reserva futura no debe mostrarse Facturación SRI');
+
+  // Selector de habitaciones en Modal D2Fac excluye reservas pendientes y solo incluye ocupadas
+  fechaSeleccionada = FECHA_HOY;
+  const mockSelD2_53 = createMockElement('select');
+  document.getElementById = (id) => id === 'd2fac-select-hab' ? mockSelD2_53 : createMockElement();
+  abrirModalD2Fac();
+  assert(!mockSelD2_53.innerHTML.includes('Hab #03'), 'Modal D2Fac NO debe listar habitaciones en estado reservada (pendiente de check-in)');
+
+  // 53.4 Aseo vs Limpieza en Registrar Actividad según estado real de cada habitación
+  const hab01_53 = habsHoy53.find(h => h.numero === '01'); // Ocupada -> Check-out -> Sucia (Limpieza)
+  const hab05_53 = habsHoy53.find(h => h.numero === '05'); // Ocupada Sí Aseo -> SOLO Aseo
+  const hab06_53 = habsHoy53.find(h => h.numero === '06'); // Ocupada NO ASEO -> Bloqueada
+  const hab08_53 = habsHoy53.find(h => h.numero === '08'); // Libre limpia -> Bloqueada
+  const snaps53 = [hab01_53, hab05_53, hab06_53, hab08_53].map(h => ({ ...h, estanciasPasadas: [...(h.estanciasPasadas || [])] }));
+
+  // Hab #01 hace Check-out -> queda libre con pendienteLimpieza = true
+  hab01_53.estado = 'ocupada';
+  hab01_53.huesped = { nombre: 'Salida Limpieza', cedula: '0101122334', procedencia: 'Cuenca', telefono: '0990000001' };
+  hab01_53.pagado = 20;
+  hab01_53.debito = 0;
+  habitacionSeleccionada = hab01_53;
+  document.getElementById = (id) => {
+    const el = createMockElement();
+    if (id === 'co-controles') el.value = '1';
+    if (id === 'co-toallas') el.value = '2';
+    return el;
+  };
+  ejecutarSalidaHuespedEfectiva();
+  assert.strictEqual(hab01_53.estado, 'libre');
+  assert.strictEqual(hab01_53.pendienteLimpieza, true, 'Tras Check-out la habitación debe quedar marcada como pendienteLimpieza');
+
+  // Hab #05 ocupada con Sí Aseo; Hab #06 ocupada con NO ASEO; Hab #08 libre y limpia
+  hab05_53.estado = 'ocupada'; hab05_53.noAseo = false; hab05_53.esMomento = false; hab05_53.pendienteLimpieza = false;
+  hab05_53.huesped = { nombre: 'Alojado Aseo', cedula: '0105566778', procedencia: 'Quito' };
+  hab06_53.estado = 'ocupada'; hab06_53.noAseo = true; hab06_53.esMomento = false;
+  hab06_53.huesped = { nombre: 'Alojado Sin Aseo', cedula: '0106677889', procedencia: 'Cuenca' };
+  hab08_53.estado = 'libre'; hab08_53.pendienteLimpieza = false; hab08_53.estanciasPasadas = []; hab08_53.limpiezaCompletadaHoy = false;
+
+  assert.strictEqual(obtenerActividadPermitidaHabitacion('05', FECHA_HOY).permitida, 'aseo', 'Hab ocupada solo permite Aseo');
+  assert.strictEqual(obtenerActividadPermitidaHabitacion('01', FECHA_HOY).permitida, 'limpieza', 'Hab tras check-out solo permite Limpieza');
+  assert.strictEqual(obtenerActividadPermitidaHabitacion('06', FECHA_HOY).permitida, null, 'Hab ocupada con NO ASEO no permite aseo ni limpieza');
+  assert.strictEqual(obtenerActividadPermitidaHabitacion('08', FECHA_HOY).permitida, null, 'Hab libre y limpia no permite aseo ni limpieza');
+  assert.strictEqual(obtenerActividadPermitidaHabitacion('03', FECHA_HOY).permitida, null, 'Hab reservada pendiente no permite aseo ni limpieza');
+
+  iniciarSesion(empRecep45, new Date());
+  empRecep45.actividadesDiarias = {};
+  document.getElementById = (id) => createMockElement();
+  abrirModalRegistrarActividad();
+
+  // Intentos INVÁLIDOS deben bloquearse estrictamente:
+  assert.strictEqual(toggleHabitacionActividad('05', 'limpieza'), false, 'NO se puede hacer Limpieza a una habitación ocupada (aún no se retiran)');
+  assert.strictEqual(toggleHabitacionActividad('01', 'aseo'), false, 'NO se puede hacer Aseo a una habitación desocupada tras check-out');
+  assert.strictEqual(toggleHabitacionActividad('06', 'aseo'), false, 'NO se puede hacer Aseo si el huésped marcó No desea aseo');
+  assert.strictEqual(toggleHabitacionActividad('08', 'aseo'), false, 'NO se puede hacer Aseo a una habitación libre');
+  assert.strictEqual(toggleHabitacionActividad('08', 'limpieza'), false, 'NO se puede hacer Limpieza a una habitación libre ya limpia');
+  assert.strictEqual(toggleHabitacionActividad('03', 'aseo'), false, 'NO se puede hacer Aseo a una reserva pendiente');
+
+  // Intentos VÁLIDOS deben permitirse y persistirse correctamente:
+  assert.strictEqual(toggleHabitacionActividad('05', 'aseo'), true, 'SÍ se puede registrar Aseo en Hab #05 ocupada');
+  assert.strictEqual(toggleHabitacionActividad('01', 'limpieza'), true, 'SÍ se puede registrar Limpieza en Hab #01 tras Check-out');
+  const reg53 = guardarActividadesEmpleadoHoy();
+  assert.deepStrictEqual(reg53.aseoHabitaciones, ['05'], 'Debe guardar #05 en aseoHabitaciones');
+  assert.deepStrictEqual(reg53.limpiezaHabitaciones, ['01'], 'Debe guardar #01 en limpiezaHabitaciones');
+  assert.strictEqual(hab01_53.pendienteLimpieza, false, 'Al guardar Limpieza de Hab #01, deja de estar pendiente de limpieza');
+  assert.strictEqual(hab01_53.limpiezaCompletadaHoy, true);
+  assert.strictEqual(hab05_53.aseoRealizadoHoy, true, 'Al guardar Aseo de Hab #05, queda marcado aseoRealizadoHoy');
+
+  const htmlActs53 = _renderBloquesActividadesLimpiezaHtml(recopilarActividadesLimpiezaEmpleado(empRecep45, 'hoy'));
+  assert(htmlActs53.includes('Aseo · Hab #05') && htmlActs53.includes('Limpieza · Hab #01'), 'Panel admin debe diferenciar claramente Aseo y Limpieza');
+
+  // Limpieza temporal Test 53
+  delete registrosDiarios[fechaFutura53];
+  Object.assign(habResHoy53, snapHab03_53);
+  [hab01_53, hab05_53, hab06_53, hab08_53].forEach((h, i) => Object.assign(h, snaps53[i]));
+  fechaSeleccionada = FECHA_HOY;
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 53: Reserva Pendiente (sin No Aseo, sin Factura y sin Registrar Ingreso antes del día) + Aseo vs Limpieza estrictos verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (52/52) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (53/53) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

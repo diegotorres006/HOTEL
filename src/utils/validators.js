@@ -199,7 +199,7 @@ const ValidadorHotelNorte = {
             nocheConflicto: fDia,
             estadoConflicto: 'reservada',
             huespedConflicto: hab.huesped?.nombre || 'Reserva previa',
-            motivo: `La Habitación #${hab.numero} ya tiene una RESERVA CONFIRMADA para "${hab.huesped?.nombre || 'otro titular'}" en la fecha ${fDia}.`
+            motivo: `La Habitación #${hab.numero} ya tiene una RESERVA PENDIENTE para "${hab.huesped?.nombre || 'otro titular'}" en la fecha ${fDia}.`
           };
         }
       }
