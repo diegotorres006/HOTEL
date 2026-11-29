@@ -32,10 +32,21 @@ function construirUrlReservas65Dias(sesToken) {
   return `https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/search_reservations.html?source=nav&upcoming_reservations=1&hotel_id=${HOTEL_NORTE_ID}&lang=es${sesPart}&date_from=${dateFrom}&date_to=${dateTo}&date_type=arrival&hn_autosync=1`;
 }
 
+function esPestanaPMS(url) {
+  if (!url) return false;
+  return (
+    url.includes('sistemahotelnorte.web.app') ||
+    url.includes('sistemahotelnorte.firebaseapp.com') ||
+    url.includes('localhost:3847') ||
+    url.includes('127.0.0.1:3847') ||
+    url.includes('hotel_system')
+  );
+}
+
 function notificarEstadoAPestanasPMS(estadoTexto, enProgreso = false) {
   chrome.tabs.query({}, (tabs) => {
     tabs.forEach((t) => {
-      if (t.url && (t.url.includes('localhost:3847') || t.url.includes('127.0.0.1:3847') || t.url.includes('hotel_system'))) {
+      if (esPestanaPMS(t.url)) {
         chrome.tabs.sendMessage(t.id, {
           type: 'PMS_ESTADO_SYNC_BOOKING',
           estadoTexto,
@@ -71,14 +82,8 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 });
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create('bookingAutoPoll', { periodInMinutes: 3 });
-  console.log('[Hotel Norte v2.0] Conector Autónomo Booking.com inicializado (ID 2862226).');
-});
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'bookingAutoPoll') {
-    ejecutarAutoSyncSilenciosoBooking(false, 'alarma_periodica');
-  }
+  chrome.alarms.clear('bookingAutoPoll').catch(() => {});
+  console.log('[Hotel Norte v2.1] Conector Booking.com listo (sincronización bajo demanda desde el PMS).');
 });
 
 async function obtenerSesTokenDisponible() {
@@ -113,7 +118,7 @@ async function ejecutarAutoSyncSilenciosoBooking(forzar = false, motivo = 'auto'
 
   syncEnCurso = true;
   ultimoAutoSyncTimestamp = ahora;
-  notificarEstadoAPestanasPMS('Sincronizando Booking.com en 2° plano (65 días)...', true);
+  notificarEstadoAPestanasPMS('Sincronizando con Booking.com...', true);
 
   const sesToken = await obtenerSesTokenDisponible();
   const { dateTo } = calcularRangoFechas65Dias();
@@ -146,24 +151,8 @@ async function ejecutarAutoSyncSilenciosoBooking(forzar = false, motivo = 'auto'
         });
       }
     } else {
-      // No hay ninguna pestaña de Booking abierta: abrir una pestaña silenciosa en 2° plano (sin foco), extraer 65 días y cerrarla sola
-      const urlInicial = sesToken
-        ? construirUrlReservas65Dias(sesToken)
-        : `https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/home.html?hotel_id=${HOTEL_NORTE_ID}&lang=es&hn_autosync=1`;
-
-      chrome.tabs.create({ url: urlInicial, active: false, pinned: true }, (newTab) => {
-        if (!newTab || !newTab.id) {
-          syncEnCurso = false;
-          return;
-        }
-        tabTemporalAutoId = newTab.id;
-
-        // Cierre de seguridad máximo a los 14 segundos por si la red tarda o la sesión expiró
-        if (timeoutCierreTabTemporal) clearTimeout(timeoutCierreTabTemporal);
-        timeoutCierreTabTemporal = setTimeout(() => {
-          cerrarTabTemporalSiExiste();
-        }, 14000);
-      });
+      syncEnCurso = false;
+      notificarEstadoAPestanasPMS('Abra Booking.com con sesión iniciada para sincronizar.', false);
     }
   });
 }

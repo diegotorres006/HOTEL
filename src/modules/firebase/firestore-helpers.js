@@ -392,21 +392,125 @@ function buscarClienteMasRecienteEnBD(cedula, listaOpcional = null) {
   return coincidencias.reduce((acc, cur) => fusionarPerfilesHuespedPorCedula(acc, cur));
 }
 
+function sanitizarHuespedParaFirestore(huesped, emailOperador = null) {
+  const src = sanitizarValorFirestore(huesped || {});
+  const out = {};
+  const strMax = (val, maxLen) => (val === null || val === undefined) ? '' : String(val).trim().slice(0, maxLen);
+  const strList = (arr, maxItems, maxLen) => {
+    if (!Array.isArray(arr)) return [];
+    const res = [];
+    for (const item of arr) {
+      const s = String(item ?? '').trim().slice(0, maxLen);
+      if (s) res.push(s);
+      if (res.length >= maxItems) break;
+    }
+    return res;
+  };
+  const mapList = (arr, maxItems) => {
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(-maxItems);
+  };
+  const nonNegNum = (val, maxVal) => {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(maxVal, n);
+  };
+  const isoValid = (val) => {
+    const s = String(val || '').trim();
+    if (!s) return null;
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(s)) return s;
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  };
+
+  const nombreClean = strMax(src.nombre || src.razonSocial || src.cedula || 'Huésped', 200) || 'Huésped';
+  out.nombre = nombreClean;
+
+  const camposStr = [
+    ['cedula', 40], ['procedencia', 300], ['telefono', 60], ['ruc', 40],
+    ['razonSocial', 200], ['correo', 254], ['email', 254], ['direccion', 300],
+    ['telFactura', 60], ['motivoListaNegra', 500], ['placa', 30],
+    ['observaciones', 1000], ['primeraFechaVisita', 40], ['ultimaFechaVisita', 40],
+    ['ultimaHabitacion', 20], ['ultimoTipoHabitacion', 80], ['ultimoMetodoPago', 60],
+    ['ultimoOperador', 120], ['fuenteRegistro', 120]
+  ];
+  camposStr.forEach(([k, maxLen]) => {
+    if (Object.prototype.hasOwnProperty.call(src, k) && src[k] !== null && src[k] !== undefined) {
+      out[k] = strMax(src[k], maxLen);
+    }
+  });
+
+  if (Array.isArray(src.procedenciasHistorial)) out.procedenciasHistorial = strList(src.procedenciasHistorial, 100, 300);
+  if (Array.isArray(src.telefonosHistorial)) out.telefonosHistorial = strList(src.telefonosHistorial, 100, 60);
+  if (Array.isArray(src.correosHistorial)) out.correosHistorial = strList(src.correosHistorial, 100, 254);
+  if (Array.isArray(src.placasRegistradas)) out.placasRegistradas = strList(src.placasRegistradas, 50, 30);
+
+  if (Object.prototype.hasOwnProperty.call(src, 'tipoCliente')) {
+    const tc = String(src.tipoCliente || '').trim();
+    out.tipoCliente = ['empresa', 'persona', ''].includes(tc) ? tc : '';
+  }
+  if (Object.prototype.hasOwnProperty.call(src, 'ultimoModoFactura')) {
+    const mf = String(src.ultimoModoFactura || '').trim();
+    out.ultimoModoFactura = ['ninguna', 'usuario', 'empresa', ''].includes(mf) ? mf : 'ninguna';
+  }
+
+  const camposNum = [
+    ['visitasPrevias', 100000], ['ultimaTarifa', 1000000], ['ultimosAdultos', 100],
+    ['ultimosNinos', 100], ['ultimasNoches', 1000], ['ultimosControles', 100],
+    ['ultimasToallas', 100]
+  ];
+  camposNum.forEach(([k, maxVal]) => {
+    if (Object.prototype.hasOwnProperty.call(src, k) && src[k] !== null && src[k] !== undefined) {
+      out[k] = nonNegNum(src[k], maxVal);
+    }
+  });
+
+  ['esListaNegra', 'vieneConCarro', 'preferenciaNoAseo'].forEach(k => {
+    if (Object.prototype.hasOwnProperty.call(src, k) && src[k] !== null && src[k] !== undefined) {
+      out[k] = Boolean(src[k]);
+    }
+  });
+
+  if (Array.isArray(src.notasHistorial)) out.notasHistorial = mapList(src.notasHistorial, 500);
+  if (Array.isArray(src.historialEstadias)) out.historialEstadias = mapList(src.historialEstadias, 1000);
+
+  ['creadoEn', 'actualizadoEn', 'ultimaActualizacion'].forEach(k => {
+    const iso = isoValid(src[k]);
+    if (iso) out[k] = iso;
+  });
+
+  if (emailOperador) {
+    const ahoraIso = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet().toISOString() : new Date().toISOString();
+    out.updatedAt = ahoraIso;
+    out.updatedBy = normalizarEmailFirestore(emailOperador);
+  }
+  return out;
+}
+
 function reconciliarProcedenciasDesdeRegistrosDiarios(listaHuespedes = [], mapaRegistrosDiarios = null) {
   if (!Array.isArray(listaHuespedes) || listaHuespedes.length === 0) return false;
   const mapa = mapaRegistrosDiarios || (typeof registrosDiarios !== 'undefined' ? registrosDiarios : null);
   if (!mapa || typeof mapa !== 'object') return false;
 
+  const hoyLimite = (typeof FECHA_HOY !== 'undefined' && esFechaKeyValidaFirestore(FECHA_HOY))
+    ? String(FECHA_HOY)
+    : (typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO() : '');
+
   const estadiasPorCedula = new Map();
-  const fechas = Object.keys(mapa).filter(esFechaKeyValidaFirestore).sort();
+  // Ignorar días futuros (> FECHA_HOY): una reserva futura jamás puede sobreescribir la procedencia actual
+  const fechas = Object.keys(mapa)
+    .filter(f => esFechaKeyValidaFirestore(f) && (!hoyLimite || f <= hoyLimite))
+    .sort();
 
   const registrarEstadia = (ciRaw, procRaw, fechaEst, horaEst) => {
     const ci = String(ciRaw || '').trim();
     const proc = String(procRaw || '').trim();
+    const fClean = String(fechaEst || '').trim().slice(0, 10);
     if (!ci || ci === '—' || !proc || proc === '—') return;
+    if (hoyLimite && esFechaKeyValidaFirestore(fClean) && fClean > hoyLimite) return;
     if (!estadiasPorCedula.has(ci)) estadiasPorCedula.set(ci, []);
     estadiasPorCedula.get(ci).push({
-      fecha: String(fechaEst || '').trim(),
+      fecha: fClean,
       hora: String(horaEst || '').trim(),
       procedencia: proc.slice(0, 300)
     });
@@ -422,7 +526,8 @@ function reconciliarProcedenciasDesdeRegistrosDiarios(listaHuespedes = [], mapaR
           registrarEstadia(est?.cedula, est?.procedencia, est?.fechaIngreso || fechaDia, est?.horaEntrada || est?.horaRegistro || '');
         });
       }
-      if (hab.huesped && typeof hab.huesped === 'object') {
+      // Ignorar reservas pendientes (aún no han ingresado)
+      if (hab.estado !== 'reservada' && hab.huesped && typeof hab.huesped === 'object') {
         registrarEstadia(hab.huesped.cedula, hab.huesped.procedencia, hab.fechaIngreso || fechaDia, hab.horaEntrada || hab.horaRegistro || '');
       }
     });
@@ -442,7 +547,15 @@ function reconciliarProcedenciasDesdeRegistrosDiarios(listaHuespedes = [], mapaR
     const procActual = obtenerProcedenciaMasRecienteHuesped(cliente);
     const ultVisitaCli = String(cliente.ultimaFechaVisita || '').trim();
     const ultEst = ests[ests.length - 1];
+    const tsActualCli = obtenerTimestampPerfilHuesped(cliente);
+    const tsEstMs = ultEst && ultEst.fecha
+      ? (Date.parse(`${ultEst.fecha}T${/^\d{2}:\d{2}/.test(ultEst.hora) ? ultEst.hora.slice(0, 5) : '23:59'}:00.000Z`) || 0)
+      : 0;
+    const tieneActualizacionExplicitaPosterior = Boolean(
+      (cliente.actualizadoEn || cliente.ultimaActualizacion) && tsActualCli > tsEstMs
+    );
     const esEstadiaMasReciente = Boolean(
+      !tieneActualizacionExplicitaPosterior &&
       ultEst && ultEst.fecha && (
         !ultVisitaCli ||
         ultEst.fecha > ultVisitaCli
@@ -452,7 +565,7 @@ function reconciliarProcedenciasDesdeRegistrosDiarios(listaHuespedes = [], mapaR
     let hist = Array.isArray(cliente.procedenciasHistorial) ? [...cliente.procedenciasHistorial] : [];
     const histAntes = JSON.stringify(hist);
 
-    // Conservar todas las procedencias históricas encontradas en estadías sin borrar las previas
+    // Conservar internamente todas las procedencias históricas encontradas en estadías sin borrar las previas
     if (procActual) {
       hist = registrarValorEnHistorialReciente(hist, procActual, null, 100, 300);
     }

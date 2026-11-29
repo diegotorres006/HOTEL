@@ -131,11 +131,19 @@ function filtrarPisoGrupal(pisoId) {
   renderGridHabitacionesGrupal();
 }
 
+function esHabitacionDisponibleGrupal(hab, fechaRef = (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY)) {
+  if (!hab) return false;
+  if (hab.estado === 'ocupada' || hab.estado === 'reservada') return false;
+  const esHoy = String(fechaRef || '') === String(typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : '');
+  if (hab.estado === 'sucia' || (esHoy && hab.pendienteLimpieza === true)) return false;
+  return hab.estado === 'libre';
+}
+
 function toggleSeleccionHabitacionGrupal(habId, forzarEstado = null) {
   const idNum = Number(habId);
   const habs = obtenerHabitacionesDia(fechaSeleccionada);
   const hab = habs.find(x => Number(x.id) === idNum);
-  if (!hab || (hab.estado !== 'libre' && hab.estado !== 'sucia')) return false;
+  if (!esHabitacionDisponibleGrupal(hab, fechaSeleccionada)) return false;
 
   const estaba = _grpSeleccionMapa.has(idNum);
   const marcar = forzarEstado === null ? !estaba : Boolean(forzarEstado);
@@ -172,7 +180,7 @@ function actualizarContadoresPaso1Grupal() {
   let capTotal = 0;
   _grpSeleccionMapa.forEach((_, idNum) => {
     const h = habs.find(x => Number(x.id) === idNum);
-    if (h && (h.estado === 'libre' || h.estado === 'sucia')) {
+    if (esHabitacionDisponibleGrupal(h, fechaSeleccionada)) {
       cant++;
       capTotal += Number(h.capacidad || 0);
     } else {
@@ -218,7 +226,7 @@ function renderGridHabitacionesGrupal() {
     });
     if (habsPiso.length === 0) return;
 
-    const dispPiso = habsPiso.filter(h => h.estado === 'libre' || h.estado === 'sucia').length;
+    const dispPiso = habsPiso.filter(h => esHabitacionDisponibleGrupal(h, fechaSeleccionada)).length;
     html += `
       <div class="space-y-2">
         <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/85 border border-[#d4b06a]/35">
@@ -229,7 +237,8 @@ function renderGridHabitacionesGrupal() {
     `;
 
     habsPiso.forEach(h => {
-      const disponible = h.estado === 'libre' || h.estado === 'sucia';
+      const esSuciaBloq = h.estado === 'sucia' || (fechaSeleccionada === FECHA_HOY && h.estado === 'libre' && h.pendienteLimpieza === true);
+      const disponible = esHabitacionDisponibleGrupal(h, fechaSeleccionada);
       const marcada = disponible && _grpSeleccionMapa.has(Number(h.id));
       const avisoMan = (disponible && typeof verificarDisponibilidadMananaHab === 'function')
         ? verificarDisponibilidadMananaHab(h.id, fechaSeleccionada)
@@ -240,13 +249,17 @@ function renderGridHabitacionesGrupal() {
         : Number(h.tarifa || 0);
 
       const cardCls = !disponible
-        ? 'opacity-45 cursor-not-allowed bg-slate-900/60 border-slate-700/70'
+        ? (esSuciaBloq
+            ? 'opacity-65 cursor-not-allowed bg-amber-950/35 border-amber-600/60'
+            : 'opacity-45 cursor-not-allowed bg-slate-900/60 border-slate-700/70')
         : (marcada
             ? 'cursor-pointer bg-blue-950/75 border-[#d4b06a] ring-2 ring-blue-500 shadow-md'
             : 'cursor-pointer bg-slate-800/80 border-slate-700 hover:border-sky-500/80 hover:bg-slate-800');
 
       const estadoTag = !disponible
-        ? `<span class="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded ${h.estado === 'reservada' ? 'bg-purple-950 text-purple-300 border border-purple-700' : 'bg-slate-800 text-slate-400 border border-slate-600'}">${h.estado === 'reservada' ? 'Reservada' : 'Ocupada'}</span>`
+        ? (esSuciaBloq
+            ? '<span class="text-[8.5px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-500/80" title="Pendiente de limpieza completa en Registrar Actividad">Sucia · Limpieza</span>'
+            : `<span class="text-[9px] font-bold uppercase px-1.5 py-0.2 rounded ${h.estado === 'reservada' ? 'bg-purple-950 text-purple-300 border border-purple-700' : 'bg-slate-800 text-slate-400 border border-slate-600'}">${h.estado === 'reservada' ? 'Reservada' : 'Ocupada'}</span>`)
         : (avisoMan.bloqueada
             ? `<span class="text-[8.5px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-amber-950 text-amber-200 border border-amber-500/80" title="${_escGrpHtml(avisoMan.motivoDetalle)}">No disp. mañana</span>`
             : '<span class="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-sky-950/90 text-sky-300 border border-sky-800/70">Disponible</span>');
@@ -650,15 +663,12 @@ async function procesarBusquedaCedulaGrupal(cedulaRaw) {
     const procRecienteGrp = typeof obtenerProcedenciaMasRecienteHuesped === 'function'
       ? obtenerProcedenciaMasRecienteHuesped(c)
       : (c.procedencia || c.direccion || '');
-    const procsPrevGrp = typeof obtenerProcedenciasAnterioresHuesped === 'function'
-      ? obtenerProcedenciasAnterioresHuesped(c, procRecienteGrp)
-      : [];
     if (document.getElementById('grp-nombre')) document.getElementById('grp-nombre').value = c.nombre || '';
     if (document.getElementById('grp-telefono')) document.getElementById('grp-telefono').value = c.telefono || c.telFactura || '';
     const elGrpProc = document.getElementById('grp-procedencia');
     if (elGrpProc) {
       elGrpProc.value = procRecienteGrp;
-      elGrpProc.title = procsPrevGrp.length > 0 ? ('Historial anterior: ' + procsPrevGrp.join(', ')) : '';
+      elGrpProc.title = '';
     }
     return;
   }
@@ -767,13 +777,16 @@ function guardarRegistroGrupal() {
     return null;
   }
 
-  // 2. Validar disponibilidad de TODAS las habitaciones en TODAS las noches
+  // 2. Validar disponibilidad de TODAS las habitaciones en TODAS las noches (bloquea ocupadas, reservadas y sucias)
   const esReserva = fechaSeleccionada > FECHA_HOY;
   for (const f of filas) {
-    if (f.hab.estado !== 'libre' && f.hab.estado !== 'sucia') {
+    if (!esHabitacionDisponibleGrupal(f.hab, fechaSeleccionada)) {
+      const esSuc = f.hab.estado === 'sucia' || (fechaSeleccionada === FECHA_HOY && f.hab.pendienteLimpieza === true);
       UIModal.aviso({
-        titulo: 'Habitación Ya Ocupada',
-        mensaje: `La Habitación #${f.hab.numero} ya no está disponible.`,
+        titulo: esSuc ? 'Habitación Pendiente de Limpieza' : 'Habitación Ya Ocupada',
+        mensaje: esSuc
+          ? `La Habitación #${f.hab.numero} está sucia / pendiente de limpieza. Márquela como limpiada en «Registrar Actividad» antes de hospedar.`
+          : `La Habitación #${f.hab.numero} ya no está disponible.`,
         tipo: 'alerta'
       });
       return null;
@@ -818,7 +831,8 @@ function guardarRegistroGrupal() {
   const tel = (document.getElementById('grp-telefono')?.value || '').trim();
   const obsTexto = (document.getElementById('grp-obs')?.value || '').trim();
   const metodo = document.getElementById('grp-metodo-pago')?.value || 'Efectivo';
-  const noAseo = esReserva ? false : Boolean(document.getElementById('grp-aseo-no')?.checked);
+  // Al registrar no se pregunta aseo; se marca "No desea aseo" en Detalle solo en estadías de >1 día
+  const noAseo = false;
   const noches = Math.max(1, Math.min(60, parseInt(document.getElementById('grp-noches')?.value, 10) || 1));
 
   const ahora = new Date();

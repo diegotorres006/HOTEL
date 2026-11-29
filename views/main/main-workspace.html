@@ -81,8 +81,8 @@
         <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Pendiente de Cobro</span>
         <strong id="bar-stat-por-cobrar" class="font-mono text-base font-bold text-amber-400">$0.00</strong>
       </div>
-      <div id="bar-busqueda-wrap" class="bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center">
-        <div class="relative w-full">
+      <div id="bar-busqueda-wrap" class="bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg shadow-2xs flex items-center gap-2">
+        <div class="relative flex-1 min-w-0">
           <input type="text" id="input-busqueda-bar" oninput="buscarProductoBar(this.value)" placeholder="Buscar producto..."
             class="w-full bg-slate-50 border border-slate-300 rounded-md pl-7 pr-7 py-1 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600">
           <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -91,6 +91,12 @@
             ✕
           </button>
         </div>
+        <button type="button" id="btn-registrar-pedido-bar" onclick="abrirModalRegistrarPedidoBar()"
+          title="Registrar llegada de pedido / reposición de mercadería del bar"
+          class="shrink-0 px-2.5 py-1.5 rounded-md bg-emerald-800 hover:bg-emerald-700 text-emerald-50 border border-emerald-500/70 text-[11px] font-bold transition flex items-center gap-1 shadow-xs whitespace-nowrap cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span>Registrar Pedido</span>
+        </button>
       </div>
     </div>
 
@@ -120,6 +126,30 @@
           </thead>
           <tbody id="tbody-ventas-bar">
             <!-- Filas de ventas -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Historial de Pedidos de Bar (Ingresos de Stock con Operador Responsable) -->
+    <div id="bar-pedidos-wrap" class="hidden bg-white border border-slate-300 rounded-xl overflow-hidden shadow-2xs">
+      <div class="px-4 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
+        <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wide">Pedidos del Bar Registrados</h4>
+        <span id="bar-pedidos-count" class="text-[10.5px] font-mono text-emerald-400 font-bold"></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="bg-slate-100 text-slate-600 text-[10px] font-bold uppercase tracking-wider border-b border-slate-200">
+              <th class="py-2 px-3">HORA</th>
+              <th class="py-2 px-3">PRODUCTOS INGRESADOS</th>
+              <th class="py-2 px-3 text-center">UNIDADES</th>
+              <th class="py-2 px-3">PROVEEDOR / NOTA</th>
+              <th class="py-2 px-3">REGISTRADO POR</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-pedidos-bar">
+            <!-- Filas de pedidos del bar -->
           </tbody>
         </table>
       </div>

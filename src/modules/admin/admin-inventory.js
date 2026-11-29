@@ -25,10 +25,15 @@ function renderAdminInventario() {
     const tr = document.createElement('tr');
     tr.className = 'border-b border-slate-700/60 hover:bg-slate-800/40 text-xs text-slate-200';
 
+    const ultRep = p.ultimaReposicion && p.ultimaReposicion.operador
+      ? `<span class="block text-[10px] text-emerald-300/85 font-normal">Últ. pedido: +${p.ultimaReposicion.cantidad || 0} por ${p.ultimaReposicion.operador}${p.ultimaReposicion.fecha ? ' (' + p.ultimaReposicion.fecha + ')' : ''}</span>`
+      : '';
+
     tr.innerHTML = `
       <td class="py-2.5 px-3 font-mono font-bold text-purple-300">${p.codigo}</td>
-      <td class="py-2.5 px-3 font-semibold text-white flex items-center gap-2">
-        <span>${p.icon || '📦'}</span> ${p.nombre}
+      <td class="py-2.5 px-3 font-semibold text-white">
+        <div class="flex items-center gap-2"><span>${p.icon || '📦'}</span> <span>${p.nombre}</span></div>
+        ${ultRep}
       </td>
       <td class="py-2.5 px-3 text-slate-400">${p.categoria}</td>
       <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">$${Number(p.precio).toFixed(2)}</td>

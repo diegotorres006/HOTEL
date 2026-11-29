@@ -74,8 +74,9 @@ function suscribirTiempoRealFirestore(inst) {
     if (snap.metadata && snap.metadata.hasPendingWrites) return;
     _aplicandoSnapshotRemoto = true;
     const remotos = extraerListaDesdeSnapshot(snap, _hashesSync.huespedes, 'huespedes_db');
+    const localesVigentes = Array.isArray(baseHistoricaHuespedes) ? baseHistoricaHuespedes : [];
     baseHistoricaHuespedes = typeof fusionarListaHuespedesRemotaYLocal === 'function'
-      ? fusionarListaHuespedesRemotaYLocal(remotos, [])
+      ? fusionarListaHuespedesRemotaYLocal(remotos, localesVigentes)
       : remotos;
     try { localStorage.setItem('hotel_norte_huespedes_db', JSON.stringify(baseHistoricaHuespedes)); } catch (e) {}
     _aplicandoSnapshotRemoto = false;

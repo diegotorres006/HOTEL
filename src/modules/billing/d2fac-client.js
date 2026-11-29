@@ -67,7 +67,7 @@ function guardarClienteFacturacionEnBDPropia(datos) {
   const emailRaw = String(datos?.email || datos?.correo || '').trim().slice(0, 254);
   const emailClean = emailRaw.toLowerCase() === 'hotelnortecuenca@gmail.com' ? '' : emailRaw;
   const esEmpresa = datos?.modo === 'empresa' || idClean.length === 13;
-  const ahoraISO = new Date().toISOString();
+  const ahoraISO = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet().toISOString() : new Date().toISOString();
 
   const agregarHistorial = (arr, prev, nuevo, maxItems = 100, maxLen = 300) => {
     if (typeof registrarValorEnHistorialReciente === 'function') {

@@ -31,17 +31,13 @@
         <div class="flex justify-between"><span class="text-slate-500 font-medium">Procedencia:</span> <span id="det-huesped-proc" class="text-slate-800"></span></div>
         <div class="flex justify-between"><span class="text-slate-500 font-medium">Teléfono:</span> <span id="det-huesped-tel" class="font-mono text-slate-800"></span></div>
         <div class="flex justify-between"><span class="text-slate-500 font-medium">Huéspedes:</span> <span id="det-personas-desc" class="text-slate-800 font-semibold"></span></div>
-        <div class="flex justify-between"><span class="text-slate-500 font-medium">Vehículo / Placa:</span> <span id="det-vehiculo-placa" class="font-mono text-slate-800 font-semibold"></span></div>
-        <div class="flex justify-between gap-4"><span class="text-slate-500 font-medium shrink-0">Observaciones:</span> <span id="det-observaciones" class="text-slate-800 text-right"></span></div>
+        <div id="det-vehiculo-wrap" class="hidden flex justify-between"><span class="text-slate-500 font-medium">Vehículo / Placa:</span> <span id="det-vehiculo-placa" class="font-mono text-slate-800 font-semibold"></span></div>
+        <div id="det-observaciones-wrap" class="hidden flex justify-between gap-4"><span class="text-slate-500 font-medium shrink-0">Observaciones:</span> <span id="det-observaciones" class="text-slate-800 text-right"></span></div>
 
         <div class="border-t border-slate-200 pt-2.5 mt-2.5 space-y-1.5 bg-white p-2.5 rounded border border-slate-200">
           <div class="flex justify-between items-center">
             <span class="text-slate-500 font-semibold">Operador que registró:</span>
             <span id="det-registrado-por" class="text-slate-900 font-bold"></span>
-          </div>
-          <div class="flex justify-between items-center">
-            <span class="text-slate-500">Turno asignado:</span>
-            <span id="det-turno-registro" class="text-slate-700 font-medium"></span>
           </div>
           <div class="flex justify-between items-center">
             <span class="text-slate-500">Hora de Ingreso:</span>
@@ -157,6 +153,15 @@
         <div id="det-prestamos-lista" class="space-y-1 max-h-28 overflow-y-auto text-[11px] text-slate-600">
           <!-- Lista de préstamos y pagos de pedidos -->
         </div>
+      </div>
+
+      <!-- Ajustes / Recargos por Cambio de Habitación -->
+      <div id="det-seccion-ajustes-cambio" class="hidden bg-emerald-50 p-3 rounded-lg border border-emerald-300 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Ajustes por Cambio de Habitación</span>
+          <span id="det-total-ajustes-cambio" class="text-xs font-extrabold font-mono text-emerald-800">+$0.00</span>
+        </div>
+        <div id="det-lista-ajustes-cambio" class="space-y-1 text-xs"></div>
       </div>
 
       <!-- Reembolsos / Devoluciones Registradas -->

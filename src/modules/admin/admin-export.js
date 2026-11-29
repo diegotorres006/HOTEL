@@ -409,7 +409,6 @@ function construirCSVExportacionClientes() {
     'Telefono Principal',
     'Todos los Telefonos',
     'Procedencia',
-    'Historial Procedencias',
     'Correo',
     'Direccion',
     'RUC Facturacion',
@@ -433,8 +432,8 @@ function construirCSVExportacionClientes() {
     const tels = Array.isArray(c.telefonosHistorial) && c.telefonosHistorial.length > 0
       ? c.telefonosHistorial.join(' / ')
       : (c.telefono || '');
-    const procs = Array.isArray(c.procedenciasHistorial) && c.procedenciasHistorial.length > 0
-      ? c.procedenciasHistorial.join(' / ')
+    const procActualCsv = typeof obtenerProcedenciaMasRecienteHuesped === 'function'
+      ? obtenerProcedenciaMasRecienteHuesped(c)
       : (c.procedencia || '');
     const placas = Array.isArray(c.placasRegistradas) && c.placasRegistradas.length > 0
       ? c.placasRegistradas.join(' / ')
@@ -448,8 +447,7 @@ function construirCSVExportacionClientes() {
       c.nombre || '',
       c.telefono || '',
       tels,
-      c.procedencia || '',
-      procs,
+      procActualCsv,
       c.correo || '',
       c.direccion || '',
       c.ruc || '',

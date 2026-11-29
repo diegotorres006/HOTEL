@@ -275,17 +275,40 @@ async function sincronizarTablaConFirestore(clave, valor) {
       const meta = configColeccion[clave];
       const diff = extraerCambiosListaPorId(valor, meta.getId, meta.hashMap);
       if (diff.upsert.length === 0) return;
-      const batch = sdk.writeBatch(db);
-      diff.upsert.forEach(u => {
-        meta.hashMap[u.docId] = u.hash;
-        batch.set(sdk.doc(db, meta.col, u.docId), {
-          ...u.data,
-          updatedAt: new Date().toISOString(),
-          updatedBy: email
+      const ahoraSyncIso = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet().toISOString() : new Date().toISOString();
+      const payloads = diff.upsert.map(u => ({
+        docId: u.docId,
+        hash: u.hash,
+        payload: clave === 'huespedes_db' && typeof sanitizarHuespedParaFirestore === 'function'
+          ? sanitizarHuespedParaFirestore(u.data, email)
+          : { ...u.data, updatedAt: ahoraSyncIso, updatedBy: email }
+      }));
+
+      try {
+        const batch = sdk.writeBatch(db);
+        payloads.forEach(p => {
+          batch.set(sdk.doc(db, meta.col, p.docId), p.payload);
         });
-      });
-      await batch.commit();
-      actualizarUIEstadoCloud(navigator.onLine ? 'online' : 'offline');
+        await batch.commit();
+        payloads.forEach(p => { meta.hashMap[p.docId] = p.hash; });
+        actualizarUIEstadoCloud(navigator.onLine ? 'online' : 'offline');
+      } catch (batchErr) {
+        // Respaldo individual para que un documento heredado nunca bloquee el guardado de los demás huéspedes
+        let okCount = 0;
+        let lastErr = batchErr;
+        for (const p of payloads) {
+          try {
+            await sdk.setDoc(sdk.doc(db, meta.col, p.docId), p.payload);
+            meta.hashMap[p.docId] = p.hash;
+            okCount++;
+          } catch (singleErr) {
+            lastErr = singleErr;
+            console.error(`Error guardando doc "${meta.col}/${p.docId}":`, singleErr);
+          }
+        }
+        if (okCount === 0) throw lastErr;
+        actualizarUIEstadoCloud(navigator.onLine ? 'online' : 'offline');
+      }
     }
   } catch (err) {
     console.error(`Error sincronizando "${clave}" con Firestore:`, err);

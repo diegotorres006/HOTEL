@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Hotel Norte — Conector Automático Booking.com (ID 2862226)",
-  "version": "2.0.0",
-  "description": "Sincronización 100% autónoma en segundo plano desde Booking.com Extranet (Hotel Norte #2862226) hacia el PMS al recargar la página, sin abrir Booking ni elegir fechas.",
+  "name": "Hotel Norte — Conector Booking.com",
+  "version": "2.1.0",
+  "description": "Conector silencioso para sincronizar reservas desde Booking.com Extranet al pulsar Sincronizar ahora en el Sistema Hotel Norte.",
   "permissions": [
     "storage",
     "tabs",
@@ -10,6 +10,8 @@
   ],
   "host_permissions": [
     "https://admin.booking.com/*",
+    "https://sistemahotelnorte.web.app/*",
+    "https://sistemahotelnorte.firebaseapp.com/*",
     "http://localhost:3847/*",
     "http://127.0.0.1:3847/*",
     "file:///*"
@@ -29,6 +31,8 @@
     },
     {
       "matches": [
+        "https://sistemahotelnorte.web.app/*",
+        "https://sistemahotelnorte.firebaseapp.com/*",
         "http://localhost:3847/*",
         "http://127.0.0.1:3847/*",
         "file:///*"

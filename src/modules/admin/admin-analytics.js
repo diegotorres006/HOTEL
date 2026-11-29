@@ -655,6 +655,11 @@ function recopilarDesgloseOperacionesEmpleado(emp, periodo = 'hoy', rangoPersona
       const metTxt = mMet ? ` · ${mMet[1]}` : '';
       textoLimpio = `${tipoNorm === 'RESERVA' ? 'Reservó' : 'Rentó'} Hab #${habNum || '—'}${nomHues ? ' · ' + nomHues : ''}${metTxt}`;
       if (montoNum !== null) signo = '+';
+    } else if (tipoNorm === 'PEDIDO_BAR') {
+      categoria = 'bar';
+      badge = 'PEDIDO BAR';
+      colorBadge = 'bg-emerald-950 text-emerald-300 border-emerald-600/70';
+      textoLimpio = desc;
     } else if (tipoNorm === 'VENTA_BAR') {
       categoria = 'bar';
       badge = 'BAR';

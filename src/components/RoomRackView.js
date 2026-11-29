@@ -286,7 +286,8 @@ function renderCuadrados() {
       }
 
       const tieneSaldoPendiente = Number(hab.debito || 0) > 0.05;
-      const bordeManana = avisoManana.bloqueada && !tieneSaldoPendiente ? ' ring-1 ring-amber-500/60 border-amber-500/60' : '';
+      const esSuciaPendLimpCard = Boolean(!esPasado && !esFuturo && (hab.estado === 'sucia' || (hab.estado === 'libre' && hab.pendienteLimpieza === true)));
+      const bordeManana = (avisoManana.bloqueada || esSuciaPendLimpCard) && !tieneSaldoPendiente ? ' ring-1 ring-amber-500/70 border-amber-500/70' : '';
       const card = document.createElement('div');
       card.className = 'room-card' + (animarCascada ? ' hn-card-reveal' : '') + ' p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : bordeManana);
       if (animarCascada && card.style && typeof card.style.setProperty === 'function') {
@@ -342,6 +343,8 @@ function renderCuadrados() {
         }
         const reembSum = Number(hab.totalReembolsado || 0);
         const reembBadge = reembSum > 0 ? ` <span class="ml-1 bg-rose-950 text-rose-300 border border-rose-700 px-1 rounded text-[9px] font-semibold">Reemb -$${reembSum.toFixed(0)}</span>` : '';
+        const ajusteCambioSum = Number(hab.totalAjustesCambio || 0);
+        const ajusteCambioBadge = ajusteCambioSum > 0 ? ` <span class="ml-1 bg-emerald-950 text-emerald-300 border border-emerald-600 px-1 rounded text-[9px] font-semibold">Ajuste +$${ajusteCambioSum.toFixed(0)}</span>` : '';
         const prestBadge = prestCnt > 0 ? ` <span class="ml-1 bg-amber-950 text-amber-300 border border-amber-700 px-1 rounded text-[9px] font-semibold">Prést</span>` : '';
         const aseoBadge = hab.noAseo
           ? ` <span class="ml-1 bg-rose-700 text-white border border-rose-400 px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wide">NO ASEO</span>`
@@ -367,7 +370,7 @@ function renderCuadrados() {
           <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
           <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}${grupoBadgeCard}</div>
           <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
-          <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">${vigenciaTxt}${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${reembBadge}</div>
+          <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">${vigenciaTxt}${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${ajusteCambioBadge}${reembBadge}</div>
           <div class="flex items-center justify-between gap-1 mt-1">
             <div class="text-[10px] text-slate-300 font-mono truncate">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
             ${!esPasado ? `<button type="button" onclick="event.stopPropagation(); abrirCambioHabitacionDirecto(${hab.id})" class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-900/90 hover:bg-purple-700 text-purple-100 border border-purple-500/70 transition" title="Cambiar a este huésped a otra habitación disponible">⇄ Cambiar</button>` : ''}
@@ -404,6 +407,13 @@ function renderCuadrados() {
         const alertaMananaLinea = avisoManana.bloqueada
           ? `<div class="text-[9.5px] text-amber-200 bg-amber-950/70 border border-amber-500/60 rounded px-1.5 py-0.5 font-semibold truncate mt-1 flex items-center gap-1" title="${avisoManana.motivoDetalle}"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span><span class="truncate">No disponible mañana${avisoManana.huesped ? ' · ' + avisoManana.huesped : ''}</span></div>`
           : '';
+        const pendienteLimpLibre = Boolean(!esPasado && !esFuturo && (hab.estado === 'sucia' || hab.pendienteLimpieza === true));
+        const horaSalidaLimp = hab.ultimaSalidaParaLimpieza || (ultEst ? ultEst.horaSalida : '');
+        const lineaEstadoSalida = pendienteLimpLibre
+          ? `<div class="text-[9.5px] text-amber-300 font-mono font-bold truncate mt-0.5">${horaSalidaLimp ? 'Desocupada ' + horaSalidaLimp + ' · ' : ''}Pendiente limpieza</div>`
+          : (ultEst
+              ? '<div class="text-[9.5px] text-emerald-400 font-mono truncate mt-0.5">Desocupada ' + ultEst.horaSalida + ' · Lista</div>'
+              : (hab.registroSalidaPrevio ? '<div class="text-[9px] text-slate-400 font-mono truncate mt-0.5">Sal: ' + hab.registroSalidaPrevio.horaSalida + '</div>' : ''));
         medio = `
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span class="font-bold text-slate-200 truncate">${hab.tipo}</span>
@@ -412,7 +422,7 @@ function renderCuadrados() {
           <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
           <div class="text-xs font-bold text-slate-200 font-mono mt-1">${etiquetaTarifaCard}</div>
           ${alertaMananaLinea}
-          ${ultEst ? '<div class="text-[9.5px] text-emerald-400 font-mono truncate mt-0.5">Desocupada ' + ultEst.horaSalida + ' · Lista</div>' : (hab.registroSalidaPrevio ? '<div class="text-[9px] text-slate-400 font-mono truncate mt-0.5">Sal: ' + hab.registroSalidaPrevio.horaSalida + '</div>' : '')}
+          ${lineaEstadoSalida}
         `;
       }
 

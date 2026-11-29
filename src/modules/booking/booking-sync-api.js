@@ -184,11 +184,11 @@ async function forzarSincronizacionPuenteBooking(mostrarModalFeedback = false) {
       const data = await resp.json();
       estadoPuenteBooking.conectado = true;
       if (indEl) {
-        indEl.innerText = 'AUTO-SYNC 65 DÍAS ACTIVO (http://localhost:3847)';
+        indEl.innerText = 'CONECTADO A BOOKING.COM';
         indEl.className = 'font-mono font-bold text-emerald-600';
       }
       if (timeEl) {
-        timeEl.innerText = 'Auto-Sync: ' + formatHoraCompleta(new Date());
+        timeEl.innerText = 'Sincronizado: ' + formatHoraCompleta(new Date());
       }
       if (Array.isArray(data.reservas) && data.reservas.length > 0) {
         integrarReservasEntrantesBooking(data.reservas, mostrarModalFeedback);
@@ -200,7 +200,7 @@ async function forzarSincronizacionPuenteBooking(mostrarModalFeedback = false) {
   } catch (e) {
     estadoPuenteBooking.conectado = false;
     if (indEl) {
-      indEl.innerText = 'MODO LOCAL (Extensión Auto-Sync 65 Días)';
+      indEl.innerText = 'CONEXIÓN VÍA EXTENSIÓN BOOKING';
       indEl.className = 'font-mono font-bold text-sky-600';
     }
     if (mostrarModalFeedback) {
@@ -222,7 +222,7 @@ function iniciarEscuchaBookingEnTiempoReal() {
       }
       const timeEl = document.getElementById('booking-last-sync-time');
       if (timeEl) {
-        timeEl.innerText = 'Sincronizado Auto (65 días): ' + formatHoraCompleta(new Date());
+        timeEl.innerText = 'Sincronizado: ' + formatHoraCompleta(new Date());
       }
     } else if (event.data.type === 'HOTEL_NORTE_BOOKING_STATUS') {
       const timeEl = document.getElementById('booking-last-sync-time');
@@ -232,19 +232,11 @@ function iniciarEscuchaBookingEnTiempoReal() {
     }
   });
 
-  setTimeout(() => {
-    window.postMessage({
-      type: 'PMS_DISPARAR_AUTO_SYNC_BOOKING',
-      forzar: false,
-      motivo: 'recarga_pagina_pms'
-    }, '*');
-  }, 600);
-
   if (bookingMonitorInterval) clearInterval(bookingMonitorInterval);
-  forzarSincronizacionPuenteBooking(false);
   const esHostLocal = typeof location !== 'undefined' &&
     (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
   if (esHostLocal) {
+    forzarSincronizacionPuenteBooking(false);
     bookingMonitorInterval = setInterval(() => {
       forzarSincronizacionPuenteBooking(false);
     }, 4000);

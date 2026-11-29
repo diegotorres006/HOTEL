@@ -546,6 +546,9 @@ function abrirModalCambiarHab() {
       } else if (hEstado && hEstado.estado === 'reservada') {
         estadoTxt = ` [Reservada · ${hEstado.huesped?.nombre ? hEstado.huesped.nombre.slice(0, 16) : 'Pre-asignada'}]`;
         disabled = 'disabled';
+      } else if (hEstado && (hEstado.estado === 'sucia' || (fechaSeleccionada === FECHA_HOY && hEstado.pendienteLimpieza === true))) {
+        estadoTxt = ' [Sucia · Pendiente limpieza]';
+        disabled = 'disabled';
       } else {
         const dispFut = (typeof ValidadorHotelNorte !== 'undefined' && typeof ValidadorHotelNorte.verificarDisponibilidadEstadia === 'function')
           ? ValidadorHotelNorte.verificarDisponibilidadEstadia(d.id, fechaSeleccionada, nochesTransferir, habActual.codigoBooking)
@@ -566,7 +569,7 @@ function abrirModalCambiarHab() {
     const primerLibre = catalogoHabs.find(d => {
       if (d.id === habActual.id) return false;
       const h = habsDia.find(x => x.id === d.id);
-      if (h && h.estado !== 'libre') return false;
+      if (h && (h.estado !== 'libre' || (fechaSeleccionada === FECHA_HOY && h.pendienteLimpieza === true))) return false;
       const dispFut = (typeof ValidadorHotelNorte !== 'undefined' && typeof ValidadorHotelNorte.verificarDisponibilidadEstadia === 'function')
         ? ValidadorHotelNorte.verificarDisponibilidadEstadia(d.id, fechaSeleccionada, nochesTransferir, habActual.codigoBooking)
         : { disponible: true };
@@ -623,6 +626,15 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
 
   if (!habDestino) return null;
 
+  if (habDestino.estado === 'sucia' || (fechaRef === FECHA_HOY && habDestino.pendienteLimpieza === true)) {
+    UIModal.aviso({
+      titulo: 'Habitación Pendiente de Limpieza',
+      mensaje: `La Habitación #${habDestino.numero} está sucia / pendiente de limpieza completa. Márquela como limpiada en «Registrar Actividad» antes de trasladar un huésped allí.`,
+      tipo: 'alerta'
+    });
+    return null;
+  }
+
   let nochesRestantes = 1;
   if (typeof diffDiasISO === 'function' && habOrigen.huesped?.fechaSalida) {
     nochesRestantes = Math.max(1, diffDiasISO(fechaRef, habOrigen.huesped.fechaSalida));
@@ -653,7 +665,29 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   let nuevoTotalEstadia = Number(habOrigen.totalEstadia || (nuevoPagado + Number(habOrigen.debito || 0)) || tarifaOrig);
   let ajusteResumenTxt = '';
   let reembolsoCambio = null;
+  let ajusteRecargoCambio = null;
+  let montoAjusteRecargo = 0;
   let montoDevolverEfectivo = 0;
+
+  if (modoTarifa === 'nueva' && diffTarifaNueva > 0.005) {
+    const montoDiff = Math.round(diffTarifaNueva * 100) / 100;
+    const horaAjN = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
+    const opAjN = typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : (sesionActiva?.empleado?.nombre || 'Sistema');
+    montoAjusteRecargo = montoDiff;
+    nuevoTotalEstadia = Math.round((nuevoTotalEstadia + montoDiff) * 100) / 100;
+    ajusteRecargoCambio = {
+      id: 'AJC-' + Date.now().toString(36),
+      fecha: fechaRef,
+      hora: horaAjN,
+      tipo: 'recargo',
+      monto: montoDiff,
+      cobradoAhora: false,
+      metodo: 'Débito',
+      motivo: `Ajuste por cambio de habitación (#${habOrigen.numero} -> #${habDestino.numero})`,
+      operador: opAjN
+    };
+    ajusteResumenTxt = `Ajuste por cambio de habitación +$${montoDiff.toFixed(2)} a débito`;
+  }
 
   if (modoTarifa === 'modificar' && ajusteValor) {
     const tipoAj = ajusteValor.tipo === 'devolucion' ? 'devolucion' : 'recargo';
@@ -670,19 +704,33 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
     if (tipoAj === 'recargo') {
       const cobradoAhora = Boolean(ajusteValor.cobradoAhora);
       const metAj = ajusteValor.metodoPago === 'Transferencia' ? 'Transferencia' : 'Efectivo';
+      const horaAj = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(new Date());
+      const opAj = typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : (sesionActiva?.empleado?.nombre || 'Sistema');
+      montoAjusteRecargo = montoAj;
       nuevoTotalEstadia = Math.round((nuevoTotalEstadia + montoAj) * 100) / 100;
+      ajusteRecargoCambio = {
+        id: 'AJC-' + Date.now().toString(36),
+        fecha: fechaRef,
+        hora: horaAj,
+        tipo: 'recargo',
+        monto: montoAj,
+        cobradoAhora,
+        metodo: cobradoAhora ? metAj : 'Débito',
+        motivo: `Ajuste por cambio de habitación (#${habOrigen.numero} -> #${habDestino.numero})`,
+        operador: opAj
+      };
       if (cobradoAhora) {
         nuevoPagado = Math.round((nuevoPagado + montoAj) * 100) / 100;
         if (typeof registrarIngresoHospedaje === 'function') {
           registrarIngresoHospedaje(montoAj, metAj);
         }
-        ajusteResumenTxt = `Recargo +$${montoAj.toFixed(2)} cobrado (${metAj})`;
+        ajusteResumenTxt = `Ajuste por cambio de habitación +$${montoAj.toFixed(2)} cobrado (${metAj})`;
       } else {
         nuevoDebito = Math.round((nuevoDebito + montoAj) * 100) / 100;
         if (sesionActiva) {
           sesionActiva.totalDebito = Math.round(((sesionActiva.totalDebito || 0) + montoAj) * 100) / 100;
         }
-        ajusteResumenTxt = `Recargo +$${montoAj.toFixed(2)} a débito`;
+        ajusteResumenTxt = `Ajuste por cambio de habitación +$${montoAj.toFixed(2)} a débito`;
       }
     } else {
       const descDeb = Math.min(nuevoDebito, montoAj);
@@ -776,6 +824,10 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   habDestino.cargosPrestamo = [...(habOrigen.cargosPrestamo || [])];
   habDestino.reembolsos = [...(habOrigen.reembolsos || []), ...(reembolsoCambio ? [reembolsoCambio] : [])];
   habDestino.totalReembolsado = Math.round((Number(habOrigen.totalReembolsado || 0) + montoDevolverEfectivo) * 100) / 100;
+  habDestino.ajustesCambioHab = [...(habOrigen.ajustesCambioHab || []), ...(ajusteRecargoCambio ? [ajusteRecargoCambio] : [])];
+  habDestino.totalAjustesCambio = Math.round((Number(habOrigen.totalAjustesCambio || 0) + montoAjusteRecargo) * 100) / 100;
+  habDestino.pendienteLimpieza = false;
+  habDestino.limpiezaCompletadaHoy = false;
   habDestino.registradoPor = habOrigen.registradoPor || (typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : 'Sin Operador');
   habDestino.turnoRegistro = habOrigen.turnoRegistro || null;
   habDestino.horaRegistro = habOrigen.horaRegistro || null;
@@ -784,7 +836,7 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   habDestino.codigoBooking = habOrigen.codigoBooking || null;
 
   if (typeof registrarCambioHabitacion === 'function') {
-    registrarCambioHabitacion(habDestino, 'CAMBIO HAB', `Traslado desde Hab #${habOrigen.numero} (${nochesRestantes} noche(s) desde ${fechaRef})`);
+    registrarCambioHabitacion(habDestino, 'CAMBIO HAB', `Traslado desde Hab #${habOrigen.numero} (${nochesRestantes} noche(s) desde ${fechaRef})${ajusteResumenTxt ? ' · ' + ajusteResumenTxt : ''}`);
   }
 
   const operadorCambio = typeof obtenerOperadorActivoNombre === 'function'
@@ -833,6 +885,10 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   });
 
   habOrigen.estado = 'libre';
+  habOrigen.pendienteLimpieza = true;
+  habOrigen.limpiezaCompletadaHoy = false;
+  habOrigen.ultimaSalidaParaLimpieza = horaCambio;
+  habOrigen.aseoRealizadoHoy = false;
   habOrigen.huesped = null;
   habOrigen.noches = 1;
   habOrigen.tarifa = origenInfo ? Number(origenInfo.tarifa) : tarifaOrig;
@@ -852,6 +908,8 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
   habOrigen.cargosPrestamo = [];
   habOrigen.reembolsos = [];
   habOrigen.totalReembolsado = 0;
+  habOrigen.ajustesCambioHab = [];
+  habOrigen.totalAjustesCambio = 0;
   habOrigen.registradoPor = null;
   habOrigen.turnoRegistro = null;
   habOrigen.horaRegistro = null;
@@ -889,7 +947,7 @@ function ejecutarCambioHabitacionActiva(habActual, nuevoId, fechaCambio = fechaS
     mensaje: `El huésped "${habDestino.huesped?.nombre || 'Huésped'}" fue trasladado de la Hab #${habOrigen.numero} a la Hab #${habDestino.numero}.${ajusteResumenTxt ? ' ' + ajusteResumenTxt + '.' : ''}`,
     tipo: 'exito',
     detalles: [
-      { etiqueta: 'Habitación Anterior (Libre hoy)', valor: '#' + habOrigen.numero },
+      { etiqueta: 'Habitación Anterior (Pendiente limpieza)', valor: '#' + habOrigen.numero },
       { etiqueta: 'Nueva Habitación Activa', valor: `#${habDestino.numero} (${destinoInfo ? destinoInfo.piso : '-'})` },
       ...(ajusteResumenTxt ? [{ etiqueta: 'Ajuste de Valor', valor: ajusteResumenTxt }] : [{ etiqueta: 'Tarifa Aplicada', valor: `$${Number(tarifaFinal).toFixed(2)}` }]),
       { etiqueta: 'Pagado / Saldo', valor: `$${Number(habDestino.pagado).toFixed(2)} / $${Number(habDestino.debito).toFixed(2)}` }

@@ -614,6 +614,8 @@ function sincronizarEstanciaMultiDia(habOrigen, fechaInicio, noches) {
     hDia.cargosPrestamo = [...(habOrigen.cargosPrestamo || [])];
     hDia.reembolsos = [...(habOrigen.reembolsos || [])];
     hDia.totalReembolsado = Number(habOrigen.totalReembolsado || 0);
+    hDia.ajustesCambioHab = [...(habOrigen.ajustesCambioHab || [])];
+    hDia.totalAjustesCambio = Number(habOrigen.totalAjustesCambio || 0);
     hDia.historialCambios = [...(habOrigen.historialCambios || [])];
     hDia.modoFactura = habOrigen.modoFactura;
     hDia.datosFactura = habOrigen.datosFactura ? { ...habOrigen.datosFactura } : null;
@@ -665,6 +667,8 @@ function liberarDiasFuturosEstancia(habRef, desdeFechaExclusiva) {
       hDia.cargosPrestamo = [];
       hDia.reembolsos = [];
       hDia.totalReembolsado = 0;
+      hDia.ajustesCambioHab = [];
+      hDia.totalAjustesCambio = 0;
       hDia.registradoPor = null;
       hDia.venceHoy = false;
       hDia.politicaMadrugada = 'normal';

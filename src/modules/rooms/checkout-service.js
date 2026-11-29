@@ -124,6 +124,8 @@ function ejecutarSalidaHuespedEfectiva() {
     cargosPrestamo: [...(habitacionSeleccionada.cargosPrestamo || [])],
     reembolsos: [...(habitacionSeleccionada.reembolsos || [])],
     totalReembolsado: Number(habitacionSeleccionada.totalReembolsado || 0),
+    ajustesCambioHab: [...(habitacionSeleccionada.ajustesCambioHab || [])],
+    totalAjustesCambio: Number(habitacionSeleccionada.totalAjustesCambio || 0),
     historialCambios: [...(habitacionSeleccionada.historialCambios || [])],
     estadoEstancia: 'finalizada',
     tarifa: habitacionSeleccionada.tarifa
@@ -195,6 +197,8 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.cargosPrestamo = [];
   habitacionSeleccionada.reembolsos = [];
   habitacionSeleccionada.totalReembolsado = 0;
+  habitacionSeleccionada.ajustesCambioHab = [];
+  habitacionSeleccionada.totalAjustesCambio = 0;
   habitacionSeleccionada.registradoPor = null;
   habitacionSeleccionada.modificadoPor = null;
   habitacionSeleccionada.horaModificacion = null;
@@ -208,8 +212,8 @@ function ejecutarSalidaHuespedEfectiva() {
 
   UIModal.aviso({
     titulo: 'Salida Registrada Exitosamente',
-    subtitulo: `Habitación #${habitacionSeleccionada.numero} Disponible`,
-    mensaje: `Se ha registrado formalmente el Check-out de "${nom}". La habitación quedó disponible para un nuevo ingreso.`,
+    subtitulo: `Habitación #${habitacionSeleccionada.numero} · Pendiente de Limpieza`,
+    mensaje: `Se ha registrado formalmente el Check-out de "${nom}". La habitación quedó marcada como pendiente de limpieza completa; regístrela como limpiada en «Registrar Actividad» para volver a hospedar.`,
     tipo: 'exito'
   });
 }

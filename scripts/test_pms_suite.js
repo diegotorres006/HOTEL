@@ -655,8 +655,9 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   console.log('✓ Test 18: Calendario semanal de horarios por horas (Lunes a Domingo x 24h) verificado.');
 
   // Test 19: Verificación de templates HTML compilados para nuevas funcionalidades
-  assert(compHtml.includes('id="cin-no-aseo"'), 'Check-in modal debe incluir checkbox cin-no-aseo');
-  assert(compHtml.includes('id="det-no-aseo-check"'), 'Detalle modal debe incluir checkbox det-no-aseo-check');
+  assert(!compHtml.includes('id="cin-no-aseo"'), 'Check-in modal no debe preguntar ¿Desea aseo? al ingresar');
+  assert(compHtml.includes('id="det-no-aseo-check"'), 'Detalle modal debe incluir checkbox det-no-aseo-check para estadías de >1 día');
+  assert(compHtml.includes('id="modal-pedido-bar"'), 'Debe existir modal-pedido-bar para registrar pedidos del bar');
   assert(compHtml.includes('id="ae-calendario-grid"') && !compHtml.includes('id="ae-turno"'), 'Modal empleado debe usar calendario ae-calendario-grid sin dropdown ae-turno');
   console.log('✓ Test 19: Templates HTML compilados verificados.');
 
@@ -737,6 +738,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   iniciarSesion(empDenis, new Date());
   const habTraz = obtenerHabitacionesDia(FECHA_HOY).find(h => h.id === 8);
   habTraz.estado = 'ocupada';
+  habTraz.noches = 2;
   habTraz.huesped = { nombre: 'Huésped Trazabilidad', cedula: '0109998887', procedencia: 'Cuenca', telefono: '0991112223', obs: '' };
   habTraz.registradoPor = obtenerOperadorActivoNombre();
   habTraz.modificadoPor = null;
@@ -1809,9 +1811,9 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   actualizarContadoresCatalogoUI();
   assert.strictEqual(fpPbMock.innerText, 'Planta Baja', 'actualizarContadoresCatalogoUI no debe agregar números entre paréntesis al botón Planta Baja');
 
-  // Verificar UI minimalista de Aseo + Momento con Hora de Retirada en checkin-modal.html
+  // Verificar UI de Momento con Hora de Retirada y Cobro de Hospedaje en checkin-modal.html (sin ¿Desea aseo?)
   const cinHtml35 = fs.readFileSync(path.resolve(__dirname, '../views/modals/checkin-modal.html'), 'utf8');
-  assert(cinHtml35.includes('¿Desea aseo?') && cinHtml35.includes('¿Es momento?') && cinHtml35.includes('id="cin-hora-retiro"'), 'Modal Check-in debe dividir el bloque derecho en ¿Desea aseo? y ¿Es momento? con Hora de Retirada');
+  assert(!cinHtml35.includes('¿Desea aseo?') && cinHtml35.includes('¿Es momento?') && cinHtml35.includes('id="cin-hora-retiro"') && cinHtml35.includes('Cobro de Hospedaje'), 'Modal Check-in debe mostrar ¿Es momento? con Hora de Retirada y Cobro de Hospedaje sin ¿Desea aseo?');
 
   // Validar horas de retirada de Momento (no vacío, no anterior, no igual a la hora actual)
   assert.strictEqual(validarHoraRetiroMomento('', '12:15').valido, false, 'Hora vacía debe ser rechazada');
@@ -1826,6 +1828,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   fechaSeleccionada = fechaMomTest35;
   const habMom35 = obtenerHabitacionesDia(fechaMomTest35).find(h => h.id === 10);
   habMom35.estado = 'libre';
+  habMom35.pendienteLimpieza = false;
   habMom35.huesped = null;
   habitacionSeleccionada = habMom35;
 
@@ -2359,7 +2362,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   // Probar Agregar +1 Día sin cobrar -> aumenta totalEstadia y suma a Débito (sin meter efectivo en caja)
   iniciarSesion(empA42, new Date());
   const habsTest43 = obtenerHabitacionesDia(FECHA_HOY);
-  const habRen43 = habsTest43.find(h => h.estado === 'libre');
+  const habRen43 = habsTest43.find(h => h.estado === 'libre' && !h.pendienteLimpieza);
   habRen43.estado = 'ocupada';
   habRen43.huesped = { nombre: 'Cliente Prueba Renovación', cedula: '0109988776', procedencia: 'Cuenca', telefono: '0990001112' };
   habRen43.noches = 1;
@@ -2379,11 +2382,11 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(obtenerEfectivoEnCaja('hospedaje'), cajaAntesRen43, 'Agregar +1 Día como débito no debe sumar efectivo en caja todavía');
 
   // Probar Cambiar Habitación con "Agregar cargo o modificar valor": recargo a débito y luego devolución
-  const habDestRec43 = habsTest43.find(h => h.estado === 'libre' && h.id !== habRen43.id);
+  const habDestRec43 = habsTest43.find(h => h.estado === 'libre' && !h.pendienteLimpieza && h.id !== habRen43.id);
   const resRec43 = ejecutarCambioHabitacionActiva(habRen43, habDestRec43.id, FECHA_HOY, 'modificar', { tipo: 'recargo', monto: 10, cobradoAhora: false });
   assert(resRec43 && resRec43.debito === 40 && resRec43.totalEstadia === 70, 'Recargo de $10 en cambio de habitación debe elevar débito a $40 y totalEstadia a $70');
 
-  const habDestDev43 = habsTest43.find(h => h.estado === 'libre' && h.id !== resRec43.id && h.id !== habRen43.id);
+  const habDestDev43 = habsTest43.find(h => h.estado === 'libre' && !h.pendienteLimpieza && h.id !== resRec43.id && h.id !== habRen43.id);
   const cajaAntesDev43 = obtenerEfectivoEnCaja('hospedaje');
   const resDev43 = ejecutarCambioHabitacionActiva(resRec43, habDestDev43.id, FECHA_HOY, 'modificar', { tipo: 'devolucion', monto: 45 });
   assert(resDev43 && resDev43.debito === 0 && resDev43.pagado === 25, 'Reducción de $45 debe anular $40 de débito y devolver $5 de lo pagado ($30 -> $25)');
@@ -2793,8 +2796,9 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   iniciarSesion(empRecep45, new Date());
   fechaSeleccionada = hoy47;
   const habs47 = obtenerHabitacionesDia(hoy47);
-  const hab47 = habs47.find(h => h.estado === 'libre') || habs47[10];
+  const hab47 = habs47.find(h => h.estado === 'libre' && !h.pendienteLimpieza) || habs47[10];
   hab47.estado = 'libre';
+  hab47.pendienteLimpieza = false;
   hab47.huesped = null;
   const tarifaOrig47 = hab47.tarifa;
   const persAdminOrig47 = hab47.tarifaPersonalizadaAdmin;
@@ -3353,17 +3357,16 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.deepStrictEqual(cli52Cuenca.procedenciasHistorial, ['Guayaquil', 'Cuenca'], 'Debe conservar Guayaquil en el historial y poner Cuenca como más reciente');
   assert.strictEqual(cli52Cuenca.historialEstadias[0].procedencia, 'Cuenca', 'Cada estadía debe guardar su procedencia');
 
-  // 52.3 Al volver a ingresar la cédula en Check-in y en Registro Grupal debe salir Cuenca en pantalla y Guayaquil como historial previo
+  // 52.3 Al volver a ingresar la cédula en Check-in y en Registro Grupal debe salir SOLO la más reciente (Cuenca) en pantalla, SIN exponer Guayaquil
   const mocks52 = {};
-  ['cin-cedula-badge', 'alerta-lista-negra', 'notif-cliente-frecuente', 'btn-confirmar-ingreso', 'cin-nombre', 'cin-procedencia', 'cin-procedencia-historial', 'cin-telefono', 'cin-obs', 'cin-placa', 'cin-ruc', 'cin-razon', 'cin-correo', 'cin-direccion', 'cin-tel-factura', 'frecuente-detalle', 'grp-cedula-badge', 'grp-alerta-lista-negra', 'grp-nombre', 'grp-telefono', 'grp-procedencia', 'det-hab-num', 'det-hab-tipo', 'det-hab-estado', 'det-huesped-nombre', 'det-huesped-ci', 'det-huesped-proc', 'det-huesped-tel', 'det-personas-desc', 'det-vehiculo-placa', 'det-observaciones', 'det-registrado-por', 'det-turno-registro', 'det-hora-registro', 'det-fecha-salida', 'det-hora-salida', 'det-pagado', 'det-debito', 'det-dotacion', 'det-aviso-pasado-bloqueado', 'det-aviso-reserva-futura', 'det-alerta-12pm']
+  ['cin-cedula-badge', 'alerta-lista-negra', 'notif-cliente-frecuente', 'btn-confirmar-ingreso', 'cin-nombre', 'cin-procedencia', 'cin-telefono', 'cin-obs', 'cin-placa', 'cin-ruc', 'cin-razon', 'cin-correo', 'cin-direccion', 'cin-tel-factura', 'frecuente-detalle', 'grp-cedula-badge', 'grp-alerta-lista-negra', 'grp-nombre', 'grp-telefono', 'grp-procedencia', 'det-hab-num', 'det-hab-tipo', 'det-hab-estado', 'det-huesped-nombre', 'det-huesped-ci', 'det-huesped-proc', 'det-huesped-tel', 'det-personas-desc', 'det-vehiculo-wrap', 'det-vehiculo-placa', 'det-observaciones-wrap', 'det-observaciones', 'det-registrado-por', 'det-hora-registro', 'det-fecha-salida', 'det-hora-salida', 'det-pagado', 'det-debito', 'det-dotacion', 'det-aviso-pasado-bloqueado', 'det-aviso-reserva-futura', 'det-alerta-12pm']
     .forEach(id => { mocks52[id] = makeClassToggle(['hidden']); });
   document.getElementById = (id) => mocks52[id] || createMockElement();
 
   window._ultimaCedulaCheckin = '';
   procesarBusquedaCedula(ced52);
   assert.strictEqual(mocks52['cin-procedencia'].value, 'Cuenca', 'Check-in debe mostrar la procedencia más reciente (Cuenca)');
-  assert(!mocks52['cin-procedencia-historial'].classList.contains('hidden') && mocks52['cin-procedencia-historial'].innerText.includes('Guayaquil'), 'Debe mostrar Guayaquil en el historial previo bajo Procedencia');
-  assert(mocks52['frecuente-detalle'].innerText.includes('Guayaquil'), 'Banner de cliente registrado debe mencionar procedencias previas');
+  assert(!mocks52['frecuente-detalle'].innerText.includes('Guayaquil') && !mocks52['frecuente-detalle'].innerText.includes('Procedencias previas'), 'Banner de cliente registrado NO debe mostrar procedencias anteriores');
 
   const hitBD52 = buscarClienteEnBDPropiaHotelNorte(ced52);
   assert.strictEqual(hitBD52.procedencia, 'Cuenca');
@@ -3371,8 +3374,9 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
 
   await procesarBusquedaCedulaGrupal(ced52);
   assert.strictEqual(mocks52['grp-procedencia'].value, 'Cuenca', 'Registro grupal también debe cargar la procedencia más reciente (Cuenca)');
+  assert.strictEqual(mocks52['grp-procedencia'].title, '', 'Registro grupal NO debe exponer historial de procedencias en tooltip');
 
-  // 52.4 Nuevo viaje a Quito y luego regreso a Guayaquil: Cuenca y Quito NO se borran y Guayaquil pasa a ser la más reciente
+  // 52.4 Nuevo viaje a Quito y luego regreso a Guayaquil: Cuenca y Quito NO se borran en BD interna y Guayaquil pasa a ser la más reciente
   guardarOActualizarClienteEnBD({
     cedula: ced52,
     nombre: 'Juan Diego Pruebas',
@@ -3400,23 +3404,23 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
     operador: 'Juan Diego'
   });
   assert.strictEqual(cli52Regreso.procedencia, 'Guayaquil', 'La más reciente ahora debe ser Guayaquil');
-  assert.deepStrictEqual(cli52Regreso.procedenciasHistorial, ['Cuenca', 'Quito', 'Guayaquil'], 'Cuenca y Quito deben permanecer intactas en el historial y Guayaquil quedar al final como más reciente');
+  assert.deepStrictEqual(cli52Regreso.procedenciasHistorial, ['Cuenca', 'Quito', 'Guayaquil'], 'Cuenca y Quito deben permanecer intactas en BD interna y Guayaquil quedar al final como más reciente');
 
   window._ultimaCedulaCheckin = '';
   procesarBusquedaCedula(ced52);
   assert.strictEqual(mocks52['cin-procedencia'].value, 'Guayaquil', 'En pantalla debe mostrarse Guayaquil como más reciente');
-  assert(mocks52['cin-procedencia-historial'].innerText.includes('Cuenca') && mocks52['cin-procedencia-historial'].innerText.includes('Quito'), 'Historial anterior debe conservar Cuenca y Quito');
 
-  // Verificar visualización en Detalle de Habitación y exportación CSV
+  // Verificar visualización limpia en Detalle de Habitación (SIN "(Antes: ...)") y exportación CSV SIN columna Historial Procedencias
   abrirModalDetalle({
     numero: '09', estado: 'ocupada', noches: 1, fechaIngreso: '2026-11-25', fechaSalida: '2026-11-26',
     adultos: 1, ninos: 0, pagado: 20, debito: 0, controles: 1, toallas: 1,
     huesped: { nombre: 'Juan Diego Pruebas', cedula: ced52, procedencia: 'Guayaquil', telefono: '0991112233' }
   }, 'hoy');
-  assert(mocks52['det-huesped-proc'].innerText.includes('Guayaquil') && mocks52['det-huesped-proc'].innerText.includes('Cuenca'), 'Detalle de habitación debe mostrar procedencia actual y anteriores');
+  assert.strictEqual(mocks52['det-huesped-proc'].innerText, 'Guayaquil', 'Detalle de habitación debe mostrar SOLO la procedencia actual sin "(Antes: ...)"');
+  assert(!mocks52['det-huesped-proc'].innerText.includes('Cuenca') && !mocks52['det-huesped-proc'].innerText.includes('Antes:'), 'Detalle de habitación NO debe exponer procedencias previas');
 
   const csv52 = construirCSVExportacionClientes();
-  assert(csv52.includes('Historial Procedencias') && csv52.includes('Cuenca / Quito / Guayaquil'), 'Exportación CSV de clientes debe incluir el historial de procedencias');
+  assert(!csv52.includes('Historial Procedencias') && !csv52.includes('Cuenca / Quito / Guayaquil'), 'Exportación CSV de clientes NO debe exponer el historial interno de procedencias');
 
   // 52.5 Fusión nube (viejo: Guayaquil) vs local (nuevo: Cuenca) en Modo Pruebas / hidratación: gana el más reciente y conserva historial completo
   const fusionLista52 = fusionarListaHuespedesRemotaYLocal(
@@ -3680,9 +3684,197 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 54: Reloj de Internet estricto en GMT-5 (America/Guayaquil) + Rediseño elegante de tarjetas de perfil verificados.');
 
+  // =========================================================================
+  // Test 55: Booking silencioso sin widget flotante, Bar Registrar Pedido con operador,
+  //          Check-in sin aseo + Cobro de Hospedaje, Procedencia privada y anti-regresión,
+  //          Bloqueo de habitación sucia tras cambio/check-out hasta limpieza en Actividad,
+  //          Recargo +$5 por cambio de habitación y limpieza visual del modal de detalle
+  // =========================================================================
+  // 55.1 Booking: sin widget flotante en Booking.com, manifest con web.app y modal limpio
+  const extContent55 = fs.readFileSync(path.resolve(__dirname, '../booking_chrome_extension/content_booking.js'), 'utf8');
+  const extManifest55 = fs.readFileSync(path.resolve(__dirname, '../booking_chrome_extension/manifest.json'), 'utf8');
+  const bkModal55 = fs.readFileSync(path.resolve(__dirname, '../views/modals/booking-modal.html'), 'utf8');
+  assert(!extContent55.includes('inyectarWidgetControlHotelNorte') && !extContent55.includes('Hotel Norte - Auto Sync') && !extContent55.includes('100% Autom'), 'Extensión Booking NO debe inyectar botón/widget flotante en Booking.com');
+  assert(extManifest55.includes('https://sistemahotelnorte.web.app/*'), 'Extensión Booking debe incluir https://sistemahotelnorte.web.app/*');
+  assert(bkModal55.includes('Sincronizar ahora') && !bkModal55.includes('ID: 2862226'), 'Modal Booking en Hotel Norte debe mostrar solo botón limpio Sincronizar ahora sin ID 2862226');
+
+  // 55.2 Bar: Registrar Pedido utilizable por empleados (ej. Juan Diego) guardando quién hizo el cambio
+  const wsHtml55 = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
+  assert(wsHtml55.includes('id="btn-registrar-pedido-bar"') && wsHtml55.includes('Registrar Pedido'), 'Vista Bar debe incluir botón Registrar Pedido');
+  const empBar55 = { id: 'emp-jd-55', nombre: 'Juan Diego', cargo: 'Recepcionista', pin: '5555', actividadesDiarias: {} };
+  empleados.push(empBar55);
+  sesionActiva = null;
+  iniciarSesion(empBar55, new Date());
+  fechaSeleccionada = FECHA_HOY;
+  const prodBar55 = obtenerProductosBar()[0];
+  const stockPrev55 = Number(prodBar55.stock || 0);
+  const mocksPedBar55 = {
+    'modal-pedido-bar': makeClassToggle(['hidden']),
+    'mpb-nota': Object.assign(createMockElement('input'), { value: 'Proveedor Bebidas Norte' }),
+    'mpb-operador-nombre': createMockElement('strong'),
+    'mpb-resumen-badge': createMockElement('span')
+  };
+  document.getElementById = (id) => mocksPedBar55[id] || createMockElement();
+  assert.strictEqual(abrirModalRegistrarPedidoBar(), true, 'Un empleado debe poder abrir Registrar Pedido del Bar');
+  assert.strictEqual(mocksPedBar55['mpb-operador-nombre'].innerText, 'Juan Diego');
+  ajustarCantidadPedidoBar(prodBar55.id, 12);
+  const resPed55 = confirmarPedidoBar();
+  assert(resPed55 && resPed55.registradoPor === 'Juan Diego' && resPed55.totalUnidades === 12, 'Pedido del bar debe registrarse a nombre del empleado activo');
+  assert.strictEqual(prodBar55.stock, stockPrev55 + 12, 'El stock del producto debe incrementarse con las unidades del pedido');
+  assert.strictEqual(prodBar55.ultimaReposicion.operador, 'Juan Diego', 'El producto debe conservar quién registró la última reposición');
+  const pedsHoy55 = obtenerPedidosBarRegistrados(FECHA_HOY);
+  assert(pedsHoy55.some(p => p.pedidoId === resPed55.pedidoId && p.registradoPor === 'Juan Diego'), 'Historial de pedidos del bar debe listar el pedido con el nombre del empleado');
+  const desglose55 = recopilarDesgloseOperacionesEmpleado(empBar55, 'hoy');
+  assert(desglose55.some(op => op.tipo === 'PEDIDO_BAR'), 'Desglose del empleado debe incluir sus pedidos de bar registrados');
+  prodBar55.stock = stockPrev55; // restaurar stock
+
+  // 55.3 Procedencia: reserva futura (2026-12-27 con Guayaquil) NO sobrescribe Cuenca + sanitizador Firestore estricto
+  const ced55 = '0109911223';
+  const listaRec55 = [{
+    cedula: ced55,
+    nombre: 'Juan Diego Test',
+    procedencia: 'Cuenca',
+    procedenciasHistorial: ['Guayaquil', 'Cuenca'],
+    direccion: 'Cuenca',
+    ultimaFechaVisita: FECHA_HOY,
+    actualizadoEn: new Date().toISOString()
+  }];
+  const fechaFut55 = sumarDiasISO(FECHA_HOY, 28);
+  const regFut55 = {
+    [fechaFut55]: [{
+      numero: '07',
+      estado: 'reservada',
+      fechaIngreso: fechaFut55,
+      horaEntrada: '10:00',
+      huesped: { cedula: ced55, nombre: 'Juan Diego Test', procedencia: 'Guayaquil' }
+    }]
+  };
+  reconciliarProcedenciasDesdeRegistrosDiarios(listaRec55, regFut55);
+  assert.strictEqual(listaRec55[0].procedencia, 'Cuenca', 'Una reserva futura con Guayaquil JAMÁS debe revertir la procedencia actual Cuenca');
+  const san55 = sanitizarHuespedParaFirestore({
+    cedula: ced55, nombre: 'Juan Diego Test', procedencia: 'Cuenca',
+    procedenciasHistorial: ['Guayaquil', 'Cuenca'], campoLegadoIlegal: 'rompe_batch', creadoEn: 'fecha-mala'
+  }, 'ADMIN@HOTEL.COM');
+  assert(!Object.prototype.hasOwnProperty.call(san55, 'campoLegadoIlegal'), 'Sanitizador Firestore debe eliminar claves fuera de allowlist');
+  assert(!Object.prototype.hasOwnProperty.call(san55, 'creadoEn'), 'Sanitizador Firestore debe omitir timestamps inválidos');
+  assert.strictEqual(san55.updatedBy, 'admin@hotel.com');
+
+  // 55.4 Cambio de habitación con recargo +$5 + bloqueo estricto de habitación sucia hasta marcar Limpieza en Registrar Actividad
+  const habsHoy55 = obtenerHabitacionesDia(FECHA_HOY);
+  const habOrig55 = habsHoy55.find(h => h.numero === '02');
+  const habDest55 = habsHoy55.find(h => h.numero === '05');
+  const snapOrig55 = { ...habOrig55, estanciasPasadas: [...(habOrig55.estanciasPasadas || [])] };
+  const snapDest55 = { ...habDest55, estanciasPasadas: [...(habDest55.estanciasPasadas || [])] };
+
+  habOrig55.estado = 'ocupada';
+  habOrig55.pendienteLimpieza = false;
+  habOrig55.noches = 1;
+  habOrig55.fechaIngreso = FECHA_HOY;
+  habOrig55.fechaSalida = sumarDiasISO(FECHA_HOY, 1);
+  habOrig55.tarifa = 20;
+  habOrig55.totalEstadia = 20;
+  habOrig55.pagado = 20;
+  habOrig55.debito = 0;
+  habOrig55.vieneConCarro = false;
+  habOrig55.placa = '';
+  habOrig55.observacionesHuesped = '';
+  habOrig55.ajustesCambioHab = [];
+  habOrig55.totalAjustesCambio = 0;
+  habOrig55.huesped = { nombre: 'Huésped Cambio Recargo', cedula: '0107711223', procedencia: 'Cuenca', telefono: '0997711223', obs: '' };
+  habDest55.estado = 'libre';
+  habDest55.pendienteLimpieza = false;
+  habDest55.huesped = null;
+
+  const resCambio55 = ejecutarCambioHabitacionActiva(habOrig55, habDest55.id, FECHA_HOY, 'modificar', {
+    tipo: 'recargo', monto: 5, cobradoAhora: true, metodoPago: 'Efectivo'
+  });
+  assert(resCambio55 && resCambio55.id === habDest55.id, 'Debe trasladar correctamente a la habitación destino');
+  assert.strictEqual(habOrig55.pendienteLimpieza, true, 'La habitación origen tras cambio de habitación debe quedar sucia / pendienteLimpieza = true');
+  assert.strictEqual(habDest55.totalAjustesCambio, 5, 'La habitación destino debe registrar totalAjustesCambio = 5');
+  assert.strictEqual(habDest55.ajustesCambioHab.length, 1);
+  assert(habDest55.ajustesCambioHab[0].motivo.includes('Ajuste por cambio de habitación') && habDest55.ajustesCambioHab[0].monto === 5, 'El ajuste debe guardar el motivo y monto +$5');
+
+  // Rack debe mostrar "Pendiente limpieza" (NO "Lista") en habOrig55 y "Ajuste +$5" en habDest55
+  const cards55 = [];
+  const mockGrid55 = { innerHTML: '', appendChild: (c) => cards55.push(c) };
+  const prevGet55 = document.getElementById;
+  const prevCreate55 = document.createElement;
+  document.getElementById = (id) => id === 'grid-habitaciones' ? mockGrid55 : createMockElement();
+  document.createElement = (tag) => createMockElement(tag);
+  renderCuadrados();
+  const cardOrig55 = cards55.find(c => typeof c.innerHTML === 'string' && c.innerHTML.includes('>#02<'));
+  const cardDest55 = cards55.find(c => typeof c.innerHTML === 'string' && c.innerHTML.includes('>#05<'));
+  assert(cardOrig55 && cardOrig55.innerHTML.includes('Pendiente limpieza') && !cardOrig55.innerHTML.includes('· Lista'), 'Habitación origen sucia NO debe decir "Lista", debe indicar "Pendiente limpieza"');
+  assert(cardDest55 && cardDest55.innerHTML.includes('Ajuste +$5'), 'Habitación destino debe mostrar badge Ajuste +$5');
+  document.getElementById = prevGet55;
+  document.createElement = prevCreate55;
+
+  // Bloqueo estricto al intentar rentar habitación sucia desde Rack, Grupal o Cambio de Habitación
+  const mockModalCin55 = makeClassToggle(['hidden']);
+  document.getElementById = (id) => id === 'modal-checkin' ? mockModalCin55 : createMockElement();
+  clickCuadrado(habOrig55.id);
+  assert(mockModalCin55.classList.contains('hidden'), 'NO debe permitir abrir Check-in sobre una habitación sucia / pendiente de limpieza');
+  assert.strictEqual(esHabitacionDisponibleGrupal(habOrig55, FECHA_HOY), false, 'Registro grupal debe bloquear habitación sucia');
+  assert.strictEqual(toggleSeleccionHabitacionGrupal(habOrig55.id, true), false, 'No se debe poder marcar una habitación sucia en Registro Grupal');
+  assert.strictEqual(ejecutarCambioHabitacionActiva(habDest55, habOrig55.id, FECHA_HOY, 'mantener'), null, 'Cambio de habitación NO debe permitir trasladar hacia una habitación sucia');
+
+  // Marcar limpieza completa en Registrar Actividad libera habOrig55 y la vuelve rentable
+  assert.strictEqual(obtenerActividadPermitidaHabitacion('02', FECHA_HOY).permitida, 'limpieza', 'Hab origen tras cambio debe aparecer elegible para Limpieza Completa');
+  empBar55.actividadesDiarias = {};
+  document.getElementById = () => createMockElement();
+  abrirModalRegistrarActividad();
+  assert.strictEqual(toggleHabitacionActividad('02', 'limpieza'), true);
+  guardarActividadesEmpleadoHoy();
+  assert.strictEqual(habOrig55.pendienteLimpieza, false, 'Tras registrar Limpieza Completa en Actividad, habOrig55 queda lista');
+  assert.strictEqual(esHabitacionDisponibleGrupal(habOrig55, FECHA_HOY), true, 'Una vez limpiada en Actividad ya se puede rentar');
+
+  // 55.5 Modal de detalle: sin "Turno asignado", oculta Observaciones y Vehículo si están vacíos, muestra Ajuste +$5 y oculta No desea aseo en estadía de 1 día
+  const detHtml55 = fs.readFileSync(path.resolve(__dirname, '../views/modals/room-detail-modal.html'), 'utf8');
+  assert(!detHtml55.includes('Turno asignado') && !detHtml55.includes('det-turno-registro') && detHtml55.includes('Operador que registró:'), 'Modal de detalle debe quitar Turno asignado y conservar Operador que registró');
+
+  const mocksDet55 = {};
+  [
+    'det-hab-num', 'det-hab-tipo', 'det-hab-estado', 'det-lbl-titular',
+    'det-huesped-nombre', 'det-huesped-ci', 'det-huesped-proc', 'det-huesped-tel',
+    'det-personas-desc', 'det-vehiculo-wrap', 'det-vehiculo-placa',
+    'det-observaciones-wrap', 'det-observaciones', 'det-registrado-por', 'det-hora-registro',
+    'det-fecha-salida', 'det-hora-salida', 'det-pagado', 'det-debito', 'det-dotacion',
+    'det-aseo-wrap', 'det-toallas-dia-wrap', 'det-fila-aseo-toallas',
+    'det-aviso-pasado-bloqueado', 'det-aviso-reserva-futura', 'det-alerta-12pm',
+    'det-seccion-ajustes-cambio', 'det-total-ajustes-cambio', 'det-lista-ajustes-cambio',
+    'det-seccion-reembolsos', 'det-total-reembolsos', 'det-lista-reembolsos',
+    'modal-detalle-hab'
+  ].forEach(id => { mocksDet55[id] = makeClassToggle(['hidden']); });
+  document.getElementById = (id) => mocksDet55[id] || createMockElement();
+
+  abrirModalDetalle(habDest55, 'hoy');
+  assert(mocksDet55['det-vehiculo-wrap'].classList.contains('hidden'), 'Si no viene con carro, debe ocultar toda la fila Vehículo / Placa');
+  assert(mocksDet55['det-observaciones-wrap'].classList.contains('hidden'), 'Si no hay observaciones, debe ocultar toda la fila Observaciones');
+  assert(mocksDet55['det-aseo-wrap'].classList.contains('hidden'), 'En estadía de 1 noche iniciada hoy NO debe aparecer No desea aseo');
+  assert(!mocksDet55['det-seccion-ajustes-cambio'].classList.contains('hidden'), 'Debe mostrar la sección Ajustes por Cambio de Habitación');
+  assert.strictEqual(mocksDet55['det-total-ajustes-cambio'].innerText, '+$5.00');
+  assert(mocksDet55['det-lista-ajustes-cambio'].innerHTML.includes('Ajuste por cambio de habitación (#02 -&gt; #05)') || mocksDet55['det-lista-ajustes-cambio'].innerHTML.includes('Ajuste por cambio de habitación (#02 -> #05)'), 'Debe detallar el motivo y monto del recargo por cambio de habitación');
+
+  // Con carro, observaciones y estadía de 2 noches -> SÍ muestra Vehículo, Observaciones y No desea aseo
+  habDest55.vieneConCarro = true;
+  habDest55.placa = 'ABC-1234';
+  habDest55.observacionesHuesped = 'Pide almohada extra';
+  habDest55.noches = 2;
+  abrirModalDetalle(habDest55, 'hoy');
+  assert(!mocksDet55['det-vehiculo-wrap'].classList.contains('hidden') && mocksDet55['det-vehiculo-placa'].innerText.includes('ABC-1234'), 'Cuando viene con carro debe mostrarse Vehículo / Placa');
+  assert(!mocksDet55['det-observaciones-wrap'].classList.contains('hidden') && mocksDet55['det-observaciones'].innerText === 'Pide almohada extra', 'Cuando hay observaciones debe mostrarse la fila Observaciones');
+  assert(!mocksDet55['det-aseo-wrap'].classList.contains('hidden'), 'En estadía de >1 noche SÍ debe aparecer No desea aseo en el detalle');
+
+  // Restaurar habitaciones y empleado de prueba Test 55
+  Object.assign(habOrig55, snapOrig55);
+  Object.assign(habDest55, snapDest55);
+  empleados = empleados.filter(e => e.id !== 'emp-jd-55');
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 55: Booking limpio, Bar Registrar Pedido, Procedencia privada/anti-regresión, bloqueo habitación sucia, recargo +$5 cambio hab. y detalle limpio verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (54/54) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (55/55) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

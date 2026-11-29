@@ -17,6 +17,19 @@ function esDiaPermitidoCheckinReserva(hab, fechaRef = (typeof fechaSeleccionada 
   return true;
 }
 
+/**
+ * El control "No desea aseo" solo aparece en habitaciones ocupadas cuya estadía es de más de 1 día
+ * (noches > 1) o cuyo ingreso fue en un día anterior (fechaIngreso < fechaRef). Nunca en reservas ni momentos.
+ */
+function esElegibleToggleAseoDetalle(hab, fechaRef = (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY)) {
+  if (!hab || !hab.huesped || hab.estado !== 'ocupada' || hab.esMomento) return false;
+  const noches = Math.max(1, Number(hab.noches || 1));
+  const fIng = String(hab.fechaIngreso || '').trim();
+  const fRef = String(fechaRef || '').trim();
+  const llegoDiaAnterior = Boolean(fIng && fRef && fIng < fRef);
+  return noches > 1 || llegoDiaAnterior;
+}
+
 function abrirModalDetalle(hab, contexto) {
   const esReservaDet = contexto === 'reserva' || hab.estado === 'reservada';
   const pendiente = typeof esPendienteVerificacionMediodia === 'function'
@@ -37,19 +50,10 @@ function abrirModalDetalle(hab, contexto) {
   document.getElementById('det-huesped-ci').innerText = hab.huesped?.cedula || '—';
   const elDetProc = document.getElementById('det-huesped-proc');
   if (elDetProc) {
+    // Mostrar únicamente la procedencia actual; el historial de procedencias previas es estrictamente interno de la BD
     const procDetActual = String(hab.huesped?.procedencia || '').trim();
-    const cliDet = (hab.huesped?.cedula && typeof buscarClienteMasRecienteEnBD === 'function')
-      ? buscarClienteMasRecienteEnBD(hab.huesped.cedula)
-      : null;
-    const procsPrevDet = (cliDet && typeof obtenerProcedenciasAnterioresHuesped === 'function')
-      ? obtenerProcedenciasAnterioresHuesped(cliDet, procDetActual)
-      : [];
-    elDetProc.innerText = procDetActual
-      ? (procsPrevDet.length > 0 ? `${procDetActual} (Antes: ${procsPrevDet.join(', ')})` : procDetActual)
-      : '—';
-    elDetProc.title = procsPrevDet.length > 0
-      ? `Procedencia actual: ${procDetActual} · Historial previo: ${procsPrevDet.join(' → ')}`
-      : (procDetActual || '');
+    elDetProc.innerText = procDetActual || '—';
+    elDetProc.title = procDetActual || '';
   }
   document.getElementById('det-huesped-tel').innerText = hab.huesped?.telefono || '—';
 
@@ -62,18 +66,26 @@ function abrirModalDetalle(hab, contexto) {
   const elPers = document.getElementById('det-personas-desc');
   if (elPers) elPers.innerText = hab.huesped ? persTxt : '—';
 
+  const wrapVeh = document.getElementById('det-vehiculo-wrap');
   const elVeh = document.getElementById('det-vehiculo-placa');
+  const tieneVehiculo = Boolean(hab.vieneConCarro);
+  if (wrapVeh) wrapVeh.classList.toggle('hidden', !tieneVehiculo);
   if (elVeh) {
-    elVeh.innerText = (hab.vieneConCarro && hab.placa) ? `Con carro · Placa: ${hab.placa}` : 'No';
+    elVeh.innerText = tieneVehiculo
+      ? (hab.placa ? `Con carro · Placa: ${hab.placa}` : 'Con carro')
+      : '';
   }
 
   const obsVal = (hab.huesped?.obs || hab.observacionesHuesped || '').trim();
+  const wrapObs = document.getElementById('det-observaciones-wrap');
   const elObs = document.getElementById('det-observaciones');
-  if (elObs) elObs.innerText = obsVal || 'Sin observaciones';
+  if (wrapObs) wrapObs.classList.toggle('hidden', !obsVal);
+  if (elObs) elObs.innerText = obsVal;
 
-  document.getElementById('det-registrado-por').innerText = hab.registradoPor || 'No especificado';
-  document.getElementById('det-turno-registro').innerText = hab.turnoRegistro || 'Turno previo';
-  document.getElementById('det-hora-registro').innerText = hab.horaEntrada || hab.horaRegistro || '—';
+  const elRegPor = document.getElementById('det-registrado-por');
+  if (elRegPor) elRegPor.innerText = hab.registradoPor || 'No especificado';
+  const elHoraReg = document.getElementById('det-hora-registro');
+  if (elHoraReg) elHoraReg.innerText = hab.horaEntrada || hab.horaRegistro || '—';
 
   const wrapMod = document.getElementById('det-modificado-por-wrap');
   const lblMod = document.getElementById('det-modificado-por');
@@ -133,7 +145,7 @@ function abrirModalDetalle(hab, contexto) {
   document.getElementById('det-dotacion').innerText = hab.estado === 'reservada' ? 'Pendiente entrega' : ((hab.controles || 0) + ' ctrl · ' + toallasHoy + ' toa');
 
   const wrapAseo = document.getElementById('det-aseo-wrap');
-  const mostrarAseo = Boolean(hab.huesped && hab.estado === 'ocupada');
+  const mostrarAseo = esElegibleToggleAseoDetalle(hab, fechaSeleccionada);
   if (wrapAseo) {
     wrapAseo.classList.toggle('hidden', !mostrarAseo);
     if (mostrarAseo) {
@@ -343,6 +355,7 @@ function abrirModalDetalle(hab, contexto) {
     }
   }
 
+  if (typeof renderSeccionAjustesCambioDetalle === 'function') renderSeccionAjustesCambioDetalle(hab);
   if (typeof renderSeccionReembolsosDetalle === 'function') renderSeccionReembolsosDetalle(hab);
   document.getElementById('modal-detalle-hab').classList.remove('hidden');
 }
@@ -364,7 +377,7 @@ function actualizarBadgeAseoDetalle(noAseo) {
 }
 
 function cambiarEstadoAseoDesdeDetalle(noAseoChecked) {
-  if (!habitacionSeleccionada || habitacionSeleccionada.estado !== 'ocupada') return;
+  if (!habitacionSeleccionada || !esElegibleToggleAseoDetalle(habitacionSeleccionada, fechaSeleccionada)) return;
   const flag = Boolean(noAseoChecked);
   habitacionSeleccionada.noAseo = flag;
 
@@ -547,6 +560,39 @@ function cambiarEstadoRevisionAusenciaDesdeDetalle(nuevoEstado) {
   if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
     renderTablaHojaRegistro();
   }
+}
+
+function renderSeccionAjustesCambioDetalle(hab) {
+  const sec = document.getElementById('det-seccion-ajustes-cambio');
+  const totalEl = document.getElementById('det-total-ajustes-cambio');
+  const listaEl = document.getElementById('det-lista-ajustes-cambio');
+  if (!sec || !totalEl || !listaEl) return;
+
+  const ajustes = Array.isArray(hab?.ajustesCambioHab) ? hab.ajustesCambioHab : [];
+  if (ajustes.length === 0) {
+    sec.classList.add('hidden');
+    listaEl.innerHTML = '';
+    totalEl.innerText = '+$0.00';
+    return;
+  }
+
+  sec.classList.remove('hidden');
+  const totalSum = ajustes.reduce((s, a) => s + (Number(a.monto) || 0), 0);
+  totalEl.innerText = `+$${Math.max(totalSum, Number(hab.totalAjustesCambio || 0)).toFixed(2)}`;
+  listaEl.innerHTML = ajustes.map(a => {
+    const motivoSafe = String(a.motivo || 'Ajuste por cambio de habitación').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const opSafe = String(a.operador || 'Sistema').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const estadoCobro = a.cobradoAhora ? `Cobrado (${a.metodo || 'Efectivo'})` : 'En saldo débito';
+    return `
+      <div class="flex justify-between items-start bg-white px-2.5 py-1.5 rounded border border-emerald-200">
+        <div class="min-w-0">
+          <div class="font-semibold text-emerald-900">${motivoSafe}</div>
+          <div class="text-[10px] text-slate-500">${a.fecha || ''} · ${a.hora || ''} · ${estadoCobro} · Op: ${opSafe}</div>
+        </div>
+        <span class="font-bold font-mono text-emerald-700 shrink-0 ml-2">+$${Number(a.monto || 0).toFixed(2)}</span>
+      </div>
+    `;
+  }).join('');
 }
 
 function renderSeccionReembolsosDetalle(hab) {
@@ -736,7 +782,7 @@ function reportarHuespedListaNegra() {
     tipo: 'alerta',
     onConfirm: () => {
       const ciTrim = String(ci || '').trim();
-      const ahoraISO = new Date().toISOString();
+      const ahoraISO = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet().toISOString() : new Date().toISOString();
       const idx = baseHistoricaHuespedes.findIndex(c => String(c?.cedula || '').trim() === ciTrim);
       if (idx >= 0) {
         baseHistoricaHuespedes[idx].esListaNegra = true;

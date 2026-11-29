@@ -22,14 +22,7 @@
     }
   });
 
-  // 2. Disparar automáticamente el escaneo silencioso de 65 días en Booking.com al recargar el PMS
-  chrome.runtime.sendMessage({
-    type: 'PMS_AUTO_SYNC_AHORA',
-    forzar: false,
-    motivo: 'pms_page_reload'
-  }).catch(() => {});
-
-  // 3. Permitir que el propio PMS solicite un escaneo en vivo en 2° plano
+  // 2. Permitir que el propio PMS solicite sincronizar al pulsar "Sincronizar ahora"
   window.addEventListener('message', (event) => {
     if (event.data && event.data.type === 'PMS_DISPARAR_AUTO_SYNC_BOOKING') {
       chrome.runtime.sendMessage({

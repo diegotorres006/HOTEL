@@ -1,0 +1,85 @@
+<!-- COMPONENTE MODAL: Registrar Pedido / Ingreso de Mercadería del Bar (views/modals/bar-order-modal.html) -->
+<div id="modal-pedido-bar" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs hidden flex items-center justify-center p-4">
+  <div class="bg-white border border-slate-300 w-full max-w-3xl rounded-xl shadow-2xl overflow-hidden modal-animate-in flex flex-col max-h-[92vh]">
+
+    <!-- Cabecera -->
+    <div class="bg-slate-900 px-6 py-4 flex justify-between items-center text-white border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-3">
+        <div data-hn-logo class="hn-brand-logo w-9 h-9 rounded-md font-bold text-xs tracking-wider select-none hn-font-serif">
+          HN
+        </div>
+        <div>
+          <h3 class="font-bold text-white text-sm uppercase tracking-wider hn-font-serif">Registrar Pedido del Bar</h3>
+          <p class="text-[11px] text-slate-300">Agregue las unidades recibidas del pedido; el cambio se guarda a nombre del operador activo.</p>
+        </div>
+      </div>
+      <button type="button" onclick="cerrarModalRegistrarPedidoBar()" class="text-slate-400 hover:text-white p-1 transition cursor-pointer" title="Cerrar">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Barra de Operador Responsable y Resumen -->
+    <div class="bg-slate-950/90 px-6 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+      <div class="flex items-center gap-2 text-slate-300">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span>Registrado por:</span>
+        <strong id="mpb-operador-nombre" class="text-[#f3dfae] font-bold">—</strong>
+        <span id="mpb-fecha-hora" class="text-[10.5px] font-mono text-slate-400"></span>
+      </div>
+      <span id="mpb-resumen-badge" class="px-2.5 py-1 rounded-md bg-emerald-950/85 border border-emerald-600/60 font-mono text-[11px] font-bold text-emerald-300">
+        0 productos · +0 uds.
+      </span>
+    </div>
+
+    <!-- Cuerpo -->
+    <div class="p-5 space-y-3.5 overflow-y-auto flex-1 text-xs text-slate-700">
+
+      <!-- Buscador de productos + Proveedor / Nota -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="mpb-buscar" class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Buscar producto del bar</label>
+          <input type="text" id="mpb-buscar" oninput="renderListaProductosPedidoBar()" autocomplete="off"
+            placeholder="Filtrar por nombre o categoría..."
+            class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600">
+        </div>
+        <div>
+          <label for="mpb-nota" class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Proveedor / Observación (Opcional)</label>
+          <input type="text" id="mpb-nota" maxlength="140" autocomplete="off"
+            placeholder="Ej: Pedido Coca-Cola / Entrega proveedor..."
+            class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600">
+        </div>
+      </div>
+
+      <!-- Lista de Productos con Controles + / - -->
+      <div id="mpb-lista-productos" class="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1">
+        <!-- Generado dinámicamente por categoría -->
+      </div>
+
+      <!-- Historial de Pedidos Recientes (con nombre de quien registró) -->
+      <div id="mpb-historial-reciente-wrap" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Pedidos Registrados Recientemente</span>
+          <span id="mpb-historial-count" class="text-[10px] font-mono text-slate-400"></span>
+        </div>
+        <div id="mpb-historial-reciente-lista" class="space-y-1.5 max-h-28 overflow-y-auto text-[11px]"></div>
+      </div>
+    </div>
+
+    <!-- Pie -->
+    <div class="bg-slate-950/90 px-6 py-3.5 border-t border-slate-800 flex items-center justify-between gap-2.5 shrink-0">
+      <button type="button" onclick="limpiarCantidadesPedidoBar()" class="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+        Limpiar
+      </button>
+      <div class="flex items-center gap-2.5">
+        <button type="button" onclick="cerrarModalRegistrarPedidoBar()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 hover:border-[#d4b06a] text-xs font-semibold transition cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" id="btn-confirmar-pedido-bar" onclick="confirmarPedidoBar()" class="px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 active:scale-98 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          Guardar Pedido
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>

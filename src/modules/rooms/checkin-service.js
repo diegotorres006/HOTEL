@@ -514,15 +514,10 @@ function procesarBusquedaCedula(cedula) {
   const alertaLN = document.getElementById('alerta-lista-negra');
   const notifFrec = document.getElementById('notif-cliente-frecuente');
   const btnConf = document.getElementById('btn-confirmar-ingreso');
-  const elProcHist = document.getElementById('cin-procedencia-historial');
 
   alertaLN.classList.add('hidden');
   notifFrec.classList.add('hidden');
   badge.classList.add('hidden');
-  if (elProcHist) {
-    elProcHist.innerText = '';
-    elProcHist.classList.add('hidden');
-  }
   btnConf.disabled = false;
   btnConf.className = 'bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md';
   btnConf.innerText = fechaSeleccionada > FECHA_HOY ? 'GUARDAR RESERVA' : 'REGISTRAR';
@@ -552,15 +547,10 @@ function procesarBusquedaCedula(cedula) {
   const procActual = typeof obtenerProcedenciaMasRecienteHuesped === 'function'
     ? obtenerProcedenciaMasRecienteHuesped(c)
     : (c.procedencia || c.direccion || '');
-  const procsPrevias = typeof obtenerProcedenciasAnterioresHuesped === 'function'
+  // Historial interno de procedencias: NUNCA se muestra en pantalla (solo uso interno para mantener dirección coherente)
+  const procsPreviasInterno = typeof obtenerProcedenciasAnterioresHuesped === 'function'
     ? obtenerProcedenciasAnterioresHuesped(c, procActual)
     : [];
-
-  if (elProcHist && procsPrevias.length > 0) {
-    elProcHist.innerText = 'Historial anterior: ' + procsPrevias.join(', ');
-    elProcHist.title = 'Procedencias anteriores registradas: ' + procsPrevias.join(' → ');
-    elProcHist.classList.remove('hidden');
-  }
 
   if (c.esListaNegra) {
     badge.innerText = 'RESTRINGIDO';
@@ -595,7 +585,7 @@ function procesarBusquedaCedula(cedula) {
     if (document.getElementById('cin-razon')) document.getElementById('cin-razon').value = c.razonSocial || c.nombre || '';
     if (document.getElementById('cin-correo')) document.getElementById('cin-correo').value = c.correo || '';
     const dirFacPrev = String(c.direccion || '').trim();
-    const dirEsProcAnt = dirFacPrev && procsPrevias.some(p => p.toLowerCase() === dirFacPrev.toLowerCase());
+    const dirEsProcAnt = dirFacPrev && procsPreviasInterno.some(p => p.toLowerCase() === dirFacPrev.toLowerCase());
     if (document.getElementById('cin-direccion')) {
       document.getElementById('cin-direccion').value = (dirFacPrev && !dirEsProcAnt) ? dirFacPrev : (procActual || dirFacPrev || 'CUENCA');
     }
@@ -603,7 +593,6 @@ function procesarBusquedaCedula(cedula) {
   }
   const extrasFrec = [];
   if (c.telefono || c.telFactura) extrasFrec.push('Tel: ' + (c.telefono || c.telFactura));
-  if (procsPrevias.length > 0) extrasFrec.push('Procedencias previas: ' + procsPrevias.join(', '));
   if (c.placa) extrasFrec.push('Placa previa: ' + c.placa);
   if (c.ultimaHabitacion) extrasFrec.push('Última Hab: #' + c.ultimaHabitacion);
   const detalleExtras = extrasFrec.length > 0 ? ' · ' + extrasFrec.join(' · ') : '';
@@ -642,7 +631,7 @@ function guardarOActualizarClienteEnBD(datos) {
     return lista;
   };
 
-  const ahoraISO = new Date().toISOString();
+  const ahoraISO = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet().toISOString() : new Date().toISOString();
   const fechaVisita = datos.fechaIngreso || fechaSeleccionada || FECHA_HOY;
   const telLimpio = String(datos.telefono || '').trim().slice(0, 60);
   const procLimpia = String(datos.procedencia || '').trim().slice(0, 300);
@@ -889,7 +878,7 @@ function registrarCheckoutEnClienteBD(hab, est) {
       ...detalleCheckout
     });
   }
-  const ahoraOutISO = new Date().toISOString();
+  const ahoraOutISO = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet().toISOString() : new Date().toISOString();
   cliente.actualizadoEn = ahoraOutISO;
   cliente.ultimaActualizacion = ahoraOutISO;
   guardarStorage('huespedes_db', baseHistoricaHuespedes, true);
@@ -934,13 +923,18 @@ function clickCuadrado(id) {
     return;
   }
 
+  if (hab.estado === 'sucia' || (hab.estado === 'libre' && hab.pendienteLimpieza === true)) {
+    UIModal.aviso({
+      titulo: 'Habitación Sucia — Pendiente de Limpieza',
+      subtitulo: `Habitación #${hab.numero} · No disponible para hospedaje`,
+      mensaje: `La Habitación #${hab.numero} quedó pendiente de limpieza completa tras la última salida o cambio de habitación.\n\nNo se puede rentar hasta que un empleado la marque como limpiada en «Registrar Actividad».`,
+      tipo: 'alerta'
+    });
+    return;
+  }
+
   if (hab.estado === 'libre') abrirModalCheckin(hab, 'checkin');
   else if (hab.estado === 'ocupada' || hab.estado === 'reservada') abrirModalDetalle(hab, hab.estado === 'reservada' ? 'reserva' : 'hoy');
-  else if (hab.estado === 'sucia') {
-    hab.estado = 'libre';
-    guardarStorage('registros_diarios', registrosDiarios);
-    abrirModalCheckin(hab, 'checkin');
-  }
 }
 
 function limpiarCamposModalCheckin() {
@@ -998,7 +992,7 @@ function abrirModalCheckin(hab, modo) {
   if (secMomento) secMomento.classList.toggle('hidden', esReserva);
   const secFacturacion = document.getElementById('cin-seccion-facturacion');
   if (secFacturacion) secFacturacion.classList.toggle('hidden', esReserva);
-  document.getElementById('cin-titulo-pagos').innerText = esReserva ? 'Liquidación de Anticipo de Reserva' : 'Liquidación de Hospedaje';
+  document.getElementById('cin-titulo-pagos').innerText = esReserva ? 'Cobro de Anticipo de Reserva' : 'Cobro de Hospedaje';
   document.getElementById('cin-lbl-pagado').innerText = esReserva ? 'Anticipo Recibido ($)' : 'Valor Pagado ($)';
   document.getElementById('btn-confirmar-ingreso').innerText = esReserva ? 'GUARDAR RESERVA' : 'REGISTRAR';
   document.getElementById('btn-confirmar-ingreso').className = 'bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md';
@@ -1092,11 +1086,19 @@ async function guardarRegistro() {
     return;
   }
 
-  // 2. Doble validación de disponibilidad multi-día (prevención absoluta de Overbooking/colisión)
+  // 2. Doble validación de disponibilidad multi-día (prevención absoluta de Overbooking/colisión y habitaciones sucias)
   if (!esReserva && habTarget.estado === 'ocupada') {
     UIModal.aviso({
       titulo: 'Habitación Ya Ocupada',
       mensaje: `La Habitación #${habTarget.numero} ya se encuentra ocupada por ${habTarget.huesped?.nombre || 'otro huésped'}. Debe registrar la salida (Check-out) de la estancia previa antes de asignar un nuevo huésped.`,
+      tipo: 'alerta'
+    });
+    return;
+  }
+  if (!esReserva && (habTarget.estado === 'sucia' || habTarget.pendienteLimpieza === true)) {
+    UIModal.aviso({
+      titulo: 'Habitación Pendiente de Limpieza',
+      mensaje: `La Habitación #${habTarget.numero} está sucia / pendiente de limpieza completa. Márquela como limpiada en «Registrar Actividad» antes de hospedar a un nuevo huésped.`,
       tipo: 'alerta'
     });
     return;
@@ -1178,7 +1180,8 @@ async function guardarRegistro() {
   const horaSistema = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(ahora);
   const obsTexto = (document.getElementById('cin-obs')?.value || '').trim();
   const numHuesElegido = adultos + ninos;
-  const noAseo = esReserva ? false : Boolean(document.getElementById('cin-no-aseo')?.checked);
+  // Al registrar un huésped nunca se pregunta aseo; el check "No desea aseo" solo aplica en estadías de >1 día desde Detalle
+  const noAseo = false;
   const detallePersonas = formatearDetallePersonas(adultos, ninos);
 
   habTarget.estado = esReserva ? 'reservada' : 'ocupada';
@@ -1187,6 +1190,8 @@ async function guardarRegistro() {
     habTarget.limpiezaCompletadaHoy = false;
     habTarget.aseoRealizadoHoy = false;
   }
+  habTarget.ajustesCambioHab = [];
+  habTarget.totalAjustesCambio = 0;
   habTarget.venceHoy = esMomento || Boolean(polMadrugada.salidaMediodiaMismoDia && noches === 1);
   habTarget.esMomento = esMomento;
   habTarget.horaRetiroPrevista = esMomento ? horaRetiroPrevista : '';
