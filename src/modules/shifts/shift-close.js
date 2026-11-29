@@ -26,7 +26,7 @@ function guardarCambiosOperador() {
     if (typeof abrirModalLoginEmpleado === 'function') abrirModalLoginEmpleado();
     return false;
   }
-  const ahora = new Date();
+  const ahora = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date();
   const nombreEmp = sesionActiva.empleado.nombre || 'Operador';
   registrarAccion('GUARDAR CAMBIOS', `${nombreEmp} guardó cambios operativos bajo su PIN (${formatHora(ahora)}).`);
 
@@ -82,7 +82,7 @@ function iniciarCierreTurno() {
     abrirModalLoginEmpleado();
     return;
   }
-  const ahora = new Date();
+  const ahora = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date();
   const inicio = obtenerHoraIngresoEmpleadoActual(sesionActiva.empleado, sesionActiva.horaInicio);
   const diffMs = Math.max(0, ahora - inicio);
   const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
@@ -173,7 +173,7 @@ function cerrarSesionDesdeArqueo() {
 
 function confirmarCierreSesion(fechaHoraOverride = null) {
   if (!sesionActiva || !sesionActiva.empleado) return;
-  const ahora = fechaHoraOverride instanceof Date ? fechaHoraOverride : new Date();
+  const ahora = fechaHoraOverride instanceof Date ? fechaHoraOverride : (typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date());
 
   const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
   const recHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);

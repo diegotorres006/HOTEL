@@ -77,6 +77,17 @@ function iniciarAplicacionHotelNorte() {
     UIModal.inicializarCierreModalesPorFondo();
   }
 
+  if (typeof sincronizarHoraInternetEcuador === 'function') {
+    sincronizarHoraInternetEcuador(true);
+    setInterval(() => sincronizarHoraInternetEcuador(true), 300000);
+    window.addEventListener('online', () => sincronizarHoraInternetEcuador(true));
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) sincronizarHoraInternetEcuador(true);
+      });
+    }
+  }
+
   setInterval(tickReloj, 1000);
   tickReloj();
 

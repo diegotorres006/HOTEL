@@ -4,10 +4,17 @@
    ========================================================================== */
 
 function tickReloj() {
-  const ahora = new Date();
-  const hh = String(ahora.getHours()).padStart(2, '0');
-  const mm = String(ahora.getMinutes()).padStart(2, '0');
-  const ss = String(ahora.getSeconds()).padStart(2, '0');
+  const ahora = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date();
+  const partes = typeof obtenerPartesHoraEcuador === 'function'
+    ? obtenerPartesHoraEcuador(ahora)
+    : {
+        hours: ahora.getHours(),
+        minutes: ahora.getMinutes(),
+        seconds: ahora.getSeconds()
+      };
+  const hh = String(partes.hours).padStart(2, '0');
+  const mm = String(partes.minutes).padStart(2, '0');
+  const ss = String(partes.seconds).padStart(2, '0');
   const horaStr = hh + ':' + mm + ':' + ss;
 
   const elRelojApp = document.getElementById('reloj-real');
@@ -15,6 +22,29 @@ function tickReloj() {
 
   const elRelojLogin = document.getElementById('reloj-login');
   if (elRelojLogin) elRelojLogin.innerText = horaStr;
+
+  const elFechaLogin = document.getElementById('fecha-login');
+  if (elFechaLogin && typeof formatearFechaCortaConDiaEcuador === 'function') {
+    elFechaLogin.innerText = formatearFechaCortaConDiaEcuador(ahora);
+  }
+
+  const estadoSync = typeof obtenerEstadoHoraInternet === 'function' ? obtenerEstadoHoraInternet() : null;
+  const elZonaLogin = document.getElementById('reloj-login-zona');
+  if (elZonaLogin) {
+    elZonaLogin.innerText = estadoSync ? estadoSync.etiquetaZona : 'GMT-5 · Guayaquil';
+  }
+  const elDotSync = document.getElementById('reloj-login-estado-dot');
+  if (elDotSync && estadoSync) {
+    elDotSync.className = estadoSync.sincronizado
+      ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] shrink-0'
+      : 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+  }
+  const elRelojWrap = document.getElementById('reloj-login-wrap');
+  if (elRelojWrap && estadoSync) {
+    elRelojWrap.title = estadoSync.sincronizado
+      ? `Hora oficial de Internet (${estadoSync.fuente}) · América/Guayaquil (GMT-5)`
+      : `Sincronizando hora de Internet · América/Guayaquil (GMT-5)`;
+  }
 
   const hoyReal = typeof formatearFechaLocalISO === 'function' ? formatearFechaLocalISO(ahora) : FECHA_HOY;
   if (typeof FECHA_HOY !== 'undefined' && hoyReal !== FECHA_HOY) {

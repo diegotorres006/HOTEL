@@ -1,92 +1,123 @@
 <!-- COMPONENTE MODAL: Selección de Usuario y Autenticación por PIN (views/modals/login-modal.html) -->
 <div id="pantalla-login"
-  style="background-image: linear-gradient(160deg, rgba(6, 11, 23, 0.36) 0%, rgba(6, 11, 23, 0.58) 100%), url('https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg'); background-size: cover; background-position: center; background-repeat: no-repeat;"
+  style="background-image: linear-gradient(155deg, rgba(5, 10, 22, 0.44) 0%, rgba(8, 15, 32, 0.62) 55%, rgba(5, 9, 20, 0.72) 100%), url('https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg'); background-size: cover; background-position: center; background-repeat: no-repeat;"
   class="fixed inset-0 z-[100] bg-slate-950 hidden flex flex-col items-center justify-center p-4 sm:p-8 overflow-y-auto">
 
   <!-- Paso 1: Paneles de Usuarios Creados (Empleados + Administradora) -->
-  <div id="vista-seleccion-usuario-login" class="w-full max-w-4xl my-auto space-y-5 modal-animate-in">
-    <div style="background: rgba(9, 15, 31, 0.78); backdrop-filter: blur(14px);" class="border border-white/15 rounded-2xl px-6 py-4 flex items-center justify-between text-white shadow-2xl">
-      <div class="flex items-center gap-3">
-        <div data-hn-logo class="hn-brand-logo w-9 h-9 rounded-lg font-bold text-sm tracking-wider select-none hn-font-serif">
+  <div id="vista-seleccion-usuario-login" class="w-full max-w-4xl my-auto space-y-6 modal-animate-in">
+
+    <!-- Barra Superior Ejecutiva con Marca y Reloj de Internet (GMT-5 Guayaquil) -->
+    <div class="hn-login-topbar rounded-2xl px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-white">
+      <div class="flex items-center gap-3.5">
+        <div data-hn-logo class="hn-brand-logo w-10 h-10 rounded-xl font-bold text-sm tracking-wider select-none hn-font-serif">
           HN
         </div>
         <div>
-          <h2 class="text-base font-bold tracking-tight text-white">Hotel Norte</h2>
+          <h2 class="text-lg font-bold tracking-[0.06em] uppercase text-[#f3dfae] hn-font-serif leading-tight">Hotel Norte</h2>
+          <p class="text-[10.5px] text-slate-300/85 tracking-wide font-medium">Sistema Administrativo · Cuenca, Ecuador</p>
         </div>
       </div>
-      <div class="flex items-center gap-2.5">
+
+      <div class="flex items-center gap-2.5 flex-wrap">
         <button type="button" id="btn-google-cloud-opcional" onclick="if (window.HotelNorteAuthGoogle) HotelNorteAuthGoogle.abrirPortalGoogleOpcional()"
-          class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-200 bg-slate-900/80 hover:bg-slate-800 border border-white/15 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+          class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-200 bg-slate-900/80 hover:bg-slate-800/95 border border-white/15 hover:border-sky-400/50 px-3 py-2 rounded-xl transition cursor-pointer"
           title="Modo pruebas: viendo datos reales de Firebase (solo lectura). Clic para conectar Google y guardar cambios en la nube.">
           <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
           <span>Conectar Google</span>
         </button>
-        <span id="reloj-login" class="font-mono text-xs text-slate-200 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-white/15">00:00:00</span>
-        <button id="btn-cerrar-login-modal" onclick="cerrarModalLoginEmpleado()" class="hidden text-slate-300 hover:text-white bg-slate-900/70 hover:bg-slate-800 border border-white/15 p-1.5 rounded-lg transition" title="Cancelar cambio de usuario">
+
+        <!-- Reloj Oficial de Internet (América/Guayaquil GMT-5) -->
+        <div id="reloj-login-wrap" class="hn-login-clock-pill rounded-xl px-3.5 py-1.5 flex items-center gap-2.5 select-none"
+          title="Sincronizando hora oficial de Internet · América/Guayaquil (GMT-5)">
+          <span id="reloj-login-estado-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span id="reloj-login" class="font-mono text-sm font-bold text-[#f8e7bc] tracking-wider leading-none">00:00:00</span>
+          <span class="h-5 w-px bg-[#d4b06a]/30 shrink-0"></span>
+          <div class="flex flex-col leading-tight text-left">
+            <span id="reloj-login-zona" class="text-[9.5px] font-bold uppercase tracking-wider text-sky-300">GMT-5 · Guayaquil</span>
+            <span id="fecha-login" class="font-mono text-[9.5px] text-slate-300/85">Ecuador</span>
+          </div>
+        </div>
+
+        <button id="btn-cerrar-login-modal" onclick="cerrarModalLoginEmpleado()" class="hidden text-slate-300 hover:text-white bg-slate-900/75 hover:bg-slate-800 border border-white/15 p-2 rounded-xl transition cursor-pointer" title="Cancelar cambio de usuario">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
     </div>
 
-    <div id="login-operador-actual-banner" style="background: rgba(14, 24, 48, 0.82); backdrop-filter: blur(12px);" class="hidden border border-sky-400/35 rounded-xl px-5 py-3 flex items-center justify-between text-xs text-white shadow-xl">
-      <div>
-        <span class="text-[10px] uppercase text-sky-300 font-bold block">Operador Actual en Sesión</span>
-        <strong id="login-nombre-actual" class="text-white font-bold text-sm"></strong>
+    <div id="login-operador-actual-banner" style="background: linear-gradient(135deg, rgba(14, 26, 52, 0.86) 0%, rgba(16, 38, 64, 0.82) 100%); backdrop-filter: blur(14px);" class="hidden border border-sky-400/40 rounded-xl px-5 py-3 flex items-center justify-between text-xs text-white shadow-xl">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+        <div>
+          <span class="text-[10px] uppercase text-sky-300 font-bold tracking-wider block">Operador Actual en Sesión</span>
+          <strong id="login-nombre-actual" class="text-white font-bold text-sm"></strong>
+        </div>
       </div>
-      <span class="text-[10px] font-semibold px-2.5 py-1 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/40">Cambio de Operador</span>
+      <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/40">Cambio de Operador</span>
     </div>
 
-    <!-- Grid de Paneles de Usuarios -->
-    <div id="lista-empleados-login" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <!-- Renderizado dinámico de todos los empleados + Administradora -->
+    <!-- Encabezado sutil de selección de perfil -->
+    <div class="flex items-center justify-center gap-3 px-2">
+      <span class="h-px flex-1 max-w-[120px] bg-gradient-to-r from-transparent to-[#d4b06a]/50"></span>
+      <span class="text-[11px] font-bold uppercase tracking-[0.22em] text-[#f3dfae]/90 drop-shadow-xs">Seleccione su perfil de acceso</span>
+      <span class="h-px flex-1 max-w-[120px] bg-gradient-to-l from-transparent to-[#d4b06a]/50"></span>
+    </div>
+
+    <!-- Grid Adaptativo y Centrado de Paneles de Usuarios -->
+    <div id="lista-empleados-login" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Renderizado dinámico elegante de empleados + Administradora -->
     </div>
   </div>
 
   <!-- Paso 2: Contraseña PIN del Usuario Seleccionado -->
-  <div id="seccion-pin" style="background: rgba(9, 15, 31, 0.88); backdrop-filter: blur(16px);" class="hidden w-full max-w-sm my-auto border border-white/20 rounded-2xl shadow-2xl overflow-hidden text-white modal-animate-in">
-    <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
-      <button type="button" onclick="volverSeleccion()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-white bg-slate-900/80 hover:bg-slate-800 border border-white/15 px-3 py-1.5 rounded-lg transition">
+  <div id="seccion-pin" class="hn-login-pin-card hidden w-full max-w-sm my-auto rounded-2xl overflow-hidden text-white modal-animate-in">
+    <div class="h-1 w-full" id="login-pin-top-ribbon" style="background: linear-gradient(90deg, #f3dfae 0%, #d4b06a 50%, #38bdf8 100%);"></div>
+
+    <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+      <button type="button" onclick="volverSeleccion()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-white bg-slate-900/80 hover:bg-slate-800 border border-white/15 hover:border-[#d4b06a]/50 px-3 py-1.5 rounded-xl transition cursor-pointer">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         Cambiar usuario
       </button>
+      <span class="text-[10px] font-bold uppercase tracking-widest text-[#d4b06a]/90 hn-font-serif">Hotel Norte</span>
     </div>
 
     <div class="p-6 space-y-5">
-      <div class="flex flex-col items-center text-center space-y-2">
-        <div id="login-emp-iniciales" class="w-14 h-14 rounded-2xl bg-sky-600/30 border border-sky-400/40 flex items-center justify-center font-bold text-lg text-white tracking-wider">
-          US
+      <div class="flex flex-col items-center text-center space-y-2.5">
+        <div id="login-emp-avatar-ring" class="hn-login-avatar-ring" style="background: linear-gradient(135deg, #38bdf8, #2563eb); --hn-avatar-glow: rgba(56, 189, 248, 0.45);">
+          <div id="login-emp-iniciales" class="hn-login-avatar-disc w-16 h-16 font-bold text-xl text-white tracking-wider hn-font-serif" style="background: linear-gradient(145deg, #38bdf8 0%, #1d4ed8 100%);">
+            US
+          </div>
         </div>
         <div>
-          <h3 id="login-emp-nombre" class="text-base font-bold text-white tracking-tight">Usuario</h3>
-          <span id="login-emp-cargo" class="inline-block mt-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-800/90 text-sky-300 border border-white/15">Cargo</span>
+          <h3 id="login-emp-nombre" class="text-lg font-bold text-white tracking-tight">Usuario</h3>
+          <span id="login-emp-cargo" class="inline-block mt-1 text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full bg-slate-800/90 text-sky-300 border border-white/15">Cargo</span>
         </div>
       </div>
 
       <div>
-        <label class="block text-[11px] font-bold text-slate-300 uppercase tracking-wider mb-3 text-center">
+        <label class="block text-[10.5px] font-bold text-slate-300 uppercase tracking-[0.18em] mb-3.5 text-center">
           Ingrese su Contraseña PIN
         </label>
 
-        <div class="flex justify-center gap-3.5 mb-5" id="pin-dots-display">
+        <div class="flex justify-center gap-4 mb-5" id="pin-dots-display">
           <div class="pin-dot" id="dot-0"></div>
           <div class="pin-dot" id="dot-1"></div>
           <div class="pin-dot" id="dot-2"></div>
           <div class="pin-dot" id="dot-3"></div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5 max-w-[250px] mx-auto">
-          <button type="button" onclick="pinPresionar('1')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">1</button>
-          <button type="button" onclick="pinPresionar('2')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">2</button>
-          <button type="button" onclick="pinPresionar('3')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">3</button>
-          <button type="button" onclick="pinPresionar('4')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">4</button>
-          <button type="button" onclick="pinPresionar('5')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">5</button>
-          <button type="button" onclick="pinPresionar('6')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">6</button>
-          <button type="button" onclick="pinPresionar('7')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">7</button>
-          <button type="button" onclick="pinPresionar('8')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">8</button>
-          <button type="button" onclick="pinPresionar('9')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">9</button>
-          <button type="button" onclick="pinBorrar()" class="bg-slate-900/90 hover:bg-slate-800 text-slate-300 text-xs font-semibold py-2.5 rounded-xl border border-white/15 transition select-none">Borrar</button>
-          <button type="button" onclick="pinPresionar('0')" class="bg-slate-800/85 hover:bg-slate-700/90 active:bg-sky-700 text-white font-semibold text-base py-2.5 rounded-xl border border-white/15 transition select-none">0</button>
-          <button type="button" onclick="pinLimpiar()" class="bg-slate-900/90 hover:bg-slate-800 text-slate-300 text-xs font-semibold py-2.5 rounded-xl border border-white/15 transition select-none">Limpiar</button>
+        <div class="grid grid-cols-3 gap-2.5 max-w-[252px] mx-auto">
+          <button type="button" onclick="pinPresionar('1')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">1</button>
+          <button type="button" onclick="pinPresionar('2')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">2</button>
+          <button type="button" onclick="pinPresionar('3')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">3</button>
+          <button type="button" onclick="pinPresionar('4')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">4</button>
+          <button type="button" onclick="pinPresionar('5')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">5</button>
+          <button type="button" onclick="pinPresionar('6')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">6</button>
+          <button type="button" onclick="pinPresionar('7')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">7</button>
+          <button type="button" onclick="pinPresionar('8')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">8</button>
+          <button type="button" onclick="pinPresionar('9')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">9</button>
+          <button type="button" onclick="pinBorrar()" class="bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold py-2.5 rounded-xl border border-white/15 transition select-none cursor-pointer">Borrar</button>
+          <button type="button" onclick="pinPresionar('0')" class="hn-login-pin-key text-white font-semibold text-base py-2.5 rounded-xl select-none cursor-pointer">0</button>
+          <button type="button" onclick="pinLimpiar()" class="bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold py-2.5 rounded-xl border border-white/15 transition select-none cursor-pointer">Limpiar</button>
         </div>
 
         <p id="login-error" class="text-rose-400 text-xs text-center mt-4 hidden font-semibold">Contraseña PIN incorrecta. Verifique sus 4 dígitos e intente nuevamente.</p>

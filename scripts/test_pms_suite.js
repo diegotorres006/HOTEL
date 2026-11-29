@@ -3597,9 +3597,92 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 53: Reserva Pendiente (sin No Aseo, sin Factura y sin Registrar Ingreso antes del día) + Aseo vs Limpieza estrictos verificados.');
 
+  // =========================================================================
+  // Test 54: Reloj de Internet estricto en GMT-5 (America/Guayaquil) + Rediseño elegante de perfiles en pantalla de entrada
+  // =========================================================================
+  const loginModalHtml54 = fs.readFileSync(path.resolve(__dirname, '../views/modals/login-modal.html'), 'utf8');
+  assert(loginModalHtml54.includes('id="reloj-login-zona"') && loginModalHtml54.includes('GMT-5 · Guayaquil'), 'Pantalla de entrada debe mostrar la zona horaria GMT-5 · Guayaquil');
+  assert(loginModalHtml54.includes('id="fecha-login"') && loginModalHtml54.includes('id="login-emp-avatar-ring"'), 'Pantalla de entrada debe incluir fecha Ecuador y medallón elegante en PIN');
+
+  // 54.1 Sincronización estricta GMT-5 (America/Guayaquil) independiente del reloj local del equipo
+  const fechaHoyAntes54 = FECHA_HOY;
+  const mockReloj54 = createMockElement('span');
+  const mockFecha54 = createMockElement('span');
+  const mockZona54 = createMockElement('span');
+  const mockDot54 = createMockElement('span');
+  const mockWrap54 = createMockElement('div');
+  document.getElementById = (id) => ({
+    'reloj-login': mockReloj54,
+    'fecha-login': mockFecha54,
+    'reloj-login-zona': mockZona54,
+    'reloj-login-estado-dot': mockDot54,
+    'reloj-login-wrap': mockWrap54
+  })[id] || createMockElement();
+
+  // 17:45:30 UTC del 29 Nov 2026 => 12:45:30 GMT-5 Guayaquil
+  const utcPrueba54 = Date.UTC(2026, 10, 29, 17, 45, 30);
+  aplicarSincronizacionHoraInternet(utcPrueba54, 'Servidor Internet (GMT-5)');
+  const estadoSync54 = obtenerEstadoHoraInternet();
+  assert.strictEqual(estadoSync54.sincronizado, true, 'Debe marcar el reloj de Internet como sincronizado');
+  assert.strictEqual(estadoSync54.zona, 'America/Guayaquil');
+  assert(mockReloj54.innerText.startsWith('12:45:3'), 'Reloj login debe mostrar 12:45:3x en GMT-5 Guayaquil (recibido: ' + mockReloj54.innerText + ')');
+  assert.strictEqual(mockZona54.innerText, 'GMT-5 · Guayaquil');
+  assert.strictEqual(mockFecha54.innerText, 'Dom, 29 Nov 2026');
+
+  // Cruce de medianoche UTC: 03:15 UTC del 30 Nov 2026 sigue siendo 22:15 del 29 Nov 2026 en Ecuador GMT-5
+  const partesCruce54 = obtenerPartesHoraEcuador(new Date(Date.UTC(2026, 10, 30, 3, 15, 0)));
+  assert.strictEqual(partesCruce54.year, 2026);
+  assert.strictEqual(partesCruce54.month, 11);
+  assert.strictEqual(partesCruce54.day, 29, '03:15 UTC del 30/11 debe ser aún día 29/11 en GMT-5 Guayaquil');
+  assert.strictEqual(partesCruce54.hours, 22);
+  assert.strictEqual(partesCruce54.minutes, 15);
+  assert.strictEqual(formatearFechaLocalISO(new Date(Date.UTC(2026, 10, 30, 3, 15, 0))), '2026-11-29');
+
+  // Probar sincronizarHoraInternetEcuador() contra TimeAPI mockeada
+  reiniciarSincronizacionHoraInternet();
+  const fetchPrev54 = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes('timeapi.io')) {
+      return {
+        ok: true,
+        headers: { get: () => null },
+        json: async () => ({ year: 2026, month: 11, day: 29, hour: 15, minute: 20, seconds: 10, milliSeconds: 0 })
+      };
+    }
+    return { ok: false, headers: { get: () => null } };
+  };
+  try {
+    const syncOk54 = await sincronizarHoraInternetEcuador(true);
+    assert.strictEqual(syncOk54, true, 'sincronizarHoraInternetEcuador debe sincronizar vía API de respaldo');
+    assert(obtenerHoraConSegundosEcuador().startsWith('15:20:1'), 'Hora sincronizada debe reflejar 15:20:1x GMT-5 Guayaquil');
+  } finally {
+    global.fetch = fetchPrev54;
+    reiniciarSincronizacionHoraInternet();
+    FECHA_HOY = fechaHoyAntes54;
+    fechaSeleccionada = FECHA_HOY;
+  }
+
+  // 54.2 Rediseño elegante de tarjetas de perfil (medallón circular, paletas diferenciadas y centrado simétrico con 2 usuarios)
+  const mockContLogin54 = createMockElement('div');
+  document.getElementById = (id) => id === 'lista-empleados-login' ? mockContLogin54 : createMockElement();
+  const empsBackup54 = [...empleados];
+  empleados = [
+    { id: 'admin-1', nombre: 'Administradora General', cargo: 'Administración', pin: '0000' },
+    { id: 'emp-jd', nombre: 'Juan Diego', cargo: 'Recepcionista', pin: '1234' }
+  ];
+  renderListaEmpleados();
+  assert(mockContLogin54.className.includes('max-w-2xl mx-auto'), 'Con 2 perfiles (Administradora + Juan Diego) la grilla debe centrarse simétricamente');
+  assert(mockContLogin54.innerHTML.includes('hn-login-card') && mockContLogin54.innerHTML.includes('hn-login-avatar-ring') && mockContLogin54.innerHTML.includes('hn-login-avatar-disc'), 'Las tarjetas deben usar medallones circulares elegantes (.hn-login-avatar-ring / .hn-login-avatar-disc)');
+  assert(mockContLogin54.innerHTML.includes('data-login-theme="oro-real"') && mockContLogin54.innerHTML.includes('data-login-theme="zafiro-aurora"'), 'Administradora y Juan Diego deben lucir paletas de color diferenciadas (oro-real y zafiro-aurora)');
+  assert(mockContLogin54.innerHTML.includes('>AG<') || mockContLogin54.innerHTML.includes('AG'), 'Debe conservar iniciales AG para Administradora General');
+  assert(mockContLogin54.innerHTML.includes('JD'), 'Debe conservar iniciales JD para Juan Diego');
+  empleados = empsBackup54;
+  document.getElementById = (id) => createMockElement();
+  console.log('✓ Test 54: Reloj de Internet estricto en GMT-5 (America/Guayaquil) + Rediseño elegante de tarjetas de perfil verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (53/53) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (54/54) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

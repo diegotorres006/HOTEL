@@ -450,8 +450,14 @@ function obtenerHabitacionesDia(fechaStr) {
   return registrosDiarios[fechaStr];
 }
 
-function obtenerFechaLocalISO(fechaRef = new Date()) {
-  const d = fechaRef instanceof Date ? fechaRef : new Date(fechaRef);
+function obtenerFechaLocalISO(fechaRef = null) {
+  if (typeof formatearFechaLocalISO === 'function') {
+    if (fechaRef === null || fechaRef === undefined) return formatearFechaLocalISO();
+    const d = fechaRef instanceof Date ? fechaRef : new Date(fechaRef);
+    if (Number.isNaN(d.getTime())) return FECHA_HOY;
+    return formatearFechaLocalISO(d);
+  }
+  const d = fechaRef instanceof Date ? fechaRef : new Date(fechaRef || Date.now());
   if (Number.isNaN(d.getTime())) return FECHA_HOY;
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
