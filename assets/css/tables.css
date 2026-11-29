@@ -57,15 +57,29 @@
   background-color: rgba(28, 45, 76, 0.85) !important;
   cursor: pointer;
 }
+.sheet-table tr.row-libre {
+  background-color: rgba(9, 40, 31, 0.56);
+  border-left: 4px solid #10b981;
+}
 .sheet-table tr.row-ocupada {
-  background-color: rgba(20, 42, 78, 0.72);
+  background-color: rgba(18, 52, 110, 0.78);
+  border-left: 4px solid #3b82f6;
 }
 .sheet-table tr.row-reservada {
-  background-color: rgba(34, 24, 68, 0.72);
+  background-color: rgba(52, 22, 88, 0.78);
+  border-left: 4px solid #a855f7;
+}
+.sheet-table tr.row-sucia {
+  background-color: rgba(74, 32, 10, 0.76);
+  border-left: 4px solid #f97316;
+}
+.sheet-table tr.row-salida-finalizada {
+  background-color: rgba(10, 56, 68, 0.72) !important;
+  border-left: 4px solid #06b6d4;
 }
 .sheet-table tr.row-debito {
-  background-color: rgba(44, 32, 18, 0.78);
-  border-left: 3px solid #f59e0b;
+  background-color: rgba(58, 42, 14, 0.82);
+  border-left: 4px solid #eab308;
 }
 .sheet-table tr.row-debito:hover {
   background-color: rgba(58, 42, 22, 0.88) !important;

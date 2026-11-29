@@ -18,7 +18,7 @@ function formatearCodigoHuespedesTabla(adultos, ninos, fallbackTotal) {
 
 function crearFilaEstanciaPasadaTabla(hab, est, idx, descripcionHtml, esExtra = false) {
   const trPast = document.createElement('tr');
-  trPast.className = 'cursor-pointer hover:bg-slate-100 transition border-b border-slate-200 bg-slate-50/80' + (esExtra ? ' row-extra-estancia' : '');
+  trPast.className = 'cursor-pointer hover:bg-slate-100 transition border-b border-slate-200 row-salida-finalizada' + (esExtra ? ' row-extra-estancia' : '');
   if (Number(est.debito || 0) > 0.05) trPast.classList.add('row-debito');
 
   const pagadoVal = Number(est.pagado || 0);
@@ -59,10 +59,13 @@ function crearFilaActualHabitacionTabla(hab, descripcionHtml, esExtra = false) {
   const tieneHuesped = !!hab.huesped;
   const esOcupada = hab.estado === 'ocupada';
   const esReserva = hab.estado === 'reservada';
+  const esSuciaPend = Boolean(fechaSeleccionada === FECHA_HOY && (hab.estado === 'sucia' || (hab.estado === 'libre' && hab.pendienteLimpieza === true)));
   const tieneDebito = Number(hab.debito || 0) > 0.05;
 
   if (esOcupada) tr.classList.add('row-ocupada');
   else if (esReserva) tr.classList.add('row-reservada');
+  else if (esSuciaPend) tr.classList.add('row-sucia');
+  else tr.classList.add('row-libre');
   if (tieneDebito) tr.classList.add('row-debito');
 
   const horaEntrada = hab.horaEntrada || hab.horaRegistro || '—';

@@ -20,35 +20,54 @@
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(212, 176, 106, 0.25);
 }
 .room-libre {
-  border-left: 4px solid #38bdf8 !important;
-  background: rgba(14, 24, 44, 0.84) !important;
-  border-color: rgba(148, 179, 214, 0.30) !important;
+  border-left: 5px solid #10b981 !important;
+  background: linear-gradient(155deg, rgba(9, 44, 34, 0.90) 0%, rgba(7, 30, 25, 0.92) 100%) !important;
+  border-color: rgba(52, 211, 153, 0.48) !important;
+}
+.room-libre:hover {
+  border-color: #34d399 !important;
+  background: linear-gradient(155deg, rgba(12, 56, 42, 0.95) 0%, rgba(9, 38, 30, 0.96) 100%) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(52, 211, 153, 0.35);
 }
 .room-ocupada {
   border-left: 5px solid #3b82f6 !important;
-  background: rgba(20, 44, 86, 0.88) !important;
-  border-color: rgba(96, 165, 250, 0.50) !important;
+  background: linear-gradient(155deg, rgba(17, 54, 120, 0.93) 0%, rgba(12, 36, 86, 0.95) 100%) !important;
+  border-color: rgba(96, 165, 250, 0.68) !important;
+}
+.room-ocupada:hover {
+  border-color: #60a5fa !important;
+  background: linear-gradient(155deg, rgba(22, 66, 144, 0.96) 0%, rgba(15, 44, 102, 0.97) 100%) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(96, 165, 250, 0.42);
 }
 .room-pendiente {
-  border-left: 4px solid #f59e0b !important;
-  background: rgba(44, 33, 24, 0.88) !important;
-  border-color: rgba(245, 158, 11, 0.55) !important;
+  border-left: 5px solid #eab308 !important;
+  background: linear-gradient(155deg, rgba(66, 48, 12, 0.92) 0%, rgba(44, 32, 10, 0.94) 100%) !important;
+  border-color: rgba(250, 204, 21, 0.72) !important;
+}
+.room-pendiente:hover {
+  border-color: #facc15 !important;
+  background: linear-gradient(155deg, rgba(82, 60, 14, 0.96) 0%, rgba(56, 40, 12, 0.97) 100%) !important;
 }
 .room-reservada {
   border-left: 5px solid #a855f7 !important;
-  border-top: 1.5px dashed rgba(168, 85, 247, 0.72) !important;
-  border-right: 1.5px dashed rgba(168, 85, 247, 0.72) !important;
-  border-bottom: 1.5px dashed rgba(168, 85, 247, 0.72) !important;
-  background: rgba(31, 23, 64, 0.88) !important;
+  border-top: 1.5px dashed rgba(192, 132, 252, 0.85) !important;
+  border-right: 1.5px dashed rgba(192, 132, 252, 0.85) !important;
+  border-bottom: 1.5px dashed rgba(192, 132, 252, 0.85) !important;
+  background: linear-gradient(155deg, rgba(58, 22, 98, 0.92) 0%, rgba(36, 15, 68, 0.95) 100%) !important;
 }
 .room-reservada:hover {
-  border-color: #c084fc !important;
-  background: rgba(40, 30, 82, 0.94) !important;
+  border-color: #d8b4fe !important;
+  background: linear-gradient(155deg, rgba(72, 28, 120, 0.96) 0%, rgba(46, 18, 84, 0.97) 100%) !important;
 }
 .room-sucia {
-  border-left: 4px solid #64748b !important;
-  background: rgba(18, 26, 40, 0.86) !important;
-  border-color: rgba(100, 116, 139, 0.35) !important;
+  border-left: 5px solid #f97316 !important;
+  background: linear-gradient(155deg, rgba(78, 32, 10, 0.93) 0%, rgba(50, 22, 8, 0.95) 100%) !important;
+  border-color: rgba(251, 146, 60, 0.78) !important;
+}
+.room-sucia:hover {
+  border-color: #fb923c !important;
+  background: linear-gradient(155deg, rgba(96, 40, 12, 0.96) 0%, rgba(64, 28, 10, 0.97) 100%) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(251, 146, 60, 0.42);
 }
 .room-pasado {
   border-left: 4px solid #64748b !important;
@@ -56,18 +75,18 @@
   opacity: 0.88;
 }
 .room-momento-pasado {
-  border-left: 5px solid #14b8a6 !important;
-  border-top: 1px solid rgba(45, 212, 191, 0.52) !important;
-  border-right: 1px solid rgba(45, 212, 191, 0.52) !important;
-  border-bottom: 1px solid rgba(45, 212, 191, 0.52) !important;
-  background: rgba(11, 48, 52, 0.88) !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(20, 184, 166, 0.14);
+  border-left: 5px solid #06b6d4 !important;
+  border-top: 1px solid rgba(34, 211, 238, 0.68) !important;
+  border-right: 1px solid rgba(34, 211, 238, 0.68) !important;
+  border-bottom: 1px solid rgba(34, 211, 238, 0.68) !important;
+  background: linear-gradient(155deg, rgba(10, 62, 76, 0.92) 0%, rgba(8, 42, 54, 0.94) 100%) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(6, 182, 212, 0.18);
 }
 .room-momento-pasado:hover {
-  border-color: #2dd4bf !important;
-  background: rgba(15, 62, 66, 0.94) !important;
+  border-color: #22d3ee !important;
+  background: linear-gradient(155deg, rgba(12, 76, 92, 0.96) 0%, rgba(10, 52, 66, 0.97) 100%) !important;
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(45, 212, 191, 0.35);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(34, 211, 238, 0.40);
 }
 
 /* Animaciones de alertas y modales ejecutivos */
