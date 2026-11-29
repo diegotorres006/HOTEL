@@ -167,14 +167,20 @@ html[data-hn-mode="light"][data-hn-header="dark"] header button:not(#btn-guardar
   border-color: rgba(255, 255, 255, 0.35) !important;
 }
 html[data-hn-mode="light"][data-hn-header="dark"] header #btn-guardar-cambios-top {
-  background-color: #059669 !important;
-  border: 1px solid #10b981 !important;
-  color: #ffffff !important;
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border: 1px solid rgba(110, 231, 183, 0.42) !important;
+  color: #a7f3d0 !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header #btn-guardar-cambios-top:hover {
+  background-color: rgba(16, 185, 129, 0.24) !important;
 }
 html[data-hn-mode="light"][data-hn-header="dark"] header #btn-marcar-salida-top {
-  background-color: #dc2626 !important;
-  border: 1px solid #ef4444 !important;
-  color: #ffffff !important;
+  background-color: rgba(244, 63, 94, 0.14) !important;
+  border: 1px solid rgba(253, 164, 175, 0.42) !important;
+  color: #fecdd3 !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header #btn-marcar-salida-top:hover {
+  background-color: rgba(244, 63, 94, 0.24) !important;
 }
 
 /* Encabezado superior: variante CLARA LUMINOSA (v1, v5, v10) */
@@ -246,17 +252,21 @@ html[data-hn-mode="light"][data-hn-header="light"] header #btn-retirar-dinero-he
 html[data-hn-mode="light"][data-hn-header="light"] header #btn-registrar-actividad-header svg {
   color: #0f766e !important;
 }
-html[data-hn-mode="light"][data-hn-header="light"] header #btn-guardar-cambios-top,
-html[data-hn-mode="light"][data-hn-header="light"] header #btn-guardar-cambios-top svg {
-  background-color: #059669 !important;
-  border: 1px solid #059669 !important;
-  color: #ffffff !important;
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-guardar-cambios-top {
+  background-color: rgba(16, 185, 129, 0.10) !important;
+  border: 1px solid rgba(16, 185, 129, 0.40) !important;
+  color: #047857 !important;
 }
-html[data-hn-mode="light"][data-hn-header="light"] header #btn-marcar-salida-top,
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-guardar-cambios-top svg {
+  color: #059669 !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-marcar-salida-top {
+  background-color: rgba(225, 29, 72, 0.08) !important;
+  border: 1px solid rgba(225, 29, 72, 0.36) !important;
+  color: #be123c !important;
+}
 html[data-hn-mode="light"][data-hn-header="light"] header #btn-marcar-salida-top svg {
-  background-color: #dc2626 !important;
-  border: 1px solid #dc2626 !important;
-  color: #ffffff !important;
+  color: #e11d48 !important;
 }
 html[data-hn-mode="light"][data-hn-header="light"] header #badge-booking-pendientes,
 html[data-hn-mode="light"][data-hn-header="light"] header #badge-gastos-turno,
@@ -629,31 +639,34 @@ html[data-hn-mode="light"] .bg-blue-950\/90 {
 }
 html[data-hn-mode="light"] .bg-emerald-950,
 html[data-hn-mode="light"] .bg-emerald-950\/35,
+html[data-hn-mode="light"] .bg-emerald-950\/65,
 html[data-hn-mode="light"] .bg-emerald-950\/70,
 html[data-hn-mode="light"] .bg-emerald-950\/75,
 html[data-hn-mode="light"] .bg-emerald-950\/80,
 html[data-hn-mode="light"] .bg-emerald-950\/85,
 html[data-hn-mode="light"] .bg-emerald-950\/90 {
   background-color: #ecfdf5 !important;
-  border-color: #6ee7b7 !important;
-  color: #065f46 !important;
+  border-color: #86c9ad !important;
+  color: #166048 !important;
 }
 html[data-hn-mode="light"] .bg-orange-950,
+html[data-hn-mode="light"] .bg-orange-950\/70,
 html[data-hn-mode="light"] .bg-orange-950\/90 {
-  background-color: #ffedd5 !important;
-  border-color: #fb923c !important;
-  color: #9a3412 !important;
+  background-color: #fdf3eb !important;
+  border-color: #dfa988 !important;
+  color: #8c4b27 !important;
 }
 html[data-hn-mode="light"] .bg-cyan-950,
+html[data-hn-mode="light"] .bg-cyan-950\/70,
 html[data-hn-mode="light"] .bg-cyan-950\/95 {
-  background-color: #cffafe !important;
-  border-color: #22d3ee !important;
-  color: #155e75 !important;
+  background-color: #ebf7f9 !important;
+  border-color: #8cc5cf !important;
+  color: #1c5864 !important;
 }
 html[data-hn-mode="light"] .bg-yellow-950\/90 {
-  background-color: #fef9c3 !important;
-  border-color: #eab308 !important;
-  color: #854d0e !important;
+  background-color: #fbf7e6 !important;
+  border-color: #d9c17c !important;
+  color: #7c5e1a !important;
 }
 html[data-hn-mode="light"] .bg-amber-950,
 html[data-hn-mode="light"] .bg-amber-950\/35,
@@ -677,6 +690,7 @@ html[data-hn-mode="light"] .bg-amber-950\/55 * {
 }
 html[data-hn-mode="light"] .bg-purple-950,
 html[data-hn-mode="light"] .bg-purple-950\/65,
+html[data-hn-mode="light"] .bg-purple-950\/75,
 html[data-hn-mode="light"] .bg-indigo-950,
 html[data-hn-mode="light"] .bg-indigo-950\/40,
 html[data-hn-mode="light"] .bg-indigo-950\/65,
@@ -1525,18 +1539,18 @@ html[data-hn-theme="v8"] {
   --hn-radius-modal: 0.9rem;
   --hn-shadow-card: 0 2px 8px rgba(30, 41, 59, 0.055);
   --hn-shadow-hover: 0 10px 22px rgba(184, 93, 59, 0.13);
-  --hn-card-libre-bg: #f1fbf5;
-  --hn-card-libre-bar: #16a34a;
-  --hn-card-ocupada-bg: #eaf3ff;
-  --hn-card-ocupada-bar: #2563eb;
-  --hn-card-reservada-bg: #f5eeff;
-  --hn-card-reservada-bar: #7c3aed;
-  --hn-card-pendiente-bg: #fefce8;
-  --hn-card-pendiente-bar: #ca8a04;
-  --hn-card-sucia-bg: #fff2e6;
-  --hn-card-sucia-bar: #ea580c;
-  --hn-card-momento-bg: #ecfeff;
-  --hn-card-momento-bar: #0891b2;
+  --hn-card-libre-bg: #f3faf6;
+  --hn-card-libre-bar: #6eb89a;
+  --hn-card-ocupada-bg: #f1f6fc;
+  --hn-card-ocupada-bar: #7aa6d8;
+  --hn-card-reservada-bg: #f7f4fc;
+  --hn-card-reservada-bar: #a995d6;
+  --hn-card-pendiente-bg: #fdfaf0;
+  --hn-card-pendiente-bar: #d4b86a;
+  --hn-card-sucia-bg: #fcf4ee;
+  --hn-card-sucia-bar: #d8966e;
+  --hn-card-momento-bg: #f2f9fa;
+  --hn-card-momento-bar: #76b8c4;
   --hn-login-bg: radial-gradient(circle at 18% 18%, #f2dfd4 0%, transparent 46%), radial-gradient(circle at 84% 82%, #e0ece6 0%, transparent 45%), #f6f2ec;
 }
 html[data-hn-theme="v8"] header {

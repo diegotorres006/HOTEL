@@ -1502,16 +1502,16 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(!tbHtml33.includes('Planilla de Registro') && tbHtml33.includes('\n          Registro\n'), 'Pestaña Planilla de Registro debe decir solo Registro');
   assert(tbHtml33.includes('Momento / Salida'), 'Leyenda del Rack debe incluir Momento / Salida');
 
-  // Formato Nombre (Cargo) en cabecera
+  // Formato limpio solo Nombre en cabecera (sin cargo entre paréntesis)
   const hdrOpMock = createMockElement('strong');
   document.getElementById = (id) => (id === 'hdr-operador-registrado' ? hdrOpMock : createMockElement());
   const sesionBackup33 = sesionActiva;
   sesionActiva = { empleado: { id: 1, nombre: 'Juan Diego', cargo: 'Recepcionista' } };
   actualizarHeaderOperadorUI();
-  assert.strictEqual(hdrOpMock.innerText, 'Juan Diego (Recepcionista)', 'Debe mostrar Nombre (Recepcionista)');
+  assert.strictEqual(hdrOpMock.innerText, 'Juan Diego', 'Debe mostrar únicamente el nombre Juan Diego');
   sesionActiva = { empleado: { id: 4, nombre: 'Administradora General', cargo: 'Administración' } };
   actualizarHeaderOperadorUI();
-  assert.strictEqual(hdrOpMock.innerText, 'Administradora General (Administradora)', 'Debe normalizar Administración a (Administradora)');
+  assert.strictEqual(hdrOpMock.innerText, 'Administradora General', 'Debe mostrar únicamente el nombre Administradora General');
   sesionActiva = sesionBackup33;
 
   // Botón "Ir a Hoy": oculto cuando estoy en hoy, visible en ayer o mañana
@@ -3680,6 +3680,8 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(mockContLogin54.innerHTML.includes('data-login-theme="oro-real"') && mockContLogin54.innerHTML.includes('data-login-theme="zafiro-aurora"'), 'Administradora y Juan Diego deben lucir paletas de color diferenciadas (oro-real y zafiro-aurora)');
   assert(mockContLogin54.innerHTML.includes('>AG<') || mockContLogin54.innerHTML.includes('AG'), 'Debe conservar iniciales AG para Administradora General');
   assert(mockContLogin54.innerHTML.includes('JD'), 'Debe conservar iniciales JD para Juan Diego');
+  assert(mockContLogin54.innerHTML.includes('Administradora General') && mockContLogin54.innerHTML.includes('Juan Diego'), 'Debe mostrar los nombres de cada perfil');
+  assert(!mockContLogin54.innerHTML.includes('Control gerencial') && !mockContLogin54.innerHTML.includes('Atención a huéspedes') && !mockContLogin54.innerHTML.includes('Acceso con PIN') && !mockContLogin54.innerHTML.includes('Ingresar'), 'Las tarjetas de acceso inicial deben mostrar únicamente el medallón y el nombre del perfil');
   empleados = empsBackup54;
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 54: Reloj de Internet estricto en GMT-5 (America/Guayaquil) + Rediseño elegante de tarjetas de perfil verificados.');
@@ -3905,7 +3907,16 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(cssCatalog56.includes('html[data-hn-mode="light"]'), 'Debe existir base maestra de modo claro de alto contraste');
   const idxHtml56 = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
   assert(idxHtml56.includes('src/config/theme-router.js') && idxHtml56.includes('assets/css/themes-catalog.css'), 'index.html debe cargar theme-router.js y themes-catalog.css');
-  console.log('✓ Test 56: Las 10 versiones visuales (/v1 a /v10), rewrites Firebase, router de temas y hojas de estilo verificados.');
+
+  // Paleta pastel en estados de habitación y botones translúcidos en cabecera
+  const compCss56 = fs.readFileSync(path.resolve(__dirname, '../assets/css/components.css'), 'utf8');
+  ['#6eb89a', '#7aa6d8', '#b39ddb', '#d8966e', '#d4b86a', '#76b8c4'].forEach(hex => {
+    assert(compCss56.includes(hex), `components.css debe usar el tono pastel ${hex}`);
+  });
+  const hdrHtml56 = fs.readFileSync(path.resolve(__dirname, '../views/layout/header.html'), 'utf8');
+  assert(!hdrHtml56.includes('bg-emerald-700') && !hdrHtml56.includes('bg-red-800'), 'Guardar Cambios y Reportar Salida no deben usar fondo sólido saturado');
+  assert(hdrHtml56.includes('border-emerald-700/70') && hdrHtml56.includes('border-rose-700/70'), 'Guardar Cambios y Reportar Salida deben usar borde suave translúcido estilo Gastos/Registrar Actividad');
+  console.log('✓ Test 56: Las 10 versiones visuales (/v1 a /v10), rewrites Firebase, router de temas, paleta pastel y botones translúcidos verificados.');
 
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);

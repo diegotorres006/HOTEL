@@ -20,54 +20,54 @@
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(212, 176, 106, 0.25);
 }
 .room-libre {
-  border-left: 5px solid #10b981 !important;
-  background: linear-gradient(155deg, rgba(9, 44, 34, 0.90) 0%, rgba(7, 30, 25, 0.92) 100%) !important;
-  border-color: rgba(52, 211, 153, 0.48) !important;
+  border-left: 4px solid #6eb89a !important;
+  background: linear-gradient(155deg, rgba(19, 41, 36, 0.85) 0%, rgba(14, 31, 28, 0.88) 100%) !important;
+  border-color: rgba(110, 184, 154, 0.32) !important;
 }
 .room-libre:hover {
-  border-color: #34d399 !important;
-  background: linear-gradient(155deg, rgba(12, 56, 42, 0.95) 0%, rgba(9, 38, 30, 0.96) 100%) !important;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(52, 211, 153, 0.35);
+  border-color: #8fd0b5 !important;
+  background: linear-gradient(155deg, rgba(24, 50, 44, 0.92) 0%, rgba(17, 37, 34, 0.94) 100%) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(143, 208, 181, 0.24);
 }
 .room-ocupada {
-  border-left: 5px solid #3b82f6 !important;
-  background: linear-gradient(155deg, rgba(17, 54, 120, 0.93) 0%, rgba(12, 36, 86, 0.95) 100%) !important;
-  border-color: rgba(96, 165, 250, 0.68) !important;
+  border-left: 4px solid #7aa6d8 !important;
+  background: linear-gradient(155deg, rgba(24, 43, 72, 0.88) 0%, rgba(18, 33, 58, 0.90) 100%) !important;
+  border-color: rgba(122, 166, 216, 0.38) !important;
 }
 .room-ocupada:hover {
-  border-color: #60a5fa !important;
-  background: linear-gradient(155deg, rgba(22, 66, 144, 0.96) 0%, rgba(15, 44, 102, 0.97) 100%) !important;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(96, 165, 250, 0.42);
+  border-color: #9bbfe8 !important;
+  background: linear-gradient(155deg, rgba(30, 52, 86, 0.94) 0%, rgba(22, 40, 68, 0.95) 100%) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(155, 191, 232, 0.28);
 }
 .room-pendiente {
-  border-left: 5px solid #eab308 !important;
-  background: linear-gradient(155deg, rgba(66, 48, 12, 0.92) 0%, rgba(44, 32, 10, 0.94) 100%) !important;
-  border-color: rgba(250, 204, 21, 0.72) !important;
+  border-left: 4px solid #d4b86a !important;
+  background: linear-gradient(155deg, rgba(50, 42, 24, 0.88) 0%, rgba(36, 31, 18, 0.90) 100%) !important;
+  border-color: rgba(212, 184, 106, 0.42) !important;
 }
 .room-pendiente:hover {
-  border-color: #facc15 !important;
-  background: linear-gradient(155deg, rgba(82, 60, 14, 0.96) 0%, rgba(56, 40, 12, 0.97) 100%) !important;
+  border-color: #e4cc8a !important;
+  background: linear-gradient(155deg, rgba(60, 50, 28, 0.94) 0%, rgba(44, 37, 22, 0.95) 100%) !important;
 }
 .room-reservada {
-  border-left: 5px solid #a855f7 !important;
-  border-top: 1.5px dashed rgba(192, 132, 252, 0.85) !important;
-  border-right: 1.5px dashed rgba(192, 132, 252, 0.85) !important;
-  border-bottom: 1.5px dashed rgba(192, 132, 252, 0.85) !important;
-  background: linear-gradient(155deg, rgba(58, 22, 98, 0.92) 0%, rgba(36, 15, 68, 0.95) 100%) !important;
+  border-left: 4px solid #b39ddb !important;
+  border-top: 1.5px dashed rgba(179, 157, 219, 0.52) !important;
+  border-right: 1.5px dashed rgba(179, 157, 219, 0.52) !important;
+  border-bottom: 1.5px dashed rgba(179, 157, 219, 0.52) !important;
+  background: linear-gradient(155deg, rgba(42, 30, 62, 0.88) 0%, rgba(30, 22, 48, 0.90) 100%) !important;
 }
 .room-reservada:hover {
-  border-color: #d8b4fe !important;
-  background: linear-gradient(155deg, rgba(72, 28, 120, 0.96) 0%, rgba(46, 18, 84, 0.97) 100%) !important;
+  border-color: #cbb8eb !important;
+  background: linear-gradient(155deg, rgba(52, 37, 76, 0.94) 0%, rgba(37, 27, 58, 0.95) 100%) !important;
 }
 .room-sucia {
-  border-left: 5px solid #f97316 !important;
-  background: linear-gradient(155deg, rgba(78, 32, 10, 0.93) 0%, rgba(50, 22, 8, 0.95) 100%) !important;
-  border-color: rgba(251, 146, 60, 0.78) !important;
+  border-left: 4px solid #d8966e !important;
+  background: linear-gradient(155deg, rgba(54, 34, 24, 0.88) 0%, rgba(40, 26, 18, 0.90) 100%) !important;
+  border-color: rgba(216, 150, 110, 0.44) !important;
 }
 .room-sucia:hover {
-  border-color: #fb923c !important;
-  background: linear-gradient(155deg, rgba(96, 40, 12, 0.96) 0%, rgba(64, 28, 10, 0.97) 100%) !important;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(251, 146, 60, 0.42);
+  border-color: #e6b08e !important;
+  background: linear-gradient(155deg, rgba(66, 42, 29, 0.94) 0%, rgba(49, 31, 22, 0.95) 100%) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(230, 176, 142, 0.28);
 }
 .room-pasado {
   border-left: 4px solid #64748b !important;
@@ -75,18 +75,18 @@
   opacity: 0.88;
 }
 .room-momento-pasado {
-  border-left: 5px solid #06b6d4 !important;
-  border-top: 1px solid rgba(34, 211, 238, 0.68) !important;
-  border-right: 1px solid rgba(34, 211, 238, 0.68) !important;
-  border-bottom: 1px solid rgba(34, 211, 238, 0.68) !important;
-  background: linear-gradient(155deg, rgba(10, 62, 76, 0.92) 0%, rgba(8, 42, 54, 0.94) 100%) !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(6, 182, 212, 0.18);
+  border-left: 4px solid #76b8c4 !important;
+  border-top: 1px solid rgba(118, 184, 196, 0.42) !important;
+  border-right: 1px solid rgba(118, 184, 196, 0.42) !important;
+  border-bottom: 1px solid rgba(118, 184, 196, 0.42) !important;
+  background: linear-gradient(155deg, rgba(20, 46, 54, 0.88) 0%, rgba(15, 35, 42, 0.90) 100%) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.40), inset 0 0 0 1px rgba(118, 184, 196, 0.12);
 }
 .room-momento-pasado:hover {
-  border-color: #22d3ee !important;
-  background: linear-gradient(155deg, rgba(12, 76, 92, 0.96) 0%, rgba(10, 52, 66, 0.97) 100%) !important;
+  border-color: #98ced8 !important;
+  background: linear-gradient(155deg, rgba(25, 56, 65, 0.94) 0%, rgba(19, 43, 52, 0.95) 100%) !important;
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(34, 211, 238, 0.40);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(152, 206, 216, 0.28);
 }
 
 /* Animaciones de alertas y modales ejecutivos */

@@ -206,52 +206,24 @@ function renderListaEmpleados() {
       return `
         <button type="button" data-login-emp-id="${escLoginHtml(emp.id)}" data-login-theme="${escLoginHtml(tema.nombreTema)}" onclick="seleccionarEmpleadoLogin('${idSeg}')"
           style="background: ${tema.cardBg}; border-color: ${bordeCard}; --hn-card-border-hover: ${tema.cardBorderHover}; --hn-card-glow: ${tema.cardGlow}; --hn-card-aura: ${tema.cardAura}; --hn-delay: ${idxEmp * 70}ms;"
-          class="hn-login-card text-left group rounded-2xl border ${activoAhora ? 'ring-1 ring-emerald-400/50' : ''} flex flex-col justify-between cursor-pointer">
+          class="hn-login-card text-center group rounded-2xl border ${activoAhora ? 'ring-1 ring-emerald-400/50' : ''} flex flex-col cursor-pointer">
           <!-- Cinta superior metálica -->
           <div class="h-[3px] w-full shrink-0" style="background: ${tema.ribbon};"></div>
 
-          <div class="relative z-10 p-5 sm:p-6 flex flex-col justify-between gap-5 flex-1">
-            <!-- Medallón circular elegante + Insignia de Rol -->
-            <div class="flex items-start justify-between gap-3">
-              <div class="relative shrink-0">
-                <div class="hn-login-avatar-ring" style="background: ${tema.ringGrad}; --hn-avatar-glow: ${tema.avatarGlow};">
-                  <div class="hn-login-avatar-disc w-14 h-14 font-bold text-lg tracking-wider hn-font-serif ${tema.discTextCls}" style="background: ${tema.discGrad};">
-                    ${escLoginHtml(iniciales)}
-                  </div>
+          <div class="relative z-10 px-6 py-7 flex flex-col items-center justify-center gap-4 flex-1">
+            <!-- Medallón circular elegante -->
+            <div class="relative shrink-0">
+              <div class="hn-login-avatar-ring" style="background: ${tema.ringGrad}; --hn-avatar-glow: ${tema.avatarGlow};">
+                <div class="hn-login-avatar-disc w-16 h-16 font-bold text-xl tracking-wider hn-font-serif ${tema.discTextCls}" style="background: ${tema.discGrad};">
+                  ${escLoginHtml(iniciales)}
                 </div>
-                <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full border-2 border-slate-950 flex items-center justify-center shadow-md"
-                  style="background: ${activoAhora ? 'linear-gradient(135deg, #6ee7b7, #10b981)' : tema.gemaBg};"
-                  title="${activoAhora ? 'Sesión activa' : escLoginHtml(cargoEtq)}">
-                  ${tema.iconoGema}
-                </span>
               </div>
-
-              <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border ${tema.badgeCls}">
-                ${tema.iconoBadge}
-                <span>${escLoginHtml(cargoEtq)}</span>
-              </span>
+              ${activoAhora ? '<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-slate-950 bg-emerald-400 shadow-md" title="Sesión activa"></span>' : ''}
             </div>
 
-            <!-- Identidad del perfil -->
-            <div class="space-y-1">
-              <div class="font-bold text-white text-lg leading-snug tracking-tight transition ${tema.nameHoverCls}">
-                ${escLoginHtml(emp.nombre)}
-              </div>
-              <p class="text-[11px] text-slate-300/80 font-medium">
-                ${activoAhora ? 'Sesión iniciada actualmente' : tema.subtituloRol}
-              </p>
-            </div>
-
-            <!-- Pie de tarjeta con CTA estilizado -->
-            <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
-              <span class="text-slate-300/90 flex items-center gap-1.5 font-medium">
-                <span class="w-1.5 h-1.5 rounded-full ${activoAhora ? 'bg-emerald-400 animate-pulse' : 'bg-white/40'}"></span>
-                ${activoAhora ? 'En turno' : 'Acceso con PIN'}
-              </span>
-              <span class="inline-flex items-center gap-1 font-bold px-3 py-1 rounded-full border transition ${tema.actionCls}">
-                <span>Ingresar</span>
-                <span class="group-hover:translate-x-0.5 transition-transform">→</span>
-              </span>
+            <!-- Solo el nombre del perfil -->
+            <div class="font-bold text-white text-lg leading-snug tracking-tight transition ${tema.nameHoverCls}">
+              ${escLoginHtml(emp.nombre)}
             </div>
           </div>
         </button>
@@ -264,12 +236,9 @@ function renderListaEmpleados() {
 function actualizarHeaderOperadorUI() {
   const tieneOp = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && sesionActiva.empleado.nombre);
   const nombre = tieneOp ? sesionActiva.empleado.nombre : 'Sin ingresar';
-  const rawCargo = tieneOp ? String(sesionActiva.empleado.cargo || '').trim() : '';
-  const cargoNorm = rawCargo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const cargoLabel = cargoNorm === 'administracion' ? 'Administradora' : rawCargo;
 
   const elOpReg = document.getElementById('hdr-operador-registrado');
-  if (elOpReg) elOpReg.innerText = cargoLabel ? `${nombre} (${cargoLabel})` : nombre;
+  if (elOpReg) elOpReg.innerText = nombre;
 
   const elPinNombre = document.getElementById('pin-operador-nombre');
   if (elPinNombre) elPinNombre.innerText = nombre;
@@ -311,8 +280,8 @@ function seleccionarEmpleadoLogin(id) {
   }
   if (elNom) elNom.innerText = empleadoLoginSeleccionado.nombre || 'Usuario';
   if (elCar) {
-    elCar.innerText = empleadoLoginSeleccionado.cargo || 'Recepcionista';
-    elCar.className = `inline-block mt-1 text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-full border ${tema.badgeCls}`;
+    elCar.innerText = '';
+    elCar.className = 'hidden';
   }
 
   const vistaGrid = document.getElementById('vista-seleccion-usuario-login');
