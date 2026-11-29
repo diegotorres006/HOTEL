@@ -3918,9 +3918,125 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(hdrHtml56.includes('border-emerald-700/70') && hdrHtml56.includes('border-rose-700/70'), 'Guardar Cambios y Reportar Salida deben usar borde suave translúcido estilo Gastos/Registrar Actividad');
   console.log('✓ Test 56: Las 10 versiones visuales (/v1 a /v10), rewrites Firebase, router de temas, paleta pastel y botones translúcidos verificados.');
 
+  // =========================================================================
+  // Test 57: Corrección D2Fac v2.1.235 (tipo:'facturas', estado:'0', nuevo esquema
+  //          comprobanteNum/total/detalle Array) + Sincronización asíncrona real Booking
+  // =========================================================================
+  // 57.1 D2Fac getDocsV3 payload y renderizado con esquema real D2Fac 2026-11
+  const mockContD2_57 = createMockElement('div');
+  document.getElementById = (id) => (id === 'd2fac-lista-comprobantes' ? mockContD2_57 : createMockElement());
+  window._cacheListaComprobantesD2Fac = null;
+  let cuerpoD2_57 = null;
+  const prevFetch57 = global.fetch;
+  try {
+    global.fetch = async (url, opts) => {
+      if (String(url).includes('getDocsV3.php')) {
+        cuerpoD2_57 = JSON.parse(opts.body);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            total: 1,
+            data: [{
+              id: '2696557',
+              fechaEmision: '2026-11-29 07:52:09',
+              ruc: '9999999999999',
+              nombres: 'CONSUMIDOR FINAL',
+              estado: 'AUTORIZADO',
+              estadoSri: 'COBRADA',
+              claveAcceso: '2911202601030175286100120010020000041742304201915',
+              comprobanteNum: '001-002-000004174',
+              total: 15,
+              detalle: [{ total: 13.04, ivaTotal: 1.96 }]
+            }]
+          })
+        };
+      }
+      return { ok: true, status: 200, json: async () => ({}) };
+    };
+    await cargarFacturasRealesD2Fac();
+    assert.strictEqual(cuerpoD2_57.tipo, 'facturas', 'getDocsV3 debe enviar tipo="facturas" (no "01")');
+    assert.strictEqual(cuerpoD2_57.estado, '0', 'getDocsV3 debe enviar estado="0"');
+    assert(mockContD2_57.innerHTML.includes('001-002-000004174'), 'Debe renderizar el comprobanteNum completo');
+    assert(mockContD2_57.innerHTML.includes('AUTORIZADO'), 'Debe mostrar estado AUTORIZADO');
+    assert(mockContD2_57.innerHTML.includes('$15.00'), 'Debe mostrar el total real ($15.00) aunque detalle venga como Array');
+
+    // Error HTTP 400 de D2Fac debe mostrarse claramente y no ocultar como "No se encontraron comprobantes recientes"
+    window._cacheListaComprobantesD2Fac = null;
+    global.fetch = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'Filtros inválidos' })
+    });
+    await cargarFacturasRealesD2Fac();
+    assert(mockContD2_57.innerHTML.includes('Filtros inválidos'), 'Errores HTTP de D2Fac deben reportarse explícitamente');
+  } finally {
+    global.fetch = prevFetch57;
+    window._cacheListaComprobantesD2Fac = null;
+  }
+
+  // 57.2 Booking: clic en "Sincronizar ahora" en producción NO muestra falso "0 reservas" instantáneo,
+  //      espera respuesta real de la extensión e integra las reservas recibidas
+  const extMan57 = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../booking_chrome_extension/manifest.json'), 'utf8'));
+  assert(extMan57.permissions.includes('scripting'), 'Extensión Booking v2.2 debe incluir permiso scripting para inyección automática');
+  assert(extMan57.host_permissions.includes('https://sistemahotelnorte.web.app/*'), 'Extensión Booking debe permitir https://sistemahotelnorte.web.app/*');
+
+  const mensajesPost57 = [];
+  const avisos57 = [];
+  const prevPost57 = window.postMessage;
+  const prevAviso57 = UIModal.aviso;
+  const prevLoc57 = global.location;
+  const resBkBackup57 = [...reservasBooking];
+  try {
+    global.location = { hostname: 'sistemahotelnorte.web.app', protocol: 'https:' };
+    window.postMessage = (data) => mensajesPost57.push(data);
+    UIModal.aviso = (cfg) => avisos57.push(cfg);
+    estadoPuenteBooking.extensionDetectada = true;
+
+    await forzarSincronizacionPuenteBooking(true);
+    assert(mensajesPost57.some(m => m.type === 'PMS_PING_EXTENSION_BOOKING'), 'Debe enviar ping de verificación a la extensión');
+    assert(mensajesPost57.some(m => m.type === 'PMS_DISPARAR_AUTO_SYNC_BOOKING' && m.forzar === true), 'Debe disparar sincronización en la extensión');
+    assert.strictEqual(avisos57.length, 0, 'NO debe mostrar un modal falso de 0 reservas antes de que responda la extensión');
+    assert(_bookingSyncManualPendiente !== null, 'Debe quedar esperando la respuesta asíncrona real de la extensión');
+
+    // Simular respuesta real desde Booking.com con 1 reserva vigente
+    const fFutura57 = sumarDiasISO(FECHA_HOY, 2);
+    const fSalida57 = sumarDiasISO(FECHA_HOY, 3);
+    finalizarSyncManualBooking({
+      ok: true,
+      reservas: [{
+        codigoBooking: '9876543210',
+        huesped: 'Huesped Real Booking 57',
+        tipoHab: 'Matrimonial',
+        tarifa: 30,
+        fechaIngreso: fFutura57,
+        fechaSalida: fSalida57,
+        noches: 1,
+        numHuespedes: 2,
+        estadoBooking: 'Confirmada'
+      }]
+    });
+    assert(_bookingSyncManualPendiente === null, 'Tras recibir respuesta real, debe cerrarse la espera');
+    assert(reservasBooking.some(r => r.codigoBooking === '9876543210' && r.huesped === 'Huesped Real Booking 57'), 'La reserva real recibida debe integrarse en reservasBooking');
+    assert(avisos57.length > 0, 'Debe mostrar notificación real de reserva sincronizada');
+  } finally {
+    if (_bookingSyncManualPendiente) {
+      if (_bookingSyncManualPendiente.pingTimer) clearTimeout(_bookingSyncManualPendiente.pingTimer);
+      if (_bookingSyncManualPendiente.timeoutTimer) clearTimeout(_bookingSyncManualPendiente.timeoutTimer);
+      _bookingSyncManualPendiente = null;
+    }
+    window.postMessage = prevPost57;
+    UIModal.aviso = prevAviso57;
+    global.location = prevLoc57;
+    reservasBooking.length = 0;
+    resBkBackup57.forEach(r => reservasBooking.push(r));
+    document.getElementById = () => createMockElement();
+  }
+  console.log('✓ Test 57: Facturación D2Fac (getDocsV3 tipo:"facturas", estado:"0", esquema v2.1.235) y Booking sync asíncrono real verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (56/56) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (57/57) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

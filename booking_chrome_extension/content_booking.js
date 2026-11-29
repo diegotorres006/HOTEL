@@ -1,27 +1,30 @@
 /* ==========================================================================
-   HOTEL NORTE — EXTRACTOR AUTÓNOMO PARA BOOKING.COM EXTRANET (ID: 2862226)
+   HOTEL NORTE — EXTRACTOR SILENCIOSO PARA BOOKING.COM EXTRANET (ID: 2862226)
    Archivo: booking_chrome_extension/content_booking.js
-   Versión 2.0: Aplica automáticamente el rango de 65 días sin tocar fechas
-   ni botones y sincroniza en segundo plano al instante.
+   Versión 2.2: 100% silencioso (sin botones sobre Booking.com), escanea
+   primero las reservas visibles y soporta cualquier diseño DOM de Extranet.
    ========================================================================== */
 
 (function () {
+  if (window.__hnBookingExtractorLoaded) return;
+  window.__hnBookingExtractorLoaded = true;
+
   const HOTEL_NORTE_ID = '2862226';
   const BRIDGE_API = 'http://127.0.0.1:3847/api/booking/sync';
 
-  const MESES_ES = {
-    ene: '01', enero: '01', jan: '01',
-    feb: '02', febrero: '02',
-    mar: '03', marzo: '03',
-    abr: '04', abril: '04', apr: '04',
+  const MESES_MAP = {
+    ene: '01', enero: '01', jan: '01', january: '01',
+    feb: '02', febrero: '02', february: '02',
+    mar: '03', marzo: '03', march: '03',
+    abr: '04', abril: '04', apr: '04', april: '04',
     may: '05', mayo: '05',
-    jun: '06', junio: '06',
-    jul: '07', julio: '07',
-    ago: '08', agosto: '08', aug: '08',
-    sep: '09', sept: '09', septiembre: '09', set: '09',
-    oct: '10', octubre: '10',
-    nov: '11', noviembre: '11',
-    dic: '12', diciembre: '12', dec: '12'
+    jun: '06', junio: '06', june: '06',
+    jul: '07', julio: '07', july: '07',
+    ago: '08', agosto: '08', aug: '08', august: '08',
+    sep: '09', sept: '09', septiembre: '09', set: '09', september: '09',
+    oct: '10', octubre: '10', october: '10',
+    nov: '11', noviembre: '11', november: '11',
+    dic: '12', diciembre: '12', dec: '12', december: '12'
   };
 
   function obtenerRangoFechasAmplio() {
@@ -56,6 +59,16 @@
     return ses;
   }
 
+  function esPantallaLoginBooking() {
+    const href = String(window.location.href || '').toLowerCase();
+    if (href.includes('account.booking.com') || href.includes('/sign-in') || href.includes('/login')) {
+      return true;
+    }
+    const passInput = document.querySelector('input[type="password"]');
+    const loginForm = document.querySelector('form[action*="login"], form[action*="signin"]');
+    return Boolean(passInput && loginForm);
+  }
+
   function verificarYRedirigirRango65DiasAutomatico() {
     const ses = guardarSesEnExtension();
     const params = new URLSearchParams(window.location.search);
@@ -63,57 +76,42 @@
     const enSearchRes = window.location.pathname.includes('search_reservations');
     const { dateFrom, dateTo } = obtenerRangoFechasAmplio();
 
-    // 1. Si es una pestaña abierta en 2° plano por el PMS en home.html para capturar "ses", saltar directo a reservas 65 días
+    // Solo redirigir automáticamente en pestañas creadas explícitamente con hn_autosync=1
     if (esAutoSync && !enSearchRes && ses) {
       window.location.replace(
         `https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/search_reservations.html?source=nav&upcoming_reservations=1&hotel_id=${HOTEL_NORTE_ID}&lang=es&ses=${ses}&date_from=${dateFrom}&date_to=${dateTo}&date_type=arrival&hn_autosync=1`
       );
       return true;
     }
-
-    // 2. Si estamos en search_reservations.html bajo sincronización solicitada por Hotel Norte, ampliar rango automáticamente
-    if (esAutoSync && enSearchRes) {
-      const currentDateTo = params.get('date_to') || '';
-      const hoyStr = new Date().toISOString().slice(0, 10);
-      const manana = new Date();
-      manana.setDate(manana.getDate() + 2);
-      const mananaStr = manana.toISOString().slice(0, 10);
-
-      const filtroEsCorto = !currentDateTo || currentDateTo <= mananaStr || params.get('date_from') === hoyStr;
-      const ultimoRedirect = Number(sessionStorage.getItem('hn_auto_65d_ts') || 0);
-
-      if (filtroEsCorto && (Date.now() - ultimoRedirect > 20000)) {
-        sessionStorage.setItem('hn_auto_65d_ts', String(Date.now()));
-        const sesParam = ses ? `&ses=${ses}` : '';
-        window.location.replace(
-          `https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/search_reservations.html?source=nav&upcoming_reservations=1&hotel_id=${HOTEL_NORTE_ID}&lang=es${sesParam}&date_from=${dateFrom}&date_to=${dateTo}&date_type=arrival&hn_autosync=1`
-        );
-        return true;
-      }
-    }
-
     return false;
   }
 
   function parsearFechaBooking(texto) {
     if (!texto) return null;
-    const limpio = texto.toLowerCase().replace(/\./g, '').trim();
+    const limpio = String(texto).toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
 
     const isoMatch = limpio.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);
     if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
 
-    const dmySlash = limpio.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/);
+    const dmySlash = limpio.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})\b/);
     if (dmySlash) {
       return `${dmySlash[3]}-${String(dmySlash[2]).padStart(2, '0')}-${String(dmySlash[1]).padStart(2, '0')}`;
     }
 
-    const espMatch = limpio.match(/\b(\d{1,2})\s+(?:de\s+)?([a-z\u00e1\u00e9\u00ed\u00f3\u00fa]{3,10})\s+(?:de\s+)?(20\d{2})\b/);
+    // Formato español / internacional: "29 nov 2026" o "29 de noviembre de 2026"
+    const espMatch = limpio.match(/\b(\d{1,2})\s+(?:de\s+)?([a-z\u00e1\u00e9\u00ed\u00f3\u00fa]{3,12})\s+(?:de\s+)?(20\d{2})\b/);
     if (espMatch) {
       const dia = String(espMatch[1]).padStart(2, '0');
-      const mesTxt = espMatch[2].slice(0, 3);
-      const mes = MESES_ES[espMatch[2]] || MESES_ES[mesTxt];
-      const anio = espMatch[3];
-      if (mes) return `${anio}-${mes}-${dia}`;
+      const mes = MESES_MAP[espMatch[2]] || MESES_MAP[espMatch[2].slice(0, 3)];
+      if (mes) return `${espMatch[3]}-${mes}-${dia}`;
+    }
+
+    // Formato inglés: "nov 29 2026"
+    const engMatch = limpio.match(/\b([a-z]{3,12})\s+(\d{1,2})\s+(20\d{2})\b/);
+    if (engMatch) {
+      const mes = MESES_MAP[engMatch[1]] || MESES_MAP[engMatch[1].slice(0, 3)];
+      const dia = String(engMatch[2]).padStart(2, '0');
+      if (mes) return `${engMatch[3]}-${mes}-${dia}`;
     }
 
     return null;
@@ -129,7 +127,7 @@
 
   function extraerPrecioUSD(texto) {
     if (!texto) return 0;
-    const m = texto.match(/(?:US\$|USD|\$)\s*([0-9]+(?:[.,][0-9]{1,2})?)/i);
+    const m = String(texto).match(/(?:US\$|USD|\$)\s*([0-9]+(?:[.,][0-9]{1,2})?)/i);
     if (m) {
       return parseFloat(m[1].replace(',', '.')) || 0;
     }
@@ -138,110 +136,122 @@
 
   function limpiarNombreHuesped(raw) {
     if (!raw) return '';
-    return raw
+    return String(raw)
       .split('\n')[0]
       .replace(/Genius/gi, '')
-      .replace(/\b\d+\s*(adulto|adultos|ni\u00f1o|ni\u00f1os|persona|personas|hu\u00e9sped|hu\u00e9spedes).*/i, '')
+      .replace(/\b\d+\s*(adulto|adultos|ni\u00f1o|ni\u00f1os|persona|personas|hu\u00e9sped|hu\u00e9spedes|guest|guests).*/i, '')
       .replace(/Enviar mensaje|Ver detalles|M\u00e1s informaci\u00f3n|Pago online/gi, '')
       .trim();
+  }
+
+  function extraerReservaDeElemento(tr, reservasMap) {
+    if (!tr) return;
+    const textoFila = (tr.innerText || tr.textContent || '').trim();
+    if (!textoFila || textoFila.length < 12) return;
+
+    let codigoBooking = tr.getAttribute('data-reservation-id') || tr.getAttribute('data-res-id') || '';
+    if (!codigoBooking) {
+      const linkRes = tr.querySelector('a[href*="res_id="], a[href*="reservation_id="], a[href*="booking.html"]');
+      if (linkRes && linkRes.href) {
+        const mUrl = linkRes.href.match(/(?:res_id|reservation_id)=(\d{7,13})/);
+        if (mUrl) codigoBooking = mUrl[1];
+      }
+    }
+    if (!codigoBooking) {
+      const mNum = textoFila.match(/\b(\d{9,12})\b/);
+      if (mNum) codigoBooking = mNum[1];
+    }
+    if (!codigoBooking) return;
+
+    const fechasEncontradas = [];
+    const celdas = Array.from(tr.querySelectorAll('td, th, [role="cell"], [role="gridcell"]'));
+    celdas.forEach((td) => {
+      const f = parsearFechaBooking(td.innerText || td.textContent);
+      if (f && !fechasEncontradas.includes(f)) fechasEncontradas.push(f);
+    });
+
+    if (fechasEncontradas.length === 0) {
+      const regexFechas = /\b(\d{1,2}\s+(?:de\s+)?[a-z\u00e1\u00e9\u00ed\u00f3\u00fa]{3,12}\.?\s+(?:de\s+)?20\d{2}|[a-z]{3,12}\.?\s+\d{1,2},?\s+20\d{2}|20\d{2}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}[\/\-]20\d{2})\b/gi;
+      let matchF;
+      while ((matchF = regexFechas.exec(textoFila)) !== null) {
+        const parsed = parsearFechaBooking(matchF[1]);
+        if (parsed && !fechasEncontradas.includes(parsed)) fechasEncontradas.push(parsed);
+      }
+    }
+
+    const fechaIngreso = fechasEncontradas[0] || new Date().toISOString().slice(0, 10);
+    const fechaSalida = fechasEncontradas[1] || '';
+    const noches = calcularNoches(fechaIngreso, fechaSalida);
+
+    let huesped = '';
+    const guestEl = tr.querySelector(
+      '[data-testid*="guest"], .guest-name, td:first-child a, td:nth-child(1) strong, td:nth-child(2) a, a[href*="booking.html"], a[href*="res_id="]'
+    );
+    if (guestEl && isNaN(Number((guestEl.innerText || guestEl.textContent).trim()))) {
+      huesped = limpiarNombreHuesped(guestEl.innerText || guestEl.textContent);
+    }
+    if (!huesped && celdas.length > 0) {
+      for (const td of celdas) {
+        const t = limpiarNombreHuesped(td.innerText || td.textContent);
+        if (t && t.length > 3 && !/^\d+$/.test(t) && !parsearFechaBooking(t) && !/US\$|Confirmada|Cancelada|OK/i.test(t)) {
+          huesped = t;
+          break;
+        }
+      }
+    }
+    if (!huesped) huesped = 'Hu\u00e9sped Booking #' + codigoBooking;
+
+    let tipoHab = 'Doble Est\u00e1ndar Matrimonial';
+    const matchTipoHab = textoFila.match(
+      /((?:Habitaci\u00f3n|Habitacion|Individual|Doble|Triple|Cu\u00e1druple|Cuadruple|Qu\u00edntuple|Familiar|Matrimonial|Twin|Single|Double)[^\n\r\t]*?(?:Hab\.?\s*#\s*[\d,\s]+)?)/i
+    );
+    if (matchTipoHab) {
+      tipoHab = matchTipoHab[1].trim();
+    }
+
+    const tarifa = extraerPrecioUSD(textoFila) || 24.00;
+
+    let numHuespedes = 2;
+    const mAdultos = textoFila.match(/(\d+)\s*(?:adulto|adultos|persona|personas|hu\u00e9sped|hu\u00e9spedes|guest|guests)/i);
+    if (mAdultos) numHuespedes = parseInt(mAdultos[1], 10) || 2;
+
+    let estadoBooking = 'Confirmada';
+    if (/cancelada|cancelled|canceled/i.test(textoFila)) {
+      estadoBooking = 'Cancelada';
+    } else if (/no presentado|no-show/i.test(textoFila)) {
+      estadoBooking = 'No presentado';
+    }
+
+    reservasMap.set(codigoBooking, {
+      codigoBooking,
+      huesped,
+      tipoHab,
+      tarifa,
+      fechaIngreso,
+      fechaSalida,
+      noches,
+      numHuespedes,
+      estadoBooking,
+      estadoPagoBooking: 'Sincronizado desde Booking Extranet'
+    });
   }
 
   function extraerReservasDeRaizDOM(rootDoc = document) {
     const reservasMap = new Map();
 
+    // 1. Filas de tablas y componentes BUI / React
     const filas = rootDoc.querySelectorAll(
-      'table tbody tr, tr[data-reservation-id], .bui-table__row, [data-testid*="reservation"], [class*="reservation-row"], tbody tr'
+      'table tbody tr, tr[data-reservation-id], .bui-table__row, [data-testid*="reservation"], [class*="reservation-row"], tbody tr, [role="row"]'
     );
+    filas.forEach((tr) => extraerReservaDeElemento(tr, reservasMap));
 
-    filas.forEach((tr) => {
-      const textoFila = (tr.innerText || tr.textContent || '').trim();
-      if (!textoFila || textoFila.length < 15) return;
-
-      let codigoBooking = tr.getAttribute('data-reservation-id') || '';
-      if (!codigoBooking) {
-        const linkRes = tr.querySelector('a[href*="res_id="], a[href*="reservation_id="], a[href*="booking.html"]');
-        if (linkRes && linkRes.href) {
-          const mUrl = linkRes.href.match(/(?:res_id|reservation_id)=(\d{7,13})/);
-          if (mUrl) codigoBooking = mUrl[1];
-        }
+    // 2. Respaldo universal: localizar cualquier enlace directo a una reserva y subir a su fila/tarjeta contenedora
+    const enlacesRes = rootDoc.querySelectorAll('a[href*="res_id="], a[href*="reservation_id="], a[href*="booking.html"]');
+    enlacesRes.forEach((a) => {
+      const contenedor = a.closest('tr, [role="row"], li, article, [class*="row"], [class*="card"], [class*="item"]');
+      if (contenedor) {
+        extraerReservaDeElemento(contenedor, reservasMap);
       }
-      if (!codigoBooking) {
-        const mNum = textoFila.match(/\b(\d{9,11})\b/);
-        if (mNum) codigoBooking = mNum[1];
-      }
-      if (!codigoBooking) return;
-
-      const fechasEncontradas = [];
-      const celdas = Array.from(tr.querySelectorAll('td, th'));
-      celdas.forEach((td) => {
-        const f = parsearFechaBooking(td.innerText || td.textContent);
-        if (f && !fechasEncontradas.includes(f)) fechasEncontradas.push(f);
-      });
-
-      if (fechasEncontradas.length === 0) {
-        const regexFechas = /\b(\d{1,2}\s+(?:de\s+)?[a-z\u00e1\u00e9\u00ed\u00f3\u00fa]{3,10}\.?\s+(?:de\s+)?20\d{2}|20\d{2}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/20\d{2})\b/gi;
-        let matchF;
-        while ((matchF = regexFechas.exec(textoFila)) !== null) {
-          const parsed = parsearFechaBooking(matchF[1]);
-          if (parsed && !fechasEncontradas.includes(parsed)) fechasEncontradas.push(parsed);
-        }
-      }
-
-      const fechaIngreso = fechasEncontradas[0] || new Date().toISOString().slice(0, 10);
-      const fechaSalida = fechasEncontradas[1] || '';
-      const noches = calcularNoches(fechaIngreso, fechaSalida);
-
-      let huesped = '';
-      const guestEl = tr.querySelector(
-        '[data-testid*="guest"], .guest-name, td:first-child a, td:nth-child(1) strong, td:nth-child(2) a, a[href*="booking.html"]'
-      );
-      if (guestEl && isNaN(Number((guestEl.innerText || guestEl.textContent).trim()))) {
-        huesped = limpiarNombreHuesped(guestEl.innerText || guestEl.textContent);
-      }
-      if (!huesped && celdas.length > 0) {
-        for (const td of celdas) {
-          const t = limpiarNombreHuesped(td.innerText || td.textContent);
-          if (t && t.length > 3 && !/^\d+$/.test(t) && !parsearFechaBooking(t) && !/US\$|Confirmada|Cancelada|OK/i.test(t)) {
-            huesped = t;
-            break;
-          }
-        }
-      }
-      if (!huesped) huesped = 'Hu\u00e9sped Booking #' + codigoBooking;
-
-      let tipoHab = 'Doble Est\u00e1ndar Matrimonial';
-      const matchTipoHab = textoFila.match(
-        /((?:Habitaci\u00f3n|Habitacion|Individual|Doble|Triple|Cu\u00e1druple|Cuadruple|Qu\u00edntuple|Familiar|Matrimonial)[^\n\r\t]*?(?:Hab\.?\s*#\s*[\d,\s]+)?)/i
-      );
-      if (matchTipoHab) {
-        tipoHab = matchTipoHab[1].trim();
-      }
-
-      const tarifa = extraerPrecioUSD(textoFila) || 24.00;
-
-      let numHuespedes = 2;
-      const mAdultos = textoFila.match(/(\d+)\s*(?:adulto|adultos|persona|personas|hu\u00e9sped|hu\u00e9spedes)/i);
-      if (mAdultos) numHuespedes = parseInt(mAdultos[1], 10) || 2;
-
-      let estadoBooking = 'Confirmada';
-      if (/cancelada|cancelled|canceled/i.test(textoFila)) {
-        estadoBooking = 'Cancelada';
-      } else if (/no presentado|no-show/i.test(textoFila)) {
-        estadoBooking = 'No presentado';
-      }
-
-      reservasMap.set(codigoBooking, {
-        codigoBooking,
-        huesped,
-        tipoHab,
-        tarifa,
-        fechaIngreso,
-        fechaSalida,
-        noches,
-        numHuespedes,
-        estadoBooking,
-        estadoPagoBooking: 'Sincronizado desde Booking Extranet'
-      });
     });
 
     return Array.from(reservasMap.values());
@@ -280,13 +290,12 @@
     return lista;
   }
 
-  function enviarReservasAlPMS(forzarEnvioVacio = false) {
+  function enviarReservasAlPMS(forzarEnvioVacio = false, metaExtra = {}) {
     guardarSesEnExtension();
     const reservas = extraerReservasDesdeDOMBooking();
 
-    // Si aún no cargaron las filas de la tabla y no fue solicitud explícita, esperar al siguiente pulso del DOM
     if (reservas.length === 0 && !forzarEnvioVacio) {
-      return false;
+      return { enviadas: false, count: 0, reservas: [] };
     }
 
     if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
@@ -295,39 +304,62 @@
           type: 'BOOKING_RESERVAS_DETECTADAS',
           hotelId: HOTEL_NORTE_ID,
           urlExtranet: window.location.href,
-          reservas
+          reservas,
+          finalizadoVacio: reservas.length === 0 && forzarEnvioVacio,
+          ...metaExtra
         },
         () => {}
       );
     }
 
-    fetch(BRIDGE_API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify({
-        hotelId: HOTEL_NORTE_ID,
-        urlExtranet: window.location.href,
-        reservas
-      })
-    }).catch(() => {});
+    if (reservas.length > 0) {
+      fetch(BRIDGE_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+          hotelId: HOTEL_NORTE_ID,
+          urlExtranet: window.location.href,
+          reservas
+        })
+      }).catch(() => {});
+    }
 
-    return reservas.length > 0;
+    return { enviadas: reservas.length > 0, count: reservas.length, reservas };
   }
 
-  // Modo 100% silencioso en Booking.com: NO inyecta ningún botón, widget ni elemento visual sobre la página de Booking.
-  // Toda la sincronización se controla únicamente desde el botón "Sincronizar ahora" dentro del Sistema Hotel Norte.
+  // Modo 100% silencioso en Booking.com: NO inyecta ningún botón, widget ni elemento visual sobre Booking.
   const widgetPrevio = document.getElementById('hn-booking-bridge-widget');
   if (widgetPrevio) widgetPrevio.remove();
 
-  // 1. Verificar si debemos aplicar el rango amplio únicamente cuando Hotel Norte solicitó sincronización
   if (verificarYRedirigirRango65DiasAutomatico()) {
     return;
   }
 
-  // 2. Pulsos escalonados silenciosos para capturar la tabla apenas Booking termine de renderizarla
-  [700, 1600, 2800, 4500].forEach((delay) => {
+  const paramsInit = new URLSearchParams(window.location.search);
+  const esTabAutoSync = paramsInit.get('hn_autosync') === '1';
+  const reqIdInit = paramsInit.get('hn_req') || '';
+
+  // Pulsos escalonados silenciosos para capturar la tabla apenas Booking termine de renderizarla
+  let yaReportadoEnAutoSync = false;
+  [800, 1800, 3200, 5200, 7500].forEach((delay, idx, arr) => {
     setTimeout(() => {
-      enviarReservasAlPMS(false);
+      if (esTabAutoSync && yaReportadoEnAutoSync) return;
+      if (esTabAutoSync && esPantallaLoginBooking()) {
+        yaReportadoEnAutoSync = true;
+        chrome.runtime.sendMessage({
+          type: 'BOOKING_REQUIERE_LOGIN',
+          requestId: reqIdInit
+        }).catch(() => {});
+        return;
+      }
+      const esUltimoPulso = idx === arr.length - 1;
+      const res = enviarReservasAlPMS(esTabAutoSync && esUltimoPulso, {
+        requestId: reqIdInit,
+        esRespuestaSync: esTabAutoSync
+      });
+      if (esTabAutoSync && (res.count > 0 || esUltimoPulso)) {
+        yaReportadoEnAutoSync = true;
+      }
     }, delay);
   });
 
@@ -336,19 +368,44 @@
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       guardarSesEnExtension();
-      verificarYRedirigirRango65DiasAutomatico();
-      enviarReservasAlPMS(false);
+      const res = enviarReservasAlPMS(false, {
+        requestId: reqIdInit,
+        esRespuestaSync: esTabAutoSync && !yaReportadoEnAutoSync
+      });
+      if (esTabAutoSync && res.count > 0) {
+        yaReportadoEnAutoSync = true;
+      }
     }, 1000);
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
 
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
-    chrome.runtime.onMessage.addListener((msg) => {
-      if (msg && msg.type === 'SOLICITAR_ESCANEO_BOOKING') {
-        const enviadas = enviarReservasAlPMS(false);
-        if (!enviadas && (window.location.href.includes('search_reservations') || window.location.href.includes('reservations'))) {
-          window.location.reload();
+    chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      if (!msg) return;
+
+      if (msg.type === 'PING_BOOKING_CS') {
+        sendResponse({ ok: true, ses: guardarSesEnExtension(), href: window.location.href });
+        return true;
+      }
+
+      if (msg.type === 'ESCANEAR_RESERVAS_AHORA' || msg.type === 'SOLICITAR_ESCANEO_BOOKING') {
+        if (esPantallaLoginBooking()) {
+          sendResponse({ ok: false, motivo: 'sin_sesion_booking', reservas: [] });
+          return true;
         }
+        const ses = guardarSesEnExtension();
+        const reservas = extraerReservasDesdeDOMBooking();
+        const enPagReservas = window.location.href.includes('search_reservations') || window.location.href.includes('reservations');
+        sendResponse({
+          ok: true,
+          ses,
+          enPagReservas,
+          urlExtranet: window.location.href,
+          reservas
+        });
+        return true;
       }
     });
   }

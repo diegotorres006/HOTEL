@@ -1,39 +1,81 @@
 /* ==========================================================================
-   HOTEL NORTE — PUENTE RECEPTOR AUTÓNOMO EN EL SISTEMA PMS (BOOKING -> PMS)
+   HOTEL NORTE — PUENTE RECEPTOR EN EL SISTEMA PMS (BOOKING -> PMS)
    Archivo: booking_chrome_extension/content_pms.js
-   Versión 2.0: Dispara automáticamente la sincronización en 2° plano (65 días)
-   cada vez que se abre o recarga la página del PMS.
+   Versión 2.2: Handshake instantáneo, reenvío de resultados reales y soporte
+   completo para https://sistemahotelnorte.web.app y localhost.
    ========================================================================== */
 
 (function () {
   if (typeof chrome === 'undefined' || !chrome.runtime) return;
+  if (window.__hnBookingPmsBridgeLoaded) {
+    // Re-anunciar presencia si la extensión fue recargada
+    window.postMessage({ type: 'HOTEL_NORTE_EXTENSION_LISTA', version: '2.2.0' }, '*');
+    return;
+  }
+  window.__hnBookingPmsBridgeLoaded = true;
 
-  // 1. Al cargar o recargar el PMS, entregar primero las reservas en caché al instante
+  function anunciarExtensionLista() {
+    window.postMessage({ type: 'HOTEL_NORTE_EXTENSION_LISTA', version: '2.2.0' }, '*');
+  }
+
+  // 1. Anunciar presencia de la extensión y entregar reservas en caché al instante
+  anunciarExtensionLista();
   chrome.runtime.sendMessage({ type: 'PMS_SOLICITA_RESERVAS' }, (resp) => {
-    if (resp && resp.ok) {
+    if (chrome.runtime.lastError) return;
+    if (resp && resp.ok && Array.isArray(resp.reservas) && resp.reservas.length > 0) {
       window.postMessage(
         {
           type: 'HOTEL_NORTE_BOOKING_SYNC',
-          reservas: resp.reservas || [],
-          status: resp.status || null
+          reservas: resp.reservas,
+          status: resp.status || null,
+          esRespuestaSync: false
         },
         '*'
       );
     }
   });
 
-  // 2. Permitir que el propio PMS solicite sincronizar al pulsar "Sincronizar ahora"
+  // 2. Responder a pings y solicitudes manuales desde "Sincronizar ahora" en el PMS
   window.addEventListener('message', (event) => {
-    if (event.data && event.data.type === 'PMS_DISPARAR_AUTO_SYNC_BOOKING') {
-      chrome.runtime.sendMessage({
-        type: 'PMS_AUTO_SYNC_AHORA',
-        forzar: Boolean(event.data.forzar),
-        motivo: event.data.motivo || 'pms_manual_request'
-      }).catch(() => {});
+    if (!event.data || typeof event.data !== 'object') return;
+
+    if (event.data.type === 'PMS_PING_EXTENSION_BOOKING') {
+      anunciarExtensionLista();
+      return;
+    }
+
+    if (event.data.type === 'PMS_DISPARAR_AUTO_SYNC_BOOKING') {
+      anunciarExtensionLista();
+      try {
+        chrome.runtime.sendMessage({
+          type: 'PMS_AUTO_SYNC_AHORA',
+          forzar: Boolean(event.data.forzar),
+          requestId: event.data.requestId || '',
+          motivo: event.data.motivo || 'pms_manual_request'
+        }, (resp) => {
+          if (chrome.runtime.lastError) {
+            window.postMessage({
+              type: 'HOTEL_NORTE_BOOKING_SYNC_RESULT',
+              ok: false,
+              titulo: 'Extensión Recargada — Actualice la Pestaña',
+              mensaje: 'La extensión de Booking fue actualizada. Recargue esta pestaña de Hotel Norte (F5) y vuelva a pulsar "Sincronizar ahora".',
+              estadoTexto: 'Recargue la pestaña (F5) para reconectar la extensión'
+            }, '*');
+          }
+        });
+      } catch (e) {
+        window.postMessage({
+          type: 'HOTEL_NORTE_BOOKING_SYNC_RESULT',
+          ok: false,
+          titulo: 'Extensión Desconectada',
+          mensaje: 'Recargue esta pestaña de Hotel Norte (F5) y vuelva a pulsar "Sincronizar ahora".',
+          estadoTexto: 'Recargue la pestaña (F5)'
+        }, '*');
+      }
     }
   });
 
-  // 4. Escuchar actualizaciones en tiempo real desde background.js cuando finaliza la captura en 2° plano
+  // 3. Escuchar actualizaciones y resultados reales desde background.js
   chrome.runtime.onMessage.addListener((msg) => {
     if (!msg) return;
 
@@ -42,7 +84,21 @@
         {
           type: 'HOTEL_NORTE_BOOKING_SYNC',
           reservas: msg.reservas || [],
-          status: msg.status || null
+          status: msg.status || null,
+          esRespuestaSync: msg.esRespuestaSync !== false
+        },
+        '*'
+      );
+    } else if (msg.type === 'PMS_SYNC_BOOKING_RESULT') {
+      window.postMessage(
+        {
+          type: 'HOTEL_NORTE_BOOKING_SYNC_RESULT',
+          ok: msg.ok !== false,
+          titulo: msg.titulo || '',
+          subtitulo: msg.subtitulo || '',
+          mensaje: msg.mensaje || '',
+          estadoTexto: msg.estadoTexto || '',
+          reservas: Array.isArray(msg.reservas) ? msg.reservas : []
         },
         '*'
       );

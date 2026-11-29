@@ -149,6 +149,8 @@ async function consultarPersonaD2FacAPI(identificacion) {
 
   // 2. SOLO SI NO EXISTE EN NUESTRA BD PROPIA: Consultar servicios externos (D2Fac / SRI) y guardar el resultado en nuestra BD
   try {
+    const ahoraIsoCli = (typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date()).toISOString();
+    const fechaPeticionCli = ahoraIsoCli.slice(0, 10) + ' ' + ahoraIsoCli.slice(11, 19);
     const respLocal = await fetch(D2FAC_CONFIG.apiBase + 'php/web/getClientsV2.php', {
       method: 'POST',
       body: JSON.stringify({
@@ -158,7 +160,8 @@ async function consultarPersonaD2FacAPI(identificacion) {
         start: 0,
         limit: 5,
         etiquetas: '',
-        fechaPeticion: '2026-10-17 08:00:00'
+        tipo: '',
+        fechaPeticion: fechaPeticionCli
       })
     });
     const dataLocal = await respLocal.json();
@@ -472,7 +475,7 @@ async function emitirFacturaD2FacAPI(params) {
     deviceManufacturer: '',
     deviceVersion: '',
     devicePlatform: 'Web',
-    appVersion: '1.1.222',
+    appVersion: '2.1.235',
     facturas: JSON.stringify([facturaItem]),
     clientes: '[]',
     servicios: '[]',
@@ -485,8 +488,22 @@ async function emitirFacturaD2FacAPI(params) {
       method: 'POST',
       body: JSON.stringify(JSON.stringify(outerPayload))
     });
-    const resJson = await response.json();
-    const comp = resJson && Array.isArray(resJson.comprobantes) && resJson.comprobantes[0] ? resJson.comprobantes[0] : null;
+    const resJson = await response.json().catch(() => null);
+    if (!response.ok || (resJson && resJson.error)) {
+      throw new Error((resJson && (resJson.error || resJson.mensaje)) || ('HTTP ' + response.status));
+    }
+    const comp = (resJson && Array.isArray(resJson.data) && resJson.data[0])
+      ? resJson.data[0]
+      : (resJson && Array.isArray(resJson.comprobantes) && resJson.comprobantes[0] ? resJson.comprobantes[0] : null);
+    if (!comp || !comp.claveAcceso) {
+      throw new Error((resJson && (resJson.mensaje || resJson.message)) || 'D2Fac no devolvió clave de acceso válida para el comprobante.');
+    }
+
+    const claveReal = String(comp.claveAcceso).trim();
+    const secuencialDesdeClave = claveReal.length === 49
+      ? `${claveReal.slice(24, 27)}-${claveReal.slice(27, 30)}-${claveReal.slice(30, 39)}`
+      : '';
+    const secuencialReal = comp.comprobanteNum || comp.numero || (comp.secuencial ? ('001-002-' + comp.secuencial) : (secuencialDesdeClave || '001-002-FIRMADA'));
 
     const facturaGuardada = {
       modo: modo,
@@ -500,9 +517,9 @@ async function emitirFacturaD2FacAPI(params) {
       subtotal: subtotal,
       iva: ivaTotal,
       fecha: formatearFechaSQL(ahora),
-      claveAcceso: (comp && comp.claveAcceso) ? comp.claveAcceso : ('1910202601' + D2FAC_CONFIG.rucUsuario + '200100200000' + Math.floor(1000 + Math.random() * 8999)),
-      secuencial: (comp && comp.secuencial) ? ('001-002-' + comp.secuencial) : '001-002-FIRMADA',
-      estadoSri: (comp && comp.estadoSri) ? comp.estadoSri : 'FIRMADO'
+      claveAcceso: claveReal,
+      secuencial: secuencialReal,
+      estadoSri: comp.estado || comp.estadoSri || 'FIRMADO'
     };
 
     guardarClienteFacturacionEnBDPropia({
@@ -565,13 +582,24 @@ function renderizarListaComprobantesD2FacHTML(lista) {
   }
   return lista.map(doc => {
     let totalFactura = '0.00';
-    try {
-      const det = JSON.parse(doc.detalle || '[]');
-      const sum = det.reduce((acc, it) => acc + Number(it.total || 0) + Number(it.ivaTotal || 0), 0);
-      totalFactura = sum.toFixed(2);
-    } catch (e) {}
+    if (doc.total !== undefined && doc.total !== null && doc.total !== '' && !isNaN(Number(doc.total))) {
+      totalFactura = Number(doc.total).toFixed(2);
+    } else {
+      try {
+        const det = Array.isArray(doc.detalle)
+          ? doc.detalle
+          : (typeof doc.detalle === 'string' ? JSON.parse(doc.detalle || '[]') : []);
+        const sum = det.reduce((acc, it) => acc + Number(it.total || 0) + Number(it.ivaTotal || 0), 0);
+        totalFactura = sum.toFixed(2);
+      } catch (e) {}
+    }
 
-    const ca = doc.claveAcceso || '';
+    const ca = String(doc.claveAcceso || '').trim();
+    const numDesdeClave = ca.length === 49
+      ? `${ca.slice(24, 27)}-${ca.slice(27, 30)}-${ca.slice(30, 39)}`
+      : '';
+    const numComprobante = doc.comprobanteNum || doc.numero || (doc.secuencial ? ('001-002-' + doc.secuencial) : (numDesdeClave || '001-002'));
+    const estadoMostrar = String(doc.estado || doc.estadoSri || 'FIRMADO').toUpperCase();
     const urlTicket = D2FAC_CONFIG.apiBase + 'php/web/ws_imprimirComprobante.php?ca=' + ca + '&usuario=' + D2FAC_CONFIG.rucUsuario;
     const urlPdf = D2FAC_CONFIG.apiBase + 'php/web/ws_verComprobante.php?ca=' + ca + '&tipo=pdfVer';
     const esEmpresa = (doc.ruc || '').length === 13 && doc.ruc !== '9999999999999';
@@ -579,11 +607,11 @@ function renderizarListaComprobantesD2FacHTML(lista) {
     return `
       <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div class="space-y-0.5">
-          <div class="flex items-center gap-2">
-            <span class="font-mono font-bold text-sky-300 text-xs">001-002-${doc.secuencial || ''}</span>
-            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${doc.estadoSri === 'AUTORIZADO' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-amber-950 text-amber-300 border border-amber-700'}">${doc.estadoSri || 'FIRMADO'}</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-mono font-bold text-sky-300 text-xs">${numComprobante}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${estadoMostrar === 'AUTORIZADO' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700' : 'bg-amber-950 text-amber-300 border border-amber-700'}">${estadoMostrar}</span>
             <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold ${esEmpresa ? 'bg-indigo-950 text-indigo-300 border border-indigo-700' : 'bg-blue-950 text-blue-300 border border-blue-800'}">${esEmpresa ? 'Empresa (RUC)' : 'Usuario'}</span>
-            <span class="text-[11px] text-slate-400 font-mono">${doc.fecha || ''}</span>
+            <span class="text-[11px] text-slate-400 font-mono">${doc.fechaEmision || doc.fecha || ''}</span>
           </div>
           <div class="font-bold text-slate-900 text-xs">${doc.nombres || ''} <span class="font-mono font-normal text-slate-400">(${doc.ruc || ''})</span></div>
         </div>
@@ -614,16 +642,19 @@ async function cargarFacturasRealesD2Fac() {
         ruc: D2FAC_CONFIG.rucUsuario,
         idExtra: null,
         usuarioExtra: null,
-        tipo: '01',
+        tipo: 'facturas',
         start: 0,
         limite: 10,
         campo: 'nombres',
         fecha: '',
         param: '',
-        estado: 'TODOS'
+        estado: '0'
       })
     });
-    const json = await resp.json();
+    const json = await resp.json().catch(() => null);
+    if (!resp.ok || (json && json.error)) {
+      throw new Error((json && json.error) || ('HTTP ' + resp.status));
+    }
     const lista = (json && Array.isArray(json.data)) ? json.data : [];
     window._cacheListaComprobantesD2Fac = lista;
     cont.innerHTML = renderizarListaComprobantesD2FacHTML(lista);

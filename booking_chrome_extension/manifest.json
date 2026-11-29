@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Hotel Norte — Conector Booking.com",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Conector silencioso para sincronizar reservas desde Booking.com Extranet al pulsar Sincronizar ahora en el Sistema Hotel Norte.",
   "permissions": [
     "storage",
     "tabs",
+    "scripting",
     "alarms"
   ],
   "host_permissions": [
