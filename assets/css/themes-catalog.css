@@ -1,0 +1,1657 @@
+/* ==========================================================================
+   HOTEL NORTE — CATÁLOGO DE 10 IDENTIDADES VISUALES EJECUTIVAS (/v1 a /v10)
+   Archivo: assets/css/themes-catalog.css
+   Misma lógica, mismos paneles y botones; varía únicamente paleta, tipografía,
+   superficies, geometría, tarjetas, tablas, modales y pantalla de acceso.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. APLICACIÓN GLOBAL DE VARIABLES TIPOGRÁFICAS Y GEOMÉTRICAS
+   -------------------------------------------------------------------------- */
+html[data-hn-theme] body {
+  font-family: var(--hn-font-sans, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif) !important;
+}
+
+html[data-hn-theme] .hn-font-serif {
+  font-family: var(--hn-font-display, "Playfair Display", Georgia, serif) !important;
+}
+
+html[data-hn-theme] .font-mono {
+  font-family: var(--hn-font-mono, "JetBrains Mono", ui-monospace, monospace) !important;
+}
+
+/* ==========================================================================
+   1. BASE MAESTRA DE MODO CLARO DE ALTO CONTRASTE (v1, v2, v3, v5, v6, v8, v9, v10)
+   Garantiza legibilidad WCAG AA/AAA en Rack, Planilla, Bar, Admin, Login y Modales
+   ========================================================================== */
+html[data-hn-mode="light"] {
+  --hn-ink-strong: #0f172a;
+  --hn-ink-body: #1e293b;
+  --hn-ink-muted: #475569;
+  --hn-ink-subtle: #64748b;
+  --hn-canvas-bg: #f6f7f9;
+  --hn-canvas-grad: none;
+  --hn-surface: #ffffff;
+  --hn-surface-soft: #f8fafc;
+  --hn-surface-elev: #f1f5f9;
+  --hn-surface-hover: #e2e8f0;
+  --hn-border: #dbe2ea;
+  --hn-border-strong: #cbd5e1;
+  --hn-input-bg: #ffffff;
+  --hn-input-border: #cbd5e1;
+  --hn-input-readonly: #f1f5f9;
+  --hn-primary: #1d4ed8;
+  --hn-primary-hover: #1e40af;
+  --hn-primary-soft: #eff6ff;
+  --hn-primary-border: #bfdbfe;
+  --hn-accent: #1d4ed8;
+  --hn-accent-ink: #1e3a8a;
+  --hn-accent-soft: #eff6ff;
+  --hn-header-bg: #0f2544;
+  --hn-header-border: rgba(255, 255, 255, 0.14);
+  --hn-header-brand-bg: linear-gradient(145deg, #1d4ed8 0%, #0f2544 100%);
+  --hn-header-brand-text: #ffffff;
+  --hn-header-brand-border: rgba(255, 255, 255, 0.28);
+  --hn-header-title: #ffffff;
+  --hn-modal-head-bg: #0f172a;
+  --hn-modal-head-text: #ffffff;
+  --hn-floor-bg: #ffffff;
+  --hn-floor-border: #dbe2ea;
+  --hn-floor-text: #0f172a;
+  --hn-floor-dot: #1d4ed8;
+  --hn-table-head-bg: #0f2544;
+  --hn-table-head-text: #ffffff;
+  --hn-radius-card: 0.65rem;
+  --hn-radius-btn: 0.5rem;
+  --hn-radius-modal: 0.85rem;
+  --hn-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --hn-shadow-hover: 0 10px 24px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --hn-shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.22);
+  --hn-card-libre-bg: #ffffff;
+  --hn-card-libre-bar: #0284c7;
+  --hn-card-ocupada-bg: #f0f6ff;
+  --hn-card-ocupada-bar: #1d4ed8;
+  --hn-card-reservada-bg: #f8f5ff;
+  --hn-card-reservada-bar: #7c3aed;
+  --hn-card-pendiente-bg: #fffbeb;
+  --hn-card-pendiente-bar: #d97706;
+  --hn-card-sucia-bg: #fff9ed;
+  --hn-card-sucia-bar: #d97706;
+  --hn-card-momento-bg: #f0fdfa;
+  --hn-card-momento-bar: #0d9488;
+  --hn-card-pasado-bg: #f1f5f9;
+  --hn-login-bg: linear-gradient(145deg, #eef2f7 0%, #f8fafc 55%, #e8eef6 100%);
+  --hn-login-topbar-bg: rgba(255, 255, 255, 0.94);
+  --hn-login-card-bg: #ffffff;
+}
+
+html[data-hn-mode="light"] ::-webkit-scrollbar-track {
+  background: var(--hn-surface-elev);
+}
+html[data-hn-mode="light"] ::-webkit-scrollbar-thumb {
+  background: var(--hn-border-strong);
+  border-radius: 6px;
+}
+html[data-hn-mode="light"] ::-webkit-scrollbar-thumb:hover {
+  background: var(--hn-ink-subtle);
+}
+
+html[data-hn-mode="light"] body {
+  background-color: var(--hn-canvas-bg) !important;
+  background-image: var(--hn-canvas-grad) !important;
+  background-attachment: fixed !important;
+  color: var(--hn-ink-body) !important;
+}
+
+/* Barras secundarias (Fechas y Filtros) en modo claro */
+html[data-hn-mode="light"] #barra-fechas,
+html[data-hn-mode="light"] #mount-filter-toolbar > section {
+  background-color: var(--hn-surface) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: var(--hn-border) !important;
+  color: var(--hn-ink-body) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* Encabezado superior: variante OSCURA ANCLA (v2, v3, v6, v8, v9) */
+html[data-hn-mode="light"][data-hn-header="dark"] header {
+  background: var(--hn-header-bg) !important;
+  border-bottom: 1px solid var(--hn-header-border) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header h1 {
+  color: var(--hn-header-title) !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header .text-slate-400,
+html[data-hn-mode="light"][data-hn-header="dark"] header .text-slate-300 {
+  color: rgba(226, 232, 240, 0.85) !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header .text-white {
+  color: #ffffff !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header .text-emerald-400 {
+  color: #6ee7b7 !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header .text-sky-400 {
+  color: #7dd3fc !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header .text-amber-400 {
+  color: #fcd34d !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header .text-\[\#f3dfae\] {
+  color: var(--hn-header-title) !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header #buscador-huespedes-hoy {
+  background-color: rgba(255, 255, 255, 0.10) !important;
+  border-color: rgba(255, 255, 255, 0.20) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header #buscador-huespedes-hoy::placeholder {
+  color: rgba(226, 232, 240, 0.65) !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header #info-operador-registrado,
+html[data-hn-mode="light"][data-hn-header="dark"] header .bg-slate-800\/95 {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.20) !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header button:not(#btn-guardar-cambios-top):not(#btn-marcar-salida-top) {
+  background-color: rgba(255, 255, 255, 0.10) !important;
+  border-color: rgba(255, 255, 255, 0.20) !important;
+  color: #f8fafc !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header button:not(#btn-guardar-cambios-top):not(#btn-marcar-salida-top):hover {
+  background-color: rgba(255, 255, 255, 0.18) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header #btn-guardar-cambios-top {
+  background-color: #059669 !important;
+  border: 1px solid #10b981 !important;
+  color: #ffffff !important;
+}
+html[data-hn-mode="light"][data-hn-header="dark"] header #btn-marcar-salida-top {
+  background-color: #dc2626 !important;
+  border: 1px solid #ef4444 !important;
+  color: #ffffff !important;
+}
+
+/* Encabezado superior: variante CLARA LUMINOSA (v1, v5, v10) */
+html[data-hn-mode="light"][data-hn-header="light"] header {
+  background: var(--hn-header-bg) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--hn-header-border) !important;
+  color: var(--hn-ink-strong) !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+}
+html[data-hn-mode="light"][data-hn-header="light"] header h1,
+html[data-hn-mode="light"][data-hn-header="light"] header .text-\[\#f3dfae\] {
+  color: var(--hn-header-title) !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header .text-white {
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header .text-slate-200,
+html[data-hn-mode="light"][data-hn-header="light"] header .text-slate-300,
+html[data-hn-mode="light"][data-hn-header="light"] header .text-slate-400 {
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header .border-slate-800,
+html[data-hn-mode="light"][data-hn-header="light"] header .border-slate-700\/70 {
+  border-color: var(--hn-border) !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header #info-operador-registrado,
+html[data-hn-mode="light"][data-hn-header="light"] header .bg-slate-800\/95 {
+  background-color: var(--hn-surface-soft) !important;
+  border-color: var(--hn-border) !important;
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header #buscador-huespedes-hoy {
+  background-color: var(--hn-surface-soft) !important;
+  border-color: var(--hn-border) !important;
+  color: var(--hn-ink-strong) !important;
+  box-shadow: none !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header .text-emerald-400 {
+  color: #047857 !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header .text-sky-400 {
+  color: #0369a1 !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header .text-amber-400 {
+  color: #b45309 !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header button:not(#btn-guardar-cambios-top):not(#btn-marcar-salida-top) {
+  background-color: var(--hn-surface-soft) !important;
+  border-color: var(--hn-border) !important;
+  color: var(--hn-ink-body) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+html[data-hn-mode="light"][data-hn-header="light"] header button:not(#btn-guardar-cambios-top):not(#btn-marcar-salida-top):hover {
+  background-color: var(--hn-primary-soft) !important;
+  border-color: var(--hn-primary-border) !important;
+  color: var(--hn-primary) !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header button svg {
+  color: var(--hn-primary) !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-gastos-header svg {
+  color: #b45309 !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-retirar-dinero-header svg {
+  color: #047857 !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-registrar-actividad-header svg {
+  color: #0f766e !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-guardar-cambios-top,
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-guardar-cambios-top svg {
+  background-color: #059669 !important;
+  border: 1px solid #059669 !important;
+  color: #ffffff !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-marcar-salida-top,
+html[data-hn-mode="light"][data-hn-header="light"] header #btn-marcar-salida-top svg {
+  background-color: #dc2626 !important;
+  border: 1px solid #dc2626 !important;
+  color: #ffffff !important;
+}
+html[data-hn-mode="light"][data-hn-header="light"] header #badge-booking-pendientes,
+html[data-hn-mode="light"][data-hn-header="light"] header #badge-gastos-turno,
+html[data-hn-mode="light"][data-hn-header="light"] header #badge-actividades-hoy {
+  color: #ffffff !important;
+}
+
+/* Medallón de logo corporativo */
+html[data-hn-mode="light"] .hn-brand-logo {
+  background: var(--hn-header-brand-bg) !important;
+  border: 1px solid var(--hn-header-brand-border) !important;
+  color: var(--hn-header-brand-text) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+
+/* Banners de Piso / Categoría */
+html[data-hn-mode="light"] .hn-floor-banner {
+  background: var(--hn-floor-bg) !important;
+  border: 1px solid var(--hn-floor-border) !important;
+  box-shadow: var(--hn-shadow-card);
+  border-radius: var(--hn-radius-card);
+}
+html[data-hn-mode="light"] .hn-floor-banner span,
+html[data-hn-mode="light"] .hn-floor-banner h2,
+html[data-hn-mode="light"] .hn-floor-banner .text-\[\#f3dfae\] {
+  color: var(--hn-floor-text) !important;
+}
+html[data-hn-mode="light"] .hn-floor-banner p,
+html[data-hn-mode="light"] .hn-floor-banner .text-slate-300 {
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"] .hn-floor-banner .bg-\[\#d4b06a\] {
+  background-color: var(--hn-floor-dot) !important;
+}
+
+/* Superficies y Modales en Modo Claro */
+html[data-hn-mode="light"] .bg-white {
+  background-color: var(--hn-surface) !important;
+  color: var(--hn-ink-body) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-hn-mode="light"] .fixed .bg-white {
+  background-color: var(--hn-surface) !important;
+  border-color: var(--hn-border) !important;
+  border-radius: var(--hn-radius-modal);
+  box-shadow: var(--hn-shadow-modal) !important;
+}
+html[data-hn-mode="light"] .bg-slate-50,
+html[data-hn-mode="light"] .bg-slate-50\/80 {
+  background-color: var(--hn-surface-soft) !important;
+  color: var(--hn-ink-body) !important;
+}
+html[data-hn-mode="light"] .bg-slate-100,
+html[data-hn-mode="light"] .bg-slate-100\/80 {
+  background-color: var(--hn-surface-elev) !important;
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] .bg-slate-200,
+html[data-hn-mode="light"] .bg-slate-200\/70 {
+  background-color: var(--hn-surface-hover) !important;
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] .hover\:bg-slate-50:hover,
+html[data-hn-mode="light"] .hover\:bg-slate-100:hover,
+html[data-hn-mode="light"] .hover\:bg-slate-200:hover,
+html[data-hn-mode="light"] .hover\:bg-slate-300:hover {
+  background-color: var(--hn-primary-soft) !important;
+  color: var(--hn-ink-strong) !important;
+}
+
+/* Bordes en Modo Claro */
+html[data-hn-mode="light"] .border-slate-100,
+html[data-hn-mode="light"] .border-slate-200,
+html[data-hn-mode="light"] .border-slate-300,
+html[data-hn-mode="light"] .border-slate-700,
+html[data-hn-mode="light"] .border-slate-700\/60,
+html[data-hn-mode="light"] .border-slate-700\/70,
+html[data-hn-mode="light"] .border-slate-700\/80,
+html[data-hn-mode="light"] .border-slate-800 {
+  border-color: var(--hn-border) !important;
+}
+
+/* Superficies semánticas suaves en Modo Claro */
+html[data-hn-mode="light"] .bg-emerald-50,
+html[data-hn-mode="light"] .bg-emerald-50\/40,
+html[data-hn-mode="light"] .bg-emerald-100,
+html[data-hn-mode="light"] .bg-emerald-100\/50 {
+  background-color: #ecfdf5 !important;
+  color: #065f46 !important;
+}
+html[data-hn-mode="light"] .bg-sky-50\/40,
+html[data-hn-mode="light"] .bg-sky-100,
+html[data-hn-mode="light"] .bg-sky-100\/50 {
+  background-color: #f0f9ff !important;
+  color: #075985 !important;
+}
+html[data-hn-mode="light"] .bg-amber-50,
+html[data-hn-mode="light"] .bg-amber-200,
+html[data-hn-mode="light"] .hover\:bg-amber-100:hover {
+  background-color: #fffbeb !important;
+  color: #92400e !important;
+}
+html[data-hn-mode="light"] .bg-rose-50,
+html[data-hn-mode="light"] .bg-rose-100,
+html[data-hn-mode="light"] .bg-red-50,
+html[data-hn-mode="light"] .hover\:bg-rose-100:hover {
+  background-color: #fff1f2 !important;
+  color: #9f1239 !important;
+}
+html[data-hn-mode="light"] .border-emerald-200,
+html[data-hn-mode="light"] .border-emerald-300 {
+  border-color: #a7f3d0 !important;
+}
+html[data-hn-mode="light"] .border-sky-200,
+html[data-hn-mode="light"] .border-sky-300 {
+  border-color: #bae6fd !important;
+}
+html[data-hn-mode="light"] .border-amber-200,
+html[data-hn-mode="light"] .border-amber-300 {
+  border-color: #fde68a !important;
+}
+html[data-hn-mode="light"] .border-rose-200,
+html[data-hn-mode="light"] .border-rose-300 {
+  border-color: #fecdd3 !important;
+}
+html[data-hn-mode="light"] .border-purple-200,
+html[data-hn-mode="light"] .border-purple-300 {
+  border-color: #ddd6fe !important;
+}
+
+/* Tipografía de alto contraste en Modo Claro */
+html[data-hn-mode="light"] .text-slate-900,
+html[data-hn-mode="light"] .text-slate-800 {
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] .text-slate-700,
+html[data-hn-mode="light"] .text-slate-600 {
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"] .text-slate-500,
+html[data-hn-mode="light"] .text-slate-400 {
+  color: var(--hn-ink-subtle) !important;
+}
+html[data-hn-mode="light"] .text-blue-800 {
+  color: var(--hn-primary) !important;
+}
+html[data-hn-mode="light"] .text-sky-700,
+html[data-hn-mode="light"] .text-sky-800,
+html[data-hn-mode="light"] .text-sky-900 {
+  color: #0369a1 !important;
+}
+html[data-hn-mode="light"] .text-emerald-700,
+html[data-hn-mode="light"] .text-emerald-800,
+html[data-hn-mode="light"] .text-emerald-900,
+html[data-hn-mode="light"] .text-emerald-950 {
+  color: #065f46 !important;
+}
+html[data-hn-mode="light"] .text-amber-700,
+html[data-hn-mode="light"] .text-amber-800,
+html[data-hn-mode="light"] .text-amber-900,
+html[data-hn-mode="light"] .text-amber-950 {
+  color: #92400e !important;
+}
+html[data-hn-mode="light"] .text-rose-700,
+html[data-hn-mode="light"] .text-rose-800,
+html[data-hn-mode="light"] .text-rose-900,
+html[data-hn-mode="light"] .text-rose-950 {
+  color: #9f1239 !important;
+}
+html[data-hn-mode="light"] .text-purple-700,
+html[data-hn-mode="light"] .text-purple-900,
+html[data-hn-mode="light"] .text-purple-950,
+html[data-hn-mode="light"] .text-indigo-700 {
+  color: #5b21b6 !important;
+}
+
+/* Adaptación de textos originalmente claros dentro de tarjetas/modales/paneles claros */
+html[data-hn-mode="light"] .bg-white .text-white,
+html[data-hn-mode="light"] .bg-slate-50 .text-white,
+html[data-hn-mode="light"] .bg-slate-100 .text-white,
+html[data-hn-mode="light"] .room-card .text-white,
+html[data-hn-mode="light"] .bar-category-panel .text-white,
+html[data-hn-mode="light"] #contenedor-vista-admin .text-white {
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] .bg-white .text-slate-100,
+html[data-hn-mode="light"] .bg-white .text-slate-200,
+html[data-hn-mode="light"] .bg-white .text-slate-300,
+html[data-hn-mode="light"] .bg-slate-50 .text-slate-200,
+html[data-hn-mode="light"] .bg-slate-50 .text-slate-300,
+html[data-hn-mode="light"] .room-card .text-slate-200,
+html[data-hn-mode="light"] .room-card .text-slate-300,
+html[data-hn-mode="light"] #contenedor-vista-admin .text-slate-200,
+html[data-hn-mode="light"] #contenedor-vista-admin .text-slate-300 {
+  color: var(--hn-ink-body) !important;
+}
+html[data-hn-mode="light"] .bg-white .text-emerald-300,
+html[data-hn-mode="light"] .bg-white .text-emerald-400,
+html[data-hn-mode="light"] .bg-slate-50 .text-emerald-300,
+html[data-hn-mode="light"] .bg-slate-50 .text-emerald-400,
+html[data-hn-mode="light"] .room-card .text-emerald-300,
+html[data-hn-mode="light"] .room-card .text-emerald-400,
+html[data-hn-mode="light"] .bar-category-panel .text-emerald-400 {
+  color: #047857 !important;
+}
+html[data-hn-mode="light"] .bg-white .text-sky-200,
+html[data-hn-mode="light"] .bg-white .text-sky-300,
+html[data-hn-mode="light"] .bg-white .text-sky-400,
+html[data-hn-mode="light"] .bg-slate-50 .text-sky-300,
+html[data-hn-mode="light"] .bg-slate-100 .text-sky-300,
+html[data-hn-mode="light"] .room-card .text-sky-200,
+html[data-hn-mode="light"] .room-card .text-sky-300 {
+  color: #0369a1 !important;
+}
+html[data-hn-mode="light"] .bg-white .text-blue-200,
+html[data-hn-mode="light"] .bg-white .text-blue-300,
+html[data-hn-mode="light"] .room-card .text-blue-200,
+html[data-hn-mode="light"] .room-card .text-blue-300 {
+  color: var(--hn-primary) !important;
+}
+html[data-hn-mode="light"] .bg-white .text-amber-200,
+html[data-hn-mode="light"] .bg-white .text-amber-300,
+html[data-hn-mode="light"] .bg-white .text-amber-400,
+html[data-hn-mode="light"] .bg-slate-50 .text-amber-300,
+html[data-hn-mode="light"] .bg-slate-50 .text-amber-400,
+html[data-hn-mode="light"] .room-card .text-amber-200,
+html[data-hn-mode="light"] .room-card .text-amber-300,
+html[data-hn-mode="light"] .room-card .text-amber-400 {
+  color: #b45309 !important;
+}
+html[data-hn-mode="light"] .bg-white .text-purple-200,
+html[data-hn-mode="light"] .bg-white .text-purple-300,
+html[data-hn-mode="light"] .room-card .text-purple-200,
+html[data-hn-mode="light"] .room-card .text-purple-300,
+html[data-hn-mode="light"] #mount-filter-toolbar .text-purple-300 {
+  color: #6d28d9 !important;
+}
+html[data-hn-mode="light"] .bg-white .text-indigo-200,
+html[data-hn-mode="light"] .bg-white .text-indigo-300,
+html[data-hn-mode="light"] .room-card .text-indigo-200 {
+  color: #4338ca !important;
+}
+html[data-hn-mode="light"] .bg-white .text-rose-200,
+html[data-hn-mode="light"] .bg-white .text-rose-300,
+html[data-hn-mode="light"] .bg-white .text-rose-400,
+html[data-hn-mode="light"] .bg-slate-50 .text-rose-300,
+html[data-hn-mode="light"] .room-card .text-rose-200,
+html[data-hn-mode="light"] .room-card .text-rose-300 {
+  color: #be123c !important;
+}
+html[data-hn-mode="light"] .bg-white .text-teal-200,
+html[data-hn-mode="light"] .bg-white .text-teal-300,
+html[data-hn-mode="light"] .bg-slate-50 .text-teal-300,
+html[data-hn-mode="light"] .room-card .text-teal-200,
+html[data-hn-mode="light"] .room-card .text-teal-300 {
+  color: #0f766e !important;
+}
+html[data-hn-mode="light"] .bg-white .text-\[\#f3dfae\],
+html[data-hn-mode="light"] .bg-slate-50 .text-\[\#f3dfae\],
+html[data-hn-mode="light"] #contenedor-vista-admin .text-\[\#f3dfae\] {
+  color: var(--hn-accent-ink) !important;
+}
+
+/* Cabeceras oscuras de modales y botones con fondo sólido oscuro CONSERVAN texto blanco */
+html[data-hn-mode="light"] .fixed .bg-white > .bg-slate-900,
+html[data-hn-mode="light"] .fixed .bg-white > div > .bg-slate-900 {
+  background: var(--hn-modal-head-bg) !important;
+  color: var(--hn-modal-head-text) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.12) !important;
+}
+html[data-hn-mode="light"] .fixed .bg-white > .bg-slate-900 *,
+html[data-hn-mode="light"] .fixed .bg-white > div > .bg-slate-900 * {
+  color: var(--hn-modal-head-text) !important;
+}
+html[data-hn-mode="light"] .fixed .bg-white > .bg-slate-900 .text-slate-300,
+html[data-hn-mode="light"] .fixed .bg-white > .bg-slate-900 .text-slate-400 {
+  color: rgba(226, 232, 240, 0.80) !important;
+}
+
+/* Pies y barras de resumen de modales originalmente bg-slate-950/90 -> superficie limpia */
+html[data-hn-mode="light"] .fixed .bg-slate-950\/90 {
+  background-color: var(--hn-surface-soft) !important;
+  color: var(--hn-ink-strong) !important;
+  border-color: var(--hn-border) !important;
+}
+html[data-hn-mode="light"] .fixed .bg-slate-950\/90 .text-white {
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] .fixed .bg-slate-950\/90 .text-emerald-400 {
+  color: #047857 !important;
+}
+html[data-hn-mode="light"] .fixed .bg-slate-950\/90 .text-slate-300 {
+  color: var(--hn-ink-muted) !important;
+}
+
+/* Botones primarios, badges sólidos y tabs activos mantienen texto blanco nítido */
+html[data-hn-mode="light"] .bg-blue-600,
+html[data-hn-mode="light"] .bg-blue-700,
+html[data-hn-mode="light"] .bg-blue-800,
+html[data-hn-mode="light"] .bg-blue-900,
+html[data-hn-mode="light"] .bg-emerald-600,
+html[data-hn-mode="light"] .bg-emerald-700,
+html[data-hn-mode="light"] .bg-emerald-800,
+html[data-hn-mode="light"] .bg-sky-600,
+html[data-hn-mode="light"] .bg-sky-700,
+html[data-hn-mode="light"] .bg-sky-800,
+html[data-hn-mode="light"] .bg-red-700,
+html[data-hn-mode="light"] .bg-red-800,
+html[data-hn-mode="light"] .bg-rose-700,
+html[data-hn-mode="light"] .bg-purple-800,
+html[data-hn-mode="light"] .bg-purple-900,
+html[data-hn-mode="light"] .bg-indigo-700,
+html[data-hn-mode="light"] .bg-indigo-800,
+html[data-hn-mode="light"] .bg-indigo-900,
+html[data-hn-mode="light"] .bg-amber-600,
+html[data-hn-mode="light"] .bg-teal-600,
+html[data-hn-mode="light"] button.bg-slate-900,
+html[data-hn-mode="light"] button.bg-slate-800 {
+  color: #ffffff !important;
+}
+html[data-hn-mode="light"] .bg-blue-600 *,
+html[data-hn-mode="light"] .bg-blue-700 *,
+html[data-hn-mode="light"] .bg-blue-800 *,
+html[data-hn-mode="light"] .bg-blue-900 *,
+html[data-hn-mode="light"] .bg-emerald-700 *,
+html[data-hn-mode="light"] .bg-emerald-800 *,
+html[data-hn-mode="light"] .bg-red-800 *,
+html[data-hn-mode="light"] .bg-rose-700 *,
+html[data-hn-mode="light"] .bg-purple-900 *,
+html[data-hn-mode="light"] button.bg-slate-900 *,
+html[data-hn-mode="light"] button.bg-slate-800 * {
+  color: #ffffff !important;
+}
+
+/* Botón primario global alineado al acento de cada tema */
+html[data-hn-mode="light"] #btn-confirmar-ingreso,
+html[data-hn-mode="light"] #btn-grp-siguiente,
+html[data-hn-mode="light"] #btn-grp-confirmar,
+html[data-hn-mode="light"] #btn-registro-grupal,
+html[data-hn-mode="light"] #btn-dia-siguiente,
+html[data-hn-mode="light"] #btn-vista-rack.bg-slate-900,
+html[data-hn-mode="light"] #btn-vista-hoja.bg-slate-900,
+html[data-hn-mode="light"] #btn-vista-bar.bg-slate-900 {
+  background-color: var(--hn-primary) !important;
+  border-color: var(--hn-primary) !important;
+  color: #ffffff !important;
+}
+html[data-hn-mode="light"] #btn-confirmar-ingreso:hover,
+html[data-hn-mode="light"] #btn-grp-siguiente:hover,
+html[data-hn-mode="light"] #btn-grp-confirmar:hover,
+html[data-hn-mode="light"] #btn-registro-grupal:hover,
+html[data-hn-mode="light"] #btn-dia-siguiente:hover {
+  background-color: var(--hn-primary-hover) !important;
+}
+
+/* Badges y alertas originalmente *-950 / *-900 -> pasteles tintados legibles en Modo Claro */
+html[data-hn-mode="light"] .bg-sky-950,
+html[data-hn-mode="light"] .bg-sky-950\/80,
+html[data-hn-mode="light"] .bg-sky-950\/90,
+html[data-hn-mode="light"] .bg-sky-950\/65,
+html[data-hn-mode="light"] .bg-blue-950,
+html[data-hn-mode="light"] .bg-blue-950\/60,
+html[data-hn-mode="light"] .bg-blue-950\/75,
+html[data-hn-mode="light"] .bg-blue-950\/80,
+html[data-hn-mode="light"] .bg-blue-950\/90 {
+  background-color: #e0f2fe !important;
+  border-color: #7dd3fc !important;
+  color: #075985 !important;
+}
+html[data-hn-mode="light"] .bg-emerald-950,
+html[data-hn-mode="light"] .bg-emerald-950\/35,
+html[data-hn-mode="light"] .bg-emerald-950\/70,
+html[data-hn-mode="light"] .bg-emerald-950\/75,
+html[data-hn-mode="light"] .bg-emerald-950\/80,
+html[data-hn-mode="light"] .bg-emerald-950\/85,
+html[data-hn-mode="light"] .bg-emerald-950\/90 {
+  background-color: #ecfdf5 !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+html[data-hn-mode="light"] .bg-amber-950,
+html[data-hn-mode="light"] .bg-amber-950\/35,
+html[data-hn-mode="light"] .bg-amber-950\/55,
+html[data-hn-mode="light"] .bg-amber-950\/65,
+html[data-hn-mode="light"] .bg-amber-950\/70,
+html[data-hn-mode="light"] .bg-amber-950\/80,
+html[data-hn-mode="light"] .bg-amber-950\/85,
+html[data-hn-mode="light"] .bg-amber-950\/90,
+html[data-hn-mode="light"] .bg-amber-900\/90 {
+  background-color: #fef3c7 !important;
+  border-color: #f59e0b !important;
+  color: #92400e !important;
+}
+html[data-hn-mode="light"] .bg-amber-950 *,
+html[data-hn-mode="light"] .bg-amber-950\/65 *,
+html[data-hn-mode="light"] .bg-amber-950\/70 *,
+html[data-hn-mode="light"] .bg-amber-950\/80 *,
+html[data-hn-mode="light"] .bg-amber-950\/55 * {
+  color: #78350f !important;
+}
+html[data-hn-mode="light"] .bg-purple-950,
+html[data-hn-mode="light"] .bg-purple-950\/65,
+html[data-hn-mode="light"] .bg-indigo-950,
+html[data-hn-mode="light"] .bg-indigo-950\/40,
+html[data-hn-mode="light"] .bg-indigo-950\/65,
+html[data-hn-mode="light"] .bg-indigo-950\/70,
+html[data-hn-mode="light"] .bg-indigo-950\/75,
+html[data-hn-mode="light"] .bg-indigo-950\/90 {
+  background-color: #f3e8ff !important;
+  border-color: #c4b5fd !important;
+  color: #5b21b6 !important;
+}
+html[data-hn-mode="light"] .bg-indigo-950\/70 *,
+html[data-hn-mode="light"] .bg-indigo-950\/75 *,
+html[data-hn-mode="light"] .bg-indigo-950\/40 * {
+  color: #4c1d95 !important;
+}
+html[data-hn-mode="light"] .bg-rose-950,
+html[data-hn-mode="light"] .bg-rose-950\/65,
+html[data-hn-mode="light"] .bg-rose-950\/70,
+html[data-hn-mode="light"] .bg-rose-950\/85,
+html[data-hn-mode="light"] .bg-rose-950\/90,
+html[data-hn-mode="light"] .bg-red-950,
+html[data-hn-mode="light"] .bg-red-950\/80,
+html[data-hn-mode="light"] .bg-red-950\/85 {
+  background-color: #ffe4e6 !important;
+  border-color: #fda4af !important;
+  color: #9f1239 !important;
+}
+html[data-hn-mode="light"] .bg-red-950\/80 *,
+html[data-hn-mode="light"] .bg-red-950\/85 *,
+html[data-hn-mode="light"] .bg-rose-950\/85 * {
+  color: #881337 !important;
+}
+html[data-hn-mode="light"] .bg-teal-950\/90,
+html[data-hn-mode="light"] .bg-teal-900\/95 {
+  background-color: #ccfbf1 !important;
+  border-color: #5eead4 !important;
+  color: #115e59 !important;
+}
+html[data-hn-mode="light"] .bg-slate-900\/60,
+html[data-hn-mode="light"] .bg-slate-900\/75,
+html[data-hn-mode="light"] .bg-slate-900\/80,
+html[data-hn-mode="light"] .bg-slate-900\/85,
+html[data-hn-mode="light"] .bg-slate-900\/90,
+html[data-hn-mode="light"] .bg-slate-800\/80 {
+  background-color: var(--hn-surface-elev) !important;
+  border-color: var(--hn-border) !important;
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #contenedor-vista-admin .bg-slate-900\/90 button:not(.bg-purple-900) {
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"] #contenedor-vista-admin .bg-slate-900\/90 button.bg-purple-900 {
+  background-color: var(--hn-primary) !important;
+  border-color: var(--hn-primary) !important;
+  color: #ffffff !important;
+}
+
+/* Botones .hn-glass-action en Detalle de Habitación (Modo Claro ejecutivo) */
+html[data-hn-mode="light"] .hn-glass-action {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+}
+html[data-hn-mode="light"] .hn-glass-action:hover {
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12) !important;
+}
+html[data-hn-mode="light"] #modal-detalle-hab .hn-glass-action svg {
+  color: currentColor !important;
+}
+html[data-hn-mode="light"] #btn-det-checkout {
+  background-color: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+html[data-hn-mode="light"] #btn-det-checkout * {
+  color: #ffffff !important;
+}
+
+/* Inputs, Selects y Textareas en Modo Claro */
+html[data-hn-mode="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+html[data-hn-mode="light"] select,
+html[data-hn-mode="light"] textarea {
+  background-color: var(--hn-input-bg) !important;
+  color: var(--hn-ink-strong) !important;
+  border: 1px solid var(--hn-input-border) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+html[data-hn-mode="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus,
+html[data-hn-mode="light"] select:focus,
+html[data-hn-mode="light"] textarea:focus {
+  border-color: var(--hn-primary) !important;
+  box-shadow: 0 0 0 3px var(--hn-primary-soft) !important;
+}
+html[data-hn-mode="light"] input[readonly]:not([type="checkbox"]):not([type="radio"]),
+html[data-hn-mode="light"] textarea[readonly],
+html[data-hn-mode="light"] input:disabled:not([type="checkbox"]):not([type="radio"]),
+html[data-hn-mode="light"] select:disabled {
+  background-color: var(--hn-input-readonly) !important;
+  color: var(--hn-ink-muted) !important;
+  border-color: var(--hn-border) !important;
+}
+html[data-hn-mode="light"] select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+html[data-hn-mode="light"] input::placeholder,
+html[data-hn-mode="light"] textarea::placeholder {
+  color: #94a3b8 !important;
+}
+html[data-hn-mode="light"] #barra-fechas #input-fecha-selector {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--hn-ink-strong) !important;
+}
+
+/* Tarjetas de Habitaciones (Rack) en Modo Claro */
+html[data-hn-mode="light"] .room-card {
+  background: var(--hn-card-libre-bg) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--hn-border) !important;
+  border-radius: var(--hn-radius-card) !important;
+  box-shadow: var(--hn-shadow-card) !important;
+  color: var(--hn-ink-body) !important;
+}
+html[data-hn-mode="light"] .room-card::before {
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(15, 23, 42, 0.04), transparent 70%);
+}
+html[data-hn-mode="light"] .room-card:hover {
+  border-color: var(--hn-primary) !important;
+  box-shadow: var(--hn-shadow-hover) !important;
+  transform: translateY(-2px);
+}
+html[data-hn-mode="light"] .room-libre {
+  background: var(--hn-card-libre-bg) !important;
+  border-left: 4px solid var(--hn-card-libre-bar) !important;
+}
+html[data-hn-mode="light"] .room-ocupada {
+  background: var(--hn-card-ocupada-bg) !important;
+  border-left: 5px solid var(--hn-card-ocupada-bar) !important;
+  border-color: var(--hn-primary-border) !important;
+}
+html[data-hn-mode="light"] .room-reservada {
+  background: var(--hn-card-reservada-bg) !important;
+  border-left: 5px solid var(--hn-card-reservada-bar) !important;
+  border-top: 1.5px dashed #c4b5fd !important;
+  border-right: 1.5px dashed #c4b5fd !important;
+  border-bottom: 1.5px dashed #c4b5fd !important;
+}
+html[data-hn-mode="light"] .room-pendiente {
+  background: var(--hn-card-pendiente-bg) !important;
+  border-left: 5px solid var(--hn-card-pendiente-bar) !important;
+  border-color: #fcd34d !important;
+}
+html[data-hn-mode="light"] .room-sucia {
+  background: var(--hn-card-sucia-bg) !important;
+  border-left: 4px solid var(--hn-card-sucia-bar) !important;
+}
+html[data-hn-mode="light"] .room-pasado {
+  background: var(--hn-card-pasado-bg) !important;
+  border-left: 4px solid #94a3b8 !important;
+  opacity: 0.92;
+}
+html[data-hn-mode="light"] .room-momento-pasado {
+  background: var(--hn-card-momento-bg) !important;
+  border: 1px solid #99f6e4 !important;
+  border-left: 5px solid var(--hn-card-momento-bar) !important;
+  box-shadow: var(--hn-shadow-card) !important;
+}
+html[data-hn-mode="light"] .room-card .bg-slate-800 {
+  background-color: var(--hn-surface-elev) !important;
+  color: var(--hn-ink-muted) !important;
+  border: 1px solid var(--hn-border) !important;
+}
+
+/* Planilla Contable en Modo Claro */
+html[data-hn-mode="light"] .sheet-table-container {
+  background: var(--hn-surface) !important;
+  border: 1px solid var(--hn-border) !important;
+  border-radius: var(--hn-radius-card);
+  box-shadow: var(--hn-shadow-card) !important;
+}
+html[data-hn-mode="light"] .sheet-table th {
+  background: var(--hn-table-head-bg) !important;
+  color: var(--hn-table-head-text) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+html[data-hn-mode="light"] .sheet-table thead tr:nth-child(2) th {
+  background: var(--hn-surface-elev) !important;
+  color: var(--hn-ink-strong) !important;
+  border-color: var(--hn-border) !important;
+}
+html[data-hn-mode="light"] .sheet-table td {
+  color: var(--hn-ink-body) !important;
+  border-color: var(--hn-border) !important;
+}
+html[data-hn-mode="light"] .sheet-table tbody tr:hover {
+  background-color: var(--hn-primary-soft) !important;
+}
+html[data-hn-mode="light"] .sheet-table tr.row-ocupada {
+  background-color: #f8fbff !important;
+}
+html[data-hn-mode="light"] .sheet-table tr.row-reservada {
+  background-color: #faf7ff !important;
+}
+html[data-hn-mode="light"] .sheet-table tr.row-debito {
+  background-color: #fffbeb !important;
+}
+html[data-hn-mode="light"] .sheet-table tr.row-extras-header,
+html[data-hn-mode="light"] .sheet-table tr.row-extras-header:hover {
+  background: var(--hn-accent-soft) !important;
+  color: var(--hn-accent-ink) !important;
+  border-top: 2px solid var(--hn-accent) !important;
+}
+html[data-hn-mode="light"] .sheet-table tr.row-extras-header td {
+  color: var(--hn-accent-ink) !important;
+}
+html[data-hn-mode="light"] .sheet-table tr.row-extra-estancia {
+  background-color: #f8fafc !important;
+}
+html[data-hn-mode="light"] .towel-stepper-input {
+  background: #ffffff !important;
+  color: var(--hn-ink-strong) !important;
+  border: 1px solid var(--hn-border-strong) !important;
+}
+
+/* Bar en Modo Claro */
+html[data-hn-mode="light"] .bar-category-panel {
+  background: var(--hn-surface) !important;
+  backdrop-filter: none;
+  border: 1px solid var(--hn-border) !important;
+  border-radius: var(--hn-radius-card);
+  box-shadow: var(--hn-shadow-card) !important;
+}
+html[data-hn-mode="light"] .bar-prod-btn {
+  background: var(--hn-surface-soft) !important;
+  border: 1px solid var(--hn-border) !important;
+  border-radius: var(--hn-radius-btn);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+html[data-hn-mode="light"] .bar-prod-btn:hover {
+  background: var(--hn-primary-soft) !important;
+  border-color: var(--hn-primary) !important;
+  box-shadow: var(--hn-shadow-hover) !important;
+}
+html[data-hn-mode="light"] .bar-prod-name {
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] .bar-prod-btn.bar-prod-agotado,
+html[data-hn-mode="light"] .bar-prod-btn:disabled {
+  background: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  opacity: 0.48;
+}
+
+/* Pantalla de Login Ejecutiva en Modo Claro */
+html[data-hn-mode="light"] #pantalla-login {
+  background-color: var(--hn-canvas-bg) !important;
+  background-image: var(--hn-login-bg) !important;
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-topbar {
+  background: var(--hn-login-topbar-bg) !important;
+  border: 1px solid var(--hn-border) !important;
+  box-shadow: var(--hn-shadow-card) !important;
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-topbar h2 {
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-topbar p {
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"] #pantalla-login #btn-google-cloud-opcional,
+html[data-hn-mode="light"] #pantalla-login #btn-cerrar-login-modal {
+  background: var(--hn-surface-soft) !important;
+  border-color: var(--hn-border) !important;
+  color: var(--hn-ink-body) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-clock-pill {
+  background: var(--hn-surface-soft) !important;
+  border: 1px solid var(--hn-border) !important;
+  box-shadow: none !important;
+}
+html[data-hn-mode="light"] #pantalla-login #reloj-login {
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login #reloj-login-zona {
+  color: var(--hn-primary) !important;
+}
+html[data-hn-mode="light"] #pantalla-login #fecha-login {
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .text-\[\#f3dfae\]\/90 {
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-card {
+  background: var(--hn-login-card-bg) !important;
+  border-color: var(--hn-border) !important;
+  border-radius: var(--hn-radius-modal) !important;
+  box-shadow: var(--hn-shadow-card) !important;
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-card:hover {
+  border-color: var(--hn-primary) !important;
+  box-shadow: var(--hn-shadow-hover) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-card::after {
+  opacity: 0.14;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-card .text-white {
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-card .hn-login-avatar-disc.text-white {
+  color: #ffffff !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-card .text-slate-300\/80,
+html[data-hn-mode="light"] #pantalla-login .hn-login-card .text-slate-300\/90 {
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-card .border-white\/10 {
+  border-color: var(--hn-border) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-card span[class*="rounded-full"] {
+  background-color: var(--hn-primary-soft) !important;
+  border-color: var(--hn-primary-border) !important;
+  color: var(--hn-primary) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-card .bg-white\/40 {
+  background-color: var(--hn-border-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-pin-card {
+  background: var(--hn-surface) !important;
+  border: 1px solid var(--hn-border) !important;
+  box-shadow: var(--hn-shadow-modal) !important;
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-pin-card .text-white {
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-pin-card .hn-login-avatar-disc {
+  color: #ffffff !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-pin-card .text-slate-300 {
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-pin-card .border-white\/10 {
+  border-color: var(--hn-border) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-pin-card button[onclick="volverSeleccion()"] {
+  background: var(--hn-surface-soft) !important;
+  border-color: var(--hn-border) !important;
+  color: var(--hn-primary) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-pin-key {
+  background: var(--hn-surface-soft) !important;
+  border: 1px solid var(--hn-border) !important;
+  color: var(--hn-ink-strong) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+}
+html[data-hn-mode="light"] #pantalla-login .hn-login-pin-key:hover {
+  background: var(--hn-primary-soft) !important;
+  border-color: var(--hn-primary) !important;
+  color: var(--hn-primary) !important;
+}
+html[data-hn-mode="light"] #pantalla-login button[onclick="pinBorrar()"],
+html[data-hn-mode="light"] #pantalla-login button[onclick="pinLimpiar()"] {
+  background: var(--hn-surface-elev) !important;
+  border-color: var(--hn-border) !important;
+  color: var(--hn-ink-muted) !important;
+}
+html[data-hn-mode="light"] .pin-dot {
+  background: var(--hn-surface-elev) !important;
+  border-color: var(--hn-border-strong) !important;
+}
+html[data-hn-mode="light"] .pin-dot.filled {
+  background: var(--hn-primary) !important;
+  border-color: var(--hn-primary) !important;
+}
+html[data-hn-mode="light"] #pantalla-login #login-operador-actual-banner {
+  background: var(--hn-primary-soft) !important;
+  border-color: var(--hn-primary-border) !important;
+  color: var(--hn-ink-strong) !important;
+}
+html[data-hn-mode="light"] #pantalla-login #login-operador-actual-banner * {
+  color: var(--hn-ink-strong) !important;
+}
+
+/* Botones de filtros activos */
+html[data-hn-mode="light"] button.rounded-lg,
+html[data-hn-mode="light"] button.rounded-md {
+  border-radius: var(--hn-radius-btn);
+}
+
+/* ==========================================================================
+   DISEÑO 1 (/v1) — «ELEGANCIA NEUTRA & PASTEL» (Formalidad Suave — Claro)
+   ========================================================================== */
+html[data-hn-theme="v1"] {
+  --hn-font-sans: "Plus Jakarta Sans", -apple-system, sans-serif;
+  --hn-font-display: "Plus Jakarta Sans", -apple-system, sans-serif;
+  --hn-font-mono: "JetBrains Mono", monospace;
+  --hn-canvas-bg: #f6f7f9;
+  --hn-canvas-grad: linear-gradient(180deg, #f6f7f9 0%, #eff2f6 100%);
+  --hn-surface: #ffffff;
+  --hn-surface-soft: #f8f9fb;
+  --hn-surface-elev: #eef1f6;
+  --hn-border: #e1e6ee;
+  --hn-border-strong: #cbd3e0;
+  --hn-ink-strong: #1e293b;
+  --hn-ink-body: #334155;
+  --hn-ink-muted: #5a6a80;
+  --hn-ink-subtle: #78889e;
+  --hn-primary: #4e6e8e;
+  --hn-primary-hover: #3d5a76;
+  --hn-primary-soft: #edf3f8;
+  --hn-primary-border: #c3d5e6;
+  --hn-accent: #5b7b9a;
+  --hn-accent-ink: #3c5772;
+  --hn-accent-soft: #edf3f8;
+  --hn-header-bg: rgba(255, 255, 255, 0.94);
+  --hn-header-border: #dde3ec;
+  --hn-header-brand-bg: linear-gradient(145deg, #5b7b9a 0%, #3d5a76 100%);
+  --hn-header-brand-text: #ffffff;
+  --hn-header-brand-border: #4e6e8e;
+  --hn-header-title: #2c435a;
+  --hn-modal-head-bg: linear-gradient(135deg, #3c5772 0%, #4e6e8e 100%);
+  --hn-floor-bg: #fcfdff;
+  --hn-floor-border: #dfe6f0;
+  --hn-floor-text: #334e68;
+  --hn-floor-dot: #7da08e;
+  --hn-table-head-bg: #466380;
+  --hn-table-head-text: #f8fafc;
+  --hn-radius-card: 0.75rem;
+  --hn-radius-btn: 0.6rem;
+  --hn-radius-modal: 1rem;
+  --hn-shadow-card: 0 2px 8px rgba(44, 67, 90, 0.05);
+  --hn-shadow-hover: 0 10px 22px rgba(44, 67, 90, 0.09);
+  --hn-card-libre-bg: #ffffff;
+  --hn-card-libre-bar: #7da08e;
+  --hn-card-ocupada-bg: #f2f6fa;
+  --hn-card-ocupada-bar: #5b7b9a;
+  --hn-card-reservada-bg: #f6f4fb;
+  --hn-card-reservada-bar: #8d7eb5;
+  --hn-card-pendiente-bg: #fdf8ee;
+  --hn-card-pendiente-bar: #d8b480;
+  --hn-card-sucia-bg: #fcf6ec;
+  --hn-card-sucia-bar: #cfa163;
+  --hn-card-momento-bg: #f2faf8;
+  --hn-card-momento-bar: #6ca69e;
+  --hn-login-bg: radial-gradient(circle at 18% 15%, #e9f0f7 0%, transparent 48%), radial-gradient(circle at 82% 85%, #edf4ef 0%, transparent 45%), #f6f7f9;
+}
+
+/* ==========================================================================
+   DISEÑO 2 (/v2) — «CORPORATIVO BANCARIO SUIZO» (Claridad Ejecutiva — Claro)
+   ========================================================================== */
+html[data-hn-theme="v2"] {
+  --hn-font-sans: "Inter", -apple-system, sans-serif;
+  --hn-font-display: "Inter", -apple-system, sans-serif;
+  --hn-font-mono: "IBM Plex Mono", monospace;
+  --hn-canvas-bg: #f4f6fa;
+  --hn-canvas-grad: none;
+  --hn-surface: #ffffff;
+  --hn-surface-soft: #f8fafc;
+  --hn-surface-elev: #eef2f7;
+  --hn-border: #d5dde8;
+  --hn-border-strong: #b8c4d6;
+  --hn-ink-strong: #0f172a;
+  --hn-ink-body: #1e293b;
+  --hn-ink-muted: #475569;
+  --hn-ink-subtle: #64748b;
+  --hn-primary: #1d4ed8;
+  --hn-primary-hover: #1e40af;
+  --hn-primary-soft: #eff6ff;
+  --hn-primary-border: #93c5fd;
+  --hn-accent: #1d4ed8;
+  --hn-accent-ink: #0f2544;
+  --hn-accent-soft: #e8f0fe;
+  --hn-header-bg: linear-gradient(90deg, #0b1d36 0%, #0f2544 65%, #16325c 100%);
+  --hn-header-border: #0a182d;
+  --hn-header-brand-bg: linear-gradient(145deg, #2563eb 0%, #1d4ed8 100%);
+  --hn-header-brand-text: #ffffff;
+  --hn-header-brand-border: #60a5fa;
+  --hn-header-title: #ffffff;
+  --hn-modal-head-bg: #0f2544;
+  --hn-floor-bg: #f8fafc;
+  --hn-floor-border: #cbd5e1;
+  --hn-floor-text: #0f2544;
+  --hn-floor-dot: #1d4ed8;
+  --hn-table-head-bg: #0f2544;
+  --hn-table-head-text: #ffffff;
+  --hn-radius-card: 0.4rem;
+  --hn-radius-btn: 0.375rem;
+  --hn-radius-modal: 0.5rem;
+  --hn-shadow-card: 0 1px 2px rgba(15, 37, 68, 0.06);
+  --hn-shadow-hover: 0 6px 16px rgba(15, 37, 68, 0.11);
+  --hn-card-libre-bg: #ffffff;
+  --hn-card-libre-bar: #059669;
+  --hn-card-ocupada-bg: #eff5ff;
+  --hn-card-ocupada-bar: #1d4ed8;
+  --hn-card-reservada-bg: #f5f3ff;
+  --hn-card-reservada-bar: #4f46e5;
+  --hn-card-pendiente-bg: #fffbeb;
+  --hn-card-pendiente-bar: #d97706;
+  --hn-card-sucia-bg: #fef7e6;
+  --hn-card-sucia-bar: #b45309;
+  --hn-card-momento-bg: #ecfeff;
+  --hn-card-momento-bar: #0891b2;
+  --hn-login-bg: linear-gradient(160deg, #0f2544 0%, #0f2544 38%, #f4f6fa 38.2%, #eef2f7 100%);
+}
+html[data-hn-theme="v2"] .hn-floor-banner {
+  border-left: 4px solid #0f2544 !important;
+}
+
+/* ==========================================================================
+   DISEÑO 3 (/v3) — «HOTEL BOUTIQUE CHAMPÁN & PIEDRA» (5 Estrellas — Claro Cálido)
+   ========================================================================== */
+html[data-hn-theme="v3"] {
+  --hn-font-sans: "DM Sans", -apple-system, sans-serif;
+  --hn-font-display: "Playfair Display", Georgia, serif;
+  --hn-font-mono: "JetBrains Mono", monospace;
+  --hn-canvas-bg: #f7f4ef;
+  --hn-canvas-grad: linear-gradient(180deg, #f8f5f0 0%, #f1ece3 100%);
+  --hn-surface: #fffdfa;
+  --hn-surface-soft: #faf7f2;
+  --hn-surface-elev: #f2ece2;
+  --hn-border: #e4dccf;
+  --hn-border-strong: #d3c5b0;
+  --hn-ink-strong: #1f1c18;
+  --hn-ink-body: #38322b;
+  --hn-ink-muted: #665d52;
+  --hn-ink-subtle: #887d6f;
+  --hn-primary: #8c6b2f;
+  --hn-primary-hover: #705422;
+  --hn-primary-soft: #fbf5e8;
+  --hn-primary-border: #dec697;
+  --hn-accent: #b8924a;
+  --hn-accent-ink: #6e5220;
+  --hn-accent-soft: #f8f0df;
+  --hn-header-bg: linear-gradient(90deg, #1b1814 0%, #26211b 60%, #1f1b16 100%);
+  --hn-header-border: rgba(184, 146, 74, 0.45);
+  --hn-header-brand-bg: linear-gradient(145deg, #c9a55d 0%, #8c6b2f 100%);
+  --hn-header-brand-text: #1b1814;
+  --hn-header-brand-border: #e6cfa0;
+  --hn-header-title: #ebd5a7;
+  --hn-modal-head-bg: linear-gradient(135deg, #1f1c18 0%, #302a22 100%);
+  --hn-floor-bg: linear-gradient(90deg, #fffdfa 0%, #f9f3e7 100%);
+  --hn-floor-border: #decba8;
+  --hn-floor-text: #2a241d;
+  --hn-floor-dot: #b8924a;
+  --hn-table-head-bg: #26211b;
+  --hn-table-head-text: #ebd5a7;
+  --hn-radius-card: 0.7rem;
+  --hn-radius-btn: 0.5rem;
+  --hn-radius-modal: 0.9rem;
+  --hn-shadow-card: 0 2px 10px rgba(31, 28, 24, 0.05);
+  --hn-shadow-hover: 0 12px 26px rgba(140, 107, 47, 0.14);
+  --hn-card-libre-bg: #fffdfa;
+  --hn-card-libre-bar: #4e6e58;
+  --hn-card-ocupada-bg: #faf4e8;
+  --hn-card-ocupada-bar: #b8924a;
+  --hn-card-reservada-bg: #f8f2f5;
+  --hn-card-reservada-bar: #8f3b4a;
+  --hn-card-pendiente-bg: #fdf6e6;
+  --hn-card-pendiente-bar: #c28228;
+  --hn-card-sucia-bg: #faf2e4;
+  --hn-card-sucia-bar: #b27029;
+  --hn-card-momento-bg: #f1f6f3;
+  --hn-card-momento-bar: #4e6e58;
+  --hn-login-bg: radial-gradient(circle at 20% 20%, #efe4cf 0%, transparent 45%), radial-gradient(circle at 80% 80%, #e7dfd1 0%, transparent 45%), #f7f4ef;
+}
+html[data-hn-theme="v3"] .hn-floor-banner {
+  border-bottom: 2px solid #c9a55d !important;
+}
+
+/* ==========================================================================
+   DISEÑO 4 (/v4) — «OBSIDIANA & ORO REAL» (Ejecutivo Oscuro Refinado — Dark)
+   ========================================================================== */
+html[data-hn-theme="v4"] {
+  --hn-font-sans: "Inter", "Plus Jakarta Sans", sans-serif;
+  --hn-font-display: "Playfair Display", Georgia, serif;
+  --hn-font-mono: "JetBrains Mono", monospace;
+}
+
+/* ==========================================================================
+   DISEÑO 5 (/v5) — «MINIMALISMO NÓRDICO ESCANDINAVO» (Pureza & Velocidad — Claro)
+   ========================================================================== */
+html[data-hn-theme="v5"] {
+  --hn-font-sans: "Manrope", -apple-system, sans-serif;
+  --hn-font-display: "Manrope", -apple-system, sans-serif;
+  --hn-font-mono: "JetBrains Mono", monospace;
+  --hn-canvas-bg: #f5f5f7;
+  --hn-canvas-grad: none;
+  --hn-surface: #ffffff;
+  --hn-surface-soft: #f8f8fa;
+  --hn-surface-elev: #efeff4;
+  --hn-border: #e5e7eb;
+  --hn-border-strong: #d1d5db;
+  --hn-ink-strong: #111827;
+  --hn-ink-body: #1f2937;
+  --hn-ink-muted: #6b7280;
+  --hn-ink-subtle: #9ca3af;
+  --hn-primary: #4f46e5;
+  --hn-primary-hover: #4338ca;
+  --hn-primary-soft: #eef2ff;
+  --hn-primary-border: #c7d2fe;
+  --hn-accent: #4f46e5;
+  --hn-accent-ink: #3730a3;
+  --hn-accent-soft: #eef2ff;
+  --hn-header-bg: rgba(255, 255, 255, 0.96);
+  --hn-header-border: #e5e7eb;
+  --hn-header-brand-bg: linear-gradient(145deg, #4f46e5 0%, #6366f1 100%);
+  --hn-header-brand-text: #ffffff;
+  --hn-header-brand-border: #4f46e5;
+  --hn-header-title: #111827;
+  --hn-modal-head-bg: #111827;
+  --hn-floor-bg: transparent;
+  --hn-floor-border: transparent;
+  --hn-floor-text: #111827;
+  --hn-floor-dot: #4f46e5;
+  --hn-table-head-bg: #111827;
+  --hn-table-head-text: #f9fafb;
+  --hn-radius-card: 1rem;
+  --hn-radius-btn: 0.75rem;
+  --hn-radius-modal: 1.15rem;
+  --hn-shadow-card: 0 2px 10px rgba(17, 24, 39, 0.045);
+  --hn-shadow-hover: 0 14px 30px rgba(79, 70, 229, 0.11);
+  --hn-card-libre-bg: #ffffff;
+  --hn-card-libre-bar: #10b981;
+  --hn-card-ocupada-bg: #f5f7ff;
+  --hn-card-ocupada-bar: #4f46e5;
+  --hn-card-reservada-bg: #faf5ff;
+  --hn-card-reservada-bar: #9333ea;
+  --hn-card-pendiente-bg: #fffbeb;
+  --hn-card-pendiente-bar: #f59e0b;
+  --hn-card-sucia-bg: #fff8eb;
+  --hn-card-sucia-bar: #f59e0b;
+  --hn-card-momento-bg: #f0fdfa;
+  --hn-card-momento-bar: #14b8a6;
+  --hn-login-bg: radial-gradient(circle at 50% 0%, #e8ecff 0%, transparent 52%), #f5f5f7;
+}
+html[data-hn-theme="v5"] .hn-floor-banner {
+  box-shadow: none !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  border-radius: 0 !important;
+  padding-left: 0.25rem !important;
+}
+html[data-hn-theme="v5"] .room-card {
+  border-color: rgba(17, 24, 39, 0.07) !important;
+}
+
+/* ==========================================================================
+   DISEÑO 6 (/v6) — «ESMERALDA & GRAFITO GERENCIAL» (Tesorería & Control — Claro)
+   ========================================================================== */
+html[data-hn-theme="v6"] {
+  --hn-font-sans: "IBM Plex Sans", -apple-system, sans-serif;
+  --hn-font-display: "IBM Plex Sans", -apple-system, sans-serif;
+  --hn-font-mono: "IBM Plex Mono", monospace;
+  --hn-canvas-bg: #f2f5f4;
+  --hn-canvas-grad: linear-gradient(180deg, #f3f6f5 0%, #ebf0ee 100%);
+  --hn-surface: #ffffff;
+  --hn-surface-soft: #f6f9f8;
+  --hn-surface-elev: #e9f0ed;
+  --hn-border: #d4e0db;
+  --hn-border-strong: #b8ccc4;
+  --hn-ink-strong: #11241e;
+  --hn-ink-body: #1f332c;
+  --hn-ink-muted: #4a6159;
+  --hn-ink-subtle: #698078;
+  --hn-primary: #0d7a5f;
+  --hn-primary-hover: #0a634d;
+  --hn-primary-soft: #e9f7f2;
+  --hn-primary-border: #a7e0cc;
+  --hn-accent: #0d7a5f;
+  --hn-accent-ink: #0a5442;
+  --hn-accent-soft: #e6f5ef;
+  --hn-header-bg: linear-gradient(90deg, #0b241d 0%, #0f2e26 60%, #143d32 100%);
+  --hn-header-border: rgba(16, 185, 129, 0.30);
+  --hn-header-brand-bg: linear-gradient(145deg, #10b981 0%, #047857 100%);
+  --hn-header-brand-text: #ffffff;
+  --hn-header-brand-border: #34d399;
+  --hn-header-title: #ecfdf5;
+  --hn-modal-head-bg: #0f2e26;
+  --hn-floor-bg: #ffffff;
+  --hn-floor-border: #c9ddd5;
+  --hn-floor-text: #0f2e26;
+  --hn-floor-dot: #0d7a5f;
+  --hn-table-head-bg: #0f2e26;
+  --hn-table-head-text: #ecfdf5;
+  --hn-radius-card: 0.55rem;
+  --hn-radius-btn: 0.45rem;
+  --hn-radius-modal: 0.7rem;
+  --hn-shadow-card: 0 1px 4px rgba(15, 46, 38, 0.06);
+  --hn-shadow-hover: 0 8px 20px rgba(13, 122, 95, 0.13);
+  --hn-card-libre-bg: #ffffff;
+  --hn-card-libre-bar: #0d7a5f;
+  --hn-card-ocupada-bg: #edf7f4;
+  --hn-card-ocupada-bar: #047857;
+  --hn-card-reservada-bg: #f3f4ff;
+  --hn-card-reservada-bar: #4f46e5;
+  --hn-card-pendiente-bg: #fffbeb;
+  --hn-card-pendiente-bar: #d97706;
+  --hn-card-sucia-bg: #fef7e6;
+  --hn-card-sucia-bar: #d97706;
+  --hn-card-momento-bg: #ecfeff;
+  --hn-card-momento-bar: #0e7490;
+  --hn-login-bg: radial-gradient(circle at 15% 20%, #d9efe7 0%, transparent 46%), #f2f5f4;
+}
+
+/* ==========================================================================
+   DISEÑO 7 (/v7) — «AZUL NOCHE & TITANIO» (Centro de Control Tecnológico — Dark)
+   ========================================================================== */
+html[data-hn-theme="v7"] {
+  --hn-font-sans: "Inter", -apple-system, sans-serif;
+  --hn-font-display: "Space Grotesk", "Inter", sans-serif;
+  --hn-font-mono: "JetBrains Mono", monospace;
+  --hn-bg-body: #090e1a;
+  --hn-bg-surface: rgba(15, 23, 38, 0.94);
+  --hn-bg-surface-solid: #0f1726;
+  --hn-bg-subtle: #162135;
+  --hn-bg-elevated: #1e2c45;
+  --hn-bg-hover: #273857;
+  --hn-bg-input: #0a101d;
+  --hn-bg-input-focus: #070c17;
+  --hn-bg-input-readonly: #111b2e;
+  --hn-border-primary: rgba(56, 189, 248, 0.30);
+  --hn-border-subtle: rgba(148, 163, 184, 0.22);
+  --hn-border-input: rgba(56, 189, 248, 0.38);
+  --hn-accent-gold: #0ea5e9;
+  --hn-accent-gold-soft: #bae6fd;
+  --hn-accent-blue: #38bdf8;
+}
+html[data-hn-theme="v7"] body {
+  background-color: #090e1a !important;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 88% 85%, rgba(34, 197, 94, 0.08) 0%, transparent 42%),
+    linear-gradient(180deg, #090e1a 0%, #0d1526 100%) !important;
+}
+html[data-hn-theme="v7"] #pantalla-login {
+  background-color: #090e1a !important;
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(14, 165, 233, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.12) 0%, transparent 45%),
+    linear-gradient(160deg, #070b14 0%, #0f172a 100%) !important;
+}
+html[data-hn-theme="v7"] header,
+html[data-hn-theme="v7"] #barra-fechas,
+html[data-hn-theme="v7"] #mount-filter-toolbar > section {
+  background-color: rgba(11, 18, 32, 0.94) !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
+}
+html[data-hn-theme="v7"] .hn-brand-logo {
+  background: linear-gradient(145deg, #0ea5e9 0%, #0369a1 100%) !important;
+  border-color: rgba(125, 211, 252, 0.65) !important;
+  color: #ffffff !important;
+}
+html[data-hn-theme="v7"] .text-\[\#f3dfae\],
+html[data-hn-theme="v7"] .text-\[\#f8e7bc\] {
+  color: #e0f2fe !important;
+}
+html[data-hn-theme="v7"] .bg-\[\#d4b06a\] {
+  background-color: #0ea5e9 !important;
+}
+html[data-hn-theme="v7"] .hn-floor-banner,
+html[data-hn-theme="v7"] .bar-category-panel,
+html[data-hn-theme="v7"] .sheet-table-container,
+html[data-hn-theme="v7"] .hn-login-topbar,
+html[data-hn-theme="v7"] .hn-login-clock-pill,
+html[data-hn-theme="v7"] .hn-login-pin-card {
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+html[data-hn-theme="v7"] .sheet-table th {
+  color: #7dd3fc !important;
+  border-color: rgba(56, 189, 248, 0.22) !important;
+}
+html[data-hn-theme="v7"] .room-card {
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  border-radius: 0.5rem !important;
+}
+html[data-hn-theme="v7"] .room-card:hover {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 10px 26px rgba(14, 165, 233, 0.22) !important;
+}
+html[data-hn-theme="v7"] .fixed .bg-white {
+  border-color: rgba(56, 189, 248, 0.34) !important;
+}
+html[data-hn-theme="v7"] .pin-dot.filled {
+  background: #0ea5e9 !important;
+  border-color: #7dd3fc !important;
+}
+
+/* ==========================================================================
+   DISEÑO 8 (/v8) — «TERRACOTA ANDINA & PIEDRA CLARA» (Identidad Cuenca — Claro)
+   ========================================================================== */
+html[data-hn-theme="v8"] {
+  --hn-font-sans: "Source Sans 3", -apple-system, sans-serif;
+  --hn-font-display: "Outfit", -apple-system, sans-serif;
+  --hn-font-mono: "JetBrains Mono", monospace;
+  --hn-canvas-bg: #f6f2ec;
+  --hn-canvas-grad: linear-gradient(180deg, #f7f3ed 0%, #efe9e0 100%);
+  --hn-surface: #fcfbf9;
+  --hn-surface-soft: #f7f3ec;
+  --hn-surface-elev: #eee7dc;
+  --hn-border: #e1d7c8;
+  --hn-border-strong: #cfc0ab;
+  --hn-ink-strong: #1e293b;
+  --hn-ink-body: #334155;
+  --hn-ink-muted: #5c5347;
+  --hn-ink-subtle: #827667;
+  --hn-primary: #b85d3b;
+  --hn-primary-hover: #99492c;
+  --hn-primary-soft: #fdf2ee;
+  --hn-primary-border: #edc3b3;
+  --hn-accent: #b85d3b;
+  --hn-accent-ink: #8a3f24;
+  --hn-accent-soft: #fceee8;
+  --hn-header-bg: linear-gradient(90deg, #1a2433 0%, #243247 100%);
+  --hn-header-border: rgba(184, 93, 59, 0.55);
+  --hn-header-brand-bg: linear-gradient(145deg, #c96a46 0%, #99492c 100%);
+  --hn-header-brand-text: #ffffff;
+  --hn-header-brand-border: #e69c7e;
+  --hn-header-title: #f8e8dc;
+  --hn-modal-head-bg: linear-gradient(135deg, #1e293b 0%, #2c3b52 100%);
+  --hn-floor-bg: #fcfbf9;
+  --hn-floor-border: #dfd3c2;
+  --hn-floor-text: #1e293b;
+  --hn-floor-dot: #b85d3b;
+  --hn-table-head-bg: #1e293b;
+  --hn-table-head-text: #f8efe6;
+  --hn-radius-card: 0.75rem;
+  --hn-radius-btn: 0.55rem;
+  --hn-radius-modal: 0.9rem;
+  --hn-shadow-card: 0 2px 8px rgba(30, 41, 59, 0.055);
+  --hn-shadow-hover: 0 10px 22px rgba(184, 93, 59, 0.13);
+  --hn-card-libre-bg: #fcfbf9;
+  --hn-card-libre-bar: #3f7d63;
+  --hn-card-ocupada-bg: #fdf5f1;
+  --hn-card-ocupada-bar: #b85d3b;
+  --hn-card-reservada-bg: #f6f4fa;
+  --hn-card-reservada-bar: #6d5a9e;
+  --hn-card-pendiente-bg: #fdf6e7;
+  --hn-card-pendiente-bar: #c6923a;
+  --hn-card-sucia-bg: #fbf2e3;
+  --hn-card-sucia-bar: #b87c2b;
+  --hn-card-momento-bg: #f0f7f4;
+  --hn-card-momento-bar: #3f7d63;
+  --hn-login-bg: radial-gradient(circle at 18% 18%, #f2dfd4 0%, transparent 46%), radial-gradient(circle at 84% 82%, #e0ece6 0%, transparent 45%), #f6f2ec;
+}
+html[data-hn-theme="v8"] header {
+  border-bottom: 2px solid #b85d3b !important;
+}
+
+/* ==========================================================================
+   DISEÑO 9 (/v9) — «MONOCROMO EDITORIAL & ACENTO ZAFIRO» (Ultra Formal — Claro)
+   ========================================================================== */
+html[data-hn-theme="v9"] {
+  --hn-font-sans: "Inter", -apple-system, sans-serif;
+  --hn-font-display: "Sora", "Inter", sans-serif;
+  --hn-font-mono: "JetBrains Mono", monospace;
+  --hn-canvas-bg: #fafafa;
+  --hn-canvas-grad: none;
+  --hn-surface: #ffffff;
+  --hn-surface-soft: #f7f7f8;
+  --hn-surface-elev: #f0f0f2;
+  --hn-border: #e4e4e7;
+  --hn-border-strong: #d4d4d8;
+  --hn-ink-strong: #09090b;
+  --hn-ink-body: #27272a;
+  --hn-ink-muted: #52525b;
+  --hn-ink-subtle: #71717a;
+  --hn-primary: #2563eb;
+  --hn-primary-hover: #1d4ed8;
+  --hn-primary-soft: #eff6ff;
+  --hn-primary-border: #bfdbfe;
+  --hn-accent: #18181b;
+  --hn-accent-ink: #09090b;
+  --hn-accent-soft: #f4f4f5;
+  --hn-header-bg: #18181b;
+  --hn-header-border: #27272a;
+  --hn-header-brand-bg: #ffffff;
+  --hn-header-brand-text: #09090b;
+  --hn-header-brand-border: #ffffff;
+  --hn-header-title: #ffffff;
+  --hn-modal-head-bg: #18181b;
+  --hn-floor-bg: #ffffff;
+  --hn-floor-border: #e4e4e7;
+  --hn-floor-text: #09090b;
+  --hn-floor-dot: #18181b;
+  --hn-table-head-bg: #18181b;
+  --hn-table-head-text: #ffffff;
+  --hn-radius-card: 0.25rem;
+  --hn-radius-btn: 0.25rem;
+  --hn-radius-modal: 0.375rem;
+  --hn-shadow-card: none;
+  --hn-shadow-hover: 0 4px 12px rgba(9, 9, 11, 0.08);
+  --hn-card-libre-bg: #ffffff;
+  --hn-card-libre-bar: #18181b;
+  --hn-card-ocupada-bg: #f8faff;
+  --hn-card-ocupada-bar: #2563eb;
+  --hn-card-reservada-bg: #fafafa;
+  --hn-card-reservada-bar: #7c3aed;
+  --hn-card-pendiente-bg: #fffdf5;
+  --hn-card-pendiente-bar: #d97706;
+  --hn-card-sucia-bg: #fffbf0;
+  --hn-card-sucia-bar: #d97706;
+  --hn-card-momento-bg: #f7fefe;
+  --hn-card-momento-bar: #0d9488;
+  --hn-login-bg: linear-gradient(180deg, #fafafa 0%, #f4f4f5 100%);
+}
+html[data-hn-theme="v9"] .room-card {
+  border-color: #e4e4e7 !important;
+}
+html[data-hn-theme="v9"] .hn-floor-banner {
+  border-left: 3px solid #18181b !important;
+  box-shadow: none !important;
+}
+
+/* ==========================================================================
+   DISEÑO 10 (/v10) — «CRISTAL CLARO & AZUL CIELO EJECUTIVO» (Glass Light)
+   ========================================================================== */
+html[data-hn-theme="v10"] {
+  --hn-font-sans: "Plus Jakarta Sans", -apple-system, sans-serif;
+  --hn-font-display: "Plus Jakarta Sans", -apple-system, sans-serif;
+  --hn-font-mono: "JetBrains Mono", monospace;
+  --hn-canvas-bg: #eef4fa;
+  --hn-canvas-grad:
+    radial-gradient(circle at 12% 14%, rgba(14, 165, 233, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(99, 102, 241, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 52% 90%, rgba(13, 148, 136, 0.11) 0%, transparent 46%),
+    linear-gradient(160deg, #edf4fb 0%, #f8fbff 52%, #eaf3f9 100%);
+  --hn-surface: rgba(255, 255, 255, 0.88);
+  --hn-surface-soft: rgba(244, 249, 254, 0.86);
+  --hn-surface-elev: rgba(232, 242, 251, 0.85);
+  --hn-border: rgba(148, 184, 218, 0.42);
+  --hn-border-strong: rgba(100, 155, 205, 0.55);
+  --hn-ink-strong: #0c2239;
+  --hn-ink-body: #1e3a56;
+  --hn-ink-muted: #476582;
+  --hn-ink-subtle: #6986a3;
+  --hn-primary: #0284c7;
+  --hn-primary-hover: #0369a1;
+  --hn-primary-soft: #e0f2fe;
+  --hn-primary-border: #7dd3fc;
+  --hn-accent: #0284c7;
+  --hn-accent-ink: #075985;
+  --hn-accent-soft: #e0f2fe;
+  --hn-header-bg: rgba(255, 255, 255, 0.80);
+  --hn-header-border: rgba(148, 184, 218, 0.45);
+  --hn-header-brand-bg: linear-gradient(135deg, #0ea5e9 0%, #0284c7 55%, #0d9488 100%);
+  --hn-header-brand-text: #ffffff;
+  --hn-header-brand-border: #38bdf8;
+  --hn-header-title: #0c2239;
+  --hn-modal-head-bg: linear-gradient(135deg, #0c2d4a 0%, #0284c7 100%);
+  --hn-floor-bg: rgba(255, 255, 255, 0.82);
+  --hn-floor-border: rgba(125, 211, 252, 0.55);
+  --hn-floor-text: #0c2239;
+  --hn-floor-dot: #0284c7;
+  --hn-table-head-bg: linear-gradient(90deg, #0c2d4a 0%, #0369a1 100%);
+  --hn-table-head-text: #f0f9ff;
+  --hn-radius-card: 0.9rem;
+  --hn-radius-btn: 0.65rem;
+  --hn-radius-modal: 1.1rem;
+  --hn-shadow-card: 0 4px 16px rgba(2, 132, 199, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --hn-shadow-hover: 0 14px 30px rgba(2, 132, 199, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --hn-card-libre-bg: rgba(255, 255, 255, 0.86);
+  --hn-card-libre-bar: #0d9488;
+  --hn-card-ocupada-bg: rgba(235, 247, 255, 0.90);
+  --hn-card-ocupada-bar: #0284c7;
+  --hn-card-reservada-bg: rgba(242, 241, 255, 0.90);
+  --hn-card-reservada-bar: #6366f1;
+  --hn-card-pendiente-bg: rgba(255, 250, 232, 0.92);
+  --hn-card-pendiente-bar: #f59e0b;
+  --hn-card-sucia-bg: rgba(255, 247, 224, 0.92);
+  --hn-card-sucia-bar: #d97706;
+  --hn-card-momento-bg: rgba(235, 253, 250, 0.92);
+  --hn-card-momento-bar: #0d9488;
+  --hn-login-bg:
+    radial-gradient(circle at 18% 16%, rgba(14, 165, 233, 0.24) 0%, transparent 45%),
+    radial-gradient(circle at 82% 84%, rgba(99, 102, 241, 0.18) 0%, transparent 45%),
+    linear-gradient(155deg, #e5f1fb 0%, #f5f9ff 52%, #e6f4f5 100%);
+  --hn-login-topbar-bg: rgba(255, 255, 255, 0.82);
+  --hn-login-card-bg: rgba(255, 255, 255, 0.86);
+}
+html[data-hn-theme="v10"] .room-card,
+html[data-hn-theme="v10"] .bar-category-panel,
+html[data-hn-theme="v10"] .hn-floor-banner,
+html[data-hn-theme="v10"] .sheet-table-container,
+html[data-hn-theme="v10"] #pantalla-login .hn-login-topbar,
+html[data-hn-theme="v10"] #pantalla-login .hn-login-card {
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+html[data-hn-theme="v10"] .fixed .bg-white {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(16px);
+}

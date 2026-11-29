@@ -3872,9 +3872,44 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => createMockElement();
   console.log('✓ Test 55: Booking limpio, Bar Registrar Pedido, Procedencia privada/anti-regresión, bloqueo habitación sucia, recargo +$5 cambio hab. y detalle limpio verificados.');
 
+  // =========================================================================
+  // Test 56: Catálogo de 10 versiones visuales (/v1 a /v10) con misma lógica,
+  //          rewrites en firebase.json, enrutador theme-router.js y CSS completo
+  // =========================================================================
+  const fbJson56 = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../firebase.json'), 'utf8'));
+  const rewrites56 = fbJson56?.hosting?.rewrites || [];
+  for (let n = 1; n <= 10; n++) {
+    assert(rewrites56.some(r => r.source === `/v${n}` && r.destination === '/index.html'), `firebase.json debe enrutar /v${n} a /index.html`);
+    assert(rewrites56.some(r => r.source === `/v${n}/` && r.destination === '/index.html'), `firebase.json debe enrutar /v${n}/ a /index.html`);
+  }
+
+  const themeRouterCode56 = fs.readFileSync(path.resolve(__dirname, '../src/config/theme-router.js'), 'utf8');
+  const ctxTheme56 = { URLSearchParams, location: { pathname: '/', search: '' }, document: undefined, window: {} };
+  vm.runInNewContext(themeRouterCode56, ctxTheme56);
+  const themesObj56 = vm.runInNewContext(themeRouterCode56 + '\n;({ HOTEL_NORTE_THEMES, resolverTemaDesdeURL, normalizarIdTemaHotelNorte })', { URLSearchParams });
+  assert.strictEqual(Object.keys(themesObj56.HOTEL_NORTE_THEMES).length, 10, 'Deben existir exactamente 10 diseños (v1 a v10)');
+  for (let n = 1; n <= 10; n++) {
+    const id = `v${n}`;
+    const t = themesObj56.HOTEL_NORTE_THEMES[id];
+    assert(t && t.nombre && t.fontsUrl && ['light', 'dark'].includes(t.modo) && ['light', 'dark'].includes(t.headerModo), `Tema ${id} debe tener configuración completa`);
+    assert.strictEqual(themesObj56.resolverTemaDesdeURL(`/v${n}`, ''), id, `/v${n} debe resolver a ${id}`);
+    assert.strictEqual(themesObj56.resolverTemaDesdeURL(`/v${n}/`, ''), id, `/v${n}/ debe resolver a ${id}`);
+    assert.strictEqual(themesObj56.resolverTemaDesdeURL('/', `?tema=${n}`), id, `?tema=${n} debe resolver a ${id}`);
+  }
+  assert.strictEqual(themesObj56.resolverTemaDesdeURL('/', ''), 'v4', 'La raíz / debe mantener v4 por defecto');
+
+  const cssCatalog56 = fs.readFileSync(path.resolve(__dirname, '../assets/css/themes-catalog.css'), 'utf8');
+  for (let n = 1; n <= 10; n++) {
+    assert(cssCatalog56.includes(`html[data-hn-theme="v${n}"]`), `themes-catalog.css debe definir reglas para v${n}`);
+  }
+  assert(cssCatalog56.includes('html[data-hn-mode="light"]'), 'Debe existir base maestra de modo claro de alto contraste');
+  const idxHtml56 = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  assert(idxHtml56.includes('src/config/theme-router.js') && idxHtml56.includes('assets/css/themes-catalog.css'), 'index.html debe cargar theme-router.js y themes-catalog.css');
+  console.log('✓ Test 56: Las 10 versiones visuales (/v1 a /v10), rewrites Firebase, router de temas y hojas de estilo verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (55/55) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (56/56) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });
