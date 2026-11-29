@@ -69,7 +69,7 @@ function crearTarjetaMomentoPasadoRack(hab, est, idx) {
   card.setAttribute('data-momento-piso', String(hab.pisoId || ''));
   card.className = 'room-card room-momento-pasado p-3 cursor-pointer flex flex-col justify-between min-h-[110px]'
     + (matchBusq ? ' ring-2 ring-teal-300' : '')
-    + (tieneDebito ? ' ring-1 ring-amber-400/90' : '');
+    + (tieneDebito ? ' room-bar-alerta' : '');
   card.onclick = () => {
     if (typeof verDetalleEstanciaPasada === 'function') verDetalleEstanciaPasada(hab.id, idx);
   };
@@ -239,7 +239,7 @@ function renderCuadrados() {
         ? verificarDisponibilidadMananaHab(hab.id, fechaSeleccionada)
         : { bloqueada: false };
       const badgeNoDispManana = avisoManana.bloqueada
-        ? `<span class="bg-amber-950/95 text-amber-200 border border-amber-500/85 text-[8.5px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tight shadow-2xs" title="${avisoManana.motivoDetalle}">No disponible mañana</span>`
+        ? `<span class="bg-purple-950/60 text-purple-200/90 border border-purple-300/40 text-[8.5px] font-bold px-1.5 py-0.5 rounded uppercase tracking-tight" title="${avisoManana.motivoDetalle}">No disponible mañana</span>`
         : '';
 
       let stateClass = 'room-libre', badge = '';
@@ -248,17 +248,17 @@ function renderCuadrados() {
         badge = '<span class="bg-blue-700 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Localizado</span>';
       } else if (pendiente12) {
         stateClass = 'room-pendiente';
-        badge = '<span class="bg-amber-950/70 text-amber-200 border border-amber-300/50 text-[9px] font-bold px-1.5 py-0.5 rounded">12:00 PM</span>';
+        badge = '<span class="bg-amber-950/55 text-[#f3e9b5] border border-[#efe3a2]/45 text-[9px] font-bold px-1.5 py-0.5 rounded">12:00 PM</span>';
       } else if (hab.estado === 'reservada') {
         stateClass = 'room-reservada';
         badge = hab.origenBooking
-          ? '<span class="bg-purple-950/75 text-purple-200 border border-purple-300/50 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide">PRE-ASIGNADA BOOKING</span>'
-          : '<span class="bg-purple-950/75 text-purple-200 border border-purple-300/50 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide">RESERVA PENDIENTE</span>';
+          ? '<span class="bg-purple-950/65 text-purple-200 border border-purple-300/45 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide">PRE-ASIGNADA BOOKING</span>'
+          : '<span class="bg-purple-950/65 text-purple-200 border border-purple-300/45 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide">RESERVA PENDIENTE</span>';
       } else if (hab.estado === 'ocupada') {
         stateClass = esPasado ? 'room-pasado' : 'room-ocupada';
         badge = esPasado
           ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded">Cerrado</span>'
-          : '<span class="bg-blue-950/75 text-blue-200 border border-blue-300/50 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA (CHECK-IN)</span>';
+          : '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA (CHECK-IN)</span>';
       } else if (hab.estado === 'sucia') {
         hab.estado = 'libre';
         hab.pendienteLimpieza = true;
@@ -266,8 +266,8 @@ function renderCuadrados() {
         const baseDispS = esPasado
           ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
           : (esFuturo
-              ? '<span class="bg-emerald-950/65 text-emerald-200/90 border border-emerald-400/45 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
-              : '<span class="bg-orange-950/70 text-orange-200 border border-orange-300/50 text-[9px] font-bold px-1.5 py-0.5 rounded" title="Huésped ya se retiró: pendiente limpieza completa">Sucia · Limpieza</span>');
+              ? '<span class="bg-sky-950/60 text-sky-200/90 border border-sky-400/35 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
+              : '<span class="bg-orange-950/60 text-orange-200/90 border border-orange-300/45 text-[9px] font-bold px-1.5 py-0.5 rounded" title="Huésped ya se retiró: pendiente limpieza completa">Sucia · Limpieza</span>');
         badge = badgeNoDispManana ? `<div class="flex items-center gap-1 flex-wrap justify-end">${baseDispS}${badgeNoDispManana}</div>` : baseDispS;
       } else {
         const cantEst = (hab.estanciasPasadas || []).length;
@@ -276,22 +276,25 @@ function renderCuadrados() {
         const baseDispL = esPasado
           ? '<span class="bg-slate-800 text-slate-400 text-[9px] px-1.5 py-0.5 rounded">Sin uso</span>'
           : (pendienteLimp
-              ? '<span class="bg-orange-950/70 text-orange-200 border border-orange-300/50 text-[9px] font-bold px-1.5 py-0.5 rounded" title="Huésped ya hizo Check-out: pendiente limpieza completa (cambio de sábanas)">Sucia · Limpieza</span>'
+              ? '<span class="bg-orange-950/60 text-orange-200/90 border border-orange-300/45 text-[9px] font-bold px-1.5 py-0.5 rounded" title="Huésped ya hizo Check-out: pendiente limpieza completa (cambio de sábanas)">Sucia · Limpieza</span>'
               : (cantEst > 0
-                  ? `<span class="bg-emerald-950/65 text-emerald-200/90 border border-emerald-400/45 text-[9px] font-bold px-1.5 py-0.5 rounded">${cantEst}x hoy · Disponible</span>`
+                  ? `<span class="bg-sky-950/60 text-sky-200/90 border border-sky-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">${cantEst}x hoy · Disponible</span>`
                   : (esFuturo
-                      ? '<span class="bg-emerald-950/65 text-emerald-200/90 border border-emerald-400/45 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
-                      : '<span class="bg-emerald-950/65 text-emerald-200/90 border border-emerald-400/45 text-[9px] font-bold px-1.5 py-0.5 rounded">Disponible</span>')));
+                      ? '<span class="bg-sky-950/60 text-sky-200/90 border border-sky-400/35 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
+                      : '<span class="bg-sky-950/60 text-sky-200/90 border border-sky-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">Disponible</span>')));
         badge = badgeNoDispManana ? `<div class="flex items-center gap-1 flex-wrap justify-end">${baseDispL}${badgeNoDispManana}</div>` : baseDispL;
       }
 
       const tieneSaldoPendiente = Number(hab.debito || 0) > 0.05;
       const esSuciaPendLimpCard = Boolean(!esPasado && !esFuturo && (hab.estado === 'sucia' || (hab.estado === 'libre' && hab.pendienteLimpieza === true)));
-      const bordeManana = esSuciaPendLimpCard && !tieneSaldoPendiente
-        ? ' ring-1 ring-orange-300/45 border-orange-300/45'
-        : (avisoManana.bloqueada && !tieneSaldoPendiente ? ' ring-1 ring-amber-400/50 border-amber-400/50' : '');
+      // Sistema limpio de barra lateral:
+      // - Ocupada con pendiente 12:00 PM o saldo pendiente -> barra lateral amarillo muy claro (.room-bar-alerta) sobre el mismo fondo verde
+      // - Disponible hoy pero ocupada/reservada mañana -> barra lateral lavanda (.room-bar-manana) sobre el mismo fondo azul
+      const modBarraLateral = (tieneSaldoPendiente || pendiente12)
+        ? ' room-bar-alerta'
+        : (avisoManana.bloqueada && !esSuciaPendLimpCard ? ' room-bar-manana' : '');
       const card = document.createElement('div');
-      card.className = 'room-card' + (animarCascada ? ' hn-card-reveal' : '') + ' p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + (tieneSaldoPendiente ? ' ring-1 ring-amber-500/80 border-amber-500/70 shadow-amber-950/30' : bordeManana);
+      card.className = 'room-card' + (animarCascada ? ' hn-card-reveal' : '') + ' p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + modBarraLateral;
       if (animarCascada && card.style && typeof card.style.setProperty === 'function') {
         card.style.setProperty('--hn-delay', `${Math.min(240, (totalRenderizadas - 1) * 10)}ms`);
       }
@@ -366,16 +369,16 @@ function renderCuadrados() {
           : '';
         medio = `
           <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span class="font-bold text-blue-300 truncate">${hab.tipo}</span>
-            <span class="text-[9px] bg-blue-950 text-blue-200 border border-blue-700/80 px-1 py-0.2 rounded font-semibold font-mono">${adCnt > 0 && niCnt > 0 ? adCnt + 'A+' + niCnt + 'N' : (adCnt > 0 ? adCnt + 'A' : niCnt + 'N')}</span>
+            <span class="font-bold text-emerald-200/90 truncate">${hab.tipo}</span>
+            <span class="text-[9px] bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 px-1 py-0.2 rounded font-semibold font-mono">${adCnt > 0 && niCnt > 0 ? adCnt + 'A+' + niCnt + 'N' : (adCnt > 0 ? adCnt + 'A' : niCnt + 'N')}</span>
           </div>
           <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
           <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}${grupoBadgeCard}</div>
-          <div class="text-[10px] text-blue-200 font-medium truncate">${detPers}${tarifaTxt}</div>
-          <div class="text-[10px] text-sky-300 font-mono font-semibold truncate mt-0.5">${vigenciaTxt}${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${ajusteCambioBadge}${reembBadge}</div>
+          <div class="text-[10px] text-emerald-100/80 font-medium truncate">${detPers}${tarifaTxt}</div>
+          <div class="text-[10px] text-slate-200/90 font-mono font-semibold truncate mt-0.5">${vigenciaTxt}${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${ajusteCambioBadge}${reembBadge}</div>
           <div class="flex items-center justify-between gap-1 mt-1">
             <div class="text-[10px] text-slate-300 font-mono truncate">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
-            ${!esPasado ? `<button type="button" onclick="event.stopPropagation(); abrirCambioHabitacionDirecto(${hab.id})" class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-900/90 hover:bg-purple-700 text-purple-100 border border-purple-500/70 transition" title="Cambiar a este huésped a otra habitación disponible">⇄ Cambiar</button>` : ''}
+            ${!esPasado ? `<button type="button" onclick="event.stopPropagation(); abrirCambioHabitacionDirecto(${hab.id})" class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-950/75 hover:bg-purple-900/90 text-purple-200 border border-purple-400/45 transition" title="Cambiar a este huésped a otra habitación disponible">⇄ Cambiar</button>` : ''}
           </div>
         `;
       } else {
@@ -407,7 +410,7 @@ function renderCuadrados() {
           }
         }
         const alertaMananaLinea = avisoManana.bloqueada
-          ? `<div class="text-[9.5px] text-amber-200 bg-amber-950/70 border border-amber-500/60 rounded px-1.5 py-0.5 font-semibold truncate mt-1 flex items-center gap-1" title="${avisoManana.motivoDetalle}"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span><span class="truncate">No disponible mañana${avisoManana.huesped ? ' · ' + avisoManana.huesped : ''}</span></div>`
+          ? `<div class="text-[9.5px] text-purple-200/90 bg-purple-950/50 border border-purple-300/35 rounded px-1.5 py-0.5 font-semibold truncate mt-1 flex items-center gap-1" title="${avisoManana.motivoDetalle}"><span class="w-1.5 h-1.5 rounded-full bg-purple-300 shrink-0"></span><span class="truncate">No disponible mañana${avisoManana.huesped ? ' · ' + avisoManana.huesped : ''}</span></div>`
           : '';
         const pendienteLimpLibre = Boolean(!esPasado && !esFuturo && (hab.estado === 'sucia' || hab.pendienteLimpieza === true));
         const horaSalidaLimp = hab.ultimaSalidaParaLimpieza || (ultEst ? ultEst.horaSalida : '');

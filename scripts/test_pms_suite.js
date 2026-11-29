@@ -3908,15 +3908,17 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   const idxHtml56 = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
   assert(idxHtml56.includes('src/config/theme-router.js') && idxHtml56.includes('assets/css/themes-catalog.css'), 'index.html debe cargar theme-router.js y themes-catalog.css');
 
-  // Paleta pastel en estados de habitación y botones translúcidos en cabecera
+  // Sistema bicolor (Fondo principal + Barra lateral) y botones translúcidos en cabecera
   const compCss56 = fs.readFileSync(path.resolve(__dirname, '../assets/css/components.css'), 'utf8');
-  ['#6eb89a', '#7aa6d8', '#b39ddb', '#d8966e', '#d4b86a', '#76b8c4'].forEach(hex => {
-    assert(compCss56.includes(hex), `components.css debe usar el tono pastel ${hex}`);
+  ['#5b9bd5', '#5f9a82', '#efe3a2', '#a998ce', '#cf8d68', '#6fa6b0', '.room-card.room-bar-alerta', '.room-card.room-bar-manana'].forEach(tok => {
+    assert(compCss56.includes(tok), `components.css debe incluir el token bicolor ${tok}`);
   });
+  const rackJs56 = fs.readFileSync(path.resolve(__dirname, '../src/components/RoomRackView.js'), 'utf8');
+  assert(rackJs56.includes('room-bar-alerta') && rackJs56.includes('room-bar-manana'), 'RoomRackView debe aplicar modificadores de barra lateral room-bar-alerta (12PM/Pago) y room-bar-manana (libre hoy, ocupada mañana)');
   const hdrHtml56 = fs.readFileSync(path.resolve(__dirname, '../views/layout/header.html'), 'utf8');
   assert(!hdrHtml56.includes('bg-emerald-700') && !hdrHtml56.includes('bg-red-800'), 'Guardar Cambios y Reportar Salida no deben usar fondo sólido saturado');
   assert(hdrHtml56.includes('border-emerald-700/70') && hdrHtml56.includes('border-rose-700/70'), 'Guardar Cambios y Reportar Salida deben usar borde suave translúcido estilo Gastos/Registrar Actividad');
-  console.log('✓ Test 56: Las 10 versiones visuales (/v1 a /v10), rewrites Firebase, router de temas, paleta pastel y botones translúcidos verificados.');
+  console.log('✓ Test 56: Las 10 versiones visuales (/v1 a /v10), sistema bicolor (azul libre / verde salvia ocupada / barras alerta y mañana) y botones translúcidos verificados.');
 
   // =========================================================================
   // Test 57: Corrección D2Fac v2.1.235 (tipo:'facturas', estado:'0', nuevo esquema

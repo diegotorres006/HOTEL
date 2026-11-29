@@ -625,31 +625,34 @@ html[data-hn-mode="light"] #btn-dia-siguiente:hover {
 
 /* Badges y alertas originalmente *-950 / *-900 -> pasteles tintados legibles en Modo Claro */
 html[data-hn-mode="light"] .bg-sky-950,
+html[data-hn-mode="light"] .bg-sky-950\/60,
+html[data-hn-mode="light"] .bg-sky-950\/65,
 html[data-hn-mode="light"] .bg-sky-950\/80,
 html[data-hn-mode="light"] .bg-sky-950\/90,
-html[data-hn-mode="light"] .bg-sky-950\/65,
 html[data-hn-mode="light"] .bg-blue-950,
 html[data-hn-mode="light"] .bg-blue-950\/60,
 html[data-hn-mode="light"] .bg-blue-950\/75,
 html[data-hn-mode="light"] .bg-blue-950\/80,
 html[data-hn-mode="light"] .bg-blue-950\/90 {
-  background-color: #e0f2fe !important;
-  border-color: #7dd3fc !important;
-  color: #075985 !important;
+  background-color: #eaf3fc !important;
+  border-color: #9dc2e6 !important;
+  color: #1f4d78 !important;
 }
 html[data-hn-mode="light"] .bg-emerald-950,
 html[data-hn-mode="light"] .bg-emerald-950\/35,
+html[data-hn-mode="light"] .bg-emerald-950\/60,
 html[data-hn-mode="light"] .bg-emerald-950\/65,
 html[data-hn-mode="light"] .bg-emerald-950\/70,
 html[data-hn-mode="light"] .bg-emerald-950\/75,
 html[data-hn-mode="light"] .bg-emerald-950\/80,
 html[data-hn-mode="light"] .bg-emerald-950\/85,
 html[data-hn-mode="light"] .bg-emerald-950\/90 {
-  background-color: #ecfdf5 !important;
-  border-color: #86c9ad !important;
-  color: #166048 !important;
+  background-color: #edf6f2 !important;
+  border-color: #93bfa9 !important;
+  color: #215743 !important;
 }
 html[data-hn-mode="light"] .bg-orange-950,
+html[data-hn-mode="light"] .bg-orange-950\/60,
 html[data-hn-mode="light"] .bg-orange-950\/70,
 html[data-hn-mode="light"] .bg-orange-950\/90 {
   background-color: #fdf3eb !important;
@@ -689,6 +692,8 @@ html[data-hn-mode="light"] .bg-amber-950\/55 * {
   color: #78350f !important;
 }
 html[data-hn-mode="light"] .bg-purple-950,
+html[data-hn-mode="light"] .bg-purple-950\/50,
+html[data-hn-mode="light"] .bg-purple-950\/60,
 html[data-hn-mode="light"] .bg-purple-950\/65,
 html[data-hn-mode="light"] .bg-purple-950\/75,
 html[data-hn-mode="light"] .bg-indigo-950,
@@ -840,13 +845,19 @@ html[data-hn-mode="light"] .room-reservada {
   border-bottom: 1.5px dashed #c4b5fd !important;
 }
 html[data-hn-mode="light"] .room-pendiente {
-  background: var(--hn-card-pendiente-bg) !important;
-  border-left: 5px solid var(--hn-card-pendiente-bar) !important;
-  border-color: #fcd34d !important;
+  background: var(--hn-card-ocupada-bg) !important;
+  border-left: 5px solid #e6d584 !important;
+  border-color: var(--hn-border) !important;
 }
 html[data-hn-mode="light"] .room-sucia {
-  background: var(--hn-card-sucia-bg) !important;
+  background: var(--hn-card-libre-bg) !important;
   border-left: 4px solid var(--hn-card-sucia-bar) !important;
+}
+html[data-hn-mode="light"] .room-card.room-bar-alerta {
+  border-left: 5px solid #e6d584 !important;
+}
+html[data-hn-mode="light"] .room-card.room-bar-manana {
+  border-left: 5px solid #a998ce !important;
 }
 html[data-hn-mode="light"] .room-pasado {
   background: var(--hn-card-pasado-bg) !important;
@@ -1539,18 +1550,18 @@ html[data-hn-theme="v8"] {
   --hn-radius-modal: 0.9rem;
   --hn-shadow-card: 0 2px 8px rgba(30, 41, 59, 0.055);
   --hn-shadow-hover: 0 10px 22px rgba(184, 93, 59, 0.13);
-  --hn-card-libre-bg: #f3faf6;
-  --hn-card-libre-bar: #6eb89a;
-  --hn-card-ocupada-bg: #f1f6fc;
-  --hn-card-ocupada-bar: #7aa6d8;
-  --hn-card-reservada-bg: #f7f4fc;
-  --hn-card-reservada-bar: #a995d6;
-  --hn-card-pendiente-bg: #fdfaf0;
-  --hn-card-pendiente-bar: #d4b86a;
-  --hn-card-sucia-bg: #fcf4ee;
-  --hn-card-sucia-bar: #d8966e;
-  --hn-card-momento-bg: #f2f9fa;
-  --hn-card-momento-bar: #76b8c4;
+  --hn-card-libre-bg: #f3f7fc;
+  --hn-card-libre-bar: #5b9bd5;
+  --hn-card-ocupada-bg: #f1f7f4;
+  --hn-card-ocupada-bar: #5f9a82;
+  --hn-card-reservada-bg: #f6f3fb;
+  --hn-card-reservada-bar: #a998ce;
+  --hn-card-pendiente-bg: #f1f7f4;
+  --hn-card-pendiente-bar: #e6d584;
+  --hn-card-sucia-bg: #f3f7fc;
+  --hn-card-sucia-bar: #cf8d68;
+  --hn-card-momento-bg: #f2f8f9;
+  --hn-card-momento-bar: #6fa6b0;
   --hn-login-bg: radial-gradient(circle at 18% 18%, #f2dfd4 0%, transparent 46%), radial-gradient(circle at 84% 82%, #e0ece6 0%, transparent 45%), #f6f2ec;
 }
 html[data-hn-theme="v8"] header {

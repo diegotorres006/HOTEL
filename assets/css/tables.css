@@ -58,31 +58,30 @@
   cursor: pointer;
 }
 .sheet-table tr.row-libre {
-  background-color: rgba(18, 40, 35, 0.48);
-  border-left: 3.5px solid #6eb89a;
+  background-color: rgba(14, 24, 44, 0.52);
+  border-left: 3.5px solid #5b9bd5;
 }
 .sheet-table tr.row-ocupada {
-  background-color: rgba(24, 44, 74, 0.65);
-  border-left: 3.5px solid #7aa6d8;
+  background-color: rgba(18, 37, 33, 0.62);
+  border-left: 3.5px solid #5f9a82;
 }
 .sheet-table tr.row-reservada {
-  background-color: rgba(42, 30, 62, 0.65);
-  border-left: 3.5px solid #b39ddb;
+  background-color: rgba(33, 26, 52, 0.62);
+  border-left: 3.5px solid #a998ce;
 }
 .sheet-table tr.row-sucia {
-  background-color: rgba(54, 34, 24, 0.65);
-  border-left: 3.5px solid #d8966e;
+  background-color: rgba(15, 25, 43, 0.58);
+  border-left: 3.5px solid #cf8d68;
 }
 .sheet-table tr.row-salida-finalizada {
-  background-color: rgba(20, 46, 54, 0.62) !important;
-  border-left: 3.5px solid #76b8c4;
+  background-color: rgba(17, 36, 42, 0.60) !important;
+  border-left: 3.5px solid #6fa6b0;
 }
 .sheet-table tr.row-debito {
-  background-color: rgba(50, 42, 24, 0.68);
-  border-left: 3.5px solid #d4b86a;
+  border-left: 3.5px solid #efe3a2 !important;
 }
 .sheet-table tr.row-debito:hover {
-  background-color: rgba(58, 42, 22, 0.88) !important;
+  background-color: rgba(25, 48, 43, 0.88) !important;
 }
 .sheet-table tr.row-extras-header,
 .sheet-table tr.row-extras-header:hover {
