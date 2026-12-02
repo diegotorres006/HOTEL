@@ -27,27 +27,54 @@
 
     <!-- Contenido: Bandeja de Reservas y Asignación de Habitación Directa -->
     <div class="p-5 flex-1 overflow-y-auto space-y-3.5">
-      <!-- Filtros de Pestañas y Búsqueda -->
-      <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button onclick="filtrarBandejaBooking('confirmadas')" id="tab-bk-confirmadas" class="px-3 py-1.5 rounded-md bg-blue-900 text-white font-semibold text-xs transition shadow-2xs">
-            Confirmadas Vigentes (<span id="count-bk-vigentes">0</span>)
-          </button>
-          <button onclick="filtrarBandejaBooking('canceladas')" id="tab-bk-canceladas" class="px-3 py-1.5 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition">
-            Canceladas (<span id="count-bk-canceladas">0</span>)
-          </button>
-          <button onclick="filtrarBandejaBooking('pasadas')" id="tab-bk-pasadas" class="px-3 py-1.5 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition">
-            Histórico / Pasadas (<span id="count-bk-pasadas">0</span>)
-          </button>
-          <button onclick="filtrarBandejaBooking('todas')" id="tab-bk-todas" class="px-3 py-1.5 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition">
-            Todas (<span id="count-bk-todas">0</span>)
-          </button>
+      <!-- Filtros de Pestañas, Fecha (Hoy / Mañana / Calendario) y Búsqueda -->
+      <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="filtrarBandejaBooking('confirmadas')" id="tab-bk-confirmadas" class="px-3 py-1.5 rounded-md bg-blue-900 text-white font-semibold text-xs transition shadow-2xs cursor-pointer">
+              Confirmadas Vigentes (<span id="count-bk-vigentes">0</span>)
+            </button>
+            <button onclick="filtrarBandejaBooking('canceladas')" id="tab-bk-canceladas" class="px-3 py-1.5 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">
+              Canceladas (<span id="count-bk-canceladas">0</span>)
+            </button>
+            <button onclick="filtrarBandejaBooking('pasadas')" id="tab-bk-pasadas" class="px-3 py-1.5 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">
+              Histórico / Pasadas (<span id="count-bk-pasadas">0</span>)
+            </button>
+            <button onclick="filtrarBandejaBooking('todas')" id="tab-bk-todas" class="px-3 py-1.5 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">
+              Todas (<span id="count-bk-todas">0</span>)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-1 min-w-[200px] max-w-xs">
+            <input type="text" id="busqueda-booking-input" oninput="buscarReservaBookingEnBandeja(this.value)"
+              placeholder="Buscar por huésped o # de reserva..."
+              class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-700">
+          </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-1 min-w-[200px] max-w-xs">
-          <input type="text" id="busqueda-booking-input" oninput="buscarReservaBookingEnBandeja(this.value)"
-            placeholder="Buscar por huésped o # de reserva..."
-            class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-700">
+        <!-- Barra de Filtro de Fechas: Hoy (por defecto), Mañana, Calendario y Todos los días -->
+        <div id="booking-filtro-fechas-bar" class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Fecha:</span>
+            <button type="button" id="btn-bk-fecha-hoy" onclick="filtrarFechaBooking('hoy')"
+              class="px-3 py-1 rounded-md bg-sky-800 text-white border border-sky-500/70 font-semibold text-[11px] transition cursor-pointer">
+              Hoy (<span id="count-bk-fecha-hoy">0</span>)
+            </button>
+            <button type="button" id="btn-bk-fecha-manana" onclick="filtrarFechaBooking('manana')"
+              class="px-3 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-[11px] transition cursor-pointer">
+              Mañana (<span id="count-bk-fecha-manana">0</span>)
+            </button>
+            <label id="wrap-bk-fecha-calendario" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white border border-slate-300 text-[11px] text-slate-600 transition cursor-pointer" title="Elegir cualquier día del calendario">
+              <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <input type="date" id="booking-filtro-fecha-calendario" onchange="filtrarFechaBookingCalendario(this.value)"
+                class="bg-transparent border-0 text-[11px] font-mono font-semibold text-slate-900 focus:outline-none py-0.5 cursor-pointer">
+            </label>
+            <button type="button" id="btn-bk-fecha-todas" onclick="filtrarFechaBooking('todas')"
+              class="px-3 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-[11px] transition cursor-pointer">
+              Todos los días (<span id="count-bk-fecha-todas">0</span>)
+            </button>
+          </div>
+          <span id="booking-fecha-activa-label" class="text-[10.5px] font-mono text-slate-400"></span>
         </div>
       </div>
 

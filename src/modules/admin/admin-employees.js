@@ -311,16 +311,8 @@ function renderAdminEmpleados() {
           </div>
         </div>
       </td>
-      <td class="py-2.5 px-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          ${renderDesgloseHorarioEmpleadoHTML(e)}
-          <button onclick="abrirModalHorarioEmpleado(${e.id})" class="px-2.5 py-1 rounded bg-purple-900/90 hover:bg-purple-800 text-purple-100 border border-purple-600 text-[11px] font-semibold transition shrink-0" title="Configurar días y horas de trabajo (Lunes a Domingo 24h)">
-            Calendario (24h)
-          </button>
-        </div>
-      </td>
       <td class="py-2.5 px-3 font-mono text-center">
-        <button onclick="cambiarTarifaHoraEmpleadoAdmin(${e.id})" class="px-2 py-0.5 rounded bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/80 text-[11px] font-bold transition" title="Configurar pago por hora USD">
+        <button onclick="cambiarTarifaHoraEmpleadoAdmin(${e.id})" class="px-2 py-0.5 rounded bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/80 text-[11px] font-bold transition cursor-pointer" title="Configurar pago por hora USD">
           $${Number(e.tarifaHora || 0).toFixed(2)}/h
         </button>
       </td>
@@ -328,14 +320,17 @@ function renderAdminEmpleados() {
         <span class="bg-slate-900 px-2 py-0.5 rounded border border-slate-700 text-[11px]">${e.pin}</span>
       </td>
       <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
-        <button onclick="cambiarPinEmpleadoAdmin(${e.id})" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition" title="Cambiar clave PIN">
+        <button onclick="abrirModalEditarEmpleado(${e.id})" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition cursor-pointer" title="Editar datos del colaborador">
+          Editar
+        </button>
+        <button onclick="cambiarPinEmpleadoAdmin(${e.id})" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition cursor-pointer" title="Cambiar clave PIN">
           PIN
         </button>
-        <button onclick="verResumenEmpleadoDirecto(${e.id})" class="px-2 py-1 rounded bg-purple-950 hover:bg-purple-900 text-purple-200 border border-purple-800 text-[11px] font-semibold transition" title="Ver desempeño y auditoría">
+        <button onclick="verResumenEmpleadoDirecto(${e.id})" class="px-2 py-1 rounded bg-purple-950 hover:bg-purple-900 text-purple-200 border border-purple-800 text-[11px] font-semibold transition cursor-pointer" title="Ver asistencia real y desempeño">
           Ver Resumen
         </button>
         ${esAdmin ? '' : `
-          <button onclick="eliminarEmpleadoAdmin(${e.id})" class="px-2 py-1 rounded bg-red-950 hover:bg-red-900 text-red-300 border border-red-800 text-[11px] font-semibold transition" title="Eliminar de nómina">
+          <button onclick="eliminarEmpleadoAdmin(${e.id})" class="px-2 py-1 rounded bg-red-950 hover:bg-red-900 text-red-300 border border-red-800 text-[11px] font-semibold transition cursor-pointer" title="Eliminar de nómina">
             Eliminar
           </button>
         `}
@@ -450,10 +445,9 @@ function abrirModalNuevoEmpleado() {
   const modal = document.getElementById('modal-admin-empleado-form');
   if (!modal) return;
   _empIdEditandoHorario = null;
-  _horarioDraftModal = crearHorarioSemanalVacio();
 
   const titulo = document.getElementById('ae-modal-titulo');
-  if (titulo) titulo.innerText = 'Agregar Colaborador y Horario por Horas';
+  if (titulo) titulo.innerText = 'Agregar Colaborador';
   const btn = document.getElementById('ae-btn-guardar');
   if (btn) btn.innerText = 'Guardar en Nómina';
 
@@ -466,24 +460,20 @@ function abrirModalNuevoEmpleado() {
   if (inpPin) inpPin.value = '';
   if (inpTar) inpTar.value = '0.00';
 
-  renderCalendarioSemanalEmpleado();
   modal.classList.remove('hidden');
 }
 
-function abrirModalHorarioEmpleado(empId) {
+function abrirModalEditarEmpleado(empId) {
   const e = empleados.find(x => x.id === empId);
   const modal = document.getElementById('modal-admin-empleado-form');
   if (!e || !modal) return;
 
   _empIdEditandoHorario = e.id;
-  _horarioDraftModal = e.horarioSemanal
-    ? normalizarHorarioSemanal(e.horarioSemanal)
-    : crearHorarioSemanalVacio();
 
   const titulo = document.getElementById('ae-modal-titulo');
-  if (titulo) titulo.innerText = `Editar Horario por Horas — ${e.nombre}`;
+  if (titulo) titulo.innerText = `Editar Colaborador — ${e.nombre}`;
   const btn = document.getElementById('ae-btn-guardar');
-  if (btn) btn.innerText = 'Guardar Cambios de Horario';
+  if (btn) btn.innerText = 'Guardar Cambios';
 
   const inpNom = document.getElementById('ae-nombre');
   const inpCar = document.getElementById('ae-cargo');
@@ -494,8 +484,11 @@ function abrirModalHorarioEmpleado(empId) {
   if (inpPin) inpPin.value = e.pin || '';
   if (inpTar) inpTar.value = Number(e.tarifaHora || 0).toFixed(2);
 
-  renderCalendarioSemanalEmpleado();
   modal.classList.remove('hidden');
+}
+
+function abrirModalHorarioEmpleado(empId) {
+  return abrirModalEditarEmpleado(empId);
 }
 
 function cerrarModalEmpleadoForm() {
@@ -510,8 +503,6 @@ function guardarNuevoEmpleado() {
   const pin = (document.getElementById('ae-pin')?.value || '').trim();
   const tarifaVal = parseFloat(document.getElementById('ae-tarifa-hora')?.value || '0');
   const tarifaHora = (!Number.isNaN(tarifaVal) && tarifaVal >= 0) ? Math.round(tarifaVal * 100) / 100 : 0;
-  const horarioNormalizado = normalizarHorarioSemanal(_horarioDraftModal || crearHorarioSemanalVacio());
-  const totalHoras = contarHorasHorarioSemanal(horarioNormalizado);
 
   if (!nombre) {
     UIModal.aviso({ titulo: 'Dato Requerido', mensaje: 'Ingrese el nombre completo del colaborador.', tipo: 'alerta' });
@@ -525,16 +516,6 @@ function guardarNuevoEmpleado() {
     UIModal.aviso({ titulo: 'PIN en Uso', mensaje: 'Ese PIN ya está asignado a otro colaborador. Elija uno diferente.', tipo: 'alerta' });
     return;
   }
-  if (totalHoras === 0) {
-    UIModal.aviso({
-      titulo: 'Horas de Horario Requeridas',
-      mensaje: 'Haga clic en el calendario semanal (Lunes a Domingo · 24h) para seleccionar las horas en que trabajará el colaborador.',
-      tipo: 'alerta'
-    });
-    return;
-  }
-
-  const resumenTurno = formatearResumenHorarioSemanal(horarioNormalizado);
 
   if (_empIdEditandoHorario !== null) {
     const empEdit = empleados.find(x => x.id === _empIdEditandoHorario);
@@ -543,22 +524,15 @@ function guardarNuevoEmpleado() {
       empEdit.cargo = cargo;
       empEdit.pin = pin;
       empEdit.tarifaHora = tarifaHora;
-      empEdit.horarioSemanal = horarioNormalizado;
-      empEdit.turno = resumenTurno;
 
       if (typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && sesionActiva.empleado.id === empEdit.id) {
         sesionActiva.empleado.nombre = nombre;
         sesionActiva.empleado.cargo = cargo;
         sesionActiva.empleado.pin = pin;
         sesionActiva.empleado.tarifaHora = tarifaHora;
-        sesionActiva.empleado.horarioSemanal = horarioNormalizado;
-        sesionActiva.empleado.turno = resumenTurno;
-        sesionActiva.turno = resumenTurno;
         guardarStorage('sesion_activa', sesionActiva);
         const hdrE = document.getElementById('hdr-empleado');
-        const hdrT = document.getElementById('hdr-turno');
         if (hdrE) hdrE.innerText = nombre;
-        if (hdrT) hdrT.innerText = resumenTurno;
         if (typeof actualizarHeaderOperadorUI === 'function') actualizarHeaderOperadorUI();
       }
 
@@ -568,8 +542,8 @@ function guardarNuevoEmpleado() {
       if (typeof renderListaEmpleados === 'function') renderListaEmpleados();
 
       UIModal.aviso({
-        titulo: 'Horario Guardado',
-        mensaje: `El horario de ${nombre} se guardó por horas (${resumenTurno}).`,
+        titulo: 'Colaborador Actualizado',
+        mensaje: `Se guardaron los cambios de ${nombre}.`,
         tipo: 'exito'
       });
       return;
@@ -583,8 +557,7 @@ function guardarNuevoEmpleado() {
     id: Date.now(),
     nombre,
     cargo,
-    turno: resumenTurno,
-    horarioSemanal: horarioNormalizado,
+    turno: 'Asistencia real',
     pin,
     tarifaHora,
     asistenciaDiaria: {},
@@ -599,7 +572,7 @@ function guardarNuevoEmpleado() {
 
   UIModal.aviso({
     titulo: 'Empleado Agregado',
-    mensaje: `${nombre} fue incorporado a la nómina con horario "${resumenTurno}".`,
+    mensaje: `${nombre} fue incorporado a la nómina.`,
     tipo: 'exito'
   });
 }

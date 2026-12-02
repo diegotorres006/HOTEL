@@ -4,6 +4,96 @@
    ========================================================================== */
 
 let busquedaBandejaBookingTexto = '';
+let filtroFechaBookingModo = 'hoy'; // 'hoy' | 'manana' | 'fecha' | 'todas'
+let filtroFechaBookingValor = '';
+
+function obtenerFechaMananaBooking() {
+  if (typeof sumarDiasISO === 'function') return sumarDiasISO(FECHA_HOY, 1);
+  const d = new Date(FECHA_HOY + 'T00:00:00');
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function obtenerFechaObjetivoFiltroBooking(modo = filtroFechaBookingModo, valor = filtroFechaBookingValor) {
+  if (modo === 'hoy') return FECHA_HOY;
+  if (modo === 'manana') return obtenerFechaMananaBooking();
+  if (modo === 'fecha') return valor || FECHA_HOY;
+  return '';
+}
+
+function coincideFiltroFechaBooking(r, modo = filtroFechaBookingModo, valor = filtroFechaBookingValor) {
+  if (!r) return false;
+  if (modo === 'todas') return true;
+  const fechaObj = obtenerFechaObjetivoFiltroBooking(modo, valor);
+  if (!fechaObj) return true;
+  const fIng = String(r.fechaIngreso || '').slice(0, 10);
+  if (fIng === fechaObj) return true;
+  // Si es hoy y es una reserva activa de varias noches que aún abarca hoy, incluirla también
+  if (modo === 'hoy' && r.estadoBooking !== 'Cancelada') {
+    const fSal = typeof calcularFechaSalidaReserva === 'function' ? calcularFechaSalidaReserva(r) : String(r.fechaSalida || '').slice(0, 10);
+    if (fIng && fSal && fIng < fechaObj && fSal > fechaObj) return true;
+  }
+  return false;
+}
+
+function actualizarEstiloBotonesFechaBooking() {
+  const activoCls = 'px-3 py-1 rounded-md bg-sky-800 text-white border border-sky-500/70 font-semibold text-[11px] transition cursor-pointer';
+  const inactivoCls = 'px-3 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-[11px] transition cursor-pointer';
+
+  const btnHoy = document.getElementById('btn-bk-fecha-hoy');
+  const btnManana = document.getElementById('btn-bk-fecha-manana');
+  const btnTodas = document.getElementById('btn-bk-fecha-todas');
+  const wrapCal = document.getElementById('wrap-bk-fecha-calendario');
+  const inputCal = document.getElementById('booking-filtro-fecha-calendario');
+  const lblActiva = document.getElementById('booking-fecha-activa-label');
+
+  if (btnHoy) btnHoy.className = filtroFechaBookingModo === 'hoy' ? activoCls : inactivoCls;
+  if (btnManana) btnManana.className = filtroFechaBookingModo === 'manana' ? activoCls : inactivoCls;
+  if (btnTodas) btnTodas.className = filtroFechaBookingModo === 'todas' ? activoCls : inactivoCls;
+  if (wrapCal) {
+    wrapCal.className = filtroFechaBookingModo === 'fecha'
+      ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-900/80 border border-sky-400 text-[11px] text-white transition cursor-pointer'
+      : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white border border-slate-300 text-[11px] text-slate-600 transition cursor-pointer';
+  }
+  if (inputCal) {
+    const fObj = obtenerFechaObjetivoFiltroBooking();
+    inputCal.value = fObj || '';
+  }
+  if (lblActiva) {
+    if (filtroFechaBookingModo === 'hoy') lblActiva.innerText = `Mostrando: Hoy (${FECHA_HOY})`;
+    else if (filtroFechaBookingModo === 'manana') lblActiva.innerText = `Mostrando: Mañana (${obtenerFechaMananaBooking()})`;
+    else if (filtroFechaBookingModo === 'fecha') lblActiva.innerText = `Mostrando: ${filtroFechaBookingValor}`;
+    else lblActiva.innerText = 'Mostrando: Todos los días';
+  }
+}
+
+function filtrarFechaBooking(modo) {
+  if (modo === 'hoy' || modo === 'manana' || modo === 'todas') {
+    filtroFechaBookingModo = modo;
+    filtroFechaBookingValor = modo === 'todas' ? '' : obtenerFechaObjetivoFiltroBooking(modo);
+  }
+  actualizarEstiloBotonesFechaBooking();
+  renderReservasBooking();
+}
+
+function filtrarFechaBookingCalendario(fechaStr) {
+  const limpia = String(fechaStr || '').trim().slice(0, 10);
+  if (!limpia) {
+    filtroFechaBookingModo = 'todas';
+    filtroFechaBookingValor = '';
+  } else if (limpia === FECHA_HOY) {
+    filtroFechaBookingModo = 'hoy';
+    filtroFechaBookingValor = FECHA_HOY;
+  } else if (limpia === obtenerFechaMananaBooking()) {
+    filtroFechaBookingModo = 'manana';
+    filtroFechaBookingValor = limpia;
+  } else {
+    filtroFechaBookingModo = 'fecha';
+    filtroFechaBookingValor = limpia;
+  }
+  actualizarEstiloBotonesFechaBooking();
+  renderReservasBooking();
+}
 
 function buscarReservaBookingEnBandeja(texto) {
   busquedaBandejaBookingTexto = (texto || '').toLowerCase().trim();
@@ -33,7 +123,10 @@ function poblarSelectHabitacionesBookingModal() {
 }
 
 function abrirModalBooking() {
+  filtroFechaBookingModo = 'hoy';
+  filtroFechaBookingValor = FECHA_HOY;
   poblarSelectHabitacionesBookingModal();
+  actualizarEstiloBotonesFechaBooking();
   renderReservasBooking();
   document.getElementById('modal-booking').classList.remove('hidden');
   forzarSincronizacionPuenteBooking(false);
@@ -49,11 +142,17 @@ function filtrarBandejaBooking(tabId) {
     const btn = document.getElementById('tab-bk-' + id);
     if (!btn) return;
     if (id === tabId) {
-      btn.className = 'px-3 py-1.5 rounded-md bg-blue-900 text-white font-semibold text-xs transition shadow-2xs';
+      btn.className = 'px-3 py-1.5 rounded-md bg-blue-900 text-white font-semibold text-xs transition shadow-2xs cursor-pointer';
     } else {
-      btn.className = 'px-3 py-1.5 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition';
+      btn.className = 'px-3 py-1.5 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer';
     }
   });
+  // En Canceladas o Pasadas mostrar todos los días automáticamente para no ocultar resultados históricos
+  if ((tabId === 'canceladas' || tabId === 'pasadas') && (filtroFechaBookingModo === 'hoy' || filtroFechaBookingModo === 'manana')) {
+    filtroFechaBookingModo = 'todas';
+    filtroFechaBookingValor = '';
+  }
+  actualizarEstiloBotonesFechaBooking();
   renderReservasBooking();
 }
 
@@ -257,8 +356,19 @@ function renderReservasBooking() {
   else if (filtroBandejaBooking === 'pasadas') listaBase = pasadasList;
   else if (filtroBandejaBooking === 'todas') listaBase = todasList;
 
+  const countFechaHoy = listaBase.filter(r => coincideFiltroFechaBooking(r, 'hoy')).length;
+  const countFechaManana = listaBase.filter(r => coincideFiltroFechaBooking(r, 'manana')).length;
+  const elFechaHoy = document.getElementById('count-bk-fecha-hoy');
+  const elFechaManana = document.getElementById('count-bk-fecha-manana');
+  const elFechaTodas = document.getElementById('count-bk-fecha-todas');
+  if (elFechaHoy) elFechaHoy.innerText = countFechaHoy;
+  if (elFechaManana) elFechaManana.innerText = countFechaManana;
+  if (elFechaTodas) elFechaTodas.innerText = listaBase.length;
+  actualizarEstiloBotonesFechaBooking();
+
   let listaMostrar = listaBase;
   if (busquedaBandejaBookingTexto) {
+    // Al escribir en el buscador, buscar en todos los días para no perder coincidencias
     listaMostrar = listaBase.filter(r => {
       const nom = (r.huesped || '').toLowerCase();
       const cod = String(r.codigoBooking || '').toLowerCase();
@@ -269,20 +379,35 @@ function renderReservasBooking() {
              hab === busquedaBandejaBookingTexto ||
              tipo.includes(busquedaBandejaBookingTexto);
     });
+  } else if (filtroFechaBookingModo !== 'todas') {
+    listaMostrar = listaBase.filter(r => coincideFiltroFechaBooking(r, filtroFechaBookingModo, filtroFechaBookingValor));
   }
 
   if (listaMostrar.length === 0) {
     let msgVacio = 'No hay reservas vigentes por recibir.';
+    let accionesRapidasHtml = '';
     if (busquedaBandejaBookingTexto) {
       msgVacio = `No se encontraron reservas con "${busquedaBandejaBookingTexto}".`;
+    } else if (filtroFechaBookingModo !== 'todas' && listaBase.length > 0) {
+      const fObjTxt = obtenerFechaObjetivoFiltroBooking();
+      const etiquetaDia = filtroFechaBookingModo === 'hoy'
+        ? `hoy (${fObjTxt})`
+        : (filtroFechaBookingModo === 'manana' ? `mañana (${fObjTxt})` : `el ${fObjTxt}`);
+      msgVacio = `No hay reservas para ${etiquetaDia}. Hay ${listaBase.length} reserva(s) en otros días.`;
+      accionesRapidasHtml = `
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+          ${filtroFechaBookingModo !== 'manana' && countFechaManana > 0 ? `<button type="button" onclick="filtrarFechaBooking('manana')" class="px-3 py-1 rounded-md bg-sky-800 hover:bg-sky-700 text-white font-semibold text-[11px] transition cursor-pointer">Ver Mañana (${countFechaManana})</button>` : ''}
+          <button type="button" onclick="filtrarFechaBooking('todas')" class="px-3 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 font-semibold text-[11px] transition cursor-pointer">Ver todos los días (${listaBase.length})</button>
+        </div>`;
     } else if (filtroBandejaBooking === 'canceladas') {
       msgVacio = 'No hay reservas canceladas.';
     } else if (filtroBandejaBooking === 'pasadas') {
       msgVacio = 'No hay reservas en el histórico de fechas pasadas.';
     }
     cont.innerHTML = `
-      <div class="text-center py-10 bg-slate-50 rounded-lg border border-slate-200">
+      <div class="text-center py-8 px-4 bg-slate-50 rounded-xl border border-slate-200">
         <p class="text-slate-600 font-medium text-xs">${msgVacio}</p>
+        ${accionesRapidasHtml}
       </div>`;
     return;
   }

@@ -20,20 +20,24 @@
 
   // 1. Anunciar presencia de la extensión y entregar reservas en caché al instante
   anunciarExtensionLista();
-  chrome.runtime.sendMessage({ type: 'PMS_SOLICITA_RESERVAS' }, (resp) => {
-    if (chrome.runtime.lastError) return;
-    if (resp && resp.ok && Array.isArray(resp.reservas) && resp.reservas.length > 0) {
-      window.postMessage(
-        {
-          type: 'HOTEL_NORTE_BOOKING_SYNC',
-          reservas: resp.reservas,
-          status: resp.status || null,
-          esRespuestaSync: false
-        },
-        '*'
-      );
+  try {
+    if (chrome.runtime && chrome.runtime.id) {
+      chrome.runtime.sendMessage({ type: 'PMS_SOLICITA_RESERVAS' }, (resp) => {
+        try { if (chrome.runtime.lastError) return; } catch (_) { return; }
+        if (resp && resp.ok && Array.isArray(resp.reservas) && resp.reservas.length > 0) {
+          window.postMessage(
+            {
+              type: 'HOTEL_NORTE_BOOKING_SYNC',
+              reservas: resp.reservas,
+              status: resp.status || null,
+              esRespuestaSync: false
+            },
+            '*'
+          );
+        }
+      });
     }
-  });
+  } catch (_) {}
 
   // 2. Responder a pings y solicitudes manuales desde "Sincronizar ahora" en el PMS
   window.addEventListener('message', (event) => {

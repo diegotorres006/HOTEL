@@ -51,10 +51,35 @@
     return '';
   }
 
+  let observer = null;
+
+  function enviarMensajeRuntimeSeguro(payload, callback) {
+    try {
+      if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.id || !chrome.runtime.sendMessage) {
+        if (observer) { try { observer.disconnect(); } catch (_) {} }
+        return false;
+      }
+      if (typeof callback === 'function') {
+        chrome.runtime.sendMessage(payload, (resp) => {
+          try { void chrome.runtime.lastError; } catch (_) {}
+          callback(resp);
+        });
+      } else {
+        const res = chrome.runtime.sendMessage(payload);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+      return true;
+    } catch (e) {
+      // Extensión recargada mientras esta pestaña seguía abierta: desconectar limpiamente sin error
+      if (observer) { try { observer.disconnect(); } catch (_) {} }
+      return false;
+    }
+  }
+
   function guardarSesEnExtension() {
     const ses = detectarSesTokenEnPagina();
-    if (ses && typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
-      chrome.runtime.sendMessage({ type: 'GUARDAR_SES_BOOKING', ses }).catch(() => {});
+    if (ses) {
+      enviarMensajeRuntimeSeguro({ type: 'GUARDAR_SES_BOOKING', ses });
     }
     return ses;
   }
@@ -298,19 +323,17 @@
       return { enviadas: false, count: 0, reservas: [] };
     }
 
-    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
-      chrome.runtime.sendMessage(
-        {
-          type: 'BOOKING_RESERVAS_DETECTADAS',
-          hotelId: HOTEL_NORTE_ID,
-          urlExtranet: window.location.href,
-          reservas,
-          finalizadoVacio: reservas.length === 0 && forzarEnvioVacio,
-          ...metaExtra
-        },
-        () => {}
-      );
-    }
+    enviarMensajeRuntimeSeguro(
+      {
+        type: 'BOOKING_RESERVAS_DETECTADAS',
+        hotelId: HOTEL_NORTE_ID,
+        urlExtranet: window.location.href,
+        reservas,
+        finalizadoVacio: reservas.length === 0 && forzarEnvioVacio,
+        ...metaExtra
+      },
+      () => {}
+    );
 
     if (reservas.length > 0) {
       fetch(BRIDGE_API, {
@@ -346,10 +369,10 @@
       if (esTabAutoSync && yaReportadoEnAutoSync) return;
       if (esTabAutoSync && esPantallaLoginBooking()) {
         yaReportadoEnAutoSync = true;
-        chrome.runtime.sendMessage({
+        enviarMensajeRuntimeSeguro({
           type: 'BOOKING_REQUIERE_LOGIN',
           requestId: reqIdInit
-        }).catch(() => {});
+        });
         return;
       }
       const esUltimoPulso = idx === arr.length - 1;
@@ -364,7 +387,11 @@
   });
 
   let debounceTimer = null;
-  const observer = new MutationObserver(() => {
+  observer = new MutationObserver(() => {
+    if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.id) {
+      try { observer.disconnect(); } catch (_) {}
+      return;
+    }
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       guardarSesEnExtension();

@@ -611,10 +611,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(gAuth.classList.contains('hidden'), false, 'pantalla-google-auth nunca debe cerrarse al hacer clic afuera');
   console.log('✓ Test 17: Cierre al hacer clic fuera del panel verificado en modales operativos (con protección de arrastre y Google Auth).');
 
-  // Test 18: Calendario semanal de horarios por horas (Lunes a Domingo x 24h) para empleados
-  const mockCalGrid = createMockElement();
-  const mockBadgeCal = createMockElement();
-  const mockTxtCal = createMockElement();
+  // Test 18: Gestión simplificada de Personal (sin asignación de horarios — solo asistencia real)
   const empModalDom = {
     'modal-admin-empleado-form': createEventMock('modal-admin-empleado-form'),
     'ae-modal-titulo': createMockElement(),
@@ -622,43 +619,34 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
     'ae-nombre': Object.assign(createMockElement('input'), { value: '' }),
     'ae-cargo': Object.assign(createMockElement('input'), { value: 'Recepcionista' }),
     'ae-pin': Object.assign(createMockElement('input'), { value: '' }),
-    'ae-calendario-grid': mockCalGrid,
-    'ae-calendario-resumen-badge': mockBadgeCal,
-    'ae-calendario-texto-resumen': mockTxtCal
+    'ae-tarifa-hora': Object.assign(createMockElement('input'), { value: '4.50' })
   };
   document.getElementById = (id) => empModalDom[id] || createMockElement();
   abrirModalNuevoEmpleado();
-  assert.strictEqual((mockCalGrid.innerHTML.match(/ae-cal-cell-/g) || []).length, 168, 'Calendario debe renderizar 7 días x 24 horas (168 bloques)');
   empModalDom['ae-nombre'].value = 'Lucía Morales';
   empModalDom['ae-cargo'].value = 'Recepcionista';
   empModalDom['ae-pin'].value = '4321';
-  [8, 9, 10, 11, 12].forEach(h => toggleHoraCalendarioEmpleado('lunes', h));
-  [8, 9, 10, 11, 12].forEach(h => toggleHoraCalendarioEmpleado('martes', h));
-  [18, 19, 20].forEach(h => toggleHoraCalendarioEmpleado('domingo', h));
+  empModalDom['ae-tarifa-hora'].value = '4.50';
   guardarNuevoEmpleado();
   const nuevoEmpCal = empleados.find(e => e.pin === '4321');
-  assert(nuevoEmpCal, 'Empleado nuevo debe haberse guardado');
-  assert.deepStrictEqual(nuevoEmpCal.horarioSemanal.lunes, [8, 9, 10, 11, 12]);
-  assert.deepStrictEqual(nuevoEmpCal.horarioSemanal.domingo, [18, 19, 20]);
-  assert(nuevoEmpCal.turno.includes('13h/sem') && nuevoEmpCal.turno.includes('08:00-13:00'), 'Resumen de turno debe reflejar horario por horas: ' + nuevoEmpCal.turno);
-  assert.strictEqual(normalizarTurnoOficial(nuevoEmpCal.turno), nuevoEmpCal.turno, 'normalizarTurnoOficial no debe sobrescribir horarios por horas');
-  // Edición de horario existente
-  abrirModalHorarioEmpleado(nuevoEmpCal.id);
-  toggleHoraCalendarioEmpleado('domingo', 20);
+  assert(nuevoEmpCal && nuevoEmpCal.nombre === 'Lucía Morales' && nuevoEmpCal.tarifaHora === 4.5, 'Empleado nuevo debe guardarse sin exigir horario semanal');
+  // Edición de empleado existente
+  abrirModalEditarEmpleado(nuevoEmpCal.id);
+  empModalDom['ae-cargo'].value = 'Recepcionista Senior';
   guardarNuevoEmpleado();
-  assert.deepStrictEqual(nuevoEmpCal.horarioSemanal.domingo, [18, 19]);
-  // Verificar que tabla Admin ya no usa <select> de Mañana/Tarde/Noche
+  assert.strictEqual(nuevoEmpCal.cargo, 'Recepcionista Senior', 'Edición de colaborador debe actualizar cargo sin calendario de horarios');
+  // Verificar que tabla Admin NO incluye columna ni botón de horarios
   const mockTbodyEmp = { innerHTML: '', appendChild: (tr) => { mockTbodyEmp._rows.push(tr); }, _rows: [] };
   document.getElementById = (id) => (id === 'tbody-admin-empleados' ? mockTbodyEmp : createMockElement());
   renderAdminEmpleados();
-  assert(mockTbodyEmp._rows.some(r => r.innerHTML.includes('Calendario (24h)') && !r.innerHTML.includes('<select')), 'Tabla de empleados debe usar botón Calendario (24h) en lugar de dropdown');
-  console.log('✓ Test 18: Calendario semanal de horarios por horas (Lunes a Domingo x 24h) verificado.');
+  assert(mockTbodyEmp._rows.some(r => r.innerHTML.includes('Editar') && !r.innerHTML.includes('Calendario (24h)') && !r.innerHTML.includes('<select')), 'Tabla de personal no debe mostrar horarios ni Calendario (24h)');
+  console.log('✓ Test 18: Gestión limpia de Personal sin horarios (basada únicamente en asistencia real) verificada.');
 
   // Test 19: Verificación de templates HTML compilados para nuevas funcionalidades
   assert(!compHtml.includes('id="cin-no-aseo"'), 'Check-in modal no debe preguntar ¿Desea aseo? al ingresar');
   assert(compHtml.includes('id="det-no-aseo-check"'), 'Detalle modal debe incluir checkbox det-no-aseo-check para estadías de >1 día');
   assert(compHtml.includes('id="modal-pedido-bar"'), 'Debe existir modal-pedido-bar para registrar pedidos del bar');
-  assert(compHtml.includes('id="ae-calendario-grid"') && !compHtml.includes('id="ae-turno"'), 'Modal empleado debe usar calendario ae-calendario-grid sin dropdown ae-turno');
+  assert(!compHtml.includes('id="ae-calendario-grid"') && !compHtml.includes('id="ae-turno"') && !compHtml.includes('Personal &amp; Horarios') && !compHtml.includes('Personal & Horarios'), 'Administración no debe incluir sección ni calendario de horarios');
   console.log('✓ Test 19: Templates HTML compilados verificados.');
 
   // Test 20: Login con paneles de todos los usuarios (empleados + administradora), fondo 4K sin registro detrás y PIN por usuario
@@ -4038,9 +4026,75 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   }
   console.log('✓ Test 57: Facturación D2Fac (getDocsV3 tipo:"facturas", estado:"0", esquema v2.1.235) y Booking sync asíncrono real verificados.');
 
+  // =========================================================================
+  // Test 58: Filtro de fechas en Reservas Booking (Hoy por defecto, Mañana,
+  //          Calendario y Todos los días), Eliminación de Horarios en Admin
+  //          y protección segura ante Extension context invalidated en Booking
+  // =========================================================================
+  const bkModal58 = fs.readFileSync(path.resolve(__dirname, '../views/modals/booking-modal.html'), 'utf8');
+  assert(bkModal58.includes('id="btn-bk-fecha-hoy"') && bkModal58.includes('id="btn-bk-fecha-manana"') && bkModal58.includes('id="booking-filtro-fecha-calendario"') && bkModal58.includes('id="btn-bk-fecha-todas"'), 'Modal Booking debe incluir botones Hoy, Mañana, calendario y Todos los días');
+
+  const wsAdmin58 = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
+  assert(!wsAdmin58.includes('Personal & Horarios') && !wsAdmin58.includes('HORARIO / TURNO ASIGNADO'), 'Administración debe eliminar la sección y columna de Horarios');
+
+  const extBk58 = fs.readFileSync(path.resolve(__dirname, '../booking_chrome_extension/content_booking.js'), 'utf8');
+  assert(extBk58.includes('enviarMensajeRuntimeSeguro') && extBk58.includes('chrome.runtime.id'), 'content_booking.js debe proteger chrome.runtime.sendMessage contra Extension context invalidated');
+
+  const resBkBackup58 = [...reservasBooking];
+  const fHoy58 = FECHA_HOY;
+  const fManana58 = sumarDiasISO(FECHA_HOY, 1);
+  const fFuturo58 = sumarDiasISO(FECHA_HOY, 5);
+  const mockListaBk58 = createMockElement('div');
+  const mockCalBk58 = Object.assign(createMockElement('input'), { value: '' });
+  const mocksBk58 = {
+    'booking-lista-reservas': mockListaBk58,
+    'booking-filtro-fecha-calendario': mockCalBk58,
+    'modal-booking': makeClassToggle(['hidden']),
+    'count-bk-fecha-hoy': createMockElement('span'),
+    'count-bk-fecha-manana': createMockElement('span'),
+    'count-bk-fecha-todas': createMockElement('span')
+  };
+  try {
+    reservasBooking.length = 0;
+    reservasBooking.push(
+      { codigoBooking: '5800000001', huesped: 'Cliente Hoy 58', habAsignada: 17, tipoHab: 'Matrimonial', tarifa: 25, fechaIngreso: fHoy58, fechaSalida: fManana58, noches: 1, numHuespedes: 2, estadoBooking: 'Confirmada', recibido: false },
+      { codigoBooking: '5800000002', huesped: 'Cliente Manana 58', habAsignada: 18, tipoHab: 'Triple', tarifa: 35, fechaIngreso: fManana58, fechaSalida: sumarDiasISO(FECHA_HOY, 2), noches: 1, numHuespedes: 3, estadoBooking: 'Confirmada', recibido: false },
+      { codigoBooking: '5800000003', huesped: 'Cliente Calendario 58', habAsignada: 19, tipoHab: 'Doble', tarifa: 30, fechaIngreso: fFuturo58, fechaSalida: sumarDiasISO(FECHA_HOY, 6), noches: 1, numHuespedes: 2, estadoBooking: 'Confirmada', recibido: false }
+    );
+    document.getElementById = (id) => mocksBk58[id] || createMockElement();
+    filtroBandejaBooking = 'confirmadas';
+    busquedaBandejaBookingTexto = '';
+
+    // 1. Al abrir el modal, el filtro por defecto debe ser HOY
+    abrirModalBooking();
+    assert.strictEqual(filtroFechaBookingModo, 'hoy', 'Al abrir Booking el filtro de fecha por defecto debe ser Hoy');
+    assert(mockListaBk58.innerHTML.includes('Cliente Hoy 58') && !mockListaBk58.innerHTML.includes('Cliente Manana 58'), 'Con filtro Hoy solo deben mostrarse las reservas de Hoy');
+    assert.strictEqual(mocksBk58['count-bk-fecha-hoy'].innerText, 1);
+    assert.strictEqual(mocksBk58['count-bk-fecha-manana'].innerText, 1);
+    assert.strictEqual(mocksBk58['count-bk-fecha-todas'].innerText, 3);
+
+    // 2. Cambiar a Mañana
+    filtrarFechaBooking('manana');
+    assert(mockListaBk58.innerHTML.includes('Cliente Manana 58') && !mockListaBk58.innerHTML.includes('Cliente Hoy 58'), 'Con filtro Mañana solo deben mostrarse las reservas de Mañana');
+
+    // 3. Elegir fecha específica en el calendario
+    filtrarFechaBookingCalendario(fFuturo58);
+    assert.strictEqual(filtroFechaBookingModo, 'fecha');
+    assert(mockListaBk58.innerHTML.includes('Cliente Calendario 58') && !mockListaBk58.innerHTML.includes('Cliente Hoy 58'), 'Calendario debe filtrar únicamente la fecha elegida');
+
+    // 4. Ver todos los días
+    filtrarFechaBooking('todas');
+    assert(mockListaBk58.innerHTML.includes('Cliente Hoy 58') && mockListaBk58.innerHTML.includes('Cliente Manana 58') && mockListaBk58.innerHTML.includes('Cliente Calendario 58'), 'Todos los días debe mostrar todas las reservas vigentes');
+  } finally {
+    reservasBooking.length = 0;
+    resBkBackup58.forEach(r => reservasBooking.push(r));
+    document.getElementById = () => createMockElement();
+  }
+  console.log('✓ Test 58: Filtro de fechas Booking (Hoy por defecto, Mañana, Calendario, Todos los días), Admin sin Horarios y extensión segura verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (57/57) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (58/58) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });
