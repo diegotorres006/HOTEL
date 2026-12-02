@@ -144,6 +144,16 @@ async function hidratarYSuscribirFirestore(opciones = {}) {
     } else {
       snapConfig.forEach(d => aplicarDocConfigDesdeNube(d.id, d.data()));
 
+      // Si sesion_activa fue limpiada/eliminada en Firestore, limpiar también caché local
+      const tieneDocSesionRemota = Array.isArray(snapConfig.docs)
+        ? snapConfig.docs.some(d => d.id === 'sesion_activa')
+        : true;
+      if (!tieneDocSesionRemota) {
+        sesionActiva = null;
+        _hashesSync.config.sesion_activa = 'null';
+        try { localStorage.setItem('hotel_norte_sesion_activa', 'null'); } catch (e) {}
+      }
+
       const nuevoMap = {};
       _hashesSync.registros_diarios = {};
       snapDias.forEach(d => {
@@ -153,42 +163,67 @@ async function hidratarYSuscribirFirestore(opciones = {}) {
           _hashesSync.registros_diarios[d.id] = JSON.stringify(sanitizarValorFirestore(data.habitaciones));
         }
       });
-      if (!snapDias.empty) {
-        registrosDiarios = nuevoMap;
-        try { localStorage.setItem('hotel_norte_registros_diarios', JSON.stringify(registrosDiarios)); } catch (e) {}
-      }
+      registrosDiarios = nuevoMap;
+      try { localStorage.setItem('hotel_norte_registros_diarios', JSON.stringify(registrosDiarios)); } catch (e) {}
 
-      let huespedesLocalesPrevios = [];
-      try {
-        const rawLocalHuesp = localStorage.getItem('hotel_norte_huespedes_db');
-        if (rawLocalHuesp) {
-          const parsedLocal = JSON.parse(rawLocalHuesp);
-          if (Array.isArray(parsedLocal)) huespedesLocalesPrevios = parsedLocal;
+      if (snapHuesp.empty) {
+        Object.keys(_hashesSync.huespedes).forEach(k => delete _hashesSync.huespedes[k]);
+        baseHistoricaHuespedes = [];
+        try { localStorage.setItem('hotel_norte_huespedes_db', '[]'); } catch (e) {}
+      } else {
+        let huespedesLocalesPrevios = [];
+        try {
+          const rawLocalHuesp = localStorage.getItem('hotel_norte_huespedes_db');
+          if (rawLocalHuesp) {
+            const parsedLocal = JSON.parse(rawLocalHuesp);
+            if (Array.isArray(parsedLocal)) huespedesLocalesPrevios = parsedLocal;
+          }
+        } catch (e) {}
+        if (huespedesLocalesPrevios.length === 0 && typeof baseHistoricaHuespedes !== 'undefined' && Array.isArray(baseHistoricaHuespedes)) {
+          huespedesLocalesPrevios = [...baseHistoricaHuespedes];
         }
-      } catch (e) {}
-      if (huespedesLocalesPrevios.length === 0 && typeof baseHistoricaHuespedes !== 'undefined' && Array.isArray(baseHistoricaHuespedes)) {
-        huespedesLocalesPrevios = [...baseHistoricaHuespedes];
-      }
 
-      const huespedesRemotos = [];
-      Object.keys(_hashesSync.huespedes).forEach(k => delete _hashesSync.huespedes[k]);
-      snapHuesp.forEach(d => {
-        const { updatedAt, updatedBy, ...row } = d.data();
-        huespedesRemotos.push(row);
-        _hashesSync.huespedes[d.id] = JSON.stringify(sanitizarValorFirestore(row));
-      });
-      baseHistoricaHuespedes = typeof fusionarListaHuespedesRemotaYLocal === 'function'
-        ? fusionarListaHuespedesRemotaYLocal(huespedesRemotos, huespedesLocalesPrevios)
-        : huespedesRemotos;
-      if (typeof reconciliarProcedenciasDesdeRegistrosDiarios === 'function') {
-        reconciliarProcedenciasDesdeRegistrosDiarios(baseHistoricaHuespedes, registrosDiarios);
+        const huespedesRemotos = [];
+        Object.keys(_hashesSync.huespedes).forEach(k => delete _hashesSync.huespedes[k]);
+        snapHuesp.forEach(d => {
+          const { updatedAt, updatedBy, ...row } = d.data();
+          huespedesRemotos.push(row);
+          _hashesSync.huespedes[d.id] = JSON.stringify(sanitizarValorFirestore(row));
+        });
+        baseHistoricaHuespedes = typeof fusionarListaHuespedesRemotaYLocal === 'function'
+          ? fusionarListaHuespedesRemotaYLocal(huespedesRemotos, huespedesLocalesPrevios)
+          : huespedesRemotos;
+        if (typeof reconciliarProcedenciasDesdeRegistrosDiarios === 'function') {
+          reconciliarProcedenciasDesdeRegistrosDiarios(baseHistoricaHuespedes, registrosDiarios);
+        }
+        try { localStorage.setItem('hotel_norte_huespedes_db', JSON.stringify(baseHistoricaHuespedes)); } catch (e) {}
       }
-      try { localStorage.setItem('hotel_norte_huespedes_db', JSON.stringify(baseHistoricaHuespedes)); } catch (e) {}
 
       turnosHistoricos = extraerListaDesdeSnapshot(snapTurnos, _hashesSync.turnos_historicos, 'turnos_historicos',
         (a, b) => String(b.horaFin || b.horaInicio || '').localeCompare(String(a.horaFin || a.horaInicio || '')));
       ventasBar = extraerListaDesdeSnapshot(snapVentas, _hashesSync.ventas_bar, 'ventas_bar',
         (a, b) => Number(b.id || 0) - Number(a.id || 0));
+
+      // Si la base operativa arrancó en cero (todos los registros de prueba borrados), limpiar también
+      // restos de asistencia/actividades/anticipos de prueba en el documento de empleados preservando nómina y PINs.
+      if (snapDias.empty && snapTurnos.empty && snapVentas.empty && snapHuesp.empty && Array.isArray(empleados)) {
+        let huboLimpiezaEmp = false;
+        empleados = empleados.map(emp => {
+          const tieneAsis = emp && emp.asistenciaDiaria && Object.keys(emp.asistenciaDiaria).length > 0;
+          const tieneAct = emp && emp.actividadesDiarias && Object.keys(emp.actividadesDiarias).length > 0;
+          const tieneAnt = emp && Array.isArray(emp.anticipos) && emp.anticipos.length > 0;
+          if (tieneAsis || tieneAct || tieneAnt) {
+            huboLimpiezaEmp = true;
+            return { ...emp, asistenciaDiaria: {}, actividadesDiarias: {}, anticipos: [] };
+          }
+          return emp;
+        });
+        if (huboLimpiezaEmp) {
+          _hashesSync.config.empleados = '';
+          try { localStorage.setItem('hotel_norte_empleados', JSON.stringify(empleados)); } catch (e) {}
+          if (typeof window !== 'undefined') window._pendienteSyncLimpiezaEmpleados = true;
+        }
+      }
     }
 
     _aplicandoSnapshotRemoto = false;
@@ -196,6 +231,10 @@ async function hidratarYSuscribirFirestore(opciones = {}) {
     _cloudReady = true;
 
     if (!soloLectura) {
+      if (typeof window !== 'undefined' && window._pendienteSyncLimpiezaEmpleados && inst.auth && inst.auth.currentUser) {
+        window._pendienteSyncLimpiezaEmpleados = false;
+        sincronizarTablaConFirestore('empleados', empleados).catch(() => {});
+      }
       if (inst.auth && inst.auth.currentUser && Array.isArray(baseHistoricaHuespedes) && baseHistoricaHuespedes.length > 0) {
         const diffHuesp = extraerCambiosListaPorId(baseHistoricaHuespedes, h => String(h.cedula || h.nombre || '').trim(), _hashesSync.huespedes);
         if (diffHuesp.upsert.length > 0) {

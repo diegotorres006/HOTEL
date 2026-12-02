@@ -66,6 +66,7 @@ function suscribirTiempoRealFirestore(inst) {
         }
       }
     });
+    try { localStorage.setItem('hotel_norte_registros_diarios', JSON.stringify(registrosDiarios)); } catch (e) {}
     _aplicandoSnapshotRemoto = false;
     refrescarVistasDespuesDeSync();
   });
@@ -73,12 +74,18 @@ function suscribirTiempoRealFirestore(inst) {
   const uHuesp = sdk.onSnapshot(sdk.collection(db, 'huespedes'), (snap) => {
     if (snap.metadata && snap.metadata.hasPendingWrites) return;
     _aplicandoSnapshotRemoto = true;
-    const remotos = extraerListaDesdeSnapshot(snap, _hashesSync.huespedes, 'huespedes_db');
-    const localesVigentes = Array.isArray(baseHistoricaHuespedes) ? baseHistoricaHuespedes : [];
-    baseHistoricaHuespedes = typeof fusionarListaHuespedesRemotaYLocal === 'function'
-      ? fusionarListaHuespedesRemotaYLocal(remotos, localesVigentes)
-      : remotos;
-    try { localStorage.setItem('hotel_norte_huespedes_db', JSON.stringify(baseHistoricaHuespedes)); } catch (e) {}
+    if (snap.empty) {
+      Object.keys(_hashesSync.huespedes).forEach(k => delete _hashesSync.huespedes[k]);
+      baseHistoricaHuespedes = [];
+      try { localStorage.setItem('hotel_norte_huespedes_db', '[]'); } catch (e) {}
+    } else {
+      const remotos = extraerListaDesdeSnapshot(snap, _hashesSync.huespedes, 'huespedes_db');
+      const localesVigentes = Array.isArray(baseHistoricaHuespedes) ? baseHistoricaHuespedes : [];
+      baseHistoricaHuespedes = typeof fusionarListaHuespedesRemotaYLocal === 'function'
+        ? fusionarListaHuespedesRemotaYLocal(remotos, localesVigentes)
+        : remotos;
+      try { localStorage.setItem('hotel_norte_huespedes_db', JSON.stringify(baseHistoricaHuespedes)); } catch (e) {}
+    }
     _aplicandoSnapshotRemoto = false;
   });
 
