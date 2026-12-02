@@ -8,13 +8,13 @@ service cloud.firestore {
     // =========================================================================
     //
     // [PRODUCTION LOCK-DOWN — ZERO PUBLIC READS OR WRITES]
-    // All collections require verified Google Authentication (`email_verified == true`)
-    // and RBAC authorization:
+    // All collections require verified authentication (`email_verified == true`
+    // or Google OAuth `sign_in_provider == 'google.com'`) and RBAC authorization:
     //   - Master Owner (Admin + Operator): juandiegotorresmaldonado49@gmail.com
     //     (controls the `usuarios_autorizados` allowlist and destructive deletes)
-    //   - Primary Hotel Reception Operator: hotelnorte.cuenca@gmail.com
+    //   - Primary Hotel Reception Operator: hotelnortecuenca@gmail.com
     //     (authorized for operational read/create/update unless explicitly suspended
-    //      via `usuarios_autorizados/hotelnorte.cuenca@gmail.com` with `activo == false`;
+    //      via `usuarios_autorizados/hotelnortecuenca@gmail.com` with `activo == false`;
     //      does NOT inherit `esAdmin()` unless promoted to `role == 'admin'`)
     //   - Additional Staff: explicitly enabled in `usuarios_autorizados/{email}`
     //     with `activo == true` and `role in ['admin', 'recepcion']`.
@@ -172,19 +172,24 @@ service cloud.firestore {
     }
 
     function hotelPrimaryEmail() {
-      return 'hotelnorte.cuenca@gmail.com';
+      return 'hotelnortecuenca@gmail.com';
     }
 
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Google Sign-In always issues email_verified == true; requiring it prevents
-    // unverified-email account spoofing even if other auth providers are toggled.
+    // Accept verified emails OR genuine Google OAuth sign-ins (`google.com`),
+    // since Google/Firebase Auth can occasionally omit or return email_verified == false
+    // on valid Google accounts while unverified password/non-Google accounts stay blocked.
     function isVerifiedAuth() {
       return isAuthenticated() &&
              request.auth.token.email is string &&
-             request.auth.token.email_verified == true;
+             (('email_verified' in request.auth.token &&
+               request.auth.token.email_verified == true) ||
+              ('firebase' in request.auth.token &&
+               'sign_in_provider' in request.auth.token.firebase &&
+               request.auth.token.firebase.sign_in_provider == 'google.com'));
     }
 
     function callerEmail() {

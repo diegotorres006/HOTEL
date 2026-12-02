@@ -117,8 +117,10 @@ async function verificarYAutorizarUsuarioGoogle(inst, user) {
     : '';
   const esMaster = emailLower === masterEmail;
   const esHotelPrincipal = Boolean(hotelEmail && emailLower === hotelEmail);
+  const esProveedorGoogle = Array.isArray(user.providerData) &&
+    user.providerData.some(p => p && p.providerId === 'google.com');
 
-  if (!user.emailVerified && !esMaster) {
+  if (!user.emailVerified && !esProveedorGoogle && !esMaster && !esHotelPrincipal) {
     return { autorizado: false, motivo: `El correo ${emailLower} no tiene verificación de Google.` };
   }
 

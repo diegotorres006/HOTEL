@@ -4092,18 +4092,19 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
 
   // =========================================================================
   // Test 59: Bloqueo estricto de Producción — Solo Google autorizado
-  //          (juandiegotorresmaldonado49@gmail.com + hotelnorte.cuenca@gmail.com)
+  //          (juandiegotorresmaldonado49@gmail.com + hotelnortecuenca@gmail.com)
   //          y firestore.rules sin ninguna lectura pública abierta
   // =========================================================================
   assert.strictEqual(FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA, false, 'Modo producción debe exigir login Google');
   assert.strictEqual(FIREBASE_OWNER_ADMIN_EMAIL, 'juandiegotorresmaldonado49@gmail.com');
-  assert.strictEqual(FIREBASE_HOTEL_AUTHORIZED_EMAIL, 'hotelnorte.cuenca@gmail.com');
+  assert.strictEqual(FIREBASE_HOTEL_AUTHORIZED_EMAIL, 'hotelnortecuenca@gmail.com');
 
   const rulesProd59 = fs.readFileSync(path.resolve(__dirname, '../firestore.rules'), 'utf8');
   assert(!/allow\s+read\s*:\s*if\s+true\s*;/.test(rulesProd59), 'firestore.rules NO debe tener ningún allow read: if true en producción');
-  assert(rulesProd59.includes('juandiegotorresmaldonado49@gmail.com') && rulesProd59.includes('hotelnorte.cuenca@gmail.com'), 'firestore.rules debe autorizar ambos correos oficiales');
+  assert(rulesProd59.includes('juandiegotorresmaldonado49@gmail.com') && rulesProd59.includes('hotelnortecuenca@gmail.com'), 'firestore.rules debe autorizar ambos correos oficiales');
+  assert(rulesProd59.includes("sign_in_provider == 'google.com'"), 'firestore.rules debe aceptar Google OAuth aunque email_verified venga false');
 
-  // Probar verificación de acceso con 3 cuentas: Master, Hotel Norte y tercero no autorizado
+  // Probar verificación de acceso con 3 cuentas: Master, Hotel Norte (incluso con emailVerified:false via Google OAuth) y tercero no autorizado
   const docsSim59 = {};
   const instMock59 = {
     db: {},
@@ -4113,15 +4114,15 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
       setDoc: async (ref, data) => { docsSim59[ref] = data; }
     }
   };
-  const vMaster59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'juandiegotorresmaldonado49@gmail.com', emailVerified: true, displayName: 'Juan Diego' });
+  const vMaster59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'juandiegotorresmaldonado49@gmail.com', emailVerified: true, displayName: 'Juan Diego', providerData: [{ providerId: 'google.com' }] });
   assert.strictEqual(vMaster59.autorizado, true, 'El correo propietario debe tener acceso autorizado');
   assert.strictEqual(vMaster59.role, 'admin');
-  assert(docsSim59['usuarios_autorizados/hotelnorte.cuenca@gmail.com'], 'El acceso del propietario debe asegurar también el registro de hotelnorte.cuenca@gmail.com');
+  assert(docsSim59['usuarios_autorizados/hotelnortecuenca@gmail.com'], 'El acceso del propietario debe asegurar también el registro de hotelnortecuenca@gmail.com');
 
-  const vHotel59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'hotelnorte.cuenca@gmail.com', emailVerified: true, displayName: 'Hotel Norte' });
-  assert.strictEqual(vHotel59.autorizado, true, 'El correo hotelnorte.cuenca@gmail.com debe tener acceso autorizado');
+  const vHotel59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'hotelnortecuenca@gmail.com', emailVerified: false, displayName: 'Hotel Norte', providerData: [{ providerId: 'google.com' }] });
+  assert.strictEqual(vHotel59.autorizado, true, 'El correo hotelnortecuenca@gmail.com debe tener acceso autorizado vía Google OAuth aunque emailVerified venga false');
 
-  const vIntruso59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'desconocido@gmail.com', emailVerified: true, displayName: 'Externo' });
+  const vIntruso59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'desconocido@gmail.com', emailVerified: true, displayName: 'Externo', providerData: [{ providerId: 'google.com' }] });
   assert.strictEqual(vIntruso59.autorizado, false, 'Cualquier otro correo externo debe ser rechazado');
   console.log('✓ Test 59: Bloqueo estricto de producción (Google Auth obligatorio, solo 2 correos oficiales y firestore.rules cerrado) verificado.');
 
