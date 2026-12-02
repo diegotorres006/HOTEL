@@ -398,6 +398,7 @@ function iniciarEscuchaBookingEnTiempoReal() {
 function integrarReservasEntrantesBooking(entrantes = [], mostrarAvisoManual = false) {
   if (!Array.isArray(entrantes)) return;
   const nuevasDetectadas = [];
+  const hashAntesEntrantes = JSON.stringify(reservasBooking || []);
 
   entrantes.forEach(ent => {
     if (!ent || !ent.codigoBooking) return;
@@ -446,6 +447,9 @@ function integrarReservasEntrantesBooking(entrantes = [], mostrarAvisoManual = f
   });
 
   sincronizarReservasEnRack(nuevasDetectadas.length > 0, nuevasDetectadas);
+  if (JSON.stringify(reservasBooking || []) !== hashAntesEntrantes && typeof guardarStorage === 'function') {
+    guardarStorage('reservas_booking', reservasBooking);
+  }
 
   const nuevasVigentes = nuevasDetectadas.filter(r => r.estadoBooking !== 'Cancelada' && esReservaVigente(r));
   if (mostrarAvisoManual && nuevasVigentes.length === 0) {

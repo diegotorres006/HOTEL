@@ -301,69 +301,78 @@ function renderReservasBooking() {
 
     let badgeEstadoHTML = '';
     if (esCancelada) {
-      badgeEstadoHTML = `<span class="bg-red-950 text-red-300 border border-red-700 text-[10px] px-2 py-0.5 rounded font-semibold">Cancelada en Booking</span>`;
+      badgeEstadoHTML = `<span class="bg-red-950/80 text-red-200 border border-red-700/70 text-[10px] px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">Cancelada</span>`;
     } else if (esPasada) {
-      badgeEstadoHTML = `<span class="bg-slate-200 text-slate-700 border border-slate-300 text-[10px] px-2 py-0.5 rounded font-semibold">Estadía Pasada (${fechaIng})</span>`;
+      badgeEstadoHTML = `<span class="bg-slate-200 text-slate-700 border border-slate-300 text-[10px] px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">Pasada · ${fechaIng}</span>`;
     } else if (r.recibido) {
-      badgeEstadoHTML = `<span class="bg-emerald-950 text-emerald-300 border border-emerald-700 text-[10px] px-2 py-0.5 rounded font-semibold">Check-in Realizado</span>`;
+      badgeEstadoHTML = `<span class="bg-emerald-950/80 text-emerald-200 border border-emerald-700/70 text-[10px] px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">Check-in Realizado</span>`;
     } else {
-      badgeEstadoHTML = `<span class="bg-indigo-950 text-indigo-300 border border-indigo-700 text-[10px] px-2 py-0.5 rounded font-semibold">Confirmada Vigente · Llegada: ${fechaIng}</span>`;
+      badgeEstadoHTML = `<span class="bg-indigo-950/80 text-indigo-200 border border-indigo-600/60 text-[10px] px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">Confirmada Vigente</span>`;
     }
 
+    const tieneBarraAcciones = !esCancelada;
+
     return `
-      <div class="bg-white border ${esPasada ? 'border-slate-200 opacity-80' : 'border-slate-300'} rounded-lg p-3.5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 shadow-2xs">
-        <div class="space-y-1.5 flex-1 min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="bg-sky-950 text-sky-300 border border-sky-700 font-mono font-bold text-[10px] px-2 py-0.5 rounded">
-              BOOKING #${r.codigoBooking}
+      <div class="bg-white border ${esPasada ? 'border-slate-200 opacity-80' : 'border-slate-300'} rounded-xl p-4 flex flex-col gap-3 shadow-2xs">
+        <!-- Fila 1: Código + Nombre + Estado a la izquierda · Tarifa destacada a la derecha -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span class="bg-sky-950/90 text-sky-300 border border-sky-700/70 font-mono font-bold text-[10px] px-2 py-0.5 rounded-md whitespace-nowrap">
+              #${r.codigoBooking}
             </span>
-            <span class="font-bold text-slate-900 text-xs">${r.huesped}</span>
+            <span class="font-bold text-slate-900 text-sm tracking-tight">${r.huesped}</span>
             ${badgeEstadoHTML}
           </div>
-          <div class="text-[11px] text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>Estancia: <strong class="text-slate-900 font-mono">${fechaIng}${fechaSal ? ' → ' + fechaSal : ''}</strong> (${r.noches || 1} noche${(r.noches || 1) > 1 ? 's' : ''})</span>
-            <span>·</span>
-            <span>Categoría: <strong class="text-slate-800">${r.tipoHab || habInfo.tipo}</strong> (${r.numHuespedes || habInfo.capacidad} pers.)</span>
-            <span>·</span>
-            <span>Tarifa: <strong class="text-emerald-700 font-mono font-bold">$${Number(r.tarifa).toFixed(2)}</strong></span>
-            ${r.telefono ? `<span>·</span><span>Tel: <strong class="text-slate-700 font-mono">${r.telefono}</strong></span>` : ''}
+          <div class="shrink-0 bg-emerald-950/60 border border-emerald-700/50 rounded-md px-2.5 py-0.5 font-mono font-extrabold text-sm text-emerald-400 whitespace-nowrap">
+            $${Number(r.tarifa).toFixed(2)}
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 self-end lg:self-center shrink-0">
-          ${!esCancelada && !esPasada ? `
-            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1">
-              <span class="text-[10px] font-bold text-slate-600 uppercase" title="Pre-asignación tentativa. Se puede reasignar en cualquier momento.">Pre-asignar:</span>
+        <!-- Fila 2: Datos clave de estancia en horizontal limpio -->
+        <div class="text-[11.5px] text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span class="whitespace-nowrap">Estancia: <strong class="text-slate-900 font-mono">${fechaIng}${fechaSal ? ' → ' + fechaSal : ''}</strong> <span class="text-slate-500">(${r.noches || 1} noche${(r.noches || 1) > 1 ? 's' : ''})</span></span>
+          <span class="whitespace-nowrap">Categoría: <strong class="text-slate-800">${r.tipoHab || habInfo.tipo}</strong> <span class="text-slate-500">(${r.numHuespedes || habInfo.capacidad} pers.)</span></span>
+          ${r.telefono ? `<span class="whitespace-nowrap">Tel: <strong class="text-slate-700 font-mono">${r.telefono}</strong></span>` : ''}
+        </div>
+
+        ${tieneBarraAcciones ? `
+        <!-- Fila 3: Barra de pre-asignación y acciones separada limpiamente -->
+        <div class="pt-2.5 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2.5">
+          ${!esPasada ? `
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 min-w-0 max-w-full">
+              <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0" title="Pre-asignación tentativa. Se puede reasignar en cualquier momento.">Pre-asignar:</span>
               <select onchange="cambiarHabitacionReservaBooking('${r.codigoBooking}', this.value)" ${r.recibido ? 'disabled' : ''}
-                class="rounded px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-blue-600">
+                class="rounded px-2 py-0.5 text-[11px] font-mono font-semibold bg-white border border-slate-300 text-slate-900 max-w-[260px] focus:outline-none focus:border-blue-600">
                 ${opcionesHab}
               </select>
             </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button onclick="irAFechaReservaBooking('${fechaIng}', ${Number(r.habAsignada)})"
+                class="bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600/80 font-semibold px-3 py-1.5 rounded-lg text-[11px] transition whitespace-nowrap cursor-pointer"
+                title="Ir a la fecha ${fechaIng} en el Rack para ver la habitación pre-asignada">
+                Ver en Rack
+              </button>
+              ${!r.recibido ? `
+                <button onclick="recibirHuespedBooking('${r.codigoBooking}')"
+                  class="bg-sky-800 hover:bg-sky-700 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 shadow-2xs whitespace-nowrap cursor-pointer">
+                  <svg class="w-3.5 h-3.5 text-sky-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                  Recibir Huésped (Check-in)
+                </button>
+              ` : `
+                <span class="text-[11px] text-emerald-700 font-semibold font-mono bg-emerald-50 border border-emerald-300 rounded-md px-2.5 py-1 whitespace-nowrap">
+                  Check-in OK · Hab #${String(r.habAsignada).padStart(2, '0')}
+                </span>
+              `}
+            </div>
+          ` : `
+            <span class="text-[11px] text-slate-500 font-mono">Habitación asignada: <strong>#${String(r.habAsignada || '—').padStart(2, '0')}</strong></span>
             <button onclick="irAFechaReservaBooking('${fechaIng}', ${Number(r.habAsignada)})"
-              class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-2.5 py-1.5 rounded-lg text-[11px] transition shrink-0"
-              title="Ir a la fecha ${fechaIng} en el Rack para ver la habitación pre-asignada">
+              class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-2.5 py-1 rounded-md text-[11px] transition whitespace-nowrap cursor-pointer">
               Ver en Rack (${fechaIng})
             </button>
-          ` : !esCancelada && esPasada ? `
-            <span class="text-[11px] text-slate-500 font-mono px-2">Hab #${String(r.habAsignada || '—').padStart(2, '0')}</span>
-            <button onclick="irAFechaReservaBooking('${fechaIng}', ${Number(r.habAsignada)})"
-              class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-2 py-1 rounded text-[11px] transition shrink-0">
-              Ver Fecha (${fechaIng})
-            </button>
-          ` : ''}
-
-          ${!r.recibido && !esCancelada && !esPasada ? `
-            <button onclick="recibirHuespedBooking('${r.codigoBooking}')"
-              class="bg-sky-800 hover:bg-sky-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition shrink-0 flex items-center gap-1.5 shadow-2xs">
-              <svg class="w-3.5 h-3.5 text-sky-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
-              Recibir Huésped (Check-in)
-            </button>
-          ` : !esCancelada && r.recibido ? `
-            <span class="text-[11px] text-emerald-700 font-semibold font-mono bg-emerald-50 border border-emerald-300 rounded px-2 py-1">
-              Check-in OK · Hab #${String(r.habAsignada).padStart(2, '0')}
-            </span>
-          ` : ''}
+          `}
         </div>
+        ` : ''}
       </div>
     `;
   }).join('');

@@ -4021,6 +4021,8 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
     assert(_bookingSyncManualPendiente === null, 'Tras recibir respuesta real, debe cerrarse la espera');
     assert(reservasBooking.some(r => r.codigoBooking === '9876543210' && r.huesped === 'Huesped Real Booking 57'), 'La reserva real recibida debe integrarse en reservasBooking');
     assert(avisos57.length > 0, 'Debe mostrar notificación real de reserva sincronizada');
+    const bkUi57 = fs.readFileSync(path.resolve(__dirname, '../src/modules/booking/booking-modal-ui.js'), 'utf8');
+    assert(!bkUi57.includes('lg:flex-row items-start lg:items-center'), 'Tarjetas de Booking deben usar layout limpio en filas apiladas sin aplastar los datos del huésped');
   } finally {
     if (_bookingSyncManualPendiente) {
       if (_bookingSyncManualPendiente.pingTimer) clearTimeout(_bookingSyncManualPendiente.pingTimer);

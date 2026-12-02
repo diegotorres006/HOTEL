@@ -1,8 +1,8 @@
 <!-- COMPONENTE MODAL: Reservas Booking.com (views/modals/booking-modal.html) -->
 <div id="modal-booking" class="fixed inset-0 z-[92] bg-slate-950/75 backdrop-blur-xs hidden flex items-center justify-center p-4">
-  <div class="bg-white border border-slate-300 w-full max-w-5xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-xs modal-animate-in">
+  <div class="bg-white border border-slate-300 w-full max-w-4xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-xs modal-animate-in">
     <!-- Cabecera -->
-    <div class="bg-slate-900 px-6 py-4 flex flex-wrap justify-between items-center gap-3 text-white border-b border-slate-800">
+    <div class="bg-slate-900 px-5 py-3.5 flex flex-wrap justify-between items-center gap-3 text-white border-b border-slate-800">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded bg-sky-900/80 border border-sky-600 flex items-center justify-center font-bold text-sky-200 font-mono text-sm">
           B.
@@ -26,9 +26,9 @@
     </div>
 
     <!-- Contenido: Bandeja de Reservas y Asignación de Habitación Directa -->
-    <div class="p-6 flex-1 overflow-y-auto space-y-4">
+    <div class="p-5 flex-1 overflow-y-auto space-y-3.5">
       <!-- Filtros de Pestañas y Búsqueda -->
-      <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-1.5">
           <button onclick="filtrarBandejaBooking('confirmadas')" id="tab-bk-confirmadas" class="px-3 py-1.5 rounded-md bg-blue-900 text-white font-semibold text-xs transition shadow-2xs">
             Confirmadas Vigentes (<span id="count-bk-vigentes">0</span>)
@@ -44,24 +44,21 @@
           </button>
         </div>
 
-        <div class="flex items-center gap-2 flex-1 max-w-xs">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px] max-w-xs">
           <input type="text" id="busqueda-booking-input" oninput="buscarReservaBookingEnBandeja(this.value)"
             placeholder="Buscar por huésped o # de reserva..."
             class="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-700">
         </div>
       </div>
 
-      <!-- Resumen explicativo de Pre-asignación vs Check-in -->
-      <div class="bg-indigo-950/40 border border-indigo-800/60 rounded-lg px-4 py-2.5 text-[11px] text-indigo-200 flex items-center justify-between flex-wrap gap-2">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
-          <span><strong>Pre-asignación vs. Check-in:</strong> Puede asignar o reasignar la habitación tentativa desde el menú desplegable en cualquier momento. El <strong>Check-in</strong> oficial se realiza pulsando "Recibir Huésped (Check-in)" cuando el cliente se presenta en recepción.</span>
-        </div>
-        <span id="booking-count-summary" class="font-mono font-bold text-indigo-300"></span>
+      <!-- Resumen compacto de Pre-asignación vs Check-in -->
+      <div class="bg-indigo-950/40 border border-indigo-800/50 rounded-lg px-3.5 py-2 text-[11px] text-indigo-200 flex items-center justify-between flex-wrap gap-2">
+        <span class="truncate">Puede pre-asignar la habitación desde la lista y confirmar el ingreso con <strong>Recibir Huésped (Check-in)</strong>.</span>
+        <span id="booking-count-summary" class="font-mono font-bold text-indigo-200 shrink-0"></span>
       </div>
 
       <!-- Lista de Tarjetas de Reservas -->
-      <div id="booking-lista-reservas" class="space-y-2.5"></div>
+      <div id="booking-lista-reservas" class="space-y-3"></div>
     </div>
   </div>
 </div>
