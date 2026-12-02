@@ -2255,17 +2255,17 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(mocksBar41['barra-fechas'].classList.contains('hidden'), false, 'Al salir de Bar vuelve a mostrarse barra de fechas');
   assert.strictEqual(mocksBar41['btn-dia-siguiente'].classList.contains('hidden'), false, 'Al salir de Bar vuelve a mostrarse Día Siguiente');
 
-  // Verificar configuración de Modo Pruebas sin Google obligatorio (solo lectura en Firebase, escrituras protegidas)
-  assert.strictEqual(FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA, true, 'Modo pruebas con lectura directa sin Google debe estar activo');
+  // Verificar configuración de Producción Segura con login Google obligatorio (sin lectura pública abierta)
+  assert.strictEqual(FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA, false, 'En producción el modo pruebas de lectura abierta debe estar desactivado (false)');
   const loginHtml41 = fs.readFileSync(path.resolve(__dirname, '../views/modals/login-modal.html'), 'utf8');
   const gAuthHtml41 = fs.readFileSync(path.resolve(__dirname, '../views/modals/google-auth-modal.html'), 'utf8');
   const bridgeJs41 = fs.readFileSync(path.resolve(__dirname, '../src/modules/firebase/firestore-bridge.js'), 'utf8');
-  assert(loginHtml41.includes('id="btn-google-cloud-opcional"'), 'Login PIN debe ofrecer botón discreto opcional para conectar Google');
-  assert(gAuthHtml41.includes('id="btn-cerrar-google-auth-pruebas"'), 'Modal Google debe permitir volver a modo pruebas sin bloquear');
+  assert(!loginHtml41.includes('id="btn-google-cloud-opcional"') && !loginHtml41.includes('Cloud Activo'), 'Login PIN no debe mostrar el botón Cloud Activo');
+  assert(gAuthHtml41.includes('id="btn-login-google"') && gAuthHtml41.includes('id="btn-cambiar-cuenta-google"'), 'Modal Google debe incluir botones de acceso y cambio de cuenta');
   assert(bridgeJs41.includes('if (_cloudSoloLectura || !_cloudHydrated || _aplicandoSnapshotRemoto) return;'), 'Modo solo lectura nunca debe intentar escribir en Cloud Firestore');
 
   document.getElementById = (id) => createMockElement();
-  console.log('✓ Test 41: Bar sin futuro (barra oculta a recepción, solo historial en días previos para Admin) y Modo Pruebas sin Google verificados.');
+  console.log('✓ Test 41: Bar sin futuro (barra oculta a recepción, solo historial en días previos para Admin) y Seguridad Producción Google verificados.');
 
   // Test 42: Animación de salida suave en TODOS los modales, transición fluida Gastos↔Anticipo, unificación Cuadre de Caja→Reportar Salida (sin Cerrar Ventana) y Resumen de Sesión filtrado por usuario sin ruido PIN/operador
   const animCss42 = fs.readFileSync(path.resolve(__dirname, '../assets/css/animations.css'), 'utf8');
@@ -3590,11 +3590,11 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   console.log('✓ Test 53: Reserva Pendiente (sin No Aseo, sin Factura y sin Registrar Ingreso antes del día) + Aseo vs Limpieza estrictos verificados.');
 
   // =========================================================================
-  // Test 54: Reloj de Internet estricto en GMT-5 (America/Guayaquil) + Rediseño elegante de perfiles en pantalla de entrada
+  // Test 54: Reloj de Internet estricto en GMT-5 (America/Guayaquil) + Vista ejecutiva seria de inicio (sin Cloud Activo ni etiqueta GMT Guayaquil)
   // =========================================================================
   const loginModalHtml54 = fs.readFileSync(path.resolve(__dirname, '../views/modals/login-modal.html'), 'utf8');
-  assert(loginModalHtml54.includes('id="reloj-login-zona"') && loginModalHtml54.includes('GMT-5 · Guayaquil'), 'Pantalla de entrada debe mostrar la zona horaria GMT-5 · Guayaquil');
-  assert(loginModalHtml54.includes('id="fecha-login"') && loginModalHtml54.includes('id="login-emp-avatar-ring"'), 'Pantalla de entrada debe incluir fecha Ecuador y medallón elegante en PIN');
+  assert(loginModalHtml54.includes('id="reloj-login"'), 'Pantalla de entrada debe conservar el reloj de Internet');
+  assert(!loginModalHtml54.includes('GMT-5') && !loginModalHtml54.includes('Guayaquil') && !loginModalHtml54.includes('btn-google-cloud-opcional'), 'Pantalla de entrada no debe mostrar etiquetas GMT Guayaquil ni botón Cloud Activo');
 
   // 54.1 Sincronización estricta GMT-5 (America/Guayaquil) independiente del reloj local del equipo
   const fechaHoyAntes54 = FECHA_HOY;
@@ -3654,7 +3654,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
     fechaSeleccionada = FECHA_HOY;
   }
 
-  // 54.2 Rediseño elegante de tarjetas de perfil (medallón circular, paletas diferenciadas y centrado simétrico con 2 usuarios)
+  // 54.2 Vista ejecutiva seria y sobria de tarjetas de perfil (sin estilo de juego ni medallones brillantes; solo iniciales + nombre)
   const mockContLogin54 = createMockElement('div');
   document.getElementById = (id) => id === 'lista-empleados-login' ? mockContLogin54 : createMockElement();
   const empsBackup54 = [...empleados];
@@ -3664,15 +3664,13 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   ];
   renderListaEmpleados();
   assert(mockContLogin54.className.includes('max-w-2xl mx-auto'), 'Con 2 perfiles (Administradora + Juan Diego) la grilla debe centrarse simétricamente');
-  assert(mockContLogin54.innerHTML.includes('hn-login-card') && mockContLogin54.innerHTML.includes('hn-login-avatar-ring') && mockContLogin54.innerHTML.includes('hn-login-avatar-disc'), 'Las tarjetas deben usar medallones circulares elegantes (.hn-login-avatar-ring / .hn-login-avatar-disc)');
-  assert(mockContLogin54.innerHTML.includes('data-login-theme="oro-real"') && mockContLogin54.innerHTML.includes('data-login-theme="zafiro-aurora"'), 'Administradora y Juan Diego deben lucir paletas de color diferenciadas (oro-real y zafiro-aurora)');
-  assert(mockContLogin54.innerHTML.includes('>AG<') || mockContLogin54.innerHTML.includes('AG'), 'Debe conservar iniciales AG para Administradora General');
-  assert(mockContLogin54.innerHTML.includes('JD'), 'Debe conservar iniciales JD para Juan Diego');
+  assert(!mockContLogin54.innerHTML.includes('hn-login-avatar-ring') && !mockContLogin54.innerHTML.includes('oro-real'), 'Tarjetas de inicio deben volver a la vista seria ejecutiva sin anillos brillantes ni paletas tipo juego');
+  assert(mockContLogin54.innerHTML.includes('AG') && mockContLogin54.innerHTML.includes('JD'), 'Debe conservar iniciales AG y JD');
   assert(mockContLogin54.innerHTML.includes('Administradora General') && mockContLogin54.innerHTML.includes('Juan Diego'), 'Debe mostrar los nombres de cada perfil');
-  assert(!mockContLogin54.innerHTML.includes('Control gerencial') && !mockContLogin54.innerHTML.includes('Atención a huéspedes') && !mockContLogin54.innerHTML.includes('Acceso con PIN') && !mockContLogin54.innerHTML.includes('Ingresar'), 'Las tarjetas de acceso inicial deben mostrar únicamente el medallón y el nombre del perfil');
+  assert(!mockContLogin54.innerHTML.includes('Control gerencial') && !mockContLogin54.innerHTML.includes('Atención a huéspedes') && !mockContLogin54.innerHTML.includes('Acceso con PIN') && !mockContLogin54.innerHTML.includes('Ingresar'), 'Las tarjetas de acceso inicial deben mostrar únicamente iniciales y el nombre del perfil');
   empleados = empsBackup54;
   document.getElementById = (id) => createMockElement();
-  console.log('✓ Test 54: Reloj de Internet estricto en GMT-5 (America/Guayaquil) + Rediseño elegante de tarjetas de perfil verificados.');
+  console.log('✓ Test 54: Reloj de Internet estricto en GMT-5 + Vista ejecutiva seria de inicio (sin Cloud Activo ni GMT Guayaquil) verificados.');
 
   // =========================================================================
   // Test 55: Booking silencioso sin widget flotante, Bar Registrar Pedido con operador,
@@ -4092,9 +4090,44 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   }
   console.log('✓ Test 58: Filtro de fechas Booking (Hoy por defecto, Mañana, Calendario, Todos los días), Admin sin Horarios y extensión segura verificados.');
 
+  // =========================================================================
+  // Test 59: Bloqueo estricto de Producción — Solo Google autorizado
+  //          (juandiegotorresmaldonado49@gmail.com + hotelnorte.cuenca@gmail.com)
+  //          y firestore.rules sin ninguna lectura pública abierta
+  // =========================================================================
+  assert.strictEqual(FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA, false, 'Modo producción debe exigir login Google');
+  assert.strictEqual(FIREBASE_OWNER_ADMIN_EMAIL, 'juandiegotorresmaldonado49@gmail.com');
+  assert.strictEqual(FIREBASE_HOTEL_AUTHORIZED_EMAIL, 'hotelnorte.cuenca@gmail.com');
+
+  const rulesProd59 = fs.readFileSync(path.resolve(__dirname, '../firestore.rules'), 'utf8');
+  assert(!/allow\s+read\s*:\s*if\s+true\s*;/.test(rulesProd59), 'firestore.rules NO debe tener ningún allow read: if true en producción');
+  assert(rulesProd59.includes('juandiegotorresmaldonado49@gmail.com') && rulesProd59.includes('hotelnorte.cuenca@gmail.com'), 'firestore.rules debe autorizar ambos correos oficiales');
+
+  // Probar verificación de acceso con 3 cuentas: Master, Hotel Norte y tercero no autorizado
+  const docsSim59 = {};
+  const instMock59 = {
+    db: {},
+    sdk: {
+      doc: (_db, col, id) => `${col}/${id}`,
+      getDoc: async (ref) => ({ exists: () => Boolean(docsSim59[ref]), data: () => docsSim59[ref] }),
+      setDoc: async (ref, data) => { docsSim59[ref] = data; }
+    }
+  };
+  const vMaster59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'juandiegotorresmaldonado49@gmail.com', emailVerified: true, displayName: 'Juan Diego' });
+  assert.strictEqual(vMaster59.autorizado, true, 'El correo propietario debe tener acceso autorizado');
+  assert.strictEqual(vMaster59.role, 'admin');
+  assert(docsSim59['usuarios_autorizados/hotelnorte.cuenca@gmail.com'], 'El acceso del propietario debe asegurar también el registro de hotelnorte.cuenca@gmail.com');
+
+  const vHotel59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'hotelnorte.cuenca@gmail.com', emailVerified: true, displayName: 'Hotel Norte' });
+  assert.strictEqual(vHotel59.autorizado, true, 'El correo hotelnorte.cuenca@gmail.com debe tener acceso autorizado');
+
+  const vIntruso59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'desconocido@gmail.com', emailVerified: true, displayName: 'Externo' });
+  assert.strictEqual(vIntruso59.autorizado, false, 'Cualquier otro correo externo debe ser rechazado');
+  console.log('✓ Test 59: Bloqueo estricto de producción (Google Auth obligatorio, solo 2 correos oficiales y firestore.rules cerrado) verificado.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (58/58) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (59/59) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

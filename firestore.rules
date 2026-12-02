@@ -7,23 +7,20 @@ service cloud.firestore {
     // Assumed Data Model (Hotel Norte PMS — echelonix-62abe / (default))
     // =========================================================================
     //
-    // [TESTING-PHASE TEMPORARY EXCEPTION — READ-ONLY PUBLIC PREVIEW]
-    // Per explicit user request during the testing/review phase on
-    // https://sistemahotelnorte.web.app, unauthenticated READ (`allow read: if true;`)
-    // is temporarily enabled ONLY on the 5 operational PMS collections:
-    //   1. config_sistema/{docId}
-    //   2. registros_diarios/{fechaId}
-    //   3. huespedes/{huespedId}
-    //   4. turnos_historicos/{turnoId}
-    //   5. ventas_bar/{ventaId}
+    // [PRODUCTION LOCK-DOWN — ZERO PUBLIC READS OR WRITES]
+    // All collections require verified Google Authentication (`email_verified == true`)
+    // and RBAC authorization:
+    //   - Master Owner (Admin + Operator): juandiegotorresmaldonado49@gmail.com
+    //     (controls the `usuarios_autorizados` allowlist and destructive deletes)
+    //   - Primary Hotel Reception Operator: hotelnorte.cuenca@gmail.com
+    //     (authorized for operational read/create/update unless explicitly suspended
+    //      via `usuarios_autorizados/hotelnorte.cuenca@gmail.com` with `activo == false`;
+    //      does NOT inherit `esAdmin()` unless promoted to `role == 'admin'`)
+    //   - Additional Staff: explicitly enabled in `usuarios_autorizados/{email}`
+    //     with `activo == true` and `role in ['admin', 'recepcion']`.
     //
-    // ALL writes (create, update, delete) across EVERY collection remain 100%
-    // strictly protected by verified Google Auth + usuarios_autorizados RBAC.
-    // `usuarios_autorizados` and `respaldos_nube` remain strictly private (NO public read).
-    //
-    // PRODUCTION HARDENING CHECKLIST:
-    // Before launching to production or sharing broadly, replace the 5 marked
-    // `allow read: if true;` lines with `allow read: if esOperadorAutorizado();`.
+    // Unauthenticated reads and writes are 100% denied across EVERY collection,
+    // reinforced by an explicit root default-deny rule (`match /{document=**}`).
     // =========================================================================
     //
     // Collection: usuarios_autorizados
@@ -174,6 +171,10 @@ service cloud.firestore {
       return 'juandiegotorresmaldonado49@gmail.com';
     }
 
+    function hotelPrimaryEmail() {
+      return 'hotelnorte.cuenca@gmail.com';
+    }
+
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -220,6 +221,8 @@ service cloud.firestore {
     function esOperadorAutorizado() {
       return isVerifiedAuth() && (
         callerEmail() == masterOwnerEmail() ||
+        (callerEmail() == hotelPrimaryEmail() &&
+         (!callerDocExists() || callerDocData().activo == true)) ||
         callerHasActiveRole(['admin', 'recepcion'])
       );
     }
@@ -615,51 +618,41 @@ service cloud.firestore {
     }
 
     match /config_sistema/{docId} {
-      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
-      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
-      allow read: if true;
+      allow read: if esOperadorAutorizado();
       allow create, update: if esOperadorAutorizado() &&
                                isValidConfigSistema(request.resource.data, docId);
       allow delete: if false;
     }
 
     match /registros_diarios/{fechaId} {
-      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
-      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
-      allow read: if true;
+      allow read: if esOperadorAutorizado();
       allow create, update: if esOperadorAutorizado() &&
                                isValidRegistroDiario(request.resource.data, fechaId);
       allow delete: if esAdmin();
     }
 
     match /huespedes/{huespedId} {
-      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
-      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
-      allow read: if true;
+      allow read: if esOperadorAutorizado();
       allow create, update: if esOperadorAutorizado() &&
                                isValidHuesped(request.resource.data, huespedId);
       allow delete: if esAdmin();
     }
 
     match /turnos_historicos/{turnoId} {
-      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
-      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
-      allow read: if true;
+      allow read: if esOperadorAutorizado();
       allow create: if esOperadorAutorizado() &&
                        isValidTurnoHistorico(request.resource.data, turnoId);
-      allow update: if esAdmin() &&
+      allow update: if esOperadorAutorizado() &&
                        isValidTurnoHistorico(request.resource.data, turnoId) &&
                        areImmutableFieldsUnchanged(['id']);
       allow delete: if esAdmin();
     }
 
     match /ventas_bar/{ventaId} {
-      // [TESTING-PHASE TEMPORARY EXCEPTION] Public read-only preview requested by user.
-      // TODO(PRODUCTION): Revert to `allow read: if esOperadorAutorizado();`
-      allow read: if true;
+      allow read: if esOperadorAutorizado();
       allow create: if esOperadorAutorizado() &&
                        isValidVentaBar(request.resource.data, ventaId);
-      allow update: if esAdmin() &&
+      allow update: if esOperadorAutorizado() &&
                        isValidVentaBar(request.resource.data, ventaId) &&
                        areImmutableFieldsUnchanged(['id']);
       allow delete: if esAdmin();

@@ -28,20 +28,41 @@ function actualizarMensajeAuthGoogle(texto, esError = false) {
 
 function mostrarOverlayGoogleAuth(mostrar, errorTexto = '') {
   const modal = document.getElementById('pantalla-google-auth');
+  const loginPin = document.getElementById('pantalla-login');
   const app = document.getElementById('app-principal');
   const btnSalir = document.getElementById('btn-cambiar-cuenta-google');
   const btnVolverPruebas = document.getElementById('btn-cerrar-google-auth-pruebas');
+  const bridge = typeof window !== 'undefined' ? window.HotelNorteFirestore : null;
+  const inst = bridge && typeof bridge.asegurarInstanciasFirebase === 'function' ? bridge.asegurarInstanciasFirebase() : null;
+  const hayUsuarioGoogle = Boolean(inst && inst.auth && inst.auth.currentUser);
+  const sesionCloudActiva = Boolean(hayUsuarioGoogle && bridge && bridge.estaListo && bridge.estaListo());
 
   if (modal) modal.classList.toggle('hidden', !mostrar);
+  if (loginPin && mostrar && !esModoPruebasLecturaAbierta()) {
+    loginPin.classList.add('hidden');
+  }
   if (app) {
     const pinOk = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && typeof window !== 'undefined' && window._pinValidadoEnEstaCarga);
     app.classList.toggle('hidden', mostrar || !pinOk);
   }
-  if (btnSalir) btnSalir.classList.toggle('hidden', !errorTexto);
-  if (btnVolverPruebas) btnVolverPruebas.classList.toggle('hidden', !esModoPruebasLecturaAbierta());
+  if (btnSalir) btnSalir.classList.toggle('hidden', !errorTexto && !hayUsuarioGoogle);
+  if (btnVolverPruebas) {
+    const puedeCerrar = esModoPruebasLecturaAbierta() || sesionCloudActiva;
+    btnVolverPruebas.classList.toggle('hidden', !puedeCerrar);
+    if (!esModoPruebasLecturaAbierta() && sesionCloudActiva) {
+      btnVolverPruebas.innerText = 'Volver al sistema';
+    }
+  }
 
   if (errorTexto) actualizarMensajeAuthGoogle(errorTexto, true);
-  else if (mostrar) actualizarMensajeAuthGoogle('Inicie sesión con su cuenta Google autorizada para guardar cambios en la nube.', false);
+  else if (mostrar) {
+    actualizarMensajeAuthGoogle(
+      sesionCloudActiva
+        ? `Sesión Google activa: ${inst.auth.currentUser.email}`
+        : 'Inicie sesión con su cuenta Google autorizada de Hotel Norte para acceder al sistema.',
+      false
+    );
+  }
 }
 
 function abrirPortalGoogleOpcional() {
@@ -49,8 +70,16 @@ function abrirPortalGoogleOpcional() {
 }
 
 function cerrarPortalGoogleOpcional() {
-  if (!esModoPruebasLecturaAbierta()) return;
+  const bridge = typeof window !== 'undefined' ? window.HotelNorteFirestore : null;
+  const inst = bridge && typeof bridge.asegurarInstanciasFirebase === 'function' ? bridge.asegurarInstanciasFirebase() : null;
+  const sesionCloudActiva = Boolean(inst && inst.auth && inst.auth.currentUser && bridge && bridge.estaListo && bridge.estaListo());
+  if (!esModoPruebasLecturaAbierta() && !sesionCloudActiva) return;
   mostrarOverlayGoogleAuth(false);
+  const pinOk = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && typeof window !== 'undefined' && window._pinValidadoEnEstaCarga);
+  if (!pinOk) {
+    const loginPin = document.getElementById('pantalla-login');
+    if (loginPin) loginPin.classList.remove('hidden');
+  }
 }
 
 function actualizarBadgeUsuarioGoogle(user) {
@@ -82,7 +111,12 @@ function actualizarBadgeUsuarioGoogle(user) {
 async function verificarYAutorizarUsuarioGoogle(inst, user) {
   const { sdk, db } = inst;
   const emailLower = normalizarEmailFirestore(user.email);
-  const esMaster = emailLower === normalizarEmailFirestore(FIREBASE_OWNER_ADMIN_EMAIL);
+  const masterEmail = normalizarEmailFirestore(FIREBASE_OWNER_ADMIN_EMAIL);
+  const hotelEmail = typeof FIREBASE_HOTEL_AUTHORIZED_EMAIL !== 'undefined'
+    ? normalizarEmailFirestore(FIREBASE_HOTEL_AUTHORIZED_EMAIL)
+    : '';
+  const esMaster = emailLower === masterEmail;
+  const esHotelPrincipal = Boolean(hotelEmail && emailLower === hotelEmail);
 
   if (!user.emailVerified && !esMaster) {
     return { autorizado: false, motivo: `El correo ${emailLower} no tiene verificación de Google.` };
@@ -103,10 +137,43 @@ async function verificarYAutorizarUsuarioGoogle(inst, user) {
           updatedBy: emailLower
         });
       }
+      if (hotelEmail) {
+        const refHotel = sdk.doc(db, 'usuarios_autorizados', hotelEmail);
+        const snapHotel = await sdk.getDoc(refHotel);
+        if (!snapHotel.exists()) {
+          await sdk.setDoc(refHotel, {
+            email: hotelEmail,
+            nombre: 'Hotel Norte Cuenca',
+            role: 'recepcion',
+            activo: true,
+            updatedAt: new Date().toISOString(),
+            updatedBy: emailLower
+          });
+        }
+      }
     } catch (e) {
       console.warn('No se pudo sembrar registro admin master:', e);
     }
     return { autorizado: true, role: 'admin', email: emailLower };
+  }
+
+  if (esHotelPrincipal) {
+    try {
+      const snap = await sdk.getDoc(ref);
+      if (snap.exists() && snap.data().activo === false) {
+        return {
+          autorizado: false,
+          motivo: `La cuenta ${emailLower} se encuentra suspendida. Contacte al administrador (${FIREBASE_OWNER_ADMIN_EMAIL}).`
+        };
+      }
+      return {
+        autorizado: true,
+        role: (snap.exists() && snap.data().role) ? snap.data().role : 'recepcion',
+        email: emailLower
+      };
+    } catch (err) {
+      return { autorizado: true, role: 'recepcion', email: emailLower };
+    }
   }
 
   try {
@@ -114,21 +181,21 @@ async function verificarYAutorizarUsuarioGoogle(inst, user) {
     if (!snap.exists() || snap.data().activo !== true) {
       return {
         autorizado: false,
-        motivo: `La cuenta ${emailLower} no está autorizada. Solicite al administrador (${FIREBASE_OWNER_ADMIN_EMAIL}) agregarla en Administración -> Personal y Horarios.`
+        motivo: `Acceso denegado: la cuenta ${emailLower} no está autorizada para ingresar a Hotel Norte PMS. Solo las cuentas autorizadas del hotel pueden acceder.`
       };
     }
     return { autorizado: true, role: snap.data().role || 'recepcion', email: emailLower };
   } catch (err) {
     return {
       autorizado: false,
-      motivo: `Sin permisos en Cloud Firestore para ${emailLower}. Verifique que su correo esté habilitado en Administración.`
+      motivo: `Acceso denegado para ${emailLower}. Solo las cuentas Google autorizadas de Hotel Norte pueden ingresar.`
     };
   }
 }
 
 async function iniciarLoginConGoogle() {
   if (esNavegadorEmbebidoInApp()) {
-    actualizarMensajeAuthGoogle('WhatsApp u otras apps bloquean el acceso de Google en su navegador interno. Abra este enlace en Safari o Chrome para conectar su cuenta Google (o cierre esta ventana para continuar en modo pruebas).', true);
+    actualizarMensajeAuthGoogle('WhatsApp u otras apps bloquean el acceso de Google en su navegador interno. Abra este enlace directamente en Chrome o Safari para iniciar sesión con Google.', true);
     return;
   }
 

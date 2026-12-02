@@ -182,47 +182,35 @@ function renderListaEmpleados() {
   const cont = document.getElementById('lista-empleados-login');
   const usuarios = obtenerUsuariosLoginDisponibles();
   if (cont) {
-    // Centrado simétrico elegante según la cantidad de perfiles (1, 2 o 3+)
+    // Centrado simétrico sobrio según la cantidad de perfiles
     if (usuarios.length === 1) {
-      cont.className = 'grid grid-cols-1 gap-5 max-w-md mx-auto w-full';
+      cont.className = 'grid grid-cols-1 gap-4 max-w-md mx-auto w-full';
     } else if (usuarios.length === 2) {
-      cont.className = 'grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl mx-auto w-full';
+      cont.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto w-full';
     } else {
-      cont.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 w-full';
+      cont.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full';
     }
 
-    let staffIdx = 0;
     cont.innerHTML = usuarios.map((emp, idxEmp) => {
       const esAdmin = typeof esUsuarioAdministradora === 'function'
         ? esUsuarioAdministradora(emp)
         : String(emp.cargo || '').toLowerCase().includes('admin');
-      const tema = obtenerTemaVisualPerfilLogin(emp, esAdmin ? 0 : staffIdx++);
       const iniciales = obtenerInicialesUsuarioLogin(emp.nombre);
       const idSeg = String(emp.id ?? '').replace(/'/g, "\\'");
       const activoAhora = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && String(sesionActiva.empleado.id) === String(emp.id));
-      const cargoEtq = esAdmin ? (emp.cargo || 'Administración') : (emp.cargo || 'Recepcionista');
-      const bordeCard = activoAhora ? 'rgba(52, 211, 153, 0.85)' : tema.cardBorder;
+      const avatarCls = esAdmin
+        ? 'bg-slate-800/90 border-[#d4b06a]/50 text-[#f3dfae]'
+        : 'bg-slate-800/90 border-sky-400/40 text-slate-100';
 
       return `
-        <button type="button" data-login-emp-id="${escLoginHtml(emp.id)}" data-login-theme="${escLoginHtml(tema.nombreTema)}" onclick="seleccionarEmpleadoLogin('${idSeg}')"
-          style="background: ${tema.cardBg}; border-color: ${bordeCard}; --hn-card-border-hover: ${tema.cardBorderHover}; --hn-card-glow: ${tema.cardGlow}; --hn-card-aura: ${tema.cardAura}; --hn-delay: ${idxEmp * 70}ms;"
-          class="hn-login-card text-center group rounded-2xl border ${activoAhora ? 'ring-1 ring-emerald-400/50' : ''} flex flex-col cursor-pointer">
-          <!-- Cinta superior metálica -->
-          <div class="h-[3px] w-full shrink-0" style="background: ${tema.ribbon};"></div>
-
-          <div class="relative z-10 px-6 py-7 flex flex-col items-center justify-center gap-4 flex-1">
-            <!-- Medallón circular elegante -->
-            <div class="relative shrink-0">
-              <div class="hn-login-avatar-ring" style="background: ${tema.ringGrad}; --hn-avatar-glow: ${tema.avatarGlow};">
-                <div class="hn-login-avatar-disc w-16 h-16 font-bold text-xl tracking-wider hn-font-serif ${tema.discTextCls}" style="background: ${tema.discGrad};">
-                  ${escLoginHtml(iniciales)}
-                </div>
-              </div>
-              ${activoAhora ? '<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-slate-950 bg-emerald-400 shadow-md" title="Sesión activa"></span>' : ''}
-            </div>
-
-            <!-- Solo el nombre del perfil -->
-            <div class="font-bold text-white text-lg leading-snug tracking-tight transition ${tema.nameHoverCls}">
+        <button type="button" data-login-emp-id="${escLoginHtml(emp.id)}" onclick="seleccionarEmpleadoLogin('${idSeg}')"
+          style="background: rgba(11, 19, 39, 0.82); backdrop-filter: blur(12px); --hn-delay: ${idxEmp * 60}ms;"
+          class="text-left group rounded-2xl border ${activoAhora ? 'border-emerald-400/70 ring-1 ring-emerald-400/35' : 'border-white/15 hover:border-slate-400/60'} px-6 py-5 shadow-2xl transition flex items-center gap-4 cursor-pointer">
+          <div class="w-12 h-12 rounded-xl border ${avatarCls} flex items-center justify-center font-bold text-sm tracking-wider shrink-0">
+            ${escLoginHtml(iniciales)}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-white text-base leading-snug group-hover:text-sky-200 transition truncate">
               ${escLoginHtml(emp.nombre)}
             </div>
           </div>
@@ -249,34 +237,19 @@ function seleccionarEmpleadoLogin(id) {
   empleadoLoginSeleccionado = lista.find(e => String(e.id) === String(id)) || null;
   if (!empleadoLoginSeleccionado) return;
 
-  let staffIdxSel = 0;
-  for (const u of lista) {
-    const uAdmin = typeof esUsuarioAdministradora === 'function'
-      ? esUsuarioAdministradora(u)
-      : String(u?.cargo || '').toLowerCase().includes('admin');
-    if (String(u.id) === String(empleadoLoginSeleccionado.id)) break;
-    if (!uAdmin) staffIdxSel++;
-  }
-  const tema = obtenerTemaVisualPerfilLogin(empleadoLoginSeleccionado, staffIdxSel);
-
-  const elRibbon = document.getElementById('login-pin-top-ribbon');
-  if (elRibbon && elRibbon.style) elRibbon.style.background = tema.ribbon;
-
-  const elRing = document.getElementById('login-emp-avatar-ring');
-  if (elRing && elRing.style) {
-    elRing.style.background = tema.ringGrad;
-    if (typeof elRing.style.setProperty === 'function') {
-      elRing.style.setProperty('--hn-avatar-glow', tema.avatarGlow);
-    }
-  }
+  const esAdmin = typeof esUsuarioAdministradora === 'function'
+    ? esUsuarioAdministradora(empleadoLoginSeleccionado)
+    : String(empleadoLoginSeleccionado.cargo || '').toLowerCase().includes('admin');
 
   const elInic = document.getElementById('login-emp-iniciales');
   const elNom = document.getElementById('login-emp-nombre');
   const elCar = document.getElementById('login-emp-cargo');
   if (elInic) {
     elInic.innerText = obtenerInicialesUsuarioLogin(empleadoLoginSeleccionado.nombre);
-    elInic.className = `hn-login-avatar-disc w-16 h-16 font-bold text-xl tracking-wider hn-font-serif ${tema.discTextCls}`;
-    if (elInic.style) elInic.style.background = tema.discGrad;
+    elInic.className = esAdmin
+      ? 'w-14 h-14 rounded-2xl bg-slate-800/90 border border-[#d4b06a]/50 flex items-center justify-center font-bold text-lg text-[#f3dfae] tracking-wider'
+      : 'w-14 h-14 rounded-2xl bg-slate-800/90 border border-sky-400/40 flex items-center justify-center font-bold text-lg text-white tracking-wider';
+    if (elInic.style) elInic.style.background = '';
   }
   if (elNom) elNom.innerText = empleadoLoginSeleccionado.nombre || 'Usuario';
   if (elCar) {
