@@ -104,7 +104,7 @@ function cerrarModalAdmin() {
  * Conmutador de pestañas de la vista de Administración en pantalla grande
  */
 function cambiarTabAdmin(tabId) {
-  const tabs = ['diario', 'inventario', 'empleados', 'resumen', 'habitaciones'];
+  const tabs = ['diario', 'inventario', 'empleados', 'resumen', 'habitaciones', 'cajas'];
   const tabFinal = tabs.includes(tabId) ? tabId : 'diario';
   tabAdminActivo = tabFinal;
 
@@ -126,4 +126,5 @@ function cambiarTabAdmin(tabId) {
   else if (tabFinal === 'empleados' && typeof renderAdminEmpleados === 'function') renderAdminEmpleados();
   else if (tabFinal === 'resumen' && typeof renderAdminResumenEmpleados === 'function') renderAdminResumenEmpleados();
   else if (tabFinal === 'habitaciones' && typeof renderAdminHabitaciones === 'function') renderAdminHabitaciones();
+  else if (tabFinal === 'cajas' && typeof renderAdminCajas === 'function') renderAdminCajas();
 }

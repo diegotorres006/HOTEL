@@ -382,13 +382,43 @@ function calcularResumenDiarioHotel(fechaStr = null) {
     else gastosHotelDia = _round2Caja(gastosHotelDia + m);
   });
 
-  // 5. Retiros de Administradora estrictamente del día `fecha`
+  // 5. Retiros / Cuadres de Caja de Administradora estrictamente del día `fecha`
   const retirosMap = new Map();
+  const normalizarRetiroObj = (r, fallbackIso = '') => {
+    const mH = Math.max(0, Number(r.montoHotel || 0));
+    const mB = Math.max(0, Number(r.montoBar || 0));
+    const tot = _round2Caja(r.total ?? (mH + mB));
+    const tsIso = r.revisadoHastaIso || r.timestampIso || fallbackIso || '';
+    return {
+      id: r.id || `RET-${fecha}-${r.hora || ''}-${tot}`,
+      fecha: String(r.fecha || fecha).slice(0, 10),
+      hora: r.hora || '',
+      timestampIso: tsIso,
+      revisadoHastaIso: tsIso,
+      esCuadreCaja: r.esCuadreCaja !== false,
+      montoHotel: mH,
+      montoBar: mB,
+      total: tot,
+      baseDejadaHotel: r.baseDejadaHotel !== undefined ? Number(r.baseDejadaHotel) : null,
+      baseDejadaBar: r.baseDejadaBar !== undefined ? Number(r.baseDejadaBar) : null,
+      baseDejadaTotal: r.baseDejadaTotal !== undefined ? Number(r.baseDejadaTotal) : null,
+      baseConfigHotel: r.baseConfigHotel !== undefined ? Number(r.baseConfigHotel) : null,
+      baseConfigBar: r.baseConfigBar !== undefined ? Number(r.baseConfigBar) : null,
+      actividadesRevisadasCount: Number(r.actividadesRevisadasCount || 0),
+      operadoresRevisados: Array.isArray(r.operadoresRevisados) ? [...r.operadoresRevisados] : [],
+      resumenRevisado: r.resumenRevisado || null,
+      nota: r.nota || '',
+      operador: r.operador || 'Administradora'
+    };
+  };
   if (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.retirosAdmin)) {
     sesionActiva.retirosAdmin.forEach(r => {
       if (!r) return;
       const fr = String(r.fecha || '').slice(0, 10);
-      if (fr === fecha) retirosMap.set(r.id || `${fr}-${r.hora}-${r.total}`, r);
+      if (fr === fecha) {
+        const norm = normalizarRetiroObj(r);
+        retirosMap.set(norm.id, norm);
+      }
     });
   }
   if (typeof turnosHistoricos !== 'undefined' && Array.isArray(turnosHistoricos)) {
@@ -403,21 +433,26 @@ function calcularResumenDiarioHotel(fechaStr = null) {
         const tot = _round2Caja(det?.total ?? (mH + mB));
         const idRet = det?.id || `RET-${fr}-${reg.hora || ''}-${tot}`;
         if (!retirosMap.has(idRet)) {
-          retirosMap.set(idRet, {
+          retirosMap.set(idRet, normalizarRetiroObj({
+            ...(det || {}),
             id: idRet,
             fecha: fr,
             hora: det?.hora || (reg.hora && typeof formatHora === 'function' ? formatHora(new Date(reg.hora)) : ''),
             montoHotel: mH,
             montoBar: mB,
             total: tot,
-            nota: det?.nota || '',
             operador: det?.operador || reg.empleado || 'Administradora'
-          });
+          }, reg.hora || ''));
         }
       });
     });
   }
-  const retirosListado = Array.from(retirosMap.values());
+  const retirosListado = Array.from(retirosMap.values()).sort((a, b) => {
+    const ta = a.timestampIso || `${a.fecha}T${a.hora || '00:00'}`;
+    const tb = b.timestampIso || `${b.fecha}T${b.hora || '00:00'}`;
+    return String(ta).localeCompare(String(tb));
+  });
+  const ultimoCuadreAdmin = retirosListado.length > 0 ? retirosListado[retirosListado.length - 1] : null;
   let retirosHotelDia = 0;
   let retirosBarDia = 0;
   retirosListado.forEach(r => {
@@ -492,8 +527,9 @@ function calcularResumenDiarioHotel(fechaStr = null) {
     retirosBarDia,
     retirosTotalDia,
     retirosListado,
+    ultimoCuadreAdmin,
 
-    // Caja Física Única ($250 base fija) + División Contable Hotel / Bar
+    // Caja Física Única (Base Configurable) + División Contable Hotel / Bar
     netoEfectivoHotelDia,
     netoEfectivoBarDia,
     netoEfectivoCajaUnicaDia,
@@ -768,14 +804,225 @@ function recalcularCuadraturaCierre() {
 }
 
 /* ==========================================================================
-   RETIRO DE DINERO GERENCIAL — CAJA FÍSICA ÚNICA ($250 BASE) DIVIDIDA EN HOTEL/BAR
+   CUADRE DE CAJA Y RETIRO GERENCIAL — CONTROL DE ACTIVIDADES Y BASE CONFIGURABLE
    ========================================================================== */
+
+function _escRetiroHtml(txt) {
+  return String(txt ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function obtenerCuadresAdminPorFecha(fechaStr = null) {
+  const f = String(fechaStr || (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : fechaSeleccionada) || '').slice(0, 10);
+  if (!f) return [];
+  const res = calcularResumenDiarioHotel(f);
+  return Array.isArray(res?.retirosListado) ? res.retirosListado : [];
+}
+
+function obtenerUltimoCuadreAdminDelDia(fechaStr = null) {
+  const lista = obtenerCuadresAdminPorFecha(fechaStr);
+  return lista.length > 0 ? lista[lista.length - 1] : null;
+}
+
+function obtenerTodosCuadresAdmin() {
+  const fechasSet = new Set();
+  if (typeof FECHA_HOY !== 'undefined' && FECHA_HOY) fechasSet.add(FECHA_HOY);
+  if (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.retirosAdmin)) {
+    sesionActiva.retirosAdmin.forEach(r => {
+      const f = String(r?.fecha || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(f)) fechasSet.add(f);
+    });
+  }
+  if (typeof turnosHistoricos !== 'undefined' && Array.isArray(turnosHistoricos)) {
+    turnosHistoricos.forEach(t => {
+      (Array.isArray(t?.registros) ? t.registros : []).forEach(reg => {
+        if (!reg || String(reg.tipo || '').toUpperCase() !== 'RETIRO CAJA') return;
+        const f = String(reg?.detalleRetiro?.fecha || _extraerFechaLocalDeRegistroCaja(reg.hora) || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(f)) fechasSet.add(f);
+      });
+    });
+  }
+
+  const todos = [];
+  Array.from(fechasSet).forEach(f => {
+    obtenerCuadresAdminPorFecha(f).forEach(c => todos.push(c));
+  });
+
+  todos.sort((a, b) => {
+    const ta = a.timestampIso || `${a.fecha}T${a.hora || '00:00'}`;
+    const tb = b.timestampIso || `${b.fecha}T${b.hora || '00:00'}`;
+    return String(tb).localeCompare(String(ta));
+  });
+  return todos;
+}
+
+function _esTipoRegistroOperativoRevision(reg) {
+  if (!reg) return false;
+  const tipoNorm = String(reg.tipo || '').trim().toUpperCase();
+  const excluidos = new Set([
+    'INICIO_TURNO', 'PIN', 'INGRESO POR PIN', 'CAMBIO DE OPERADOR',
+    'CAMBIO DE OPERADOR (PIN)', 'GUARDAR CAMBIOS', 'REPORTE DE SALIDA',
+    'RETIRO CAJA', 'EXPORTACION_BD', 'EXPORTACION_CSV', 'EXPORTACION_CLIENTES'
+  ]);
+  if (excluidos.has(tipoNorm)) return false;
+  const desc = String(reg.descripcion || '').trim();
+  if (/valid[oó]\s+pin|cambio\s+de\s+operador|guard[oó]\s+cambios\s+operativos/i.test(desc)) return false;
+  return true;
+}
+
+/**
+ * Clasifica los movimientos operativos del día en:
+ *  - `revisadas`: operaciones realizadas antes o en el último cuadre/retiro de la Administradora
+ *  - `pendientes`: operaciones nuevas realizadas después del último cuadre (o del día si aún no hay cuadre)
+ */
+function obtenerActividadesPendientesRevisionAdmin(fechaStr = null) {
+  const fecha = String(fechaStr || (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : fechaSeleccionada) || '').slice(0, 10);
+  const cuadres = obtenerCuadresAdminPorFecha(fecha);
+  const ultimoCuadre = cuadres.length > 0 ? cuadres[cuadres.length - 1] : null;
+  const ultimoTs = ultimoCuadre && ultimoCuadre.revisadoHastaIso
+    ? new Date(ultimoCuadre.revisadoHastaIso).getTime()
+    : 0;
+
+  const revisadas = [];
+  const pendientes = [];
+  const vistas = new Set();
+
+  const clasificarLista = (registros, esSesionActual) => {
+    if (!Array.isArray(registros) || registros.length === 0) return;
+    let idxUltimoRetiro = -1;
+    registros.forEach((r, idx) => {
+      if (r && String(r.tipo || '').toUpperCase() === 'RETIRO CAJA') {
+        const fr = String(r?.detalleRetiro?.fecha || _extraerFechaLocalDeRegistroCaja(r.hora) || fecha).slice(0, 10);
+        if (fr === fecha) idxUltimoRetiro = idx;
+      }
+    });
+
+    registros.forEach((r, idx) => {
+      if (!_esTipoRegistroOperativoRevision(r)) return;
+      const fr = _extraerFechaLocalDeRegistroCaja(r.hora) || fecha;
+      if (fr !== fecha) return;
+
+      const ts = r.hora ? new Date(r.hora).getTime() : 0;
+      const horaTxt = r.hora && !Number.isNaN(ts) && typeof formatHora === 'function'
+        ? formatHora(new Date(ts))
+        : String(r.hora || '').slice(11, 16);
+      const clave = `${fr}|${r.hora || idx}|${r.tipo || ''}|${String(r.descripcion || '').slice(0, 50)}`;
+      if (vistas.has(clave)) return;
+      vistas.add(clave);
+
+      let yaRevisada = false;
+      if (ultimoCuadre) {
+        if (idxUltimoRetiro >= 0) {
+          yaRevisada = idx < idxUltimoRetiro;
+        } else if (!esSesionActual) {
+          yaRevisada = ultimoTs > 0 ? (ts > 0 ? ts <= ultimoTs : true) : true;
+        } else if (ultimoTs > 0 && ts > 0) {
+          yaRevisada = ts <= ultimoTs;
+        }
+      }
+
+      const item = {
+        tipo: String(r.tipo || 'MOV').toUpperCase(),
+        descripcion: String(r.descripcion || '').trim(),
+        empleado: String(r.empleado || 'Operador').trim(),
+        hab: r.hab || null,
+        hora: horaTxt || '—',
+        timestampIso: r.hora || '',
+        revisada: yaRevisada
+      };
+      if (yaRevisada) revisadas.push(item);
+      else pendientes.push(item);
+    });
+  };
+
+  if (typeof turnosHistoricos !== 'undefined' && Array.isArray(turnosHistoricos)) {
+    turnosHistoricos.forEach(t => {
+      if (t && Array.isArray(t.registros)) clasificarLista(t.registros, false);
+    });
+  }
+  if (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.registros)) {
+    clasificarLista(sesionActiva.registros, true);
+  }
+
+  const opsPendSet = new Set();
+  pendientes.forEach(p => {
+    if (p.empleado) opsPendSet.add(p.empleado);
+  });
+
+  return {
+    fecha,
+    ultimoCuadre,
+    cuadres,
+    revisadas,
+    pendientes,
+    operadoresPendientes: Array.from(opsPendSet)
+  };
+}
+
+function renderResumenRevisionCuadreModal() {
+  const info = obtenerActividadesPendientesRevisionAdmin(FECHA_HOY);
+  const elUlt = document.getElementById('retiro-ultimo-cuadre-label');
+  const elRes = document.getElementById('retiro-pendientes-resumen');
+  const elLista = document.getElementById('retiro-pendientes-lista');
+
+  if (elUlt) {
+    if (info.ultimoCuadre) {
+      const baseTxt = info.ultimoCuadre.baseDejadaTotal !== null && info.ultimoCuadre.baseDejadaTotal !== undefined
+        ? ` · Dejó $${Number(info.ultimoCuadre.baseDejadaTotal).toFixed(2)}`
+        : '';
+      elUlt.innerText = `Último cuadre hoy: ${info.ultimoCuadre.hora || '—'}${baseTxt}`;
+      elUlt.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70';
+    } else {
+      elUlt.innerText = 'Primer cuadre del día';
+      elUlt.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/70';
+    }
+  }
+
+  if (elRes) {
+    if (info.pendientes.length === 0) {
+      elRes.innerHTML = info.ultimoCuadre
+        ? '<span class="text-emerald-300">✓ Todas las actividades anteriores ya están revisadas.</span> Sin nuevos movimientos desde el último cuadre.'
+        : 'Sin movimientos operativos registrados aún hoy.';
+    } else {
+      const habsCnt = info.pendientes.filter(p => p.tipo === 'CHECK-IN' || p.tipo === 'RESERVA' || p.tipo === 'CHECK-IN GRUPAL').length;
+      const barCnt = info.pendientes.filter(p => p.tipo === 'VENTA_BAR').length;
+      const actCnt = info.pendientes.filter(p => p.tipo === 'ACTIVIDADES').length;
+      const partes = [];
+      if (habsCnt > 0) partes.push(`${habsCnt} hab.`);
+      if (barCnt > 0) partes.push(`${barCnt} bar`);
+      if (actCnt > 0) partes.push(`${actCnt} aseo/limp.`);
+      const opsTxt = info.operadoresPendientes.length > 0 ? ` · Personal: ${info.operadoresPendientes.join(', ')}` : '';
+      elRes.innerHTML = `<strong class="text-amber-300">${info.pendientes.length} movimiento(s) por revisar</strong>${partes.length ? ' (' + partes.join(' · ') + ')' : ''}${_escRetiroHtml(opsTxt)}`;
+    }
+  }
+
+  if (elLista) {
+    if (info.pendientes.length === 0) {
+      elLista.classList.add('hidden');
+      elLista.innerHTML = '';
+    } else {
+      elLista.classList.remove('hidden');
+      elLista.innerHTML = info.pendientes.slice().reverse().slice(0, 12).map(p => `
+        <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-md px-2 py-1 text-[10.5px]">
+          <div class="min-w-0 truncate">
+            <span class="font-bold text-teal-300 uppercase mr-1">${_escRetiroHtml(p.tipo)}</span>
+            <span class="text-slate-200">${_escRetiroHtml(p.descripcion)}</span>
+          </div>
+          <span class="font-mono text-[9.5px] text-slate-400 shrink-0">${_escRetiroHtml(p.empleado)} · ${_escRetiroHtml(p.hora)}</span>
+        </div>
+      `).join('');
+    }
+  }
+}
 
 function abrirModalRetirarDinero() {
   if (typeof esUsuarioAdministradora === 'function' && !esUsuarioAdministradora()) {
     UIModal.aviso({
       titulo: 'Acceso Exclusivo de Administración',
-      mensaje: 'Solo la Administradora puede registrar retiros de dinero de la caja.',
+      mensaje: 'Solo la Administradora puede realizar el cuadre de caja y retirar dinero.',
       tipo: 'alerta'
     });
     return;
@@ -783,20 +1030,34 @@ function abrirModalRetirarDinero() {
   if (!sesionActiva || !sesionActiva.empleado) {
     UIModal.aviso({
       titulo: 'Sin Sesión Activa',
-      mensaje: 'Debe iniciar sesión con PIN para gestionar retiros de caja.',
+      mensaje: 'Debe iniciar sesión con PIN para gestionar el cuadre y retiro de caja.',
       tipo: 'alerta'
     });
     return;
   }
   asegurarSesionActivaDelDiaActual();
 
+  const res = calcularResumenDiarioHotel(FECHA_HOY);
+  const inpDejarH = document.getElementById('retiro-dejar-hotel');
+  const inpDejarB = document.getElementById('retiro-dejar-bar');
   const inpH = document.getElementById('retiro-monto-hotel');
   const inpB = document.getElementById('retiro-monto-bar');
   const inpO = document.getElementById('retiro-obs');
-  if (inpH) inpH.value = '';
-  if (inpB) inpB.value = '';
-  if (inpO) inpO.value = '';
+  const chkDef = document.getElementById('retiro-actualizar-base-default');
 
+  const baseH = Math.max(0, Number(res.fondoHotel || 0));
+  const baseB = Math.max(0, Number(res.fondoBar || 0));
+  const retH = Math.max(0, _round2Caja(res.cajaContableHotel - baseH));
+  const retB = Math.max(0, _round2Caja(res.cajaContableBar - baseB));
+
+  if (inpDejarH) inpDejarH.value = baseH.toFixed(2);
+  if (inpDejarB) inpDejarB.value = baseB.toFixed(2);
+  if (inpH) inpH.value = retH.toFixed(2);
+  if (inpB) inpB.value = retB.toFixed(2);
+  if (inpO) inpO.value = '';
+  if (chkDef) chkDef.checked = false;
+
+  renderResumenRevisionCuadreModal();
   actualizarPreviewRetiroDinero();
   renderListaRetirosSesion();
 
@@ -808,21 +1069,63 @@ function cerrarModalRetirarDinero() {
   document.getElementById('modal-retirar-dinero')?.classList.add('hidden');
 }
 
+function alCambiarBaseDejadaRetiro(caja) {
+  const res = calcularResumenDiarioHotel(FECHA_HOY);
+  if (caja === 'hotel') {
+    const dejar = Math.max(0, _round2Caja(parseFloat(document.getElementById('retiro-dejar-hotel')?.value) || 0));
+    const ret = Math.max(0, _round2Caja(res.cajaContableHotel - dejar));
+    const inp = document.getElementById('retiro-monto-hotel');
+    if (inp) inp.value = ret.toFixed(2);
+  } else if (caja === 'bar') {
+    const dejar = Math.max(0, _round2Caja(parseFloat(document.getElementById('retiro-dejar-bar')?.value) || 0));
+    const ret = Math.max(0, _round2Caja(res.cajaContableBar - dejar));
+    const inp = document.getElementById('retiro-monto-bar');
+    if (inp) inp.value = ret.toFixed(2);
+  }
+  actualizarPreviewRetiroDinero();
+}
+
+function alCambiarMontoRetiro(caja) {
+  const res = calcularResumenDiarioHotel(FECHA_HOY);
+  if (caja === 'hotel') {
+    const ret = Math.max(0, _round2Caja(parseFloat(document.getElementById('retiro-monto-hotel')?.value) || 0));
+    const dejar = Math.max(0, _round2Caja(res.cajaContableHotel - ret));
+    const inpD = document.getElementById('retiro-dejar-hotel');
+    if (inpD) inpD.value = dejar.toFixed(2);
+  } else if (caja === 'bar') {
+    const ret = Math.max(0, _round2Caja(parseFloat(document.getElementById('retiro-monto-bar')?.value) || 0));
+    const dejar = Math.max(0, _round2Caja(res.cajaContableBar - ret));
+    const inpD = document.getElementById('retiro-dejar-bar');
+    if (inpD) inpD.value = dejar.toFixed(2);
+  }
+  actualizarPreviewRetiroDinero();
+}
+
 function llenarRetiroRecaudado(caja) {
   const res = calcularResumenDiarioHotel(FECHA_HOY);
   if (caja === 'hotel') {
     const rec = Math.max(0, res.disponibleRetiroHotel);
     const inp = document.getElementById('retiro-monto-hotel');
-    if (inp) inp.value = rec > 0 ? rec.toFixed(2) : '';
+    const inpD = document.getElementById('retiro-dejar-hotel');
+    if (inp) inp.value = rec.toFixed(2);
+    if (inpD) inpD.value = Math.max(0, _round2Caja(res.cajaContableHotel - rec)).toFixed(2);
   } else if (caja === 'bar') {
     const rec = Math.max(0, res.disponibleRetiroBar);
     const inp = document.getElementById('retiro-monto-bar');
-    if (inp) inp.value = rec > 0 ? rec.toFixed(2) : '';
+    const inpD = document.getElementById('retiro-dejar-bar');
+    if (inp) inp.value = rec.toFixed(2);
+    if (inpD) inpD.value = Math.max(0, _round2Caja(res.cajaContableBar - rec)).toFixed(2);
   } else if (caja === 'todo') {
+    const recH = Math.max(0, res.disponibleRetiroHotel);
+    const recB = Math.max(0, res.disponibleRetiroBar);
     const inpH = document.getElementById('retiro-monto-hotel');
     const inpB = document.getElementById('retiro-monto-bar');
-    if (inpH) inpH.value = res.disponibleRetiroHotel > 0 ? res.disponibleRetiroHotel.toFixed(2) : '';
-    if (inpB) inpB.value = res.disponibleRetiroBar > 0 ? res.disponibleRetiroBar.toFixed(2) : '';
+    const inpDH = document.getElementById('retiro-dejar-hotel');
+    const inpDB = document.getElementById('retiro-dejar-bar');
+    if (inpH) inpH.value = recH.toFixed(2);
+    if (inpB) inpB.value = recB.toFixed(2);
+    if (inpDH) inpDH.value = Math.max(0, _round2Caja(res.cajaContableHotel - recH)).toFixed(2);
+    if (inpDB) inpDB.value = Math.max(0, _round2Caja(res.cajaContableBar - recB)).toFixed(2);
   }
   actualizarPreviewRetiroDinero();
 }
@@ -841,6 +1144,10 @@ function actualizarPreviewRetiroDinero() {
   setT('retiro-caja-unica-total', '$' + res.cajaFisicaTotal.toFixed(2));
   setT('retiro-caja-unica-base', '$' + res.fondoTotal.toFixed(2));
   setT('retiro-caja-unica-rec', (res.netoEfectivoCajaUnicaDia < 0 ? '-$' : '+$') + Math.abs(res.netoEfectivoCajaUnicaDia).toFixed(2));
+  const btnBaseCfg = document.getElementById('btn-retiro-dejar-base-config');
+  if (btnBaseCfg) {
+    btnBaseCfg.innerText = `Dejar base configurada ($${res.fondoTotal.toFixed(2)})`;
+  }
 
   setT('retiro-disp-hotel', '$' + res.cajaContableHotel.toFixed(2));
   setT('retiro-rec-hotel', (res.netoEfectivoHotelDia < 0 ? '-$' : '+$') + Math.abs(res.netoEfectivoHotelDia).toFixed(2));
@@ -859,21 +1166,30 @@ function actualizarPreviewRetiroDinero() {
   const elQH = document.getElementById('retiro-queda-hotel');
   if (elQH) {
     elQH.innerText = (quedaH < 0 ? '-$' : '$') + Math.abs(quedaH).toFixed(2);
-    elQH.className = quedaH < 0 ? 'font-mono font-bold text-rose-400' : 'font-mono font-bold text-emerald-400';
+    elQH.className = quedaH < 0 ? 'font-mono font-bold text-rose-400' : 'font-mono font-bold text-emerald-300';
   }
   const elQB = document.getElementById('retiro-queda-bar');
   if (elQB) {
     elQB.innerText = (quedaB < 0 ? '-$' : '$') + Math.abs(quedaB).toFixed(2);
-    elQB.className = quedaB < 0 ? 'font-mono font-bold text-rose-400' : 'font-mono font-bold text-sky-400';
+    elQB.className = quedaB < 0 ? 'font-mono font-bold text-rose-400' : 'font-mono font-bold text-sky-300';
+  }
+
+  const btnConf = document.getElementById('btn-confirmar-retiro-dinero');
+  if (btnConf) {
+    btnConf.innerText = totalRet > 0
+      ? `Confirmar Cuadre de Caja y Retirar $${totalRet.toFixed(2)}`
+      : 'Confirmar Cuadre de Caja (Revisado · Sin Retiro $0.00)';
   }
 
   const errEl = document.getElementById('retiro-error-msg');
   if (errEl) {
     if (totalRet > res.cajaFisicaTotal + 0.001) {
-      errEl.innerText = `No puede retirar $${totalRet.toFixed(2)}: en la caja física única solo hay $${res.cajaFisicaTotal.toFixed(2)} disponibles.`;
+      errEl.innerText = `No puede retirar $${totalRet.toFixed(2)}: en la caja física solo hay $${res.cajaFisicaTotal.toFixed(2)} disponibles.`;
+      errEl.className = 'text-[11px] font-semibold text-rose-400 pt-1';
       errEl.classList.remove('hidden');
     } else if (quedaCajaUnica < res.fondoTotal - 0.001 && totalRet > 0) {
-      errEl.innerText = `Aviso: al retirar $${totalRet.toFixed(2)} quedaría menos del fondo fijo de $${res.fondoTotal.toFixed(2)} en caja ($${quedaCajaUnica.toFixed(2)}).`;
+      errEl.innerText = `Aviso: al retirar $${totalRet.toFixed(2)} quedará $${quedaCajaUnica.toFixed(2)} en caja (menor a la base configurada de $${res.fondoTotal.toFixed(2)}).`;
+      errEl.className = 'text-[11px] font-semibold text-amber-300 pt-1';
       errEl.classList.remove('hidden');
     } else {
       errEl.innerText = '';
@@ -897,14 +1213,18 @@ function renderListaRetirosSesion() {
     const partes = [];
     if (Number(r.montoHotel || 0) > 0) partes.push(`Hotel: $${Number(r.montoHotel).toFixed(2)}`);
     if (Number(r.montoBar || 0) > 0) partes.push(`Bar: $${Number(r.montoBar).toFixed(2)}`);
+    const baseTxt = r.baseDejadaTotal !== null && r.baseDejadaTotal !== undefined
+      ? ` · Dejó $${Number(r.baseDejadaTotal).toFixed(2)}`
+      : '';
     return `
       <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-700/70 rounded-lg px-2.5 py-1.5 text-[11px]">
         <div class="min-w-0">
+          <span class="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-300 border border-emerald-700/70 mr-1">✓ Cuadre</span>
           <strong class="text-[#f3dfae] font-mono">-$${Number(r.total || 0).toFixed(2)}</strong>
-          <span class="text-slate-300 ml-1.5">${partes.join(' · ')}</span>
-          ${r.nota ? `<span class="text-slate-400 block text-[10px] truncate">${r.nota}</span>` : ''}
+          <span class="text-slate-300 ml-1">${partes.length ? partes.join(' · ') : 'Revisión sin retiro'}${baseTxt}</span>
+          ${r.nota ? `<span class="text-slate-400 block text-[10px] truncate">${_escRetiroHtml(r.nota)}</span>` : ''}
         </div>
-        <span class="font-mono text-[10px] text-slate-400 shrink-0">${r.hora || ''}</span>
+        <span class="font-mono text-[10px] text-slate-400 shrink-0">${_escRetiroHtml(r.hora || '')}</span>
       </div>
     `;
   }).join('');
@@ -914,21 +1234,40 @@ function confirmarRetiroDineroAdmin(valoresDirectos = null) {
   if (typeof esUsuarioAdministradora === 'function' && !esUsuarioAdministradora()) return null;
   if (!sesionActiva || !sesionActiva.empleado) return null;
 
-  const rawH = valoresDirectos && valoresDirectos.montoHotel !== undefined
-    ? valoresDirectos.montoHotel
-    : document.getElementById('retiro-monto-hotel')?.value;
-  const rawB = valoresDirectos && valoresDirectos.montoBar !== undefined
-    ? valoresDirectos.montoBar
-    : document.getElementById('retiro-monto-bar')?.value;
+  const resHoy = calcularResumenDiarioHotel(FECHA_HOY);
+  const { fondoTotal, fondoHotel, fondoBar } = obtenerFondoFijoCajaUnica();
+
+  let montoHotel = 0;
+  let montoBar = 0;
+  if (valoresDirectos && valoresDirectos.montoHotel === undefined && valoresDirectos.montoBar === undefined &&
+      (valoresDirectos.baseDejadaHotel !== undefined || valoresDirectos.baseDejadaBar !== undefined)) {
+    const targetH = valoresDirectos.baseDejadaHotel !== undefined ? Math.max(0, Number(valoresDirectos.baseDejadaHotel)) : fondoHotel;
+    const targetB = valoresDirectos.baseDejadaBar !== undefined ? Math.max(0, Number(valoresDirectos.baseDejadaBar)) : fondoBar;
+    montoHotel = Math.max(0, _round2Caja(resHoy.cajaContableHotel - targetH));
+    montoBar = Math.max(0, _round2Caja(resHoy.cajaContableBar - targetB));
+  } else {
+    const rawH = valoresDirectos && valoresDirectos.montoHotel !== undefined
+      ? valoresDirectos.montoHotel
+      : document.getElementById('retiro-monto-hotel')?.value;
+    const rawB = valoresDirectos && valoresDirectos.montoBar !== undefined
+      ? valoresDirectos.montoBar
+      : document.getElementById('retiro-monto-bar')?.value;
+    montoHotel = _round2Caja(parseFloat(rawH) || 0);
+    montoBar = _round2Caja(parseFloat(rawB) || 0);
+  }
+
   const notaRaw = valoresDirectos && valoresDirectos.nota !== undefined
     ? valoresDirectos.nota
     : (document.getElementById('retiro-obs')?.value || '');
-
-  const montoHotel = _round2Caja(parseFloat(rawH) || 0);
-  const montoBar = _round2Caja(parseFloat(rawB) || 0);
   const nota = String(notaRaw || '').replace(/[<>]/g, '').trim();
 
-  if (montoHotel < 0 || montoBar < 0 || (montoHotel <= 0 && montoBar <= 0)) {
+  const actualizarBaseConfig = valoresDirectos && valoresDirectos.actualizarBaseConfig !== undefined
+    ? Boolean(valoresDirectos.actualizarBaseConfig)
+    : Boolean(document.getElementById('retiro-actualizar-base-default')?.checked);
+
+  const permitirEnCero = !valoresDirectos || Boolean(valoresDirectos.permitirCuadreEnCero);
+
+  if (montoHotel < 0 || montoBar < 0 || (!permitirEnCero && montoHotel <= 0 && montoBar <= 0)) {
     UIModal.aviso({
       titulo: 'Cantidad Requerida',
       mensaje: 'Ingrese un monto mayor a $0.00 en la parte de Hotel, Bar o en ambas.',
@@ -938,8 +1277,6 @@ function confirmarRetiroDineroAdmin(valoresDirectos = null) {
   }
 
   const total = _round2Caja(montoHotel + montoBar);
-  const resHoy = calcularResumenDiarioHotel(FECHA_HOY);
-  const { fondoTotal } = obtenerFondoFijoCajaUnica();
   const dispSesionTotal = _round2Caja(fondoTotal + Number(sesionActiva.recaudadoEfectivoHospedaje || 0) + Number(sesionActiva.recaudadoEfectivoBar || 0));
   const dispCajaUnica = Math.max(resHoy.cajaFisicaTotal, dispSesionTotal);
 
@@ -952,11 +1289,31 @@ function confirmarRetiroDineroAdmin(valoresDirectos = null) {
     return null;
   }
 
+  const baseDejadaHotel = Math.max(0, _round2Caja(resHoy.cajaContableHotel - montoHotel));
+  const baseDejadaBar = Math.max(0, _round2Caja(resHoy.cajaContableBar - montoBar));
+  const baseDejadaTotal = _round2Caja(baseDejadaHotel + baseDejadaBar);
+
+  // Recopilar actividades de empleados pendientes de revisión antes de sellar el cuadre
+  const infoRevAntes = obtenerActividadesPendientesRevisionAdmin(FECHA_HOY);
+
   if (montoHotel > 0) registrarEgresoHospedaje(montoHotel);
   if (montoBar > 0) registrarEgresoBar(montoBar);
 
-  const ahora = new Date();
-  const horaStr = typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : formatHora(ahora);
+  if (actualizarBaseConfig) {
+    configCajas = {
+      fondoFijoHospedaje: baseDejadaHotel,
+      fondoFijoBar: baseDejadaBar
+    };
+    if (typeof guardarStorage === 'function') {
+      guardarStorage('config_cajas', configCajas, true);
+    }
+    sesionActiva.fondoInicialHospedaje = baseDejadaHotel;
+    sesionActiva.fondoInicialBar = baseDejadaBar;
+  }
+
+  const ahora = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date();
+  const ahoraIso = ahora.toISOString();
+  const horaStr = typeof formatHora === 'function' ? formatHora(ahora) : (typeof obtenerHoraLocalActual === 'function' ? obtenerHoraLocalActual() : ahoraIso.slice(11, 16));
   const fechaStr = typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO(ahora) : FECHA_HOY;
   const operador = sesionActiva.empleado.nombre || 'Administradora';
 
@@ -964,9 +1321,19 @@ function confirmarRetiroDineroAdmin(valoresDirectos = null) {
     id: 'RET-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4),
     fecha: fechaStr,
     hora: horaStr,
+    timestampIso: ahoraIso,
+    revisadoHastaIso: ahoraIso,
+    esCuadreCaja: true,
     montoHotel,
     montoBar,
     total,
+    baseDejadaHotel,
+    baseDejadaBar,
+    baseDejadaTotal,
+    baseConfigHotel: Number(configCajas?.fondoFijoHospedaje ?? fondoHotel),
+    baseConfigBar: Number(configCajas?.fondoFijoBar ?? fondoBar),
+    actividadesRevisadasCount: infoRevAntes.pendientes.length,
+    operadoresRevisados: infoRevAntes.operadoresPendientes,
     nota,
     operador
   };
@@ -977,12 +1344,16 @@ function confirmarRetiroDineroAdmin(valoresDirectos = null) {
   const partes = [];
   if (montoHotel > 0) partes.push(`Hotel -$${montoHotel.toFixed(2)}`);
   if (montoBar > 0) partes.push(`Bar -$${montoBar.toFixed(2)}`);
-  const desc = `Retiro de caja: ${partes.join(' · ')} (Total $${total.toFixed(2)})${nota ? ' · ' + nota : ''}`;
+  const descBase = `Base dejada: $${baseDejadaTotal.toFixed(2)} (H: $${baseDejadaHotel.toFixed(2)} · B: $${baseDejadaBar.toFixed(2)})`;
+  const desc = total > 0
+    ? `Cuadre de caja y retiro: ${partes.join(' · ')} (Total $${total.toFixed(2)}) · ${descBase}${nota ? ' · ' + nota : ''}`
+    : `Cuadre de caja sin retiro ($0.00) · Actividades revisadas · ${descBase}${nota ? ' · ' + nota : ''}`;
 
   if (typeof registrarAccion === 'function') {
     registrarAccion('RETIRO CAJA', desc, null, {
       retiroHotel: montoHotel,
       retiroBar: montoBar,
+      esCuadreCaja: true,
       detalleRetiro: registroRetiro
     });
   }
@@ -993,18 +1364,24 @@ function confirmarRetiroDineroAdmin(valoresDirectos = null) {
   if (typeof renderAdminResumenDiario === 'function' && typeof modoVistaActual !== 'undefined' && modoVistaActual === 'admin') {
     renderAdminResumenDiario();
   }
+  if (typeof renderAdminCajas === 'function') {
+    renderAdminCajas();
+  }
+  if (typeof renderAdminResumenEmpleados === 'function' && typeof tabAdminActivo !== 'undefined' && tabAdminActivo === 'resumen') {
+    renderAdminResumenEmpleados();
+  }
 
   cerrarModalRetirarDinero();
   UIModal.aviso({
-    titulo: 'Retiro de Dinero Registrado',
-    subtitulo: `Total retirado: $${total.toFixed(2)} USD`,
+    titulo: 'Cuadre de Caja y Retiro Confirmado',
+    subtitulo: `Actividades revisadas hasta ${horaStr} · Retiro: $${total.toFixed(2)} USD`,
     mensaje: desc,
     tipo: 'exito',
     detalles: [
-      { etiqueta: 'Contabilidad Hotel', valor: '-$' + montoHotel.toFixed(2) },
-      { etiqueta: 'Contabilidad Bar', valor: '-$' + montoBar.toFixed(2) },
-      { etiqueta: 'Queda en Caja Física Única', valor: '$' + resPost.cajaFisicaTotal.toFixed(2) },
-      { etiqueta: 'Fondo Fijo de Caja', valor: '$' + resPost.fondoTotal.toFixed(2) }
+      { etiqueta: 'Retirado Hotel / Bar', valor: `Hotel -$${montoHotel.toFixed(2)} · Bar -$${montoBar.toFixed(2)}` },
+      { etiqueta: 'Base que queda en Caja', valor: `$${baseDejadaTotal.toFixed(2)} (Hotel $${baseDejadaHotel.toFixed(2)} · Bar $${baseDejadaBar.toFixed(2)})` },
+      { etiqueta: 'Control de Empleados', valor: `✓ Revisado hasta ${horaStr} (${infoRevAntes.pendientes.length} mov. verificados)` },
+      { etiqueta: 'Base Configurada en Admin', valor: `$${resPost.fondoTotal.toFixed(2)} (H $${resPost.fondoHotel.toFixed(2)} · B $${resPost.fondoBar.toFixed(2)})` }
     ]
   });
   return registroRetiro;

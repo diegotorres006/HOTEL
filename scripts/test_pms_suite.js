@@ -2427,8 +2427,8 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(posGastos45 > -1 && posRetiro45 > posGastos45, 'Botón Retirar Dinero debe estar en cabecera al lado de Gastos');
   assert(retiroModalHtml45.includes('id="retiro-monto-hotel"') && retiroModalHtml45.includes('id="retiro-monto-bar"'), 'Modal Retirar Dinero debe permitir retirar tanto de Caja Hotel como de Caja Bar');
 
-  // 45.2 Panel Admin ya no incluye Cajas & Fondos Fijos ni Respaldo & Exportar; Resumen tiene selector de empleado ANTES del período y los 4 períodos
-  assert(!adminHtml45.includes('id="tab-btn-cajas"') && !adminHtml45.includes('Cajas & Fondos Fijos'), 'Pestaña Cajas & Fondos Fijos debe haberse eliminado del panel de administración');
+  // 45.2 Panel Admin incluye Cajas (restaurada para editar base Hotel y Bar) y no incluye Respaldo & Exportar; Resumen tiene selector de empleado ANTES del período y los 4 períodos
+  assert(adminHtml45.includes('id="tab-btn-cajas"') && adminHtml45.includes('id="admin-fondo-hospedaje"') && adminHtml45.includes('id="admin-fondo-bar"'), 'Pestaña Cajas debe permitir editar la base de Caja Hotel y Caja Bar desde Administración');
   assert(!adminHtml45.includes('id="tab-btn-respaldo"') && !adminHtml45.includes('Respaldo & Exportar'), 'Pestaña Respaldo & Exportar debe haberse eliminado del panel de administración');
   const posSelEmp45 = adminHtml45.indexOf('id="select-resumen-empleado"');
   const posSelPer45 = adminHtml45.indexOf('id="select-resumen-periodo"');
@@ -4125,9 +4125,188 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(vIntruso59.autorizado, false, 'Cualquier otro correo externo debe ser rechazado');
   console.log('✓ Test 59: Bloqueo estricto de producción (Google Auth obligatorio, solo 2 correos oficiales y firestore.rules cerrado) verificado.');
 
+  // =========================================================================
+  // Test 60: Administración -> Cajas (base editable Hotel y Bar) +
+  //          Retiro de Administradora como Cuadre de Caja oficial que marca
+  //          actividades revisadas, deja la base indicada y suma lo posterior
+  // =========================================================================
+  const wsHtml60 = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
+  const retiroHtml60 = fs.readFileSync(path.resolve(__dirname, '../views/modals/withdraw-cash-modal.html'), 'utf8');
+  assert(wsHtml60.includes('id="tab-btn-cajas"') && wsHtml60.includes('id="admin-content-cajas"') && wsHtml60.includes('id="admin-fondo-hospedaje"') && wsHtml60.includes('id="admin-fondo-bar"'), 'Administración debe tener la pestaña Cajas editable para Caja Hotel y Caja Bar');
+  assert(retiroHtml60.includes('id="retiro-dejar-hotel"') && retiroHtml60.includes('id="retiro-dejar-bar"') && retiroHtml60.includes('id="retiro-revision-banner"'), 'Modal Cuadre/Retiro debe mostrar el control de revisión y permitir indicar cuánto deja en cada caja');
+
+  const cfgBackup60 = { ...configCajas };
+  const sesBackup60 = sesionActiva ? JSON.parse(JSON.stringify(sesionActiva)) : null;
+  const regDiaHoyBackup60 = registrosDiarios[FECHA_HOY] ? JSON.parse(JSON.stringify(registrosDiarios[FECHA_HOY])) : null;
+  const ventasBackup60 = JSON.parse(JSON.stringify(ventasBar));
+  const turnosBackup60 = JSON.parse(JSON.stringify(turnosHistoricos));
+  const origGetById60 = document.getElementById;
+
+  try {
+    // 60.1 Configurar nuevas bases desde Administración -> Cajas ($150 Hotel / $30 Bar = $180)
+    const okBase60 = guardarConfiguracionCajasAdmin({ fondoFijoHospedaje: 150, fondoFijoBar: 30, silencioso: true });
+    assert.strictEqual(okBase60, true, 'Debe guardar nuevas bases de caja desde Administración');
+    assert.strictEqual(configCajas.fondoFijoHospedaje, 150);
+    assert.strictEqual(configCajas.fondoFijoBar, 30);
+
+    // También debe permitir base $0.00 sin revertir al valor por defecto
+    assert.strictEqual(guardarConfiguracionCajasAdmin({ fondoFijoHospedaje: 0, fondoFijoBar: 0, silencioso: true }), true);
+    assert.strictEqual(configCajas.fondoFijoHospedaje, 0, 'Debe aceptar $0 en base Hotel');
+    assert.strictEqual(configCajas.fondoFijoBar, 0, 'Debe aceptar $0 en base Bar');
+
+    // Restaurar a $150 Hotel / $30 Bar para simular jornada real
+    guardarConfiguracionCajasAdmin({ fondoFijoHospedaje: 150, fondoFijoBar: 30, silencioso: true });
+
+    // Limpiar día actual para prueba aislada
+    registrosDiarios[FECHA_HOY] = obtenerHabitacionesDia(FECHA_HOY).map(h => ({
+      ...h, estado: 'disponible', huesped: null, pagado: 0, debito: 0, estanciasPasadas: [], cargosBar: [], cargosPrestamo: [], reembolsos: []
+    }));
+    ventasBar.length = 0;
+    turnosHistoricos.length = 0;
+
+    const empRecep60 = empleados.find(e => !esUsuarioAdministradora(e));
+    const empAdmin60 = empleados.find(e => esUsuarioAdministradora(e));
+    sesionActiva = {
+      idTurno: 'TUR-TEST60',
+      fechaOperativa: FECHA_HOY,
+      empleado: empRecep60,
+      turno: 'Mañana',
+      horaInicio: new Date().toISOString(),
+      registros: [],
+      gastosTurno: [],
+      reembolsosTurno: [],
+      retirosAdmin: [],
+      fondoInicialHospedaje: 150,
+      fondoInicialBar: 30,
+      recaudadoEfectivoHospedaje: 0,
+      recaudadoTransferenciaHospedaje: 0,
+      recaudadoDatafonoHospedaje: 0,
+      recaudadoEfectivoBar: 0,
+      recaudadoTransferenciaBar: 0,
+      recaudadoDatafonoBar: 0,
+      totalGastosHospedaje: 0,
+      totalGastosBar: 0,
+      totalAnticipos: 0,
+      totalReembolsos: 0,
+      totalPagado: 0,
+      totalEfectivo: 0,
+      totalTransferencia: 0,
+      totalDatafono: 0,
+      totalDebito: 0
+    };
+
+    // 60.2 Empleado 1 renta habitación ($40 efectivo) y vende bar ($12 efectivo)
+    const hab60A = registrosDiarios[FECHA_HOY][0];
+    hab60A.estado = 'ocupada';
+    hab60A.huesped = { nombre: 'Cliente Turno 1', cedula: '0102030405' };
+    hab60A.pagado = 40;
+    hab60A.totalEstadia = 40;
+    hab60A.metodoPago = 'Efectivo';
+    hab60A.registradoPor = empRecep60.nombre;
+    registrarIngresoHospedaje(40, 'Efectivo');
+    registrarAccion('CHECK-IN', `Hab #${hab60A.numero} - Cliente Turno 1 ($40.00 Efectivo)`, hab60A.numero);
+
+    ventasBar.push({
+      id: 6001, fecha: FECHA_HOY, hora: '10:15', productoNombre: 'Agua', cantidad: 4,
+      precioUnitario: 3, total: 12, destino: 'Barra', estadoPago: 'pagado', metodoPago: 'Efectivo',
+      registradoPor: empRecep60.nombre
+    });
+    registrarIngresoBar(12, 'Efectivo');
+    registrarAccion('VENTA_BAR', 'Venta Bar: 4x Agua ($12.00) · Venta en Barra · Cobrado (Efectivo)');
+
+    const revAntes60 = obtenerActividadesPendientesRevisionAdmin(FECHA_HOY);
+    assert.strictEqual(revAntes60.pendientes.length, 2, 'Deben existir 2 actividades pendientes antes del cuadre');
+    assert.strictEqual(revAntes60.revisadas.length, 0);
+
+    const resAntes60 = calcularResumenDiarioHotel(FECHA_HOY);
+    assert.strictEqual(resAntes60.cajaFisicaTotal, 232, 'Caja total debe ser $180 base + $40 hotel + $12 bar = $232');
+    assert.strictEqual(resAntes60.disponibleRetiroHotel, 40);
+    assert.strictEqual(resAntes60.disponibleRetiroBar, 12);
+
+    // 60.3 Administradora abre el modal: se pre-llenan las bases configuradas ($150/$30) y el retiro exacto ($40/$12)
+    sesionActiva.empleado = empAdmin60;
+    const mockInputs60 = {
+      'retiro-dejar-hotel': { value: '' },
+      'retiro-dejar-bar': { value: '' },
+      'retiro-monto-hotel': { value: '' },
+      'retiro-monto-bar': { value: '' },
+      'retiro-obs': { value: '' },
+      'retiro-actualizar-base-default': { checked: false },
+      'modal-retirar-dinero': { classList: { remove: () => {}, add: () => {} } }
+    };
+    document.getElementById = (id) => mockInputs60[id] || createMockElement();
+
+    abrirModalRetirarDinero();
+    assert.strictEqual(mockInputs60['retiro-dejar-hotel'].value, '150.00', 'Base que deja Hotel debe pre-llenarse con la configurada ($150)');
+    assert.strictEqual(mockInputs60['retiro-dejar-bar'].value, '30.00', 'Base que deja Bar debe pre-llenarse con la configurada ($30)');
+    assert.strictEqual(mockInputs60['retiro-monto-hotel'].value, '40.00', 'Retiro Hotel debe auto-calcular $40.00');
+    assert.strictEqual(mockInputs60['retiro-monto-bar'].value, '12.00', 'Retiro Bar debe auto-calcular $12.00');
+
+    // 60.4 Confirmar Cuadre de Caja: retira $52, queda exactamente $180 ($150/$30) y marca actividades como Revisadas
+    const cuadre1 = confirmarRetiroDineroAdmin({ baseDejadaHotel: 150, baseDejadaBar: 30, nota: 'Cuadre mañana OK' });
+    assert(cuadre1 && cuadre1.esCuadreCaja === true, 'El retiro debe quedar marcado como Cuadre de Caja oficial');
+    assert.strictEqual(cuadre1.total, 52, 'Total retirado debe ser $52.00');
+    assert.strictEqual(cuadre1.baseDejadaHotel, 150);
+    assert.strictEqual(cuadre1.baseDejadaBar, 30);
+    assert.strictEqual(cuadre1.baseDejadaTotal, 180);
+    assert.strictEqual(cuadre1.actividadesRevisadasCount, 2);
+
+    const resPost60 = calcularResumenDiarioHotel(FECHA_HOY);
+    assert.strictEqual(resPost60.cajaFisicaTotal, 180, 'Tras el cuadre debe quedar exactamente la base de $180.00');
+    assert.strictEqual(resPost60.cajaContableHotel, 150);
+    assert.strictEqual(resPost60.cajaContableBar, 30);
+    assert.strictEqual(resPost60.disponibleRetiroTotal, 0);
+
+    const revPost60 = obtenerActividadesPendientesRevisionAdmin(FECHA_HOY);
+    assert.strictEqual(revPost60.pendientes.length, 0, 'No deben quedar actividades pendientes justo tras el cuadre');
+    assert.strictEqual(revPost60.revisadas.length, 2, 'Las 2 actividades previas deben quedar marcadas como revisadas');
+
+    // 60.5 Otro empleado recauda $25 después del cuadre: suma desde la base de $180 -> $205 y aparece como 1 pendiente nueva
+    sesionActiva.empleado = empRecep60;
+    const hab60B = registrosDiarios[FECHA_HOY][1];
+    hab60B.estado = 'ocupada';
+    hab60B.huesped = { nombre: 'Cliente Turno 2', cedula: '0109988776' };
+    hab60B.pagado = 25;
+    hab60B.totalEstadia = 25;
+    hab60B.metodoPago = 'Efectivo';
+    hab60B.registradoPor = empRecep60.nombre;
+    registrarIngresoHospedaje(25, 'Efectivo');
+    registrarAccion('CHECK-IN', `Hab #${hab60B.numero} - Cliente Turno 2 ($25.00 Efectivo)`, hab60B.numero);
+
+    const resTarde60 = calcularResumenDiarioHotel(FECHA_HOY);
+    assert.strictEqual(resTarde60.cajaFisicaTotal, 205, 'Lo nuevo ($25) debe sumarse sobre la base ($180) = $205');
+    assert.strictEqual(resTarde60.disponibleRetiroHotel, 25);
+
+    const revTarde60 = obtenerActividadesPendientesRevisionAdmin(FECHA_HOY);
+    assert.strictEqual(revTarde60.revisadas.length, 2, 'Las 2 actividades previas siguen revisadas');
+    assert.strictEqual(revTarde60.pendientes.length, 1, 'La nueva actividad del turno 2 debe aparecer como pendiente de revisión');
+
+    // 60.6 Administradora indica una base distinta al retirar ($160 Hotel / $20 Bar) y elige actualizarla como nueva base fija
+    sesionActiva.empleado = empAdmin60;
+    const cuadre2 = confirmarRetiroDineroAdmin({ baseDejadaHotel: 160, baseDejadaBar: 20, actualizarBaseConfig: true, nota: 'Ajuste de base tarde' });
+    assert(cuadre2 && cuadre2.montoHotel === 15 && cuadre2.montoBar === 10 && cuadre2.total === 25);
+    assert.strictEqual(configCajas.fondoFijoHospedaje, 160, 'Base configurada Hotel debe haberse actualizado a $160');
+    assert.strictEqual(configCajas.fondoFijoBar, 20, 'Base configurada Bar debe haberse actualizado a $20');
+    assert.strictEqual(obtenerActividadesPendientesRevisionAdmin(FECHA_HOY).pendientes.length, 0);
+
+    // 60.7 Cuadre de revisión sin efectivo ($0.00) permitido para cerrar revisión de cobros digitales
+    const cuadre3 = confirmarRetiroDineroAdmin({ montoHotel: 0, montoBar: 0, permitirCuadreEnCero: true, nota: 'Revisión turno noche sin efectivo' });
+    assert(cuadre3 && cuadre3.total === 0 && cuadre3.esCuadreCaja === true, 'Debe permitir registrar cuadre de revisión en $0.00');
+  } finally {
+    document.getElementById = origGetById60;
+    configCajas = cfgBackup60;
+    sesionActiva = sesBackup60;
+    if (regDiaHoyBackup60) registrosDiarios[FECHA_HOY] = regDiaHoyBackup60;
+    ventasBar.length = 0;
+    ventasBackup60.forEach(v => ventasBar.push(v));
+    turnosHistoricos.length = 0;
+    turnosBackup60.forEach(t => turnosHistoricos.push(t));
+  }
+  console.log('✓ Test 60: Administración -> Cajas (bases editables Hotel/Bar), Cuadre de Caja oficial, revisión de actividades y suma desde la base verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (59/59) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (60/60) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

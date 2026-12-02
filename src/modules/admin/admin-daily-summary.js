@@ -390,6 +390,8 @@ function renderAdminResumenDiario(fechaOverride = null) {
     setT('admdia-caja-hotel', '$' + t.barCobradoTotal.toFixed(2));
     setT('admdia-caja-bar', `${t.barUnidadesVendidas} uds`);
     setT('admdia-retiros-info', `Retiros Admin: $${t.retirosTotal.toFixed(2)} · Pend. Bar: $${t.barPendiente.toFixed(2)}`);
+    const elCuadreEstPer = document.getElementById('admdia-cuadre-estado');
+    if (elCuadreEstPer) elCuadreEstPer.classList.add('hidden');
 
     // KPI 3: Habitaciones Rentadas y Huéspedes del Período
     setT('admdia-kpi3-titulo', `Ocupación ${rep.tituloCorto}`);
@@ -507,6 +509,28 @@ function renderAdminResumenDiario(fechaOverride = null) {
   setT('admdia-caja-hotel', fmtSigned(res.netoEfectivoHotelDia));
   setT('admdia-caja-bar', fmtSigned(res.netoEfectivoBarDia));
   setT('admdia-retiros-info', `Retirado: $${res.retirosTotalDia.toFixed(2)} · Disp. retiro: $${res.disponibleRetiroTotal.toFixed(2)}`);
+  const elCuadreEstDia = document.getElementById('admdia-cuadre-estado');
+  if (elCuadreEstDia) {
+    elCuadreEstDia.classList.remove('hidden');
+    if (res.ultimoCuadreAdmin) {
+      const infoRev = typeof obtenerActividadesPendientesRevisionAdmin === 'function'
+        ? obtenerActividadesPendientesRevisionAdmin(fecha)
+        : { pendientes: [] };
+      const baseDej = res.ultimoCuadreAdmin.baseDejadaTotal !== null && res.ultimoCuadreAdmin.baseDejadaTotal !== undefined
+        ? ` · Dejó $${Number(res.ultimoCuadreAdmin.baseDejadaTotal).toFixed(2)}`
+        : '';
+      if (infoRev.pendientes.length > 0) {
+        elCuadreEstDia.className = 'text-[10px] font-semibold text-amber-300';
+        elCuadreEstDia.innerText = `✓ Cuadre ${res.ultimoCuadreAdmin.hora || '—'}${baseDej} · ${infoRev.pendientes.length} mov. por revisar`;
+      } else {
+        elCuadreEstDia.className = 'text-[10px] font-semibold text-emerald-300';
+        elCuadreEstDia.innerText = `✓ Revisado · Último cuadre ${res.ultimoCuadreAdmin.hora || '—'}${baseDej}`;
+      }
+    } else {
+      elCuadreEstDia.className = 'text-[10px] font-semibold text-amber-300/90';
+      elCuadreEstDia.innerText = 'Pendiente de cuadre y revisión';
+    }
+  }
   if (btnRetRap) btnRetRap.classList.toggle('hidden', !esHoy);
 
   // KPI 3: Habitaciones y Huéspedes
@@ -609,11 +633,14 @@ function renderAdminResumenDiario(fechaOverride = null) {
     const det = [];
     if (Number(r.montoHotel || 0) > 0) det.push(`Hotel $${Number(r.montoHotel).toFixed(2)}`);
     if (Number(r.montoBar || 0) > 0) det.push(`Bar $${Number(r.montoBar).toFixed(2)}`);
+    const baseTxt = r.baseDejadaTotal !== null && r.baseDejadaTotal !== undefined
+      ? ` · Base dejada $${Number(r.baseDejadaTotal).toFixed(2)}`
+      : '';
     movsCaja.push({
-      tipo: 'RETIRO ADMIN',
+      tipo: 'CUADRE / RETIRO',
       color: 'text-emerald-300 bg-emerald-950 border-emerald-700',
-      titulo: `Retiro de caja (${det.join(' · ') || 'Total'})${r.nota ? ' — ' + r.nota : ''}`,
-      sub: `${r.hora || '—'} · ${r.operador || 'Administradora'}`,
+      titulo: `Cuadre de caja (${det.join(' · ') || 'Sin retiro $0.00'})${baseTxt}${r.nota ? ' — ' + r.nota : ''}`,
+      sub: `${r.hora || '—'} · ${r.operador || 'Administradora'} · ✓ Revisado hasta ${r.hora || 'esta hora'}`,
       monto: Number(r.total || 0)
     });
   });

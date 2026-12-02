@@ -875,6 +875,21 @@ function abrirDesgloseRecaudacionEmpleado(fechaExacta = null) {
       contOps.innerHTML = '<div class="text-center text-slate-500 italic py-4 bg-slate-950/60 border border-slate-800 rounded-lg">No hay operaciones de cobro registradas para este empleado en el período consultado.</div>';
     } else {
       contOps.innerHTML = ops.map(op => {
+        const cuadreDia = typeof obtenerUltimoCuadreAdminDelDia === 'function'
+          ? obtenerUltimoCuadreAdminDelDia(op.fecha)
+          : null;
+        let revBadge = '';
+        if (op.tipo !== 'RETIRO CAJA') {
+          if (cuadreDia) {
+            const cTs = cuadreDia.revisadoHastaIso ? new Date(cuadreDia.revisadoHastaIso).getTime() : 0;
+            const yaRev = !op.ts || !cTs || op.ts <= cTs;
+            revBadge = yaRev
+              ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/70 shrink-0" title="Revisado en cuadre de caja de las ${_escAnaHtml(cuadreDia.hora || '')}">✓ Revisado</span>`
+              : '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700/70 shrink-0">Por revisar</span>';
+          } else {
+            revBadge = '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/60 shrink-0">Por revisar</span>';
+          }
+        }
         const montoHtml = op.monto !== null
           ? `<strong class="font-mono font-bold ${op.signo === '-' ? 'text-rose-400' : (op.signo === '+' ? 'text-emerald-400' : 'text-amber-300')} shrink-0">${op.signo}$${op.monto.toFixed(2)}</strong>`
           : '';
@@ -885,7 +900,10 @@ function abrirDesgloseRecaudacionEmpleado(fechaExacta = null) {
               <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${op.colorBadge}">${_escAnaHtml(op.badge)}</span>
               <span class="text-slate-100 font-medium break-words">${_escAnaHtml(op.texto)}</span>
             </div>
-            ${montoHtml}
+            <div class="flex items-center gap-2 shrink-0">
+              ${revBadge}
+              ${montoHtml}
+            </div>
           </div>
         `;
       }).join('');
@@ -990,6 +1008,12 @@ function cargarDetalleResumenEmpleado(empId) {
           estadoBadge = '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-600/70 text-[10px] font-bold">Reportó salida</span>';
         } else if (f.enTurnoActivo) {
           estadoBadge = '<span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600/70 text-[10px] font-bold">En turno</span>';
+        }
+        const cuadreDiaFila = typeof obtenerUltimoCuadreAdminDelDia === 'function'
+          ? obtenerUltimoCuadreAdminDelDia(f.fecha)
+          : null;
+        if (cuadreDiaFila) {
+          estadoBadge += ` <span class="ml-1 px-2 py-0.5 rounded bg-teal-950 text-teal-200 border border-teal-600/70 text-[9.5px] font-bold" title="Cuadre de caja realizado por la Administradora">✓ Revisado (${_escAnaHtml(cuadreDiaFila.hora || '')})</span>`;
         }
 
         const zebra = idx % 2 === 0 ? 'bg-slate-950/75' : 'bg-slate-900/65';

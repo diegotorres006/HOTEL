@@ -189,6 +189,10 @@
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           Habitaciones & Tarifas
         </button>
+        <button id="tab-btn-cajas" onclick="cambiarTabAdmin('cajas')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          Cajas
+        </button>
       </div>
     </div>
 
@@ -239,11 +243,11 @@
           <div id="admdia-desglose-medios" class="text-[10px] text-slate-400 font-mono">Efectivo: $0.00 · Digital: $0.00</div>
         </div>
 
-        <!-- KPI 2: Caja Física Única ($250 Base en Día) / Vendido Bar y Retiros (Semana/Mes/Año) -->
+        <!-- KPI 2: Caja Física Única (Base Configurable en Día) / Vendido Bar y Retiros (Semana/Mes/Año) -->
         <div class="bg-white border border-[#d4b06a]/50 rounded-xl p-4 space-y-1.5 shadow-md">
           <div class="flex items-center justify-between gap-2">
             <span id="admdia-kpi2-titulo" class="text-[10px] uppercase font-bold tracking-wider text-[#f3dfae]">Caja Física Única (<span id="admdia-caja-base">$250</span>)</span>
-            <button type="button" id="admdia-btn-retirar-rapido" onclick="abrirModalRetirarDinero()" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-500/60 transition cursor-pointer">Retirar</button>
+            <button type="button" id="admdia-btn-retirar-rapido" onclick="abrirModalRetirarDinero()" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-500/60 transition cursor-pointer">Cuadre / Retirar</button>
           </div>
           <div id="admdia-caja-fisica" class="font-mono text-2xl font-extrabold text-white">$250.00</div>
           <div id="admdia-kpi2-subrow" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-300 pt-1 border-t border-slate-700/60">
@@ -252,6 +256,7 @@
             <span><span id="admdia-kpi2-lbl2">Bar:</span> <strong id="admdia-caja-bar" class="font-mono text-sky-300">+$0.00</strong></span>
           </div>
           <div id="admdia-retiros-info" class="text-[10px] text-slate-400 font-mono">Retirado hoy: $0.00 · Disp. retiro: $0.00</div>
+          <div id="admdia-cuadre-estado" class="text-[10px] font-semibold text-amber-300/90">Sin cuadre registrado hoy</div>
         </div>
 
         <!-- KPI 3: Ocupación y Huéspedes -->
@@ -720,6 +725,104 @@
           </thead>
           <tbody id="tbody-admin-habitaciones"></tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- PESTAÑA 5: CONFIGURACIÓN DE BASES DE CAJA Y CONTROL DE CUADRES       -->
+    <!-- ==================================================================== -->
+    <div id="admin-content-cajas" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-300">
+        <div>
+          <h3 class="text-sm font-bold text-white uppercase tracking-wide">Configuración de Bases de Caja (Hotel & Bar)</h3>
+          <p class="text-xs text-slate-400">Defina cuánto dinero permanece como base fija para vueltos y pedidos del bar. Al retirar dinero / cuadrar caja, se propone automáticamente dejar esta base.</p>
+        </div>
+        <button type="button" onclick="abrirModalRetirarDinero()" class="bg-emerald-800 hover:bg-emerald-700 text-emerald-50 border border-emerald-500/60 font-bold px-3.5 py-2 rounded-lg text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          Hacer Cuadre / Retirar Dinero
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Base Caja Hotel -->
+        <div class="bg-slate-900 border border-emerald-600/45 rounded-xl p-5 space-y-3 shadow-md">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Base de Caja Hotel (Hospedaje)</h4>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400 uppercase">Fondo fijo</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Dinero base que queda en caja para vueltos de recepción y gastos menores de habitaciones.
+          </p>
+          <div>
+            <label for="admin-fondo-hospedaje" class="block text-[10px] font-bold uppercase text-slate-300 mb-1.5">Monto Base Caja Hotel ($ USD)</label>
+            <input type="number" id="admin-fondo-hospedaje" step="0.01" min="0" value="200" oninput="actualizarPreviewBaseCajasAdmin()"
+              class="no-number-spinner w-full bg-slate-950 border border-emerald-700/60 focus:border-emerald-400 rounded-xl px-4 py-2.5 font-mono text-lg font-extrabold text-emerald-300 text-center focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Base Caja Bar -->
+        <div class="bg-slate-900 border border-sky-600/45 rounded-xl p-5 space-y-3 shadow-md">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-sky-300">Base de Caja Bar (Cafetería / Pedidos)</h4>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400 uppercase">Fondo fijo</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Dinero base destinado a dar vueltos del bar y pagar pedidos de mercadería que lleguen durante el día.
+          </p>
+          <div>
+            <label for="admin-fondo-bar" class="block text-[10px] font-bold uppercase text-slate-300 mb-1.5">Monto Base Caja Bar ($ USD)</label>
+            <input type="number" id="admin-fondo-bar" step="0.01" min="0" value="50" oninput="actualizarPreviewBaseCajasAdmin()"
+              class="no-number-spinner w-full bg-slate-950 border border-sky-700/60 focus:border-sky-400 rounded-xl px-4 py-2.5 font-mono text-lg font-extrabold text-sky-300 text-center focus:outline-none">
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Confirmación y Total Base -->
+      <div class="bg-slate-950/90 border border-[#d4b06a]/50 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-md">
+        <div class="space-y-0.5">
+          <span class="text-[10px] uppercase font-bold tracking-wider text-[#f3dfae] block">Total Base Configurada en Caja</span>
+          <div class="flex items-baseline gap-2.5">
+            <strong id="admin-fondo-total-preview" class="font-mono text-2xl font-extrabold text-white">$250.00</strong>
+            <span id="admin-fondo-desglose-preview" class="text-xs text-slate-400 font-mono">(Hotel: $200.00 + Bar: $50.00)</span>
+          </div>
+        </div>
+        <button type="button" id="btn-guardar-config-cajas" onclick="guardarConfiguracionCajasAdmin()"
+          class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-bold text-xs uppercase tracking-wider transition shadow-sm cursor-pointer">
+          Guardar Bases de Caja
+        </button>
+      </div>
+
+      <!-- Historial de Cuadres y Retiros de Caja -->
+      <div class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-md">
+        <div class="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Historial de Cuadres de Caja y Retiros</h4>
+            <p class="text-[10.5px] text-slate-400">Cada retiro de la Administradora funciona como cuadre de caja y deja revisadas las actividades de los empleados hasta esa hora.</p>
+          </div>
+          <span id="admin-cuadres-count-badge" class="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-emerald-300 font-mono text-[10.5px] font-bold">0 cuadres</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr class="bg-slate-950/70 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
+                <th class="py-2.5 px-3">FECHA / HORA</th>
+                <th class="py-2.5 px-3 text-right text-emerald-300">RETIRADO HOTEL</th>
+                <th class="py-2.5 px-3 text-right text-sky-300">RETIRADO BAR</th>
+                <th class="py-2.5 px-3 text-right text-[#f3dfae]">TOTAL RETIRADO</th>
+                <th class="py-2.5 px-3 text-right">BASE DEJADA</th>
+                <th class="py-2.5 px-3">CONTROL DE REVISIÓN</th>
+                <th class="py-2.5 px-3">NOTA</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-admin-cuadres-historial"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
