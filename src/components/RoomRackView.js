@@ -403,9 +403,7 @@ function renderCuadrados() {
         const horaSalidaLimp = hab.ultimaSalidaParaLimpieza || (ultEst ? ultEst.horaSalida : '');
         const lineaEstadoSalida = pendienteLimpLibre
           ? `<div class="text-[9.5px] text-amber-300 font-mono font-bold truncate mt-0.5">${horaSalidaLimp ? 'Desocupada ' + horaSalidaLimp + ' · ' : ''}Pendiente limpieza</div>`
-          : (ultEst
-              ? '<div class="text-[9.5px] text-emerald-400 font-mono truncate mt-0.5">Desocupada ' + ultEst.horaSalida + ' · Lista</div>'
-              : (hab.registroSalidaPrevio ? '<div class="text-[9px] text-slate-400 font-mono truncate mt-0.5">Sal: ' + hab.registroSalidaPrevio.horaSalida + '</div>' : ''));
+          : '';
         medio = `
           <div class="flex items-center justify-between gap-2">
             <span class="text-base font-extrabold text-white uppercase tracking-wide truncate">${hab.tipo}</span>
@@ -421,7 +419,7 @@ function renderCuadrados() {
 
       const estadoMontoPie = hab.debito > 0
         ? '<span class="text-amber-400 bg-amber-950/80 border border-amber-700 px-1.5 py-0.5 rounded font-bold font-mono text-xs uppercase">DEBE $' + hab.debito + '</span>'
-        : (recHabHoy > 0
+        : (hab.estado === 'ocupada' && recHabHoy > 0
             ? '<span class="text-emerald-400 font-mono font-bold text-xs uppercase">HOY: $' + recHabHoy.toFixed(2) + '</span>'
             : '');
 
