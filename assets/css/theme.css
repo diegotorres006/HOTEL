@@ -103,6 +103,20 @@ header,
   border-color: var(--hn-border-primary) !important;
 }
 
+/* Degradado escalonado en 3 tonos de azul para las 3 barras superiores */
+header.bg-slate-900 {
+  background: linear-gradient(180deg, #0c1426 0%, #0f172a 100%) !important;
+  border-bottom-color: rgba(148, 176, 214, 0.22) !important;
+}
+#barra-fechas {
+  background: linear-gradient(180deg, #162540 0%, #1c2f50 100%) !important;
+  border-bottom-color: rgba(148, 176, 214, 0.28) !important;
+}
+#mount-filter-toolbar > section {
+  background: linear-gradient(180deg, #21375c 0%, #29436e 100%) !important;
+  border-bottom-color: rgba(148, 176, 214, 0.34) !important;
+}
+
 /* Encabezados de piso y categoría */
 .hn-floor-banner {
   background: linear-gradient(90deg, rgba(11, 18, 34, 0.90) 0%, rgba(19, 30, 52, 0.82) 100%);
