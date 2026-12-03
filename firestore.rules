@@ -623,6 +623,7 @@ service cloud.firestore {
              data.id == backupId &&
              isValidIsoTimestamp(data.fechaCreacion) &&
              data.creadoPor is string &&
+             callerEmail() != '' &&
              data.creadoPor == callerEmail() &&
              data.resumen is map &&
              data.resumen.keys().hasOnly(['diasRegistrados', 'totalHuespedes', 'totalTurnosCerrados', 'totalVentasBar']) &&
@@ -646,7 +647,7 @@ service cloud.firestore {
 
     // STRICTLY PRIVATE: Allowlist & RBAC roles (NO public read or write)
     match /usuarios_autorizados/{emailId} {
-      allow get: if isVerifiedAuth() && (callerEmail() == emailId || esAdmin());
+      allow get: if isVerifiedAuth() && ((callerEmail() != '' && callerEmail() == emailId) || esAdmin());
       allow list: if esAdmin();
       allow create: if esAdmin() &&
                        isValidUsuarioAutorizado(request.resource.data, emailId) &&
