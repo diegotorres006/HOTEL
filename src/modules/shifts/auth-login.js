@@ -181,7 +181,8 @@ function obtenerTemaVisualPerfilLogin(emp, indiceStaff = 0) {
 const FOTOS_PERFIL_EMPLEADOS_MAP = [
   { patron: /\brosita\b/i, ruta: './assets/img/empleados/rosita.jpg' },
   { patron: /\bdania\b/i, ruta: './assets/img/empleados/dania.jpg' },
-  { patron: /\brosalia\b/i, ruta: './assets/img/empleados/rosalia.jpg' }
+  { patron: /\brosalia\b/i, ruta: './assets/img/empleados/rosalia.jpg' },
+  { patron: /\bjose\b/i, ruta: './assets/img/empleados/jose.jpg' }
 ];
 
 function obtenerFotoPerfilEmpleadoLogin(emp) {
