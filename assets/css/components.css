@@ -10,26 +10,27 @@
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(212, 176, 106, 0.28) !important;
   border-radius: 0.65rem;
-  transition: all 0.18s ease;
+  min-height: 168px;
+  height: 168px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 .room-card:hover {
   border-color: #d4b06a !important;
-  background: rgba(20, 34, 60, 0.92) !important;
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(212, 176, 106, 0.25);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 176, 106, 0.25);
 }
-/* Desocupada / Disponible: azul sereno clásico (el tono más tranquilo) */
+/* Desocupada / Disponible: azul sólido elegante por defecto (sin cambiar color en hover, solo realce) */
 .room-libre {
   border-left: 4px solid #5b9bd5 !important;
-  background: rgba(14, 24, 44, 0.84) !important;
-  border-color: rgba(148, 179, 214, 0.28) !important;
+  background: #132342 !important;
+  border-color: rgba(139, 185, 228, 0.48) !important;
 }
 .room-libre:hover {
-  border-color: rgba(139, 185, 228, 0.60) !important;
+  border-color: rgba(139, 185, 228, 0.72) !important;
   border-left-color: #7ab3e6 !important;
-  background: rgba(19, 32, 58, 0.92) !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(122, 179, 230, 0.22);
+  background: #132342 !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(122, 179, 230, 0.30);
 }
 
 /* Ocupada normal: verde salvia apagado y sobrio (nada chillón) + barra del mismo verde */

@@ -294,7 +294,7 @@ function renderCuadrados() {
         ? ' room-bar-alerta'
         : (avisoManana.bloqueada && !esSuciaPendLimpCard ? ' room-bar-manana' : '');
       const card = document.createElement('div');
-      card.className = 'room-card' + (animarCascada ? ' hn-card-reveal' : '') + ' p-3 cursor-pointer flex flex-col justify-between min-h-[110px] ' + stateClass + modBarraLateral;
+      card.className = 'room-card' + (animarCascada ? ' hn-card-reveal' : '') + ' p-3.5 cursor-pointer flex flex-col ' + stateClass + modBarraLateral;
       if (animarCascada && card.style && typeof card.style.setProperty === 'function') {
         card.style.setProperty('--hn-delay', `${Math.min(240, (totalRenderizadas - 1) * 10)}ms`);
       }
@@ -430,7 +430,7 @@ function renderCuadrados() {
         ? '<span class="text-amber-400 bg-amber-950/80 border border-amber-700 px-1.5 py-0.5 rounded font-bold font-mono text-xs uppercase">DEBE $' + hab.debito + '</span>'
         : (recHabHoy > 0
             ? '<span class="text-emerald-400 font-mono font-bold text-xs uppercase">HOY: $' + recHabHoy.toFixed(2) + '</span>'
-            : (hab.facturaEmitida ? '<span class="text-sky-300 font-mono text-[11px] font-bold uppercase">FAC</span>' : ''));
+            : '');
 
       const pie = hab.estado === 'reservada'
         ? `<span class="text-purple-300 font-semibold text-xs uppercase">SIN CHECK-IN</span>
@@ -438,12 +438,12 @@ function renderCuadrados() {
         : estadoMontoPie;
 
       card.innerHTML = `
-        <div class="flex items-center justify-between pb-1.5 border-b border-slate-200/60">
-          <span class="font-extrabold text-2xl leading-none font-mono text-white tracking-tight">${hab.numero}</span>
+        <div class="flex items-center justify-between pb-1.5 border-b border-slate-200/60 shrink-0">
+          <span class="font-extrabold text-3xl leading-none font-mono text-white tracking-tight">${hab.numero}</span>
           ${badge}
         </div>
-        <div class="my-2 uppercase">${medio}</div>
-        ${pie ? `<div class="flex items-center justify-between text-xs pt-1.5 border-t border-slate-200/80">${pie}</div>` : ''}
+        <div class="mt-2.5 flex-1 uppercase overflow-hidden">${medio}</div>
+        ${pie ? `<div class="flex items-center justify-between text-xs pt-1.5 mt-auto border-t border-slate-200/80 shrink-0">${pie}</div>` : ''}
       `;
       grid.appendChild(card);
     });
