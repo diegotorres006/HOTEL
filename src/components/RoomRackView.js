@@ -368,18 +368,12 @@ function renderCuadrados() {
           ? ' <span class="ml-1 bg-indigo-950/90 text-indigo-200 border border-indigo-400/75 px-1 py-0.2 rounded text-[8.5px] font-extrabold uppercase tracking-wide">Grupo</span>'
           : '';
         medio = `
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span class="font-bold text-emerald-200/90 truncate">${hab.tipo}</span>
-            <span class="text-[9px] bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 px-1 py-0.2 rounded font-semibold font-mono">${adCnt > 0 && niCnt > 0 ? adCnt + 'A+' + niCnt + 'N' : (adCnt > 0 ? adCnt + 'A' : niCnt + 'N')}</span>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-extrabold text-emerald-200 uppercase truncate">${hab.tipo}</span>
           </div>
-          <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
-          <div class="text-xs font-bold text-white truncate mt-1">${hab.huesped.nombre}${grupoBadgeCard}</div>
-          <div class="text-[10px] text-emerald-100/80 font-medium truncate">${detPers}${tarifaTxt}</div>
-          <div class="text-[10px] text-slate-200/90 font-mono font-semibold truncate mt-0.5">${vigenciaTxt}${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${ajusteCambioBadge}${reembBadge}</div>
-          <div class="flex items-center justify-between gap-1 mt-1">
-            <div class="text-[10px] text-slate-300 font-mono truncate">${horaEnt ? 'Ent: ' + horaEnt + ' · ' : ''}Emp: <strong class="text-amber-300">${hab.registradoPor || '—'}</strong>${modTxt}</div>
-            ${!esPasado ? `<button type="button" onclick="event.stopPropagation(); abrirCambioHabitacionDirecto(${hab.id})" class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-950/75 hover:bg-purple-900/90 text-purple-200 border border-purple-400/45 transition" title="Cambiar a este huésped a otra habitación disponible">⇄ Cambiar</button>` : ''}
-          </div>
+          <div class="text-sm font-extrabold text-white uppercase truncate mt-1">${hab.huesped.nombre}${grupoBadgeCard}</div>
+          <div class="text-xs text-emerald-100/90 font-semibold uppercase truncate mt-0.5">${detPers}${tarifaTxt}</div>
+          <div class="text-[11px] text-slate-200 font-mono font-semibold uppercase truncate mt-1">${vigenciaTxt}${aseoBadge}${ausenciaBadge}${carBadge}${lavBadge}${prestBadge}${ajusteCambioBadge}${reembBadge}</div>
         `;
       } else {
         const cantEst = (hab.estanciasPasadas || []).length;

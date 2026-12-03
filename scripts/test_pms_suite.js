@@ -1310,7 +1310,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   document.getElementById = (id) => (id === 'grid-habitaciones' ? mockGridTr : createMockElement());
   renderCuadrados();
   const card10Tr = rackCardsTr.find(c => typeof c.innerHTML === 'string' && c.innerHTML.includes('>10<'));
-  assert(card10Tr && card10Tr.innerHTML.includes('abrirCambioHabitacionDirecto(10)'), 'Tarjeta ocupada en Rack debe mostrar botón directo ⇄ Cambiar');
+  assert(card10Tr && !card10Tr.innerHTML.includes('abrirCambioHabitacionDirecto(10)') && !card10Tr.innerHTML.includes('Emp:'), 'Tarjeta ocupada en Rack debe ir limpia sin botón Cambiar ni Emp:');
 
   fechaSeleccionada = fechaManTr;
   const h10Man = obtenerHabitacionesDia(fechaManTr).find(h => h.id === 10);
