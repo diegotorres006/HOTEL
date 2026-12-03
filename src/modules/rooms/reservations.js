@@ -605,7 +605,7 @@ function abrirModalCambiarHab() {
           ? ValidadorHotelNorte.verificarDisponibilidadEstadia(d.id, fechaSeleccionada, nochesTransferir, habActual.codigoBooking)
           : { disponible: true };
         if (!dispFut.disponible) {
-          estadoTxt = ` [Ocupada / Reservada en ${nochesTransferir}d]`;
+          estadoTxt = ` [Conflicto en fechas de estadía]`;
           disabled = 'disabled';
         }
       }
