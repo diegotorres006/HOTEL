@@ -5,6 +5,21 @@
    ========================================================================== */
 
 const STORAGE_PREFIX = 'hotel_norte_';
+const STORAGE_DEMO_PREFIX = 'hotel_norte_demo_';
+let _modoDemoAislado = false;
+
+function esModoDemoAislado() {
+  return _modoDemoAislado === true;
+}
+
+function establecerModoDemoAislado(activo) {
+  _modoDemoAislado = Boolean(activo);
+  return _modoDemoAislado;
+}
+
+function obtenerPrefijoStorageActivo() {
+  return _modoDemoAislado ? STORAGE_DEMO_PREFIX : STORAGE_PREFIX;
+}
 
 let estadoConexionBD = {
   conectado: false,
@@ -24,7 +39,7 @@ function clonarDatosSeguro(valor) {
 
 function cargarStorage(clave, defecto) {
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + clave);
+    const raw = localStorage.getItem(obtenerPrefijoStorageActivo() + clave);
     if (raw === null) return clonarDatosSeguro(defecto);
     return JSON.parse(raw);
   } catch (e) {
@@ -34,10 +49,13 @@ function cargarStorage(clave, defecto) {
 
 function guardarStorage(clave, valor, forzarBackup = false) {
   try {
-    localStorage.setItem(STORAGE_PREFIX + clave, JSON.stringify(valor));
+    localStorage.setItem(obtenerPrefijoStorageActivo() + clave, JSON.stringify(valor));
   } catch (e) {
     console.warn('No se pudo actualizar caché temporal del navegador:', e);
   }
+
+  // En Modo Demo Aislado NUNCA se envía ningún cambio a Cloud Firestore ni a los datos reales
+  if (_modoDemoAislado) return;
 
   if (typeof window !== 'undefined' && window.HotelNorteFirestore && window.HotelNorteFirestore.estaListo()) {
     window.HotelNorteFirestore.sincronizarTablaConFirestore(clave, valor, forzarBackup);
@@ -45,6 +63,7 @@ function guardarStorage(clave, valor, forzarBackup = false) {
 }
 
 async function crearRespaldoManualEnDisco() {
+  if (_modoDemoAislado) return false;
   if (typeof window !== 'undefined' && window.HotelNorteFirestore && typeof window.HotelNorteFirestore.crearRespaldoManualCloud === 'function') {
     return await window.HotelNorteFirestore.crearRespaldoManualCloud();
   }

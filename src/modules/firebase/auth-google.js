@@ -6,6 +6,101 @@
 
 let _usuariosGoogleAutorizadosCache = [];
 let _authListenerRegistrado = false;
+let _ultimoCallbackArranqueApp = null;
+let _correoVisitanteDemo = '';
+
+function obtenerEmpleadosDemoDefault() {
+  const turnoSup = typeof TURNOS_HOTEL_NORTE !== 'undefined' ? TURNOS_HOTEL_NORTE.SUPERVISION : 'Supervisión';
+  const turnoMan = typeof TURNOS_HOTEL_NORTE !== 'undefined' ? TURNOS_HOTEL_NORTE.MANANA : 'Mañana (08:00 – 13:00)';
+  return [
+    { id: 901, nombre: 'Administradora Demo', cargo: 'Administración', pin: '0000', turno: turnoSup, color: 'bg-purple-900', tarifaHora: 0, asistenciaDiaria: {}, actividadesDiarias: {}, anticipos: [] },
+    { id: 902, nombre: 'Recepcionista Demo', cargo: 'Recepcionista', pin: '1234', turno: turnoMan, color: 'bg-slate-800', tarifaHora: 4, asistenciaDiaria: {}, actividadesDiarias: {}, anticipos: [] }
+  ];
+}
+
+function actualizarBannerModoDemo(activo, correoVisitante = '') {
+  const banner = document.getElementById('banner-modo-demo');
+  if (!banner) return;
+  banner.classList.toggle('hidden', !activo);
+  if (!activo) return;
+  const lblInfo = document.getElementById('banner-demo-info');
+  if (lblInfo) {
+    const sufijoCorreo = correoVisitante ? ` (${correoVisitante})` : '';
+    lblInfo.innerText = `Vista de prueba aislada${sufijoCorreo} — tus cambios NO afectan los datos reales del hotel · PIN Demo: 0000 (Admin) / 1234 (Recepción)`;
+  }
+}
+
+function desactivarModoDemoAislado() {
+  _correoVisitanteDemo = '';
+  if (typeof establecerModoDemoAislado === 'function') {
+    establecerModoDemoAislado(false);
+  }
+  actualizarBannerModoDemo(false);
+}
+
+function activarModoDemoAislado(correoVisitante = '') {
+  const bridge = typeof window !== 'undefined' ? window.HotelNorteFirestore : null;
+  if (bridge && typeof bridge.desuscribirListenersFirestore === 'function') {
+    bridge.desuscribirListenersFirestore();
+  }
+  _correoVisitanteDemo = String(correoVisitante || '').trim();
+  if (typeof establecerModoDemoAislado === 'function') {
+    establecerModoDemoAislado(true);
+  }
+
+  // Cargar estado 100% aislado desde el prefijo `hotel_norte_demo_` (NUNCA desde `hotel_norte_` ni Firestore)
+  const habsDefaultDemo = typeof DISTRIBUCION_HOTEL_NORTE !== 'undefined' ? DISTRIBUCION_HOTEL_NORTE : [];
+  const barDefaultDemo = (typeof PRODUCTOS_BAR_DEFAULT !== 'undefined' ? PRODUCTOS_BAR_DEFAULT : []).map(p => ({ ...p, stock: 10 }));
+  const cajasDefaultDemo = typeof CONFIG_CAJAS_DEFAULT !== 'undefined' ? CONFIG_CAJAS_DEFAULT : { fondoFijoHospedaje: 200, fondoFijoBar: 50 };
+
+  if (typeof habitacionesConfig !== 'undefined') habitacionesConfig = cargarStorage('habitaciones_config', habsDefaultDemo);
+  if (typeof configCajas !== 'undefined') configCajas = cargarStorage('config_cajas', cajasDefaultDemo);
+  if (typeof empleados !== 'undefined') empleados = cargarStorage('empleados', obtenerEmpleadosDemoDefault());
+  if (typeof productosBar !== 'undefined') productosBar = cargarStorage('productos_bar', barDefaultDemo);
+  if (typeof registrosDiarios !== 'undefined') registrosDiarios = cargarStorage('registros_diarios', {});
+  if (typeof baseHistoricaHuespedes !== 'undefined') baseHistoricaHuespedes = cargarStorage('huespedes_db', []);
+  if (typeof turnosHistoricos !== 'undefined') turnosHistoricos = cargarStorage('turnos_historicos', []);
+  if (typeof ventasBar !== 'undefined') ventasBar = cargarStorage('ventas_bar', []);
+  if (typeof reservasBooking !== 'undefined') reservasBooking = cargarStorage('reservas_booking', []);
+  if (typeof sesionActiva !== 'undefined') sesionActiva = cargarStorage('sesion_activa', null);
+
+  if (typeof window !== 'undefined') window._pinValidadoEnEstaCarga = false;
+  actualizarUIEstadoCloud('demo', 'Modo Demo Aislado (Sin acceso a datos reales)');
+  mostrarOverlayGoogleAuth(false);
+  actualizarBannerModoDemo(true, _correoVisitanteDemo);
+
+  const cb = _ultimoCallbackArranqueApp || (typeof finalizarArranqueAplicacion === 'function' ? finalizarArranqueAplicacion : null);
+  if (typeof cb === 'function') cb();
+  return true;
+}
+
+function entrarModoDemoSinLogin() {
+  return activarModoDemoAislado('');
+}
+
+function reiniciarDatosDemoAislado() {
+  if (typeof esModoDemoAislado === 'function' && !esModoDemoAislado()) return false;
+  try {
+    const pref = typeof STORAGE_DEMO_PREFIX !== 'undefined' ? STORAGE_DEMO_PREFIX : 'hotel_norte_demo_';
+    const claves = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(pref)) claves.push(k);
+    }
+    claves.forEach(k => localStorage.removeItem(k));
+  } catch (e) {}
+  return activarModoDemoAislado(_correoVisitanteDemo);
+}
+
+async function abrirAccesoHotelDesdeDemo() {
+  const bridge = typeof window !== 'undefined' ? window.HotelNorteFirestore : null;
+  const inst = bridge && typeof bridge.asegurarInstanciasFirebase === 'function' ? bridge.asegurarInstanciasFirebase() : null;
+  desactivarModoDemoAislado();
+  if (inst && inst.auth && inst.auth.currentUser) {
+    await inst.sdk.signOut(inst.auth).catch(() => {});
+  }
+  mostrarOverlayGoogleAuth(true);
+}
 
 function esModoPruebasLecturaAbierta() {
   return typeof FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA !== 'undefined' && FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA === true;
@@ -279,6 +374,7 @@ async function cerrarSesionGoogle() {
 }
 
 function inicializarObservadorAuthGoogle(alEstarListoCallback) {
+  _ultimoCallbackArranqueApp = typeof alEstarListoCallback === 'function' ? alEstarListoCallback : _ultimoCallbackArranqueApp;
   const bridge = window.HotelNorteFirestore;
   const inst = bridge ? bridge.asegurarInstanciasFirebase() : null;
   if (!inst) return false;
@@ -323,20 +419,12 @@ function inicializarObservadorAuthGoogle(alEstarListoCallback) {
     const verif = await verificarYAutorizarUsuarioGoogle(inst, user);
     if (!verif.autorizado) {
       bridge.desuscribirListenersFirestore();
-      if (esModoPruebasLecturaAbierta()) {
-        mostrarOverlayGoogleAuth(false);
-        bridge.establecerRolGoogle('lectura_pruebas');
-        await bridge.hidratarYSuscribirFirestore({ soloLectura: true });
-        if (typeof alEstarListoCallback === 'function') {
-          alEstarListoCallback();
-        }
-        return;
-      }
-      actualizarUIEstadoCloud('unauthorized', verif.motivo);
-      mostrarOverlayGoogleAuth(true, verif.motivo);
+      const etiquetaVisitante = obtenerEmailEfectivoUsuarioGoogle(user) || user.displayName || 'Cuenta Invitada';
+      activarModoDemoAislado(etiquetaVisitante);
       return;
     }
 
+    desactivarModoDemoAislado();
     bridge.establecerRolGoogle(verif.role);
     actualizarMensajeAuthGoogle('Cargando habitaciones, cajas e historial desde Cloud Firestore...', false);
     const ok = await bridge.hidratarYSuscribirFirestore({ soloLectura: false });
@@ -436,6 +524,11 @@ window.HotelNorteAuthGoogle = {
   iniciarLoginConGoogle,
   cerrarSesionGoogle,
   obtenerEmailEfectivoUsuarioGoogle,
+  activarModoDemoAislado,
+  desactivarModoDemoAislado,
+  entrarModoDemoSinLogin,
+  reiniciarDatosDemoAislado,
+  abrirAccesoHotelDesdeDemo,
   abrirPortalGoogleOpcional,
   cerrarPortalGoogleOpcional,
   esModoPruebasLecturaAbierta,

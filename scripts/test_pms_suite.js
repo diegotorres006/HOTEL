@@ -4310,9 +4310,60 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   }
   console.log('✓ Test 60: Administración -> Cajas (bases editables Hotel/Bar), Cuadre de Caja oficial, revisión de actividades y suma desde la base verificados.');
 
+  // =========================================================================
+  // Test 61: Modo Demo Aislado (visitantes con o sin login) vs Datos Reales
+  //          (solo juandiegotorresmaldonado49@gmail.com y hotelnortecuenca@gmail.com)
+  // =========================================================================
+  const googleModalHtml61 = fs.readFileSync(path.resolve(__dirname, '../views/modals/google-auth-modal.html'), 'utf8');
+  const indexHtml61 = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
+  assert(googleModalHtml61.includes('id="btn-entrar-modo-demo"') && googleModalHtml61.includes('entrarModoDemoSinLogin'), 'Portal Google debe ofrecer botón para entrar sin login en Modo Demo');
+  assert(indexHtml61.includes('id="banner-modo-demo"') && indexHtml61.includes('abrirAccesoHotelDesdeDemo'), 'index.html debe incluir el banner exclusivo de Modo Demo');
+
+  const realHuespBackup61 = JSON.stringify(baseHistoricaHuespedes || []);
+  localStorage.setItem('hotel_norte_huespedes_db', JSON.stringify([{ nombre: 'Cliente Real Privado', cedula: '0101010101' }]));
+  let firestoreWritesEnDemo61 = 0;
+  const origBridge61 = window.HotelNorteFirestore;
+  window.HotelNorteFirestore = {
+    estaListo: () => true,
+    desuscribirListenersFirestore: () => {},
+    sincronizarTablaConFirestore: () => { firestoreWritesEnDemo61++; }
+  };
+
+  try {
+    // 61.1 Entrar en Modo Demo sin login: aísla el almacenamiento y NO muestra datos reales
+    entrarModoDemoSinLogin();
+    assert.strictEqual(esModoDemoAislado(), true, 'Modo Demo debe activarse correctamente');
+    assert.strictEqual(baseHistoricaHuespedes.length, 0, 'Modo Demo NO debe cargar los clientes reales de hotel_norte_*');
+    assert(empleados.some(e => e.pin === '0000') && empleados.some(e => e.pin === '1234'), 'Modo Demo debe cargar perfiles de prueba con PIN 0000 y 1234');
+    assert(productosBar.every(p => p.stock === 10), 'Modo Demo debe incluir stock de prueba en el bar para probar ventas');
+
+    // 61.2 Guardar datos en Modo Demo: persiste SOLO en hotel_norte_demo_*, NUNCA en hotel_norte_* ni Firestore
+    guardarStorage('huespedes_db', [{ nombre: 'Visitante Demo', cedula: '9999999999' }]);
+    assert.strictEqual(firestoreWritesEnDemo61, 0, 'Modo Demo JAMÁS debe escribir en Cloud Firestore');
+    const realRawDespues61 = localStorage.getItem('hotel_norte_huespedes_db');
+    assert(realRawDespues61.includes('Cliente Real Privado') && !realRawDespues61.includes('Visitante Demo'), 'Los datos reales locales NO deben ser alterados desde Modo Demo');
+    const demoRaw61 = localStorage.getItem('hotel_norte_demo_huespedes_db');
+    assert(demoRaw61 && demoRaw61.includes('Visitante Demo'), 'Los cambios de prueba deben guardarse únicamente en el espacio hotel_norte_demo_*');
+
+    // 61.3 D2Fac / SRI en vivo bloqueado y simulado en Modo Demo
+    const cliD2Demo61 = await consultarPersonaD2FacAPI('0102030405');
+    assert.strictEqual(cliD2Demo61, null, 'En Modo Demo no se deben consultar clientes reales en D2Fac');
+    const facDemo61 = await emitirFacturaD2FacAPI({ ruc: '0102030405', nombres: 'Demo Test', montoTotal: 25 });
+    assert(facDemo61 && facDemo61.demo === true, 'En Modo Demo la factura debe ser simulada sin enviar nada al SRI');
+
+    // 61.4 Desactivar Modo Demo restaura el almacenamiento real
+    desactivarModoDemoAislado();
+    assert.strictEqual(esModoDemoAislado(), false, 'Al autenticar cuenta oficial del hotel debe salir de Modo Demo');
+  } finally {
+    desactivarModoDemoAislado();
+    window.HotelNorteFirestore = origBridge61;
+    localStorage.setItem('hotel_norte_huespedes_db', realHuespBackup61);
+  }
+  console.log('✓ Test 61: Modo Demo Aislado (visitantes con o sin login sin acceso a datos reales, sin escrituras a Firestore ni SRI) verificado.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (60/60) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (61/61) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });

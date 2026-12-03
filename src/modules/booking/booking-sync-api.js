@@ -396,6 +396,7 @@ function iniciarEscuchaBookingEnTiempoReal() {
 }
 
 function integrarReservasEntrantesBooking(entrantes = [], mostrarAvisoManual = false) {
+  if (typeof esModoDemoAislado === 'function' && esModoDemoAislado()) return;
   if (!Array.isArray(entrantes)) return;
   const nuevasDetectadas = [];
   const hashAntesEntrantes = JSON.stringify(reservasBooking || []);

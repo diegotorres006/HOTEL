@@ -121,6 +121,7 @@ function extraerListaDesdeSnapshot(snap, hashTarget, storageKey, sortFn) {
 }
 
 async function hidratarYSuscribirFirestore(opciones = {}) {
+  if (typeof esModoDemoAislado === 'function' && esModoDemoAislado()) return false;
   const inst = asegurarInstanciasFirebase();
   if (!inst) return false;
   const { sdk, db } = inst;
@@ -259,6 +260,7 @@ async function hidratarYSuscribirFirestore(opciones = {}) {
 }
 
 async function sincronizarTablaConFirestore(clave, valor) {
+  if (typeof esModoDemoAislado === 'function' && esModoDemoAislado()) return;
   if (_cloudSoloLectura || !_cloudHydrated || _aplicandoSnapshotRemoto) return;
   const inst = asegurarInstanciasFirebase();
   if (!inst || !inst.auth.currentUser) return;

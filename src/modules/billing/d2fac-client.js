@@ -147,6 +147,11 @@ async function consultarPersonaD2FacAPI(identificacion) {
     return localHit;
   }
 
+  // En Modo Demo Aislado nunca consultar clientes reales en el servidor D2Fac
+  if (typeof esModoDemoAislado === 'function' && esModoDemoAislado()) {
+    return null;
+  }
+
   // 2. SOLO SI NO EXISTE EN NUESTRA BD PROPIA: Consultar servicios externos (D2Fac / SRI) y guardar el resultado en nuestra BD
   try {
     const ahoraIsoCli = (typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date()).toISOString();
@@ -341,6 +346,27 @@ async function emitirFacturaD2FacAPI(params) {
       tipo: 'alerta'
     });
     return null;
+  }
+
+  // En Modo Demo Aislado simular la factura localmente sin tocar D2Fac ni emitir comprobantes reales al SRI
+  if (typeof esModoDemoAislado === 'function' && esModoDemoAislado()) {
+    const numDemo = 'DEMO-001-' + String(Date.now()).slice(-7);
+    if (typeof UIModal !== 'undefined') {
+      UIModal.aviso({
+        titulo: 'Factura Simulada (Modo Demo)',
+        subtitulo: `Comprobante de prueba #${numDemo}`,
+        mensaje: `En Modo Demo no se emiten facturas reales ante el SRI ni se conecta al servidor D2Fac del hotel. Simulación completada por $${Number(montoTotal || 0).toFixed(2)}.`,
+        tipo: 'exito'
+      });
+    }
+    return {
+      ok: true,
+      demo: true,
+      secuencial: numDemo,
+      claveAcceso: 'DEMO-' + Date.now(),
+      autorizado: false,
+      total: Number(montoTotal || 0)
+    };
   }
 
   if (typeof ValidadorHotelNorte !== 'undefined') {
@@ -628,6 +654,11 @@ function renderizarListaComprobantesD2FacHTML(lista) {
 async function cargarFacturasRealesD2Fac() {
   const cont = document.getElementById('d2fac-lista-comprobantes');
   if (!cont) return;
+
+  if (typeof esModoDemoAislado === 'function' && esModoDemoAislado()) {
+    cont.innerHTML = '<div class="text-center py-8 text-amber-300 text-xs bg-slate-950/60 border border-amber-700/50 rounded-xl px-4">Modo Demo activo: las facturas electrónicas reales del hotel están protegidas y ocultas en esta vista de prueba.</div>';
+    return [];
+  }
 
   if (Array.isArray(window._cacheListaComprobantesD2Fac)) {
     cont.innerHTML = renderizarListaComprobantesD2FacHTML(window._cacheListaComprobantesD2Fac);
