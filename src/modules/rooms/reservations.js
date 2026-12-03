@@ -576,7 +576,12 @@ function abrirModalCambiarHab() {
 
   const selectEl = document.getElementById('rehab-select-nueva-hab');
   if (selectEl) {
-    const catalogoHabs = typeof obtenerHabitacionesConfig === 'function' ? obtenerHabitacionesConfig() : DISTRIBUCION_HOTEL_NORTE;
+    const catalogoBase = typeof obtenerHabitacionesConfig === 'function' ? obtenerHabitacionesConfig() : DISTRIBUCION_HOTEL_NORTE;
+    const catalogoHabs = [...catalogoBase].sort((a, b) => {
+      const nA = parseInt(String(a?.numero || '0').replace(/\D/g, ''), 10) || 0;
+      const nB = parseInt(String(b?.numero || '0').replace(/\D/g, ''), 10) || 0;
+      return nA - nB || String(a?.numero || '').localeCompare(String(b?.numero || ''));
+    });
     selectEl.innerHTML = catalogoHabs.map(d => {
       const hEstado = habsDia.find(x => x.id === d.id);
       const esMisma = d.id === habActual.id;
@@ -587,29 +592,25 @@ function abrirModalCambiarHab() {
         estadoTxt = ' [Habitación Actual]';
         disabled = 'disabled';
       } else if (hEstado && hEstado.estado === 'ocupada') {
-        estadoTxt = ' [Ocupada · Check-in]';
+        estadoTxt = ' [Ocupada]';
         disabled = 'disabled';
       } else if (hEstado && hEstado.estado === 'reservada') {
         estadoTxt = ` [Reservada · ${hEstado.huesped?.nombre ? hEstado.huesped.nombre.slice(0, 16) : 'Pre-asignada'}]`;
         disabled = 'disabled';
       } else if (hEstado && (hEstado.estado === 'sucia' || (fechaSeleccionada === FECHA_HOY && hEstado.pendienteLimpieza === true))) {
-        estadoTxt = ' [Sucia · Pendiente limpieza]';
+        estadoTxt = ' [Sucia]';
         disabled = 'disabled';
-      } else {
+      } else if (nochesTransferir > 1) {
         const dispFut = (typeof ValidadorHotelNorte !== 'undefined' && typeof ValidadorHotelNorte.verificarDisponibilidadEstadia === 'function')
           ? ValidadorHotelNorte.verificarDisponibilidadEstadia(d.id, fechaSeleccionada, nochesTransferir, habActual.codigoBooking)
           : { disponible: true };
         if (!dispFut.disponible) {
           estadoTxt = ` [Ocupada / Reservada en ${nochesTransferir}d]`;
           disabled = 'disabled';
-        } else {
-          estadoTxt = ' [Disponible]';
         }
       }
 
-      return `<option value="${d.id}" ${disabled}>
-        Hab #${d.numero} (${d.pisoCorto}) · ${d.tipo} (${d.capacidad}p · ${d.conBano === false ? 'Sin baño' : 'Con baño'}) — $${d.tarifa}${estadoTxt}
-      </option>`;
+      return `<option value="${d.id}" ${disabled}>Habitación ${d.numero} · ${d.tipo}${estadoTxt}</option>`;
     }).join('');
 
     const primerLibre = catalogoHabs.find(d => {
