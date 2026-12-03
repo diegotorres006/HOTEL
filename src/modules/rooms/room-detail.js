@@ -136,8 +136,12 @@ function abrirModalDetalle(hab, contexto) {
     }
   }
 
+  const wrapHoraReg = document.getElementById('det-hora-registro-wrap');
+  if (wrapHoraReg) wrapHoraReg.classList.toggle('hidden', esReservaDet);
+  const wrapHoraSal = document.getElementById('det-hora-salida-wrap');
+  if (wrapHoraSal) wrapHoraSal.classList.toggle('hidden', esReservaDet);
   const elDetSalida = document.getElementById('det-hora-salida');
-  if (elDetSalida) elDetSalida.innerText = hab.horaSalida || (esReservaDet ? 'Pendiente de llegada' : 'Alojado actualmente');
+  if (elDetSalida) elDetSalida.innerText = esReservaDet ? '' : (hab.horaSalida || 'Alojado actualmente');
 
   const toallasHoy = typeof obtenerToallasDia === 'function' ? obtenerToallasDia(hab, fechaSeleccionada) : Number(hab.toallas || 0);
   document.getElementById('det-pagado').innerText = '$' + (hab.pagado || 0).toFixed(2);
