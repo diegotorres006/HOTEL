@@ -87,9 +87,13 @@ function aplicarDocConfigDesdeNube(docId, data) {
   } else if (docId === 'productos_bar' && Array.isArray(rest.items)) {
     productosBar = asignarLista(rest.items, 'productos_bar', 'productos_bar');
   } else if (docId === 'sesion_activa' && 'data' in rest) {
-    sesionActiva = rest.data || null;
-    _hashesSync.config.sesion_activa = JSON.stringify(sanitizarValorFirestore(sesionActiva));
-    try { localStorage.setItem('hotel_norte_sesion_activa', _hashesSync.config.sesion_activa); } catch (e) {}
+    // Mantener la sesión independiente por computadora/navegador si ya hay un usuario con PIN validado en esta PC
+    const yaValidadoEnEstaPC = Boolean(typeof window !== 'undefined' && window._pinValidadoEnEstaCarga && sesionActiva && sesionActiva.empleado);
+    if (!yaValidadoEnEstaPC) {
+      sesionActiva = rest.data || null;
+      _hashesSync.config.sesion_activa = JSON.stringify(sanitizarValorFirestore(sesionActiva));
+      try { localStorage.setItem('hotel_norte_sesion_activa', _hashesSync.config.sesion_activa); } catch (e) {}
+    }
   } else if (docId === 'booking_reservas' && Array.isArray(rest.items)) {
     reservasBooking = asignarLista(rest.items, 'reservas_booking', 'booking_reservas');
   }
