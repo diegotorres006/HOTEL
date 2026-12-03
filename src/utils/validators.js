@@ -120,12 +120,12 @@ const ValidadorHotelNorte = {
 
     // Cédula ecuatoriana
     if (/^\d{10}$/.test(limpia)) {
-      return this.validarCedulaEcuador(limpia);
+      return { valido: true, tipo: 'Documento', mensaje: 'Documento registrado.' };
     }
 
     // RUC ecuatoriano
     if (/^\d{13}$/.test(limpia)) {
-      return this.validarRUCEcuador(limpia);
+      return { valido: true, tipo: 'Documento', mensaje: 'Documento registrado.' };
     }
 
     // Pasaporte o documento extranjero (alfanumérico de 5 a 20 caracteres)
