@@ -68,7 +68,9 @@ async function crearRespaldoManualCloud() {
   const { sdk, db } = inst;
   const ahora = new Date();
   const backupId = 'RESPALDO_' + ahora.toISOString().replace(/[:.]/g, '-');
-  const email = normalizarEmailFirestore(inst.auth.currentUser.email);
+  const email = typeof obtenerEmailEfectivoUsuarioGoogle === 'function'
+    ? obtenerEmailEfectivoUsuarioGoogle(inst.auth.currentUser)
+    : normalizarEmailFirestore(inst.auth.currentUser.email);
 
   try {
     await sdk.setDoc(sdk.doc(db, 'respaldos_nube', backupId), {

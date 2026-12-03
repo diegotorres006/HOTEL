@@ -23,16 +23,23 @@ async function renderAdminUsuariosGoogle() {
   if (!box || typeof window === 'undefined' || !window.HotelNorteAuthGoogle) return;
 
   const bridge = window.HotelNorteFirestore;
+  const inst = bridge && typeof bridge.asegurarInstanciasFirebase === 'function' ? bridge.asegurarInstanciasFirebase() : null;
+  const correoSesion = inst && inst.auth && inst.auth.currentUser && typeof obtenerEmailEfectivoUsuarioGoogle === 'function'
+    ? obtenerEmailEfectivoUsuarioGoogle(inst.auth.currentUser)
+    : (inst?.auth?.currentUser?.email || '');
   const rol = bridge ? bridge.obtenerRolGoogle() : 'recepcion';
   const esAdminCloud = rol === 'admin';
 
   if (!esAdminCloud) {
     box.innerHTML = `
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 class="text-xs font-bold text-white uppercase tracking-wide">Accesos Google Cloud Autorizados</h4>
-          <p class="text-[11px] text-slate-400">Solo la cuenta Google administradora (${FIREBASE_OWNER_ADMIN_EMAIL}) o rol Admin Cloud puede gestionar correos autorizados.</p>
+          <h4 class="text-xs font-bold text-white uppercase tracking-wide">Cuenta Google Conectada</h4>
+          <p class="text-[11px] text-slate-400">Sesión activa: <strong class="font-mono text-emerald-300">${correoSesion || 'Hotel Norte'}</strong></p>
         </div>
+        <button type="button" onclick="HotelNorteAuthGoogle.cerrarSesionGoogle()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200 cursor-pointer transition">
+          Cambiar cuenta Google
+        </button>
       </div>`;
     return;
   }
@@ -71,8 +78,11 @@ async function renderAdminUsuariosGoogle() {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h4 class="text-xs font-bold text-white uppercase tracking-wide">Accesos Google Cloud Autorizados (sistemahotelnorte.web.app)</h4>
-        <p class="text-[11px] text-slate-400">Agregue los correos Gmail autorizados para iniciar sesión en las computadoras o tablets del hotel.</p>
+        <p class="text-[11px] text-slate-400">Sesión actual: <strong class="font-mono text-emerald-300">${correoSesion || FIREBASE_OWNER_ADMIN_EMAIL}</strong>. Agregue correos Gmail autorizados o cambie de cuenta Google en esta PC.</p>
       </div>
+      <button type="button" onclick="HotelNorteAuthGoogle.cerrarSesionGoogle()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-600 text-xs font-semibold text-amber-200 cursor-pointer transition">
+        Cambiar cuenta Google
+      </button>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-4 gap-2 pt-1">
       <input type="email" id="cloud-auth-email" placeholder="correo@gmail.com" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500">

@@ -51,7 +51,11 @@ function asegurarInstanciasFirebase() {
 }
 
 function obtenerEmailOperadorCloud() {
-  return _fbAuth && _fbAuth.currentUser && _fbAuth.currentUser.email
+  if (!_fbAuth || !_fbAuth.currentUser) return 'sistema';
+  if (typeof obtenerEmailEfectivoUsuarioGoogle === 'function') {
+    return obtenerEmailEfectivoUsuarioGoogle(_fbAuth.currentUser) || 'sistema';
+  }
+  return _fbAuth.currentUser.email
     ? normalizarEmailFirestore(_fbAuth.currentUser.email)
     : 'sistema';
 }

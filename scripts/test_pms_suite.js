@@ -4098,13 +4098,14 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(FIREBASE_MODO_PRUEBAS_LECTURA_ABIERTA, false, 'Modo producción debe exigir login Google');
   assert.strictEqual(FIREBASE_OWNER_ADMIN_EMAIL, 'juandiegotorresmaldonado49@gmail.com');
   assert.strictEqual(FIREBASE_HOTEL_AUTHORIZED_EMAIL, 'hotelnortecuenca@gmail.com');
+  assert.strictEqual(FIREBASE_HOTEL_AUTHORIZED_UID, '8Q7ZSRWUBpXt5z8jQJsrOBgwb0F2');
 
   const rulesProd59 = fs.readFileSync(path.resolve(__dirname, '../firestore.rules'), 'utf8');
   assert(!/allow\s+read\s*:\s*if\s+true\s*;/.test(rulesProd59), 'firestore.rules NO debe tener ningún allow read: if true en producción');
   assert(rulesProd59.includes('juandiegotorresmaldonado49@gmail.com') && rulesProd59.includes('hotelnortecuenca@gmail.com'), 'firestore.rules debe autorizar ambos correos oficiales');
-  assert(rulesProd59.includes("sign_in_provider == 'google.com'"), 'firestore.rules debe aceptar Google OAuth aunque email_verified venga false');
+  assert(rulesProd59.includes('8Q7ZSRWUBpXt5z8jQJsrOBgwb0F2') && rulesProd59.includes('5hkcJSu9eTUUz17UV6Kd0HY4hCJ2'), 'firestore.rules debe autorizar también por UID oficial para cuentas Google sin email en el token');
 
-  // Probar verificación de acceso con 3 cuentas: Master, Hotel Norte (incluso con emailVerified:false via Google OAuth) y tercero no autorizado
+  // Probar verificación de acceso con 4 cuentas: Master, Hotel Norte (incluso con email:null y emailVerified:false tal como ocurre en Firebase Auth), tercero con email y tercero Google sin email
   const docsSim59 = {};
   const instMock59 = {
     db: {},
@@ -4114,16 +4115,20 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
       setDoc: async (ref, data) => { docsSim59[ref] = data; }
     }
   };
-  const vMaster59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'juandiegotorresmaldonado49@gmail.com', emailVerified: true, displayName: 'Juan Diego', providerData: [{ providerId: 'google.com' }] });
+  const vMaster59 = await verificarYAutorizarUsuarioGoogle(instMock59, { uid: '5hkcJSu9eTUUz17UV6Kd0HY4hCJ2', email: 'juandiegotorresmaldonado49@gmail.com', emailVerified: true, displayName: 'Juan Diego', providerData: [{ providerId: 'google.com' }] });
   assert.strictEqual(vMaster59.autorizado, true, 'El correo propietario debe tener acceso autorizado');
   assert.strictEqual(vMaster59.role, 'admin');
   assert(docsSim59['usuarios_autorizados/hotelnortecuenca@gmail.com'], 'El acceso del propietario debe asegurar también el registro de hotelnortecuenca@gmail.com');
 
-  const vHotel59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'hotelnortecuenca@gmail.com', emailVerified: false, displayName: 'Hotel Norte', providerData: [{ providerId: 'google.com' }] });
-  assert.strictEqual(vHotel59.autorizado, true, 'El correo hotelnortecuenca@gmail.com debe tener acceso autorizado vía Google OAuth aunque emailVerified venga false');
+  const vHotelNullEmail59 = await verificarYAutorizarUsuarioGoogle(instMock59, { uid: '8Q7ZSRWUBpXt5z8jQJsrOBgwb0F2', email: null, emailVerified: false, displayName: 'Hotel Norte', providerData: [{ providerId: 'google.com', email: null }] });
+  assert.strictEqual(vHotelNullEmail59.autorizado, true, 'La cuenta oficial Hotel Norte (UID 8Q7ZSRWUBpXt5z8jQJsrOBgwb0F2) debe entrar aunque Firebase Auth devuelva email:null');
+  assert.strictEqual(vHotelNullEmail59.email, 'hotelnortecuenca@gmail.com', 'El email efectivo para auditoría debe resolverse a hotelnortecuenca@gmail.com');
 
-  const vIntruso59 = await verificarYAutorizarUsuarioGoogle(instMock59, { email: 'desconocido@gmail.com', emailVerified: true, displayName: 'Externo', providerData: [{ providerId: 'google.com' }] });
+  const vIntruso59 = await verificarYAutorizarUsuarioGoogle(instMock59, { uid: 'INTRUSO_UID_1', email: 'desconocido@gmail.com', emailVerified: true, displayName: 'Externo', providerData: [{ providerId: 'google.com' }] });
   assert.strictEqual(vIntruso59.autorizado, false, 'Cualquier otro correo externo debe ser rechazado');
+
+  const vIntrusoSinEmail59 = await verificarYAutorizarUsuarioGoogle(instMock59, { uid: 'INTRUSO_UID_2', email: null, emailVerified: false, displayName: 'Desconocido', providerData: [{ providerId: 'google.com', email: null }] });
+  assert.strictEqual(vIntrusoSinEmail59.autorizado, false, 'Cualquier otra cuenta Google sin email ni UID autorizado debe ser rechazada');
   console.log('✓ Test 59: Bloqueo estricto de producción (Google Auth obligatorio, solo 2 correos oficiales y firestore.rules cerrado) verificado.');
 
   // =========================================================================

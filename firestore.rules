@@ -8,13 +8,18 @@ service cloud.firestore {
     // =========================================================================
     //
     // [PRODUCTION LOCK-DOWN — ZERO PUBLIC READS OR WRITES]
-    // All collections require verified authentication (`email_verified == true`
-    // or Google OAuth `sign_in_provider == 'google.com'`) and RBAC authorization:
+    // All collections require verified authentication (permanent Master Owner or
+    // Primary Hotel UID, `email_verified == true`, or Google OAuth
+    // `sign_in_provider == 'google.com'` with a non-empty token email) and RBAC:
     //   - Master Owner (Admin + Operator): juandiegotorresmaldonado49@gmail.com
-    //     (controls the `usuarios_autorizados` allowlist and destructive deletes)
+    //     (UID: 5hkcJSu9eTUUz17UV6Kd0HY4hCJ2; controls `usuarios_autorizados`
+    //      and destructive deletes)
     //   - Primary Hotel Reception Operator: hotelnortecuenca@gmail.com
-    //     (authorized for operational read/create/update unless explicitly suspended
-    //      via `usuarios_autorizados/hotelnortecuenca@gmail.com` with `activo == false`;
+    //     (UID: 8Q7ZSRWUBpXt5z8jQJsrOBgwb0F2; resolves cleanly even when
+    //      Firebase Auth omits top-level `email`/`email_verified` claims on
+    //      Google-only JWTs; authorized for operational read/create/update
+    //      unless explicitly suspended via
+    //      `usuarios_autorizados/hotelnortecuenca@gmail.com` with `activo == false`;
     //      does NOT inherit `esAdmin()` unless promoted to `role == 'admin'`)
     //   - Additional Staff: explicitly enabled in `usuarios_autorizados/{email}`
     //     with `activo == true` and `role in ['admin', 'recepcion']`.
@@ -175,29 +180,61 @@ service cloud.firestore {
       return 'hotelnortecuenca@gmail.com';
     }
 
+    function masterOwnerUid() {
+      return '5hkcJSu9eTUUz17UV6Kd0HY4hCJ2';
+    }
+
+    function hotelPrimaryUid() {
+      return '8Q7ZSRWUBpXt5z8jQJsrOBgwb0F2';
+    }
+
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Accept verified emails OR genuine Google OAuth sign-ins (`google.com`),
-    // since Google/Firebase Auth can occasionally omit or return email_verified == false
-    // on valid Google accounts while unverified password/non-Google accounts stay blocked.
-    function isVerifiedAuth() {
+    function hasTokenEmail() {
       return isAuthenticated() &&
+             'email' in request.auth.token &&
              request.auth.token.email is string &&
-             (('email_verified' in request.auth.token &&
-               request.auth.token.email_verified == true) ||
-              ('firebase' in request.auth.token &&
-               'sign_in_provider' in request.auth.token.firebase &&
-               request.auth.token.firebase.sign_in_provider == 'google.com'));
+             request.auth.token.email.size() > 0;
     }
 
+    // Safely resolve caller email without crashing when `request.auth.token.email`
+    // is omitted on Google-only Firebase Auth accounts in project echelonix-62abe.
     function callerEmail() {
-      return request.auth.token.email.lower();
+      return !isAuthenticated()
+        ? ''
+        : (hasTokenEmail()
+            ? request.auth.token.email.lower()
+            : (request.auth.uid == hotelPrimaryUid()
+                ? hotelPrimaryEmail()
+                : (request.auth.uid == masterOwnerUid()
+                    ? masterOwnerEmail()
+                    : '')));
+    }
+
+    // Accept permanent Master Owner / Primary Hotel UIDs, verified emails, OR
+    // genuine Google OAuth sign-ins (`google.com`) with a token email;
+    // unverified password/non-Google accounts and unknown email-less tokens stay blocked.
+    function isVerifiedAuth() {
+      return isAuthenticated() && (
+        request.auth.uid == masterOwnerUid() ||
+        request.auth.uid == hotelPrimaryUid() ||
+        (hasTokenEmail() && (
+          ('email_verified' in request.auth.token &&
+           request.auth.token.email_verified == true) ||
+          ('firebase' in request.auth.token &&
+           'sign_in_provider' in request.auth.token.firebase &&
+           request.auth.token.firebase.sign_in_provider == 'google.com')
+        ))
+      );
     }
 
     function isMasterOwner() {
-      return isVerifiedAuth() && callerEmail() == masterOwnerEmail();
+      return isAuthenticated() && (
+        request.auth.uid == masterOwnerUid() ||
+        (isVerifiedAuth() && callerEmail() == masterOwnerEmail())
+      );
     }
 
     // Single exists() + memoized get() to stay well within Firestore's
@@ -211,25 +248,23 @@ service cloud.firestore {
     }
 
     function callerHasActiveRole(allowedRoles) {
-      return callerDocExists() &&
+      return callerEmail() != '' &&
+             callerDocExists() &&
              callerDocData().activo == true &&
              callerDocData().role in allowedRoles;
     }
 
     function esAdmin() {
-      return isVerifiedAuth() && (
-        callerEmail() == masterOwnerEmail() ||
-        callerHasActiveRole(['admin'])
-      );
+      return isMasterOwner() ||
+             (isVerifiedAuth() && callerEmail() != '' && callerHasActiveRole(['admin']));
     }
 
     function esOperadorAutorizado() {
-      return isVerifiedAuth() && (
-        callerEmail() == masterOwnerEmail() ||
-        (callerEmail() == hotelPrimaryEmail() &&
-         (!callerDocExists() || callerDocData().activo == true)) ||
-        callerHasActiveRole(['admin', 'recepcion'])
-      );
+      return isMasterOwner() ||
+             ((isAuthenticated() && (request.auth.uid == hotelPrimaryUid() || (isVerifiedAuth() && callerEmail() == hotelPrimaryEmail()))) &&
+              (!exists(/databases/$(database)/documents/usuarios_autorizados/$(hotelPrimaryEmail())) ||
+               get(/databases/$(database)/documents/usuarios_autorizados/$(hotelPrimaryEmail())).data.activo == true)) ||
+             (isVerifiedAuth() && callerEmail() != '' && callerHasActiveRole(['admin', 'recepcion']));
     }
 
     // =========================================================================
@@ -266,6 +301,7 @@ service cloud.firestore {
       return data.updatedAt is string &&
              isValidIsoTimestamp(data.updatedAt) &&
              data.updatedBy is string &&
+             callerEmail() != '' &&
              data.updatedBy == callerEmail();
     }
 

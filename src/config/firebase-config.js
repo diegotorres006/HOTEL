@@ -14,7 +14,9 @@ const FIREBASE_CONFIG_HOTEL_NORTE = {
 };
 
 const FIREBASE_OWNER_ADMIN_EMAIL = 'juandiegotorresmaldonado49@gmail.com';
+const FIREBASE_OWNER_ADMIN_UID = '5hkcJSu9eTUUz17UV6Kd0HY4hCJ2';
 const FIREBASE_HOTEL_AUTHORIZED_EMAIL = 'hotelnortecuenca@gmail.com';
+const FIREBASE_HOTEL_AUTHORIZED_UID = '8Q7ZSRWUBpXt5z8jQJsrOBgwb0F2';
 const FIREBASE_HOSTING_URL = 'https://sistemahotelnorte.web.app';
 
 // Modo producción seguro: exige inicio de sesión Google verificado antes de cargar o mostrar datos.

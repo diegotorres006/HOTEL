@@ -16,6 +16,24 @@ function esNavegadorEmbebidoInApp() {
   return /WhatsApp|FBAN|FBAV|Instagram|Line\/|Twitter|Snapchat/i.test(navigator.userAgent || '');
 }
 
+function obtenerEmailEfectivoUsuarioGoogle(user) {
+  if (!user) return '';
+  const directo = normalizarEmailFirestore(user.email || '');
+  if (directo) return directo;
+  if (Array.isArray(user.providerData)) {
+    const conEmail = user.providerData.find(p => p && p.email);
+    if (conEmail && conEmail.email) return normalizarEmailFirestore(conEmail.email);
+  }
+  const uid = String(user.uid || '').trim();
+  if (typeof FIREBASE_HOTEL_AUTHORIZED_UID !== 'undefined' && uid && uid === FIREBASE_HOTEL_AUTHORIZED_UID) {
+    return normalizarEmailFirestore(typeof FIREBASE_HOTEL_AUTHORIZED_EMAIL !== 'undefined' ? FIREBASE_HOTEL_AUTHORIZED_EMAIL : 'hotelnortecuenca@gmail.com');
+  }
+  if (typeof FIREBASE_OWNER_ADMIN_UID !== 'undefined' && uid && uid === FIREBASE_OWNER_ADMIN_UID) {
+    return normalizarEmailFirestore(FIREBASE_OWNER_ADMIN_EMAIL);
+  }
+  return '';
+}
+
 function actualizarMensajeAuthGoogle(texto, esError = false) {
   const el = document.getElementById('google-auth-estado');
   if (!el) return;
@@ -56,9 +74,10 @@ function mostrarOverlayGoogleAuth(mostrar, errorTexto = '') {
 
   if (errorTexto) actualizarMensajeAuthGoogle(errorTexto, true);
   else if (mostrar) {
+    const emailActivo = hayUsuarioGoogle ? obtenerEmailEfectivoUsuarioGoogle(inst.auth.currentUser) : '';
     actualizarMensajeAuthGoogle(
       sesionCloudActiva
-        ? `Sesión Google activa: ${inst.auth.currentUser.email}`
+        ? `Sesión Google activa: ${emailActivo || 'Hotel Norte'}`
         : 'Inicie sesión con su cuenta Google autorizada de Hotel Norte para acceder al sistema.',
       false
     );
@@ -83,11 +102,12 @@ function cerrarPortalGoogleOpcional() {
 }
 
 function actualizarBadgeUsuarioGoogle(user) {
+  const emailEf = obtenerEmailEfectivoUsuarioGoogle(user);
   const lbl = document.getElementById('hdr-google-email');
   if (lbl) {
-    if (user && user.email) {
-      lbl.innerText = user.email;
-      lbl.title = `Cuenta Google verificada (${user.email})`;
+    if (emailEf) {
+      lbl.innerText = emailEf;
+      lbl.title = `Cuenta Google verificada (${emailEf})`;
     } else {
       lbl.innerText = 'Sin sesión Google';
       lbl.title = '';
@@ -96,9 +116,9 @@ function actualizarBadgeUsuarioGoogle(user) {
 
   const btnOpc = document.getElementById('btn-google-cloud-opcional');
   if (btnOpc) {
-    if (user && user.email) {
+    if (emailEf) {
       btnOpc.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span>Cloud Activo</span>';
-      btnOpc.title = `Conectado con Google (${user.email}) — los cambios se guardan en Firebase`;
+      btnOpc.title = `Conectado con Google (${emailEf}) — los cambios se guardan en Firebase`;
       btnOpc.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 bg-emerald-950/75 hover:bg-emerald-900/80 border border-emerald-600/50 px-2.5 py-1.5 rounded-lg transition cursor-pointer';
     } else if (esModoPruebasLecturaAbierta()) {
       btnOpc.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span><span>Conectar Google</span>';
@@ -110,15 +130,26 @@ function actualizarBadgeUsuarioGoogle(user) {
 
 async function verificarYAutorizarUsuarioGoogle(inst, user) {
   const { sdk, db } = inst;
-  const emailLower = normalizarEmailFirestore(user.email);
+  const uid = String(user?.uid || '').trim();
+  const emailLower = obtenerEmailEfectivoUsuarioGoogle(user);
   const masterEmail = normalizarEmailFirestore(FIREBASE_OWNER_ADMIN_EMAIL);
+  const masterUid = typeof FIREBASE_OWNER_ADMIN_UID !== 'undefined' ? String(FIREBASE_OWNER_ADMIN_UID).trim() : '';
   const hotelEmail = typeof FIREBASE_HOTEL_AUTHORIZED_EMAIL !== 'undefined'
     ? normalizarEmailFirestore(FIREBASE_HOTEL_AUTHORIZED_EMAIL)
     : '';
-  const esMaster = emailLower === masterEmail;
-  const esHotelPrincipal = Boolean(hotelEmail && emailLower === hotelEmail);
-  const esProveedorGoogle = Array.isArray(user.providerData) &&
+  const hotelUid = typeof FIREBASE_HOTEL_AUTHORIZED_UID !== 'undefined' ? String(FIREBASE_HOTEL_AUTHORIZED_UID).trim() : '';
+
+  const esMaster = Boolean((masterUid && uid === masterUid) || (emailLower && emailLower === masterEmail));
+  const esHotelPrincipal = Boolean((hotelUid && uid === hotelUid) || (hotelEmail && emailLower === hotelEmail));
+  const esProveedorGoogle = Array.isArray(user?.providerData) &&
     user.providerData.some(p => p && p.providerId === 'google.com');
+
+  if (!emailLower) {
+    return {
+      autorizado: false,
+      motivo: 'Acceso denegado: esta cuenta Google no está autorizada para ingresar a Hotel Norte PMS. Use la cuenta oficial del hotel (hotelnortecuenca@gmail.com).'
+    };
+  }
 
   if (!user.emailVerified && !esProveedorGoogle && !esMaster && !esHotelPrincipal) {
     return { autorizado: false, motivo: `El correo ${emailLower} no tiene verificación de Google.` };
@@ -209,6 +240,10 @@ async function iniciarLoginConGoogle() {
   }
   const { sdk, auth } = inst;
   const provider = new sdk.GoogleAuthProvider();
+  if (typeof provider.addScope === 'function') {
+    provider.addScope('email');
+    provider.addScope('profile');
+  }
   provider.setCustomParameters({ prompt: 'select_account' });
 
   const btn = document.getElementById('btn-login-google');
@@ -250,6 +285,17 @@ function inicializarObservadorAuthGoogle(alEstarListoCallback) {
 
   if (_authListenerRegistrado) return true;
   _authListenerRegistrado = true;
+
+  // Permite cambiar rápidamente de cuenta Google abriendo ?cambiar_cuenta=1
+  try {
+    if (typeof window !== 'undefined' && window.location && /cambiar_cuenta=1/i.test(window.location.search || '')) {
+      if (window.history && typeof window.history.replaceState === 'function') {
+        const cleanUrl = window.location.pathname + (window.location.hash || '');
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+      inst.sdk.signOut(inst.auth).catch(() => {});
+    }
+  } catch (e) {}
 
   inst.sdk.getRedirectResult(inst.auth).catch((err) => {
     if (err && err.message) actualizarMensajeAuthGoogle(`Error tras redirección Google: ${err.message}`, true);
@@ -356,7 +402,7 @@ async function agregarUsuarioGoogleAutorizado(emailRaw, nombreRaw, roleRaw = 're
     role,
     activo: true,
     updatedAt: new Date().toISOString(),
-    updatedBy: normalizarEmailFirestore(inst.auth.currentUser.email)
+    updatedBy: obtenerEmailEfectivoUsuarioGoogle(inst.auth.currentUser)
   });
 }
 
@@ -374,7 +420,7 @@ async function alternarActivoUsuarioGoogle(emailRaw, activoNuevo) {
     ...snap.data(),
     activo: Boolean(activoNuevo),
     updatedAt: new Date().toISOString(),
-    updatedBy: normalizarEmailFirestore(inst.auth.currentUser.email)
+    updatedBy: obtenerEmailEfectivoUsuarioGoogle(inst.auth.currentUser)
   });
 }
 
@@ -389,6 +435,7 @@ async function eliminarUsuarioGoogleAutorizado(emailRaw) {
 window.HotelNorteAuthGoogle = {
   iniciarLoginConGoogle,
   cerrarSesionGoogle,
+  obtenerEmailEfectivoUsuarioGoogle,
   abrirPortalGoogleOpcional,
   cerrarPortalGoogleOpcional,
   esModoPruebasLecturaAbierta,
