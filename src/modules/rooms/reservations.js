@@ -605,7 +605,12 @@ function abrirModalCambiarHab() {
           ? ValidadorHotelNorte.verificarDisponibilidadEstadia(d.id, fechaSeleccionada, nochesTransferir, habActual.codigoBooking)
           : { disponible: true };
         if (!dispFut.disponible) {
-          estadoTxt = ` [Conflicto en fechas de estadía]`;
+          const fConfRaw = dispFut.nocheConflicto || '';
+          const fConf = typeof formatearFechaCortaDMY === 'function' && fConfRaw
+            ? formatearFechaCortaDMY(fConfRaw)
+            : fConfRaw;
+          const hConf = dispFut.huespedConflicto ? String(dispFut.huespedConflicto).slice(0, 18) : 'otro huésped';
+          estadoTxt = ` [Se queda ${nochesTransferir}n · Ocupada el ${fConf} por ${hConf}]`;
           disabled = 'disabled';
         }
       }
