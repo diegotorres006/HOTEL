@@ -118,6 +118,19 @@ function cambiarNinosCin(delta) {
   recalcularPersonasCin();
 }
 
+function toggleSinTelefonoCin(sinTel) {
+  const inp = document.getElementById('cin-telefono');
+  if (!inp) return;
+  if (sinTel) {
+    inp.value = '';
+    inp.disabled = true;
+    inp.placeholder = 'Sin teléfono';
+  } else {
+    inp.disabled = false;
+    inp.placeholder = 'Opcional';
+  }
+}
+
 function cambiarToallasCin(delta) {
   const inp = document.getElementById('cin-toallas');
   if (!inp) return;
@@ -941,6 +954,9 @@ function limpiarCamposModalCheckin() {
   window._ultimaCedulaCheckin = '';
   window._cinDetalleManual = false;
   window._cinModalidadMadrugada = 'dia_siguiente';
+  const chkSinTel = document.getElementById('cin-sin-telefono');
+  if (chkSinTel) chkSinTel.checked = false;
+  if (typeof toggleSinTelefonoCin === 'function') toggleSinTelefonoCin(false);
   ['cin-cedula', 'cin-nombre', 'cin-procedencia', 'cin-telefono', 'cin-placa', 'cin-obs', 'cin-ruc', 'cin-razon', 'cin-correo', 'cin-tel-factura', 'cin-factura-detalle']
     .forEach(id => {
       const el = document.getElementById(id);

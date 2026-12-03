@@ -172,8 +172,14 @@
       <!-- Contacto y Vehículo (Con Carro: No por defecto) -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
         <div>
-          <label class="block font-bold text-slate-600 uppercase text-[10px] mb-1">Teléfono</label>
-          <input type="tel" id="cin-telefono"
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label for="cin-telefono" class="block font-bold text-slate-600 uppercase text-[10px]">Teléfono</label>
+            <label class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 cursor-pointer select-none">
+              <input type="checkbox" id="cin-sin-telefono" onchange="toggleSinTelefonoCin(this.checked)" class="accent-sky-500">
+              <span>No tiene teléfono</span>
+            </label>
+          </div>
+          <input type="tel" id="cin-telefono" placeholder="Opcional"
             class="w-full bg-white border border-slate-300 rounded-md p-2 text-xs text-slate-900 font-mono focus:outline-none">
         </div>
         <div>
