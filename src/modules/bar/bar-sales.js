@@ -61,15 +61,26 @@ function abrirModalVentaRapida(productoId) {
     }
   }
 
-  const radioHab = document.getElementById('mv-dest-hab');
-  const radioBarra = document.getElementById('mv-dest-barra');
-  if (habsOcupadas.length > 0) {
-    if (radioHab) radioHab.checked = true;
-    cambiarDestinoVenta('habitacion');
-  } else {
-    if (radioBarra) radioBarra.checked = true;
-    cambiarDestinoVenta('barra');
+  const selectEmp = document.getElementById('mv-select-empleado');
+  if (selectEmp) {
+    const listaEmps = Array.isArray(empleados) ? empleados : [];
+    const actualNom = sesionActiva?.empleado?.nombre || '';
+    if (listaEmps.length === 0) {
+      selectEmp.innerHTML = '<option value="Empleado">Empleado</option>';
+    } else {
+      selectEmp.innerHTML = listaEmps.map(e => {
+        const nom = String(e.nombre || 'Empleado').trim();
+        const sel = nom === actualNom ? 'selected' : '';
+        return `<option value="${nom.replace(/"/g, '&quot;')}" ${sel}>${nom}</option>`;
+      }).join('');
+    }
   }
+  const inpPrecioEmp = document.getElementById('mv-precio-empleado');
+  if (inpPrecioEmp) inpPrecioEmp.value = Number(prod.precio).toFixed(2);
+
+  const radioBarra = document.getElementById('mv-dest-barra');
+  if (radioBarra) radioBarra.checked = true;
+  cambiarDestinoVenta('barra');
 
   recalcularSubtotalVenta();
 
@@ -109,33 +120,49 @@ function recalcularSubtotalVenta() {
   }
   cantidadVentaActual = val;
 
-  const subtotal = cantidadVentaActual * Number(productoVentaSeleccionado.precio);
+  const esEmp = Boolean(document.getElementById('mv-dest-empleado')?.checked);
+  const precioUnitario = esEmp
+    ? Math.max(0, parseFloat(document.getElementById('mv-precio-empleado')?.value) || 0)
+    : Number(productoVentaSeleccionado.precio);
+  const subtotal = Math.round(cantidadVentaActual * precioUnitario * 100) / 100;
   const el = document.getElementById('mv-subtotal');
   if (el) el.innerText = '$' + subtotal.toFixed(2);
 }
 
 /**
  * Elección unificada:
- * - habitacion => siempre Pendiente de cobro (a la cuenta de la habitación)
- * - barra      => siempre Cobro inmediato en Efectivo (Caja Bar)
+ * - barra      => Cobro inmediato en Efectivo (Caja Bar, sin habitación)
+ * - habitacion => Pendiente de cobro (a la cuenta de la habitación)
+ * - empleado   => Venta a Empleado (con precio libre editable, Caja Bar)
  */
 function cambiarDestinoVenta(destino) {
   const bloqueHab = document.getElementById('mv-bloque-habitacion');
+  const bloqueEmp = document.getElementById('mv-bloque-empleado');
   const resumenEl = document.getElementById('mv-resumen-cobro');
 
   if (destino === 'habitacion') {
     if (bloqueHab) bloqueHab.classList.remove('hidden');
+    if (bloqueEmp) bloqueEmp.classList.add('hidden');
     if (resumenEl) {
       resumenEl.innerText = 'Pendiente de cobro en cuenta de habitación';
       resumenEl.className = 'text-[11px] text-amber-300 font-medium';
     }
+  } else if (destino === 'empleado') {
+    if (bloqueHab) bloqueHab.classList.add('hidden');
+    if (bloqueEmp) bloqueEmp.classList.remove('hidden');
+    if (resumenEl) {
+      resumenEl.innerText = 'Venta a Empleado · Efectivo en Caja Bar';
+      resumenEl.className = 'text-[11px] text-sky-300 font-medium';
+    }
   } else {
     if (bloqueHab) bloqueHab.classList.add('hidden');
+    if (bloqueEmp) bloqueEmp.classList.add('hidden');
     if (resumenEl) {
       resumenEl.innerText = 'Cobro inmediato · Efectivo en Caja Bar';
       resumenEl.className = 'text-[11px] text-emerald-300 font-medium';
     }
   }
+  recalcularSubtotalVenta();
 }
 
 function cambiarEstadoCobroVenta() {
@@ -187,8 +214,11 @@ function confirmarVentaRapida() {
   productoVentaSeleccionado = prodReal;
 
   const esDestHabitacion = Boolean(document.getElementById('mv-dest-hab')?.checked);
+  const esDestEmpleado = Boolean(document.getElementById('mv-dest-empleado')?.checked);
   const habs = obtenerHabitacionesDia(fechaSeleccionada);
   let habObj = null;
+  let empleadoComprador = null;
+  let precioAplicado = Number(productoVentaSeleccionado.precio);
 
   if (esDestHabitacion) {
     const selHabId = parseInt(document.getElementById('mv-select-habitacion')?.value, 10);
@@ -197,12 +227,24 @@ function confirmarVentaRapida() {
       UIModal.aviso({ titulo: 'Seleccione una Habitación', mensaje: 'Debe seleccionar una habitación ocupada válida para cargar el consumo.', tipo: 'alerta' });
       return;
     }
+  } else if (esDestEmpleado) {
+    empleadoComprador = (document.getElementById('mv-select-empleado')?.value || '').trim();
+    if (!empleadoComprador) {
+      UIModal.aviso({ titulo: 'Seleccione un Empleado', mensaje: 'Seleccione el empleado que realiza la compra.', tipo: 'alerta' });
+      return;
+    }
+    const precioCustom = parseFloat(document.getElementById('mv-precio-empleado')?.value);
+    if (!Number.isFinite(precioCustom) || precioCustom <= 0) {
+      UIModal.aviso({ titulo: 'Precio Inválido', mensaje: 'Ingrese un precio unitario válido mayor a $0.00 para la venta al empleado.', tipo: 'alerta' });
+      return;
+    }
+    precioAplicado = Math.round(precioCustom * 100) / 100;
   }
 
-  // Regla simplificada: Cargar a Habitación = pendiente de cobro; Venta en Barra = cobro inmediato en Efectivo
+  // Regla simplificada: Cargar a Habitación = pendiente de cobro; Barra / Empleado = cobro inmediato en Efectivo
   const esPendientePago = esDestHabitacion;
   const metodoPago = esPendientePago ? 'Cuenta de Habitación' : 'Efectivo';
-  const totalVenta = cant * Number(productoVentaSeleccionado.precio);
+  const totalVenta = Math.round(cant * precioAplicado * 100) / 100;
   const ahora = new Date();
   const horaStr = ahora.toTimeString().slice(0, 5);
   const operadorNombre = typeof obtenerOperadorActivoNombre === 'function'
@@ -214,6 +256,10 @@ function confirmarVentaRapida() {
   guardarStorage('productos_bar', productosBar, true);
 
   // 2. Registrar venta consolidada
+  const destinoTexto = esDestHabitacion
+    ? `Hab #${habObj.numero}`
+    : (esDestEmpleado ? `Empleado: ${empleadoComprador}` : 'Venta en Barra');
+
   const nuevaVenta = {
     id: Date.now(),
     fecha: fechaSeleccionada,
@@ -224,12 +270,14 @@ function confirmarVentaRapida() {
     codigo: productoVentaSeleccionado.codigo,
     categoria: productoVentaSeleccionado.categoria,
     cantidad: cant,
-    precioUnitario: Number(productoVentaSeleccionado.precio),
+    precioUnitario: precioAplicado,
     total: totalVenta,
-    destino: esDestHabitacion ? `Hab #${habObj.numero}` : 'Venta en Barra',
+    destino: destinoTexto,
+    esVentaEmpleado: esDestEmpleado,
+    empleadoComprador: empleadoComprador,
     habitacionId: habObj ? habObj.id : null,
     habitacionNumero: habObj ? habObj.numero : null,
-    huespedNombre: habObj && habObj.huesped ? habObj.huesped.nombre : null,
+    huespedNombre: habObj && habObj.huesped ? habObj.huesped.nombre : (empleadoComprador || null),
     estadoPago: esPendientePago ? 'pendiente' : 'pagado',
     metodoPago: metodoPago,
     registradoPor: operadorNombre,

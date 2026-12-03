@@ -774,42 +774,80 @@ function reportarHuespedListaNegra() {
   const nom = habitacionSeleccionada.huesped.nombre || 'el huésped';
   const ci = habitacionSeleccionada.huesped.cedula || '';
 
-  UIModal.confirmar({
-    titulo: 'Reportar Restricción de Ingreso',
-    subtitulo: 'Hotel Norte · Seguridad y Control',
-    mensaje: `¿Desea registrar una alerta restrictiva para el huésped "${nom}" (ID: ${ci}) en la base de datos de Hotel Norte?`,
-    textoConfirmar: 'Sí, Registrar Restricción',
-    tipo: 'alerta',
-    onConfirm: () => {
-      const ciTrim = String(ci || '').trim();
-      const ahoraISO = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet().toISOString() : new Date().toISOString();
-      const idx = baseHistoricaHuespedes.findIndex(c => String(c?.cedula || '').trim() === ciTrim);
-      if (idx >= 0) {
-        baseHistoricaHuespedes[idx].esListaNegra = true;
-        baseHistoricaHuespedes[idx].motivoListaNegra = 'Reportado desde recepción / Incumplimiento de políticas';
-        baseHistoricaHuespedes[idx].actualizadoEn = ahoraISO;
-        baseHistoricaHuespedes[idx].ultimaActualizacion = ahoraISO;
-      } else {
-        const procLN = String(habitacionSeleccionada.huesped?.procedencia || '').trim();
-        baseHistoricaHuespedes.push({
-          cedula: ciTrim,
-          nombre: nom,
-          procedencia: procLN,
-          procedenciasHistorial: procLN ? [procLN] : [],
-          esListaNegra: true,
-          motivoListaNegra: 'Reportado desde recepción / Incumplimiento de políticas',
-          creadoEn: ahoraISO,
-          actualizadoEn: ahoraISO,
-          ultimaActualizacion: ahoraISO
-        });
-      }
-      guardarStorage('huespedes_db', baseHistoricaHuespedes);
-      registrarAccion('RESTRICCIÓN', `${nom} (ID: ${ci}) registrado con restricción`, habitacionSeleccionada.numero);
-      UIModal.aviso({
-        titulo: 'Registro de Restricción Guardado',
-        mensaje: `El titular ${nom} fue marcado con alerta restrictiva para futuras consultas en el sistema.`,
-        tipo: 'alerta'
+  // Modal ejecutivo con motivo obligatorio de restricción
+  let modalEl = document.getElementById('modal-motivo-restriccion');
+  if (modalEl) modalEl.remove();
+
+  modalEl = document.createElement('div');
+  modalEl.id = 'modal-motivo-restriccion';
+  modalEl.className = 'fixed inset-0 z-[130] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4';
+  modalEl.innerHTML = `
+    <div class="bg-slate-900 border border-rose-500/45 w-full max-w-md rounded-xl shadow-2xl overflow-hidden text-xs modal-animate-in">
+      <div class="bg-slate-950 px-5 py-4 flex items-center justify-between border-b border-slate-800 text-white">
+        <div>
+          <h3 class="font-bold text-rose-300 text-sm uppercase tracking-wide">Restringir Huésped</h3>
+          <p class="text-[11px] text-slate-400">${nom.replace(/</g, '&lt;')} · ID: ${ci.replace(/</g, '&lt;')}</p>
+        </div>
+        <button type="button" id="btn-cerrar-motivo-restriccion" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5 text-slate-200">
+        <p class="text-xs text-slate-300">Indique el <strong class="text-white">motivo exacto</strong> por el cual se restringe a este huésped para no volver a rentarle:</p>
+        <textarea id="inp-motivo-restriccion" rows="3" maxlength="240"
+          placeholder="Ej: Daños a la habitación, falta de pago, disturbios o incumplimiento de normas..."
+          class="w-full rounded-lg p-3 bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-rose-400"></textarea>
+        <p id="err-motivo-restriccion" class="hidden text-[11px] text-rose-400 font-semibold">Debe escribir el motivo de la restricción antes de continuar.</p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+          <button type="button" id="btn-cancelar-motivo-restriccion" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold cursor-pointer">Cancelar</button>
+          <button type="button" id="btn-confirmar-motivo-restriccion" class="px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-bold cursor-pointer">Guardar Restricción</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modalEl);
+
+  const cerrar = () => modalEl.remove();
+  document.getElementById('btn-cerrar-motivo-restriccion')?.addEventListener('click', cerrar);
+  document.getElementById('btn-cancelar-motivo-restriccion')?.addEventListener('click', cerrar);
+  setTimeout(() => document.getElementById('inp-motivo-restriccion')?.focus(), 60);
+
+  document.getElementById('btn-confirmar-motivo-restriccion')?.addEventListener('click', () => {
+    const motivo = (document.getElementById('inp-motivo-restriccion')?.value || '').replace(/[<>]/g, '').trim();
+    const errEl = document.getElementById('err-motivo-restriccion');
+    if (!motivo || motivo.length < 3) {
+      if (errEl) errEl.classList.remove('hidden');
+      document.getElementById('inp-motivo-restriccion')?.focus();
+      return;
+    }
+
+    const ciTrim = String(ci || '').trim();
+    const ahoraISO = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet().toISOString() : new Date().toISOString();
+    const idx = baseHistoricaHuespedes.findIndex(c => String(c?.cedula || '').trim() === ciTrim);
+    if (idx >= 0) {
+      baseHistoricaHuespedes[idx].esListaNegra = true;
+      baseHistoricaHuespedes[idx].motivoListaNegra = motivo;
+      baseHistoricaHuespedes[idx].actualizadoEn = ahoraISO;
+      baseHistoricaHuespedes[idx].ultimaActualizacion = ahoraISO;
+    } else {
+      const procLN = String(habitacionSeleccionada.huesped?.procedencia || '').trim();
+      baseHistoricaHuespedes.push({
+        cedula: ciTrim,
+        nombre: nom,
+        procedencia: procLN,
+        procedenciasHistorial: procLN ? [procLN] : [],
+        esListaNegra: true,
+        motivoListaNegra: motivo,
+        creadoEn: ahoraISO,
+        actualizadoEn: ahoraISO,
+        ultimaActualizacion: ahoraISO
       });
     }
+    guardarStorage('huespedes_db', baseHistoricaHuespedes);
+    registrarAccion('RESTRICCIÓN', `${nom} (ID: ${ci}) restringido — Motivo: ${motivo}`, habitacionSeleccionada.numero);
+    cerrar();
+    UIModal.aviso({
+      titulo: 'Registro de Restricción Guardado',
+      mensaje: `El titular ${nom} fue restringido.\nMotivo guardado: "${motivo}"`,
+      tipo: 'alerta'
+    });
   });
 }

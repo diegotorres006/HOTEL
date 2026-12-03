@@ -5,8 +5,8 @@
       <div class="flex items-center gap-3">
         <span id="prest-hab-badge" class="bg-amber-700 text-white font-mono font-bold text-sm px-2.5 py-1 rounded">#--</span>
         <div>
-          <h3 class="font-bold text-white text-sm uppercase tracking-wide">Préstamo / Pago de Pedido</h3>
-          <p id="prest-subtitulo" class="text-[11px] text-slate-400">Débito directo a cuenta del huésped</p>
+          <h3 class="font-bold text-white text-sm uppercase tracking-wide">Préstamo / Persona Adicional</h3>
+          <p id="prest-subtitulo" class="text-[11px] text-slate-400">Préstamos, pedidos o ingreso de personas adicionales</p>
         </div>
       </div>
       <button onclick="cerrarModalPrestamo()" class="text-slate-400 hover:text-white p-1">
@@ -15,6 +15,16 @@
     </div>
 
     <div class="p-5 space-y-4">
+      <!-- Selector de Modo: Préstamo/Pedido vs Persona Adicional -->
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="btn-tab-prestamo" onclick="cambiarModoModalPrestamo('prestamo')" class="py-2 px-3 rounded-lg bg-amber-700 text-white font-bold text-xs border border-amber-500 transition cursor-pointer">
+          Préstamo / Pedido
+        </button>
+        <button type="button" id="btn-tab-adicional" onclick="cambiarModoModalPrestamo('adicional')" class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-600 transition cursor-pointer">
+          Persona Adicional / Visita
+        </button>
+      </div>
+
       <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1.5">
         <div class="flex justify-between items-center">
           <span class="text-slate-500 font-medium">Huésped Titular:</span>
@@ -26,27 +36,76 @@
         </div>
       </div>
 
-      <div>
-        <label class="block font-bold text-slate-700 text-[10px] uppercase mb-1">Valor Pagado por el Hotel ($ USD) *</label>
-        <input type="number" id="prest-monto" step="0.01" min="0.50" max="5000" placeholder="0.00"
-          class="no-number-spinner w-full py-2.5 px-3 bg-white border border-slate-300 rounded-lg text-base font-mono font-bold text-amber-400 text-center focus:outline-none">
-      </div>
+      <!-- PANEL 1: PRÉSTAMO / PEDIDO -->
+      <div id="panel-prestamo-pedido" class="space-y-4">
+        <div>
+          <label class="block font-bold text-slate-700 text-[10px] uppercase mb-1">Valor Pagado por el Hotel ($ USD) *</label>
+          <input type="number" id="prest-monto" step="0.01" min="0.50" max="5000" placeholder="0.00"
+            class="no-number-spinner w-full py-2.5 px-3 bg-white border border-slate-300 rounded-lg text-base font-mono font-bold text-amber-400 text-center focus:outline-none">
+        </div>
 
-      <div>
-        <label class="block font-bold text-slate-700 text-[10px] uppercase mb-1.5">Concepto del Pedido / Préstamo *</label>
-        <input type="text" id="prest-concepto" maxlength="160" placeholder="Ej: Pedido recibido (encomienda, proveedor, pago contraentrega)..."
-          class="w-full py-2 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none">
-        <div class="flex flex-wrap gap-1.5 mt-2">
-          <button type="button" onclick="seleccionarConceptoPrestamoRapido('Pedido de encomienda / courier')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Encomienda / Courier</button>
-          <button type="button" onclick="seleccionarConceptoPrestamoRapido('Pago pedido de mercadería (comerciante)')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Pedido Mercadería</button>
-          <button type="button" onclick="seleccionarConceptoPrestamoRapido('Pago contraentrega / domicilio')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Contraentrega</button>
-          <button type="button" onclick="seleccionarConceptoPrestamoRapido('Préstamo directo al huésped')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Préstamo Directo</button>
+        <div>
+          <label class="block font-bold text-slate-700 text-[10px] uppercase mb-1.5">Concepto del Pedido / Préstamo *</label>
+          <input type="text" id="prest-concepto" maxlength="160" placeholder="Ej: Pedido recibido (encomienda, proveedor, pago contraentrega)..."
+            class="w-full py-2 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none">
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" onclick="seleccionarConceptoPrestamoRapido('Pedido de encomienda / courier')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Encomienda / Courier</button>
+            <button type="button" onclick="seleccionarConceptoPrestamoRapido('Pago pedido de mercadería (comerciante)')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Pedido Mercadería</button>
+            <button type="button" onclick="seleccionarConceptoPrestamoRapido('Pago contraentrega / domicilio')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Contraentrega</button>
+            <button type="button" onclick="seleccionarConceptoPrestamoRapido('Préstamo directo al huésped')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-medium transition">Préstamo Directo</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onclick="cerrarModalPrestamo()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-semibold text-xs border border-slate-600 cursor-pointer">Cancelar</button>
+          <button type="button" onclick="confirmarCargoPrestamo()" class="px-4 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg font-semibold text-xs cursor-pointer">Registrar Préstamo en Habitación</button>
         </div>
       </div>
 
-      <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
-        <button type="button" onclick="cerrarModalPrestamo()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-semibold text-xs border border-slate-600 cursor-pointer">Cancelar</button>
-        <button type="button" onclick="confirmarCargoPrestamo()" class="px-4 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg font-semibold text-xs cursor-pointer">Registrar Préstamo en Habitación</button>
+      <!-- PANEL 2: PERSONA ADICIONAL / VISITA -->
+      <div id="panel-persona-adicional" class="hidden space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="adic-personas" class="block font-bold text-slate-700 text-[10px] uppercase mb-1">Personas Adicionales *</label>
+            <input type="number" id="adic-personas" value="1" min="1" max="10" step="1"
+              class="no-number-spinner w-full py-2 px-3 bg-white border border-slate-300 rounded-lg text-base font-mono font-bold text-sky-300 text-center focus:outline-none">
+          </div>
+          <div>
+            <label for="adic-monto" class="block font-bold text-slate-700 text-[10px] uppercase mb-1">Valor Extra ($ USD) *</label>
+            <input type="number" id="adic-monto" value="" min="0" max="5000" step="0.01" placeholder="5.00"
+              class="no-number-spinner w-full py-2 px-3 bg-white border border-slate-300 rounded-lg text-base font-mono font-bold text-emerald-400 text-center focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 text-[10px] uppercase mb-1.5">Forma de Cobro *</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="bg-slate-900/80 border border-slate-600 rounded-lg p-2.5 flex items-center gap-1.5 cursor-pointer has-checked:bg-emerald-950/70 has-checked:border-emerald-400 transition">
+              <input type="radio" name="adic-metodo" value="efectivo" checked class="accent-emerald-400 shrink-0">
+              <span class="text-[11px] font-bold text-emerald-300">Efectivo</span>
+            </label>
+            <label class="bg-slate-900/80 border border-slate-600 rounded-lg p-2.5 flex items-center gap-1.5 cursor-pointer has-checked:bg-amber-950/70 has-checked:border-amber-400 transition">
+              <input type="radio" name="adic-metodo" value="habitacion" class="accent-amber-400 shrink-0">
+              <span class="text-[11px] font-bold text-amber-300">Habitación</span>
+            </label>
+            <label class="bg-slate-900/80 border border-slate-600 rounded-lg p-2.5 flex items-center gap-1.5 cursor-pointer has-checked:bg-sky-950/70 has-checked:border-sky-400 transition">
+              <input type="radio" name="adic-metodo" value="transferencia" class="accent-sky-400 shrink-0">
+              <span class="text-[11px] font-bold text-sky-300">Transferencia</span>
+            </label>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1.5">Si elige <strong>Transferencia</strong>, NO se suma a la caja física y queda marcada como <em>Pendiente de revisar</em>.</p>
+        </div>
+
+        <div>
+          <label for="adic-nota" class="block font-bold text-slate-700 text-[10px] uppercase mb-1">Observación (Opcional)</label>
+          <input type="text" id="adic-nota" maxlength="120" placeholder="Ej: Acompañante adicional que se queda a dormir..."
+            class="w-full py-2 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none">
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onclick="cerrarModalPrestamo()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-semibold text-xs border border-slate-600 cursor-pointer">Cancelar</button>
+          <button type="button" onclick="confirmarPersonaAdicional()" class="px-4 py-2 bg-sky-700 hover:bg-sky-600 text-white rounded-lg font-bold text-xs cursor-pointer">Registrar Persona Adicional</button>
+        </div>
       </div>
     </div>
   </div>

@@ -1612,7 +1612,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(!barModal34.includes('hover:bg-slate-50'), 'Modal Bar no debe usar hover:bg-slate-50 que oculta texto blanco');
   assert(!barModal34.includes('Forma de Liquidación y Cobro'), 'Modal Bar no debe repetir la sección Forma de Liquidación y Cobro');
   assert(!barModal34.includes('mv-metodo-pago') && !barModal34.includes('Método de Pago'), 'Modal Bar no debe mostrar selector de Método de Pago');
-  assert(barModal34.includes('Pendiente de cobro en cuenta') && barModal34.includes('Cobro inmediato en efectivo'), 'Debe ofrecer elección única Pendiente de cobro en cuenta vs Cobro inmediato en efectivo');
+  assert(barModal34.includes('Efectivo (sin habitación)') && barModal34.includes('Pendiente en habitación') && barModal34.includes('Venta a Empleado'), 'Debe ofrecer Efectivo (sin habitación), Pendiente en habitación y Venta a Empleado');
 
   const compCss34 = fs.readFileSync(path.resolve(__dirname, '../assets/css/components.css'), 'utf8');
   assert(compCss34.includes('.no-number-spinner::-webkit-inner-spin-button') && compCss34.includes('appearance: textfield'), 'CSS debe suprimir flechas nativas de input number');
@@ -1983,7 +1983,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(barModal37.includes('id="mv-prod-categoria" class="hidden"'), 'Categoría del producto debe estar oculta en modal Venta de Bar');
   assert(barModal37.includes('>Cantidad a vender</label>') && !barModal37.includes('Unidades a registrar'), 'Debe mostrar solo Cantidad a vender sin Unidades a registrar');
   assert(!barModal37.includes('Cargar a Habitación') && !barModal37.includes('Venta en Barra'), 'No debe repetir Cargar a Habitación ni Venta en Barra');
-  assert(barModal37.includes('Pendiente de cobro en cuenta') && barModal37.includes('Cobro inmediato en efectivo'), 'Debe mostrar únicamente las dos opciones limpias con sus colores');
+  assert(barModal37.includes('Efectivo (sin habitación)') && barModal37.includes('Pendiente en habitación') && barModal37.includes('Venta a Empleado'), 'Debe mostrar las tres opciones limpias con sus colores');
   assert(!barModal37.includes('Total a Registrar') && barModal37.includes('>Total</span>'), 'Resumen inferior debe mostrar únicamente Total y monto');
 
   const themeCss37 = fs.readFileSync(path.resolve(__dirname, '../assets/css/theme.css'), 'utf8');

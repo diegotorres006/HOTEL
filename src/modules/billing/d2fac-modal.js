@@ -165,19 +165,55 @@ function cambiarTabEmisionDirectaD2Fac(modo, limpiarSiCambia = false) {
   document.getElementById('d2fac-dir-modo').value = modo;
   const btnU = document.getElementById('btn-d2fac-tab-usuario');
   const btnE = document.getElementById('btn-d2fac-tab-empresa');
+  const btnB = document.getElementById('btn-d2fac-tab-bar');
+  const barResumen = document.getElementById('d2fac-bar-resumen');
+  const barResumenTot = document.getElementById('d2fac-bar-resumen-total');
   const lblRuc = document.getElementById('lbl-d2fac-dir-ruc');
   const lblNom = document.getElementById('lbl-d2fac-dir-nombre');
 
+  const clsActiva = 'px-3 py-1.5 rounded-md bg-blue-700 text-white border border-blue-500 font-semibold text-xs transition cursor-pointer';
+  const clsInactiva = 'px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition cursor-pointer';
+  const clsBarActiva = 'px-3 py-1.5 rounded-md bg-emerald-700 text-white border border-emerald-400 font-semibold text-xs transition cursor-pointer';
+  const clsBarInactiva = 'px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-600/50 font-semibold text-xs transition cursor-pointer';
+
+  if (btnU) btnU.className = modo === 'usuario' ? clsActiva : clsInactiva;
+  if (btnE) btnE.className = modo === 'empresa' ? clsActiva : clsInactiva;
+  if (btnB) btnB.className = modo === 'bar' ? clsBarActiva : clsBarInactiva;
+  if (barResumen) barResumen.classList.toggle('hidden', modo !== 'bar');
+
   if (modo === 'usuario') {
-    btnU.className = 'px-3 py-1.5 rounded-md bg-blue-700 text-white font-semibold text-xs transition';
-    btnE.className = 'px-3 py-1.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 font-semibold text-xs transition';
     lblRuc.innerText = 'Cédula / RUC del Usuario *';
     lblNom.innerText = 'Nombres y Apellidos del Usuario *';
     const habId = document.getElementById('d2fac-select-hab')?.value;
     if (habId) cargarDatosHabEnD2FacDirecto(habId);
+  } else if (modo === 'bar') {
+    lblRuc.innerText = 'Identificación Consumidor Final *';
+    lblNom.innerText = 'Razón Social *';
+    const selHab = document.getElementById('d2fac-select-hab');
+    if (selHab) selHab.value = '';
+    window._ultimoIdD2FacDirecto = '9999999999999';
+    document.getElementById('d2fac-dir-ruc').value = '9999999999999';
+    document.getElementById('d2fac-dir-nombre').value = 'CONSUMIDOR FINAL';
+    document.getElementById('d2fac-dir-email').value = 'hotelnortecuenca@gmail.com';
+    document.getElementById('d2fac-dir-direccion').value = 'CUENCA';
+    document.getElementById('d2fac-dir-telefono').value = '9999999999';
+
+    const ventasDia = (Array.isArray(ventasBar) ? ventasBar : []).filter(v => v.fecha === fechaSeleccionada && v.estadoPago === 'pagado');
+    const totalBarDia = Math.round(ventasDia.reduce((acc, v) => acc + (Number(v.total) || 0), 0) * 100) / 100;
+    if (barResumenTot) {
+      barResumenTot.innerText = `Ventas pagadas hoy (${ventasDia.length}): $${totalBarDia.toFixed(2)}`;
+    }
+    const inpTot = document.getElementById('d2fac-dir-total');
+    if (inpTot) inpTot.value = totalBarDia > 0 ? totalBarDia.toFixed(2) : '';
+    const inpDet = document.getElementById('d2fac-dir-detalle');
+    if (inpDet) {
+      inpDet.value = ventasDia.length > 0
+        ? `Consumo de Bar (${ventasDia.length} ventas) - ${fechaSeleccionada}`
+        : `Consumo de Bar - ${fechaSeleccionada}`;
+    }
+    const fb = document.getElementById('d2fac-dir-feedback');
+    if (fb) fb.innerText = '✓ Listo para facturar Bar a Consumidor Final en D2Fac (puede editar el monto o detalle).';
   } else {
-    btnE.className = 'px-3 py-1.5 rounded-md bg-blue-700 text-white font-semibold text-xs transition';
-    btnU.className = 'px-3 py-1.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 font-semibold text-xs transition';
     lblRuc.innerText = 'RUC de la Empresa (13 dígitos) *';
     lblNom.innerText = 'Razón Social de la Empresa *';
     window._ultimoIdD2FacDirecto = '';
