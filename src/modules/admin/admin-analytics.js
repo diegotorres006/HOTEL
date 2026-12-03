@@ -23,6 +23,144 @@ function _escAnaHtml(txt) {
     .replace(/"/g, '&quot;');
 }
 
+const TURNOS_RESUMEN_ORDEN = ['noche', 'manana', 'tarde'];
+const TURNOS_RESUMEN_META = {
+  noche:  { id: 'noche',  label: '6pm – 8am',  nombre: 'Noche (6pm–8am)',  colorActivo: 'bg-indigo-900/95 text-indigo-100 border-indigo-400 shadow-xs' },
+  manana: { id: 'manana', label: '8am – 1pm',  nombre: 'Mañana (8am–1pm)', colorActivo: 'bg-sky-900/95 text-sky-100 border-sky-400 shadow-xs' },
+  tarde:  { id: 'tarde',  label: '1pm – 6pm',  nombre: 'Tarde (1pm–6pm)',  colorActivo: 'bg-amber-900/95 text-amber-100 border-amber-400 shadow-xs' }
+};
+let turnosResumenAdminSeleccionados = ['noche', 'manana', 'tarde'];
+
+function _parseHoraAMinutosAna(horaStr) {
+  if (!horaStr) return null;
+  const s = String(horaStr).trim();
+  const mIso = s.match(/T(\d{2}):(\d{2})/);
+  if (mIso) {
+    const d = new Date(s);
+    if (!Number.isNaN(d.getTime())) {
+      if (typeof obtenerPartesHoraEcuador === 'function') {
+        const p = obtenerPartesHoraEcuador(d);
+        return p.hours * 60 + p.minutes;
+      }
+      return d.getHours() * 60 + d.getMinutes();
+    }
+    return parseInt(mIso[1], 10) * 60 + parseInt(mIso[2], 10);
+  }
+  const mHm = s.match(/^(\d{1,2}):(\d{2})/);
+  if (mHm) {
+    let hh = parseInt(mHm[1], 10);
+    const mm = parseInt(mHm[2], 10);
+    if (/pm/i.test(s) && hh < 12) hh += 12;
+    if (/am/i.test(s) && hh === 12) hh = 0;
+    if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) return hh * 60 + mm;
+  }
+  return null;
+}
+
+function _construirTsEcuadorDesdeFechaHora(fechaISO, horaStr) {
+  if (!fechaISO || !/^\d{4}-\d{2}-\d{2}$/.test(fechaISO)) return 0;
+  const mins = _parseHoraAMinutosAna(horaStr);
+  if (mins === null) return new Date(`${fechaISO}T12:00:00-05:00`).getTime();
+  const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+  const mm = String(mins % 60).padStart(2, '0');
+  return new Date(`${fechaISO}T${hh}:${mm}:00-05:00`).getTime();
+}
+
+function _fmtFechaCortaTurno(iso) {
+  if (!iso || iso.length < 10) return '';
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+}
+
+function obtenerFechaTurnoResumenAdmin(ahoraRef = new Date()) {
+  const hoy = _obtenerHoyLocalAnalytics(ahoraRef);
+  const inp = typeof document !== 'undefined' ? document.getElementById('resumen-fecha-turno') : null;
+  const val = (inp && inp.value && /^\d{4}-\d{2}-\d{2}$/.test(inp.value.trim())) ? inp.value.trim() : hoy;
+  return val;
+}
+
+function obtenerTurnosResumenSeleccionados() {
+  const validos = (Array.isArray(turnosResumenAdminSeleccionados) ? turnosResumenAdminSeleccionados : [])
+    .filter(t => TURNOS_RESUMEN_ORDEN.includes(t));
+  return validos.length > 0 ? TURNOS_RESUMEN_ORDEN.filter(t => validos.includes(t)) : [...TURNOS_RESUMEN_ORDEN];
+}
+
+function obtenerVentanaFechaTurnos(fechaBaseISO) {
+  const fechaBase = (fechaBaseISO && /^\d{4}-\d{2}-\d{2}$/.test(fechaBaseISO)) ? fechaBaseISO : _obtenerHoyLocalAnalytics();
+  const fechaPrev = _restarDiasISO(fechaBase, 1);
+  return { fechaPrev, fechaBase };
+}
+
+/**
+ * Clasifica un evento (fechaISO + horaStr) del empleado dentro de los 3 turnos
+ * de la fecha operativa `fechaBaseISO`:
+ *   - 'noche'  (6pm–8am):  fechaPrev 18:00 -> fechaBase 08:00 (con tolerancia 15m de entrega/llegada)
+ *   - 'manana' (8am–1pm):  fechaBase 08:00 -> fechaBase 13:00
+ *   - 'tarde'  (1pm–6pm):  fechaBase 13:00 -> fechaBase 18:00
+ */
+function clasificarEventoEnTurnoOperativo(fechaEv, horaStr, fechaBaseISO, contextoEmp = null) {
+  const { fechaPrev, fechaBase } = obtenerVentanaFechaTurnos(fechaBaseISO);
+  if (fechaEv !== fechaPrev && fechaEv !== fechaBase) return null;
+
+  const mins = _parseHoraAMinutosAna(horaStr);
+  if (mins === null) {
+    return fechaEv === fechaBase ? 'manana' : null;
+  }
+
+  if (fechaEv === fechaPrev) {
+    // Turno 6pm-8am comienza a las 18:00 del día anterior (con tolerancia de llegada temprana 17:45-17:59)
+    if (mins >= 18 * 60) return 'noche';
+    if (mins >= 17 * 60 + 45 && !(contextoEmp && contextoEmp.trabajoTardePrev)) return 'noche';
+    return null;
+  }
+
+  // fechaEv === fechaBase
+  if (mins < 8 * 60) return 'noche';
+  // Tolerancia de entrega de turno nocturno (08:00 - 08:15) si trabajó en la noche y no continuó toda la mañana
+  if (mins <= 8 * 60 + 15 && contextoEmp && contextoEmp.trabajoNoche && !contextoEmp.trabajoMananaPlena) {
+    return 'noche';
+  }
+  if (mins < 13 * 60) return 'manana';
+  if (mins <= 13 * 60 + 15 && contextoEmp && contextoEmp.trabajoMananaPlena && !contextoEmp.trabajoTardePlena) {
+    return 'manana';
+  }
+  if (mins < 18 * 60) return 'tarde';
+  // Tolerancia de entrega de turno tarde (18:00 - 18:15) si trabajó en la tarde y no continuó de noche
+  if (mins <= 18 * 60 + 15 && contextoEmp && contextoEmp.trabajoTardePlena && !contextoEmp.trabajoNocheSiguiente) {
+    return 'tarde';
+  }
+  return null;
+}
+
+function _analizarContextoTurnosEmpleado(opsDosDias, actsDosDias, fechaBaseISO) {
+  const { fechaPrev, fechaBase } = obtenerVentanaFechaTurnos(fechaBaseISO);
+  const ctx = {
+    trabajoTardePrev: false,
+    trabajoNoche: false,
+    trabajoMananaPlena: false,
+    trabajoTardePlena: false,
+    trabajoNocheSiguiente: false
+  };
+  const inspeccionar = (f, hStr) => {
+    const m = _parseHoraAMinutosAna(hStr);
+    if (m === null) return;
+    if (f === fechaPrev) {
+      if (m >= 13 * 60 && m < 17 * 60 + 45) ctx.trabajoTardePrev = true;
+      if (m >= 18 * 60) ctx.trabajoNoche = true;
+    } else if (f === fechaBase) {
+      if (m < 8 * 60) ctx.trabajoNoche = true;
+      if (m > 8 * 60 + 15 && m < 13 * 60) ctx.trabajoMananaPlena = true;
+      if (m > 13 * 60 + 15 && m < 18 * 60) ctx.trabajoTardePlena = true;
+      if (m > 18 * 60 + 15) ctx.trabajoNocheSiguiente = true;
+    }
+  };
+  (opsDosDias || []).forEach(op => inspeccionar(op.fecha, op.hora));
+  (actsDosDias || []).forEach(a => {
+    (a.extras || []).forEach(ex => inspeccionar(a.fecha, ex.hora));
+    if (a.actualizadoEn) inspeccionar(a.fecha, a.actualizadoEn);
+  });
+  return ctx;
+}
+
 function obtenerRangoFechasResumenAdmin(ahoraRef = new Date()) {
   const hoy = _obtenerHoyLocalAnalytics(ahoraRef);
   const inpDesde = typeof document !== 'undefined' ? document.getElementById('resumen-fecha-desde') : null;
@@ -33,25 +171,103 @@ function obtenerRangoFechasResumenAdmin(ahoraRef = new Date()) {
 }
 
 function _sincronizarVisibilidadRangoFechas(periodo) {
-  const wrap = typeof document !== 'undefined' ? document.getElementById('resumen-rango-fechas-wrap') : null;
-  if (!wrap) return;
-  const esRango = periodo === 'rango';
-  wrap.classList.toggle('is-collapsed', !esRango);
+  const hoy = _obtenerHoyLocalAnalytics();
+  const wrapRango = typeof document !== 'undefined' ? document.getElementById('resumen-rango-fechas-wrap') : null;
+  if (wrapRango) {
+    const esRango = periodo === 'rango';
+    wrapRango.classList.toggle('is-collapsed', !esRango);
+    if (esRango) {
+      const inpDesde = document.getElementById('resumen-fecha-desde');
+      const inpHasta = document.getElementById('resumen-fecha-hasta');
+      if (inpDesde && !inpDesde.value) inpDesde.value = hoy;
+      if (inpHasta && !inpHasta.value) inpHasta.value = hoy;
+    }
+  }
 
-  if (esRango) {
-    const hoy = _obtenerHoyLocalAnalytics();
-    const inpDesde = document.getElementById('resumen-fecha-desde');
-    const inpHasta = document.getElementById('resumen-fecha-hasta');
-    if (inpDesde && !inpDesde.value) inpDesde.value = hoy;
-    if (inpHasta && !inpHasta.value) inpHasta.value = hoy;
+  const wrapTurno = typeof document !== 'undefined' ? document.getElementById('resumen-fecha-turno-wrap') : null;
+  if (wrapTurno) {
+    const esTurno = periodo === 'turno';
+    wrapTurno.classList.toggle('is-collapsed', !esTurno);
+    if (esTurno) {
+      const inpFecha = document.getElementById('resumen-fecha-turno');
+      if (inpFecha && !inpFecha.value) inpFecha.value = hoy;
+    }
   }
 }
 
 function alCambiarPeriodoResumenAdmin() {
-  const periodo = document.getElementById('select-resumen-periodo')?.value || 'hoy';
+  const periodo = document.getElementById('select-resumen-periodo')?.value || 'turno';
   _sincronizarVisibilidadRangoFechas(periodo);
   const empId = document.getElementById('select-resumen-empleado')?.value || empleadoResumenSeleccionadoId;
   cargarDetalleResumenEmpleado(empId);
+}
+
+function alCambiarFechaTurnoResumenAdmin() {
+  const selPer = document.getElementById('select-resumen-periodo');
+  if (selPer && selPer.value !== 'turno') selPer.value = 'turno';
+  _sincronizarVisibilidadRangoFechas('turno');
+  const empId = document.getElementById('select-resumen-empleado')?.value || empleadoResumenSeleccionadoId;
+  cargarDetalleResumenEmpleado(empId);
+}
+
+function fijarFechaTurnoResumenAdmin(offsetDias = 0) {
+  const hoy = _obtenerHoyLocalAnalytics();
+  const target = offsetDias < 0 ? _restarDiasISO(hoy, Math.abs(offsetDias)) : hoy;
+  const inp = document.getElementById('resumen-fecha-turno');
+  if (inp) inp.value = target;
+  alCambiarFechaTurnoResumenAdmin();
+}
+
+function toggleTurnoResumenAdmin(turnoId) {
+  if (!TURNOS_RESUMEN_ORDEN.includes(turnoId)) return;
+  const actuales = obtenerTurnosResumenSeleccionados();
+  if (actuales.includes(turnoId)) {
+    if (actuales.length > 1) {
+      turnosResumenAdminSeleccionados = actuales.filter(t => t !== turnoId);
+    }
+  } else {
+    turnosResumenAdminSeleccionados = TURNOS_RESUMEN_ORDEN.filter(t => actuales.includes(t) || t === turnoId);
+  }
+  const empId = document.getElementById('select-resumen-empleado')?.value || empleadoResumenSeleccionadoId;
+  cargarDetalleResumenEmpleado(empId);
+}
+
+function seleccionarTodosTurnosResumenAdmin() {
+  turnosResumenAdminSeleccionados = [...TURNOS_RESUMEN_ORDEN];
+  const empId = document.getElementById('select-resumen-empleado')?.value || empleadoResumenSeleccionadoId;
+  cargarDetalleResumenEmpleado(empId);
+}
+
+function actualizarBotonesTurnosResumenAdmin(fechaBaseISO, conteosPorTurno = null) {
+  const { fechaPrev, fechaBase } = obtenerVentanaFechaTurnos(fechaBaseISO);
+  const seleccionados = obtenerTurnosResumenSeleccionados();
+
+  const lblNoche = document.getElementById('lbl-res-turno-noche-fechas');
+  if (lblNoche) {
+    lblNoche.innerText = `(${_fmtFechaCortaTurno(fechaPrev)}→${_fmtFechaCortaTurno(fechaBase)})`;
+  }
+
+  TURNOS_RESUMEN_ORDEN.forEach(tId => {
+    const btn = document.getElementById('btn-res-turno-' + tId);
+    const cntEl = document.getElementById('cnt-res-turno-' + tId);
+    const activo = seleccionados.includes(tId);
+    if (btn) {
+      btn.className = activo
+        ? `px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ${TURNOS_RESUMEN_META[tId].colorActivo}`
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/75 text-slate-400 border border-slate-700 hover:bg-slate-800 hover:text-white transition cursor-pointer flex items-center gap-1.5';
+    }
+    if (cntEl && conteosPorTurno) {
+      cntEl.innerText = String(conteosPorTurno[tId] || 0);
+    }
+  });
+
+  const btnTodos = document.getElementById('btn-res-turno-todos');
+  if (btnTodos) {
+    const todosActivos = seleccionados.length === TURNOS_RESUMEN_ORDEN.length;
+    btnTodos.className = todosActivos
+      ? 'px-2.5 py-1.5 rounded-lg text-[10.5px] font-bold bg-purple-900 text-purple-100 border border-purple-400 transition cursor-pointer'
+      : 'px-2.5 py-1.5 rounded-lg text-[10.5px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition cursor-pointer';
+  }
 }
 
 function fijarRangoDesdeHoyAdmin() {
@@ -89,7 +305,7 @@ function renderAdminResumenEmpleados() {
   select.value = empleadoResumenSeleccionadoId;
 
   const selPeriodo = document.getElementById('select-resumen-periodo');
-  const periodoActual = selPeriodo ? (selPeriodo.value || 'hoy') : 'hoy';
+  const periodoActual = selPeriodo ? (selPeriodo.value || 'turno') : 'turno';
   _sincronizarVisibilidadRangoFechas(periodoActual);
 
   cargarDetalleResumenEmpleado(empleadoResumenSeleccionadoId);
@@ -102,6 +318,14 @@ function verResumenEmpleadoDirecto(empId) {
 
 function obtenerEtiquetaPeriodoResumen(periodo = 'hoy', rangoPersonalizado = null, ahoraRef = new Date()) {
   const hoy = _obtenerHoyLocalAnalytics(ahoraRef);
+  if (periodo === 'turno') {
+    const fechaBase = obtenerFechaTurnoResumenAdmin(ahoraRef);
+    const turnosSel = obtenerTurnosResumenSeleccionados();
+    const turnosTxt = turnosSel.length === 3
+      ? 'Todos los turnos'
+      : turnosSel.map(t => TURNOS_RESUMEN_META[t]?.label || t).join(' + ');
+    return `${fechaBase} · ${turnosTxt}`;
+  }
   if (periodo === 'hoy') return `Hoy (${hoy})`;
   if (periodo === 'rango') {
     const r = rangoPersonalizado || obtenerRangoFechasResumenAdmin(ahoraRef);
@@ -416,6 +640,15 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
     }
   };
   if (!emp) return vacio;
+  if (periodo === 'turno') {
+    const fechaBase = (rangoPersonalizado && rangoPersonalizado.fechaBase)
+      ? rangoPersonalizado.fechaBase
+      : obtenerFechaTurnoResumenAdmin(ahoraRef);
+    const turnosSel = (rangoPersonalizado && Array.isArray(rangoPersonalizado.turnos))
+      ? rangoPersonalizado.turnos
+      : obtenerTurnosResumenSeleccionados();
+    return construirPlanillaPorFechaYTurnosEmpleado(emp, fechaBase, turnosSel, ahoraRef);
+  }
 
   const statsAsis = calcularEstadisticasAsistenciaEmpleado(emp, periodo, ahoraRef, rangoPersonalizado);
   const mapaFilas = new Map();
@@ -533,6 +766,38 @@ function construirPlanillaExcelEmpleado(emp, periodo = 'hoy', rangoPersonalizado
     fila.actividadesAseo = a.aseoHabitaciones || [];
     fila.actividadesLimpieza = a.limpiezaHabitaciones || [];
     fila.actividadesExtras = a.extras;
+  });
+
+  // 4.5 Reconciliación con operaciones reales atribuidas al empleado (registrosDiarios, ventasBar y registros)
+  // Garantiza que la recaudación NUNCA aparezca en $0.00 cuando la Administradora u otro operador está logueado.
+  const opsRealesPeriodo = recopilarDesgloseOperacionesEmpleado(emp, periodo, rangoPersonalizado, null, ahoraRef);
+  const recOpsPorFecha = new Map();
+  opsRealesPeriodo.forEach(op => {
+    if (!op || !op.fecha) return;
+    if (!recOpsPorFecha.has(op.fecha)) {
+      recOpsPorFecha.set(op.fecha, { hotel: 0, bar: 0, checkins: 0, minTs: 0, maxTs: 0 });
+    }
+    const acc = recOpsPorFecha.get(op.fecha);
+    if (op.signo === '+' && Number(op.monto || 0) > 0) {
+      if (op.categoria === 'bar') acc.bar = Math.round((acc.bar + Number(op.monto)) * 100) / 100;
+      else if (op.categoria === 'hotel') acc.hotel = Math.round((acc.hotel + Number(op.monto)) * 100) / 100;
+    }
+    if (op.tipo === 'CHECK-IN') acc.checkins += 1;
+    if (op.ts > 0) {
+      if (!acc.minTs || op.ts < acc.minTs) acc.minTs = op.ts;
+      if (!acc.maxTs || op.ts > acc.maxTs) acc.maxTs = op.ts;
+    }
+  });
+  recOpsPorFecha.forEach((acc, fKey) => {
+    const fila = asegurarFila(fKey);
+    if (Number(fila.recaudadoHotel || 0) <= 0 && acc.hotel > 0) {
+      fila.recaudadoHotel = acc.hotel;
+    }
+    if (Number(fila.recaudadoBar || 0) <= 0 && acc.bar > 0) {
+      fila.recaudadoBar = acc.bar;
+    }
+    fila.totalRecaudado = Math.round((Number(fila.recaudadoHotel || 0) + Number(fila.recaudadoBar || 0)) * 100) / 100;
+    fila.checkins = Math.max(Number(fila.checkins || 0), acc.checkins);
   });
 
   // 5. Recalcular minutos/horas/sueldo por día desde 1er ingreso hasta ÚLTIMA salida del día
@@ -739,10 +1004,11 @@ function recopilarDesgloseOperacionesEmpleado(emp, periodo = 'hoy', rangoPersona
       const yaExiste = items.some(it => it.tipo === 'VENTA_BAR' && it.fecha === v.fecha && it.texto.includes(v.productoNombre));
       if (yaExiste) return;
       const esPag = v.estadoPago === 'pagado';
+      const tsBar = v.timestamp ? new Date(v.timestamp).getTime() : _construirTsEcuadorDesdeFechaHora(v.fecha, v.hora);
       items.push({
         fecha: v.fecha,
         hora: v.hora || '—',
-        ts: v.timestamp ? new Date(v.timestamp).getTime() : 0,
+        ts: Number.isFinite(tsBar) ? tsBar : 0,
         tipo: 'VENTA_BAR',
         categoria: 'bar',
         badge: 'BAR',
@@ -754,27 +1020,61 @@ function recopilarDesgloseOperacionesEmpleado(emp, periodo = 'hoy', rangoPersona
     });
   }
 
-  // 4. Respaldo de habitaciones rentadas en registrosDiarios si no quedaron en registros
+  // 4. Respaldo de habitaciones rentadas (activas y finalizadas) en registrosDiarios si no quedaron en registros
+  const calcBarPagHab = (obj) => {
+    if (!obj || !Array.isArray(obj.cargosBar)) return 0;
+    return obj.cargosBar.reduce((s, c) => {
+      if (!c || c.estadoPago !== 'pagado') return s;
+      const val = Number(c.montoPagado !== undefined ? c.montoPagado : c.total) || 0;
+      return Math.round((s + Math.max(0, val)) * 100) / 100;
+    }, 0);
+  };
   if (typeof registrosDiarios === 'object' && registrosDiarios) {
     Object.keys(registrosDiarios).forEach(fDia => {
       if (!coincideFecha(fDia)) return;
       const lista = registrosDiarios[fDia];
       if (!Array.isArray(lista)) return;
       lista.forEach(h => {
-        if (h && h.huesped && !h.esContinuacionEstancia && String(h.registradoPor || '').trim().toLowerCase() === nombreNorm) {
-          const yaExiste = items.some(it => (it.tipo === 'CHECK-IN' || it.tipo === 'RESERVA') && it.fecha === fDia && it.texto.includes(`#${h.numero}`));
-          if (!yaExiste) {
+        if (!h) return;
+        if (Array.isArray(h.estanciasPasadas)) {
+          h.estanciasPasadas.forEach(est => {
+            if (!est || String(est.registradoPor || '').trim().toLowerCase() !== nombreNorm) return;
+            const nomE = est.huesped || 'Huésped';
+            const horaE = est.horaEntrada || est.horaRegistro || est.horaSalida || '—';
+            const yaExisteE = items.some(it => (it.tipo === 'CHECK-IN' || it.tipo === 'RESERVA') && it.fecha === fDia && it.texto.includes(`#${h.numero}`) && it.texto.includes(nomE));
+            if (yaExisteE) return;
+            const pagHospE = Math.max(0, Math.round((Number(est.pagado || 0) - calcBarPagHab(est)) * 100) / 100);
             items.push({
               fecha: fDia,
-              hora: h.horaEntrada || h.horaRegistro || '—',
-              ts: 0,
+              hora: horaE,
+              ts: _construirTsEcuadorDesdeFechaHora(fDia, horaE),
+              tipo: 'CHECK-IN',
+              categoria: 'hotel',
+              badge: est.esMomento ? 'MOMENTO' : 'HOTEL',
+              colorBadge: 'bg-emerald-950 text-emerald-300 border-emerald-700/70',
+              texto: `Rentó Hab #${h.numero} · ${nomE} (${est.metodoPago || 'Efectivo'})`,
+              monto: pagHospE,
+              signo: pagHospE > 0 ? '+' : ''
+            });
+          });
+        }
+        if (h.huesped && !h.esContinuacionEstancia && String(h.registradoPor || '').trim().toLowerCase() === nombreNorm) {
+          const nomH = h.huesped.nombre || 'Huésped';
+          const yaExiste = items.some(it => (it.tipo === 'CHECK-IN' || it.tipo === 'RESERVA') && it.fecha === fDia && it.texto.includes(`#${h.numero}`) && (!nomH || it.texto.includes(nomH)));
+          if (!yaExiste) {
+            const horaH = h.horaEntrada || h.horaRegistro || '—';
+            const pagHospH = Math.max(0, Math.round((Number(h.pagado || 0) - calcBarPagHab(h)) * 100) / 100);
+            items.push({
+              fecha: fDia,
+              hora: horaH,
+              ts: _construirTsEcuadorDesdeFechaHora(fDia, horaH),
               tipo: h.estado === 'reservada' ? 'RESERVA' : 'CHECK-IN',
               categoria: 'hotel',
               badge: h.estado === 'reservada' ? 'RESERVA' : 'HOTEL',
               colorBadge: 'bg-emerald-950 text-emerald-300 border-emerald-700/70',
-              texto: `${h.estado === 'reservada' ? 'Reservó' : 'Rentó'} Hab #${h.numero} · ${h.huesped.nombre || 'Huésped'} (${h.metodoPago || 'Efectivo'})`,
-              monto: Number(h.pagado || 0),
-              signo: Number(h.pagado || 0) > 0 ? '+' : ''
+              texto: `${h.estado === 'reservada' ? 'Reservó' : 'Rentó'} Hab #${h.numero} · ${nomH} (${h.metodoPago || 'Efectivo'})`,
+              monto: pagHospH,
+              signo: pagHospH > 0 ? '+' : ''
             });
           }
         }
@@ -789,6 +1089,281 @@ function recopilarDesgloseOperacionesEmpleado(emp, periodo = 'hoy', rangoPersona
   });
 
   return items;
+}
+
+/**
+ * Recopila y clasifica operaciones y actividades de aseo/limpieza de un empleado
+ * en los 3 turnos oficiales de una fecha operativa `fechaBaseISO`:
+ *   - 'noche'  (6pm – 8am): fechaPrev 18:00 -> fechaBase 08:00
+ *   - 'manana' (8am – 1pm): fechaBase 08:00 -> fechaBase 13:00
+ *   - 'tarde'  (1pm – 6pm): fechaBase 13:00 -> fechaBase 18:00
+ */
+function recopilarOperacionesYActividadesPorTurnos(emp, fechaBaseISO, turnosSeleccionados = null, ahoraRef = new Date()) {
+  const { fechaPrev, fechaBase } = obtenerVentanaFechaTurnos(fechaBaseISO || _obtenerHoyLocalAnalytics(ahoraRef));
+  const turnosActivos = Array.isArray(turnosSeleccionados) && turnosSeleccionados.length > 0
+    ? TURNOS_RESUMEN_ORDEN.filter(t => turnosSeleccionados.includes(t))
+    : [...TURNOS_RESUMEN_ORDEN];
+
+  const rango2Dias = { desde: fechaPrev, hasta: fechaBase };
+  const opsDosDias = recopilarDesgloseOperacionesEmpleado(emp, 'rango', rango2Dias, null, ahoraRef);
+  const actsDosDias = recopilarActividadesLimpiezaEmpleado(emp, 'rango', rango2Dias, null, ahoraRef);
+  const ctx = _analizarContextoTurnosEmpleado(opsDosDias, actsDosDias, fechaBase);
+
+  const opsPorTurno = { noche: [], manana: [], tarde: [] };
+  opsDosDias.forEach(op => {
+    const tId = clasificarEventoEnTurnoOperativo(op.fecha, op.hora, fechaBase, ctx);
+    if (tId && opsPorTurno[tId]) {
+      opsPorTurno[tId].push({ ...op, turnoId: tId, turnoLabel: TURNOS_RESUMEN_META[tId].label });
+    }
+  });
+
+  const actsPorTurno = { noche: [], manana: [], tarde: [] };
+  actsDosDias.forEach(a => {
+    const extrasPorTurno = { noche: [], manana: [], tarde: [] };
+    (a.extras || []).forEach(ex => {
+      const tEx = clasificarEventoEnTurnoOperativo(a.fecha, ex.hora || a.actualizadoEn, fechaBase, ctx);
+      if (tEx && extrasPorTurno[tEx]) extrasPorTurno[tEx].push(ex);
+    });
+
+    const turnoHabs = clasificarEventoEnTurnoOperativo(
+      a.fecha,
+      a.actualizadoEn || (a.extras && a.extras[0] ? a.extras[0].hora : null),
+      fechaBase,
+      ctx
+    );
+
+    TURNOS_RESUMEN_ORDEN.forEach(tId => {
+      const incluyeHabs = turnoHabs === tId && (a.habitaciones.length > 0 || a.aseoHabitaciones.length > 0 || a.limpiezaHabitaciones.length > 0);
+      const exs = extrasPorTurno[tId];
+      if (!incluyeHabs && exs.length === 0) return;
+      actsPorTurno[tId].push({
+        fecha: a.fecha,
+        turnoId: tId,
+        turnoLabel: TURNOS_RESUMEN_META[tId].label,
+        habitaciones: incluyeHabs ? [...a.habitaciones] : [],
+        aseoHabitaciones: incluyeHabs ? [...a.aseoHabitaciones] : [],
+        limpiezaHabitaciones: incluyeHabs ? [...a.limpiezaHabitaciones] : [],
+        extras: exs,
+        actualizadoEn: a.actualizadoEn || null,
+        bloqueadoEnSalida: a.bloqueadoEnSalida
+      });
+    });
+  });
+
+  const conteosPorTurno = {
+    noche: opsPorTurno.noche.length,
+    manana: opsPorTurno.manana.length,
+    tarde: opsPorTurno.tarde.length
+  };
+
+  const opsFiltradas = [];
+  const actsFiltradas = [];
+  turnosActivos.forEach(tId => {
+    opsPorTurno[tId].forEach(o => opsFiltradas.push(o));
+    actsPorTurno[tId].forEach(a => actsFiltradas.push(a));
+  });
+  opsFiltradas.sort((a, b) => {
+    const cmpF = String(b.fecha).localeCompare(String(a.fecha));
+    if (cmpF !== 0) return cmpF;
+    return (b.ts || 0) - (a.ts || 0);
+  });
+
+  return {
+    fechaPrev,
+    fechaBase,
+    turnosActivos,
+    opsPorTurno,
+    actsPorTurno,
+    conteosPorTurno,
+    opsFiltradas,
+    actsFiltradas
+  };
+}
+
+function construirPlanillaPorFechaYTurnosEmpleado(emp, fechaBaseISO, turnosSeleccionados = null, ahoraRef = new Date()) {
+  const dataTurnos = recopilarOperacionesYActividadesPorTurnos(emp, fechaBaseISO, turnosSeleccionados, ahoraRef);
+  const { fechaPrev, fechaBase, turnosActivos, opsPorTurno, actsPorTurno, conteosPorTurno } = dataTurnos;
+  const mapaAsis = (emp && emp.asistenciaDiaria && typeof emp.asistenciaDiaria === 'object') ? emp.asistenciaDiaria : {};
+  const asisPrev = mapaAsis[fechaPrev] || null;
+  const asisBase = mapaAsis[fechaBase] || null;
+  const tarifaEmp = Number(emp?.tarifaHora || 0);
+
+  const filas = [];
+  let totalTurnosCerrados = 0;
+  let enTurnoActivoGlobal = false;
+
+  turnosActivos.forEach(tId => {
+    const opsT = opsPorTurno[tId] || [];
+    const actsT = actsPorTurno[tId] || [];
+
+    let recHotel = 0;
+    let recBar = 0;
+    let checkins = 0;
+    opsT.forEach(op => {
+      if (op.signo === '+' && Number(op.monto || 0) > 0) {
+        if (op.categoria === 'bar') recBar = Math.round((recBar + Number(op.monto)) * 100) / 100;
+        else if (op.categoria === 'hotel') recHotel = Math.round((recHotel + Number(op.monto)) * 100) / 100;
+      }
+      if (op.tipo === 'CHECK-IN') checkins += 1;
+    });
+
+    const habsSet = new Set();
+    const aseoSet = new Set();
+    const limpSet = new Set();
+    const extrasLista = [];
+    actsT.forEach(a => {
+      (a.habitaciones || []).forEach(n => habsSet.add(n));
+      (a.aseoHabitaciones || []).forEach(n => aseoSet.add(n));
+      (a.limpiezaHabitaciones || []).forEach(n => limpSet.add(n));
+      (a.extras || []).forEach(ex => extrasLista.push(ex));
+    });
+
+    // Determinar horaIngreso y horaSalida del turno (emparejando turno nocturno fechaPrev 18h -> fechaBase 08h)
+    let horaIngreso = null;
+    let horaSalida = null;
+    let enTurnoActivo = false;
+
+    if (tId === 'noche') {
+      if (asisPrev && asisPrev.horaIngreso) {
+        const mIngPrev = _parseHoraAMinutosAna(asisPrev.horaIngreso);
+        if (mIngPrev !== null && mIngPrev >= 17 * 60) {
+          horaIngreso = asisPrev.horaIngreso;
+          if (asisPrev.horaSalida) {
+            horaSalida = asisPrev.horaSalida;
+          } else if (asisBase && asisBase.horaSalida) {
+            const mSalBase = _parseHoraAMinutosAna(asisBase.horaSalida);
+            if (mSalBase !== null && mSalBase <= 9 * 60 + 30) {
+              horaSalida = asisBase.horaSalida;
+            }
+          }
+        }
+      }
+      if (!horaIngreso && asisBase && asisBase.horaIngreso) {
+        const mIngBase = _parseHoraAMinutosAna(asisBase.horaIngreso);
+        if (mIngBase !== null && mIngBase < 8 * 60 + 15) {
+          horaIngreso = asisBase.horaIngreso;
+          if (asisBase.horaSalida) {
+            const mSalBase = _parseHoraAMinutosAna(asisBase.horaSalida);
+            if (mSalBase !== null && mSalBase <= 9 * 60 + 30) horaSalida = asisBase.horaSalida;
+          }
+        }
+      }
+    } else if (tId === 'manana') {
+      if (asisBase && asisBase.horaIngreso) {
+        const mIng = _parseHoraAMinutosAna(asisBase.horaIngreso);
+        if (mIng !== null && mIng >= 7 * 60 + 30 && mIng < 13 * 60) {
+          const esSoloSalidaNocturna = Boolean(asisPrev && asisPrev.horaIngreso && _parseHoraAMinutosAna(asisPrev.horaIngreso) >= 17 * 60 && !asisPrev.horaSalida && mIng < 8 * 60 + 15);
+          if (!esSoloSalidaNocturna) {
+            horaIngreso = asisBase.horaIngreso;
+            if (asisBase.horaSalida) {
+              const mSal = _parseHoraAMinutosAna(asisBase.horaSalida);
+              if (mSal !== null && mSal >= 8 * 60 && mSal <= 14 * 60) horaSalida = asisBase.horaSalida;
+            }
+          }
+        }
+      }
+    } else if (tId === 'tarde') {
+      if (asisBase && asisBase.horaIngreso) {
+        const mIng = _parseHoraAMinutosAna(asisBase.horaIngreso);
+        if (mIng !== null && mIng >= 12 * 60 + 45 && mIng < 18 * 60) {
+          horaIngreso = asisBase.horaIngreso;
+          if (asisBase.horaSalida) {
+            const mSal = _parseHoraAMinutosAna(asisBase.horaSalida);
+            if (mSal !== null && mSal >= 13 * 60 && mSal <= 19 * 60) horaSalida = asisBase.horaSalida;
+          }
+        }
+      }
+    }
+
+    if (typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && _coincideEmpleadoConTurno(emp, sesionActiva)) {
+      const fSes = _obtenerFechaTurnoISO(sesionActiva, ahoraRef);
+      const tSes = clasificarEventoEnTurnoOperativo(fSes, sesionActiva.horaInicio, fechaBase, null);
+      if (tSes === tId) {
+        enTurnoActivo = true;
+        enTurnoActivoGlobal = true;
+      }
+    }
+
+    const tieneDatos = opsT.length > 0 || actsT.length > 0 || Boolean(horaIngreso) || enTurnoActivo;
+    if (!tieneDatos) return;
+
+    let minutosTrabajados = 0;
+    let horasTrabajadas = 0;
+    let sueldoCalculado = 0;
+    if (horaIngreso && horaSalida) {
+      const ms = Math.max(0, new Date(horaSalida).getTime() - new Date(horaIngreso).getTime());
+      minutosTrabajados = Math.round(ms / 60000);
+      horasTrabajadas = Number((ms / 3600000).toFixed(2));
+      sueldoCalculado = Math.round((ms / 3600000) * tarifaEmp * 100) / 100;
+      totalTurnosCerrados += 1;
+    }
+
+    const rangoFechaTxt = tId === 'noche'
+      ? `${_fmtFechaCortaTurno(fechaPrev)}→${_fmtFechaCortaTurno(fechaBase)}`
+      : _fmtFechaCortaTurno(fechaBase);
+
+    filas.push({
+      fecha: fechaBase,
+      turnoId: tId,
+      turnoLabel: TURNOS_RESUMEN_META[tId].label,
+      etiquetaFecha: `${rangoFechaTxt} · ${TURNOS_RESUMEN_META[tId].label}`,
+      horaIngreso,
+      horaSalida,
+      minutosTrabajados,
+      horasTrabajadas,
+      tarifaHora: tarifaEmp,
+      sueldoCalculado,
+      recaudadoHotel: recHotel,
+      recaudadoBar: recBar,
+      totalRecaudado: Math.round((recHotel + recBar) * 100) / 100,
+      turnosCerrados: horaSalida ? 1 : 0,
+      checkins,
+      diferenciaCaja: 0,
+      actividadesHabs: Array.from(habsSet),
+      actividadesAseo: Array.from(aseoSet),
+      actividadesLimpieza: Array.from(limpSet),
+      actividadesExtras: extrasLista,
+      enTurnoActivo
+    });
+  });
+
+  const recaudadoHotel = Math.round(filas.reduce((acc, f) => acc + Number(f.recaudadoHotel || 0), 0) * 100) / 100;
+  const recaudadoBar = Math.round(filas.reduce((acc, f) => acc + Number(f.recaudadoBar || 0), 0) * 100) / 100;
+  const totalRecaudado = Math.round((recaudadoHotel + recaudadoBar) * 100) / 100;
+  const totalMinutos = filas.reduce((acc, f) => acc + Number(f.minutosTrabajados || 0), 0);
+  const totalHoras = Number((totalMinutos / 60).toFixed(2));
+  const totalSueldo = Math.round(filas.reduce((acc, f) => acc + Number(f.sueldoCalculado || 0), 0) * 100) / 100;
+  const totalActividadesHabs = filas.reduce((acc, f) => acc + (Array.isArray(f.actividadesHabs) ? f.actividadesHabs.length : 0), 0);
+  const totalActividadesExtras = filas.reduce((acc, f) => acc + (Array.isArray(f.actividadesExtras) ? f.actividadesExtras.length : 0), 0);
+
+  return {
+    esPorTurnos: true,
+    fechaBase,
+    fechaPrev,
+    turnosActivos,
+    conteosPorTurno,
+    filas,
+    totales: {
+      dias: filas.length,
+      turnosCerrados: totalTurnosCerrados,
+      totalMinutos,
+      totalHoras,
+      recaudadoHotel,
+      recaudadoBar,
+      totalRecaudado,
+      totalSueldo,
+      totalAnticipos: 0,
+      sueldoNeto: totalSueldo,
+      anticiposCount: 0,
+      tarifaHora: tarifaEmp,
+      totalCheckins: filas.reduce((acc, f) => acc + Number(f.checkins || 0), 0),
+      totalDiferenciasCaja: 0,
+      totalActividadesHabs,
+      totalActividadesExtras,
+      reportoSalidaEnPeriodo: totalTurnosCerrados > 0,
+      enTurnoActivo: enTurnoActivoGlobal
+    }
+  };
 }
 
 function _renderBloquesActividadesLimpiezaHtml(listaActs) {
@@ -838,29 +1413,50 @@ function _renderBloquesActividadesLimpiezaHtml(listaActs) {
   }).join('');
 }
 
-function abrirDesgloseRecaudacionEmpleado(fechaExacta = null) {
+function abrirDesgloseRecaudacionEmpleado(fechaExacta = null, turnoIdExacto = null) {
   const emp = empleados.find(x => x.id === empleadoResumenSeleccionadoId) || empleados[0];
   if (!emp) return;
 
-  const periodo = document.getElementById('select-resumen-periodo')?.value || 'hoy';
+  const periodo = document.getElementById('select-resumen-periodo')?.value || 'turno';
   const rango = periodo === 'rango' ? obtenerRangoFechasResumenAdmin() : null;
-  const planilla = construirPlanillaExcelEmpleado(emp, periodo, rango);
 
-  let totHotel = planilla.totales.recaudadoHotel;
-  let totBar = planilla.totales.recaudadoBar;
-  let totGen = planilla.totales.totalRecaudado;
-  if (fechaExacta) {
-    const filaDia = planilla.filas.find(f => f.fecha === fechaExacta);
-    totHotel = filaDia ? Number(filaDia.recaudadoHotel || 0) : 0;
-    totBar = filaDia ? Number(filaDia.recaudadoBar || 0) : 0;
-    totGen = filaDia ? Number(filaDia.totalRecaudado || 0) : 0;
+  let totHotel = 0;
+  let totBar = 0;
+  let totGen = 0;
+  let ops = [];
+  let acts = [];
+  let subtitulo = '';
+
+  if (periodo === 'turno' || turnoIdExacto) {
+    const fechaBase = (fechaExacta && /^\d{4}-\d{2}-\d{2}$/.test(fechaExacta)) ? fechaExacta : obtenerFechaTurnoResumenAdmin();
+    const turnosFiltrar = turnoIdExacto ? [turnoIdExacto] : obtenerTurnosResumenSeleccionados();
+    const planillaT = construirPlanillaPorFechaYTurnosEmpleado(emp, fechaBase, turnosFiltrar);
+    const dataT = recopilarOperacionesYActividadesPorTurnos(emp, fechaBase, turnosFiltrar);
+    totHotel = planillaT.totales.recaudadoHotel;
+    totBar = planillaT.totales.recaudadoBar;
+    totGen = planillaT.totales.totalRecaudado;
+    ops = dataT.opsFiltradas;
+    acts = dataT.actsFiltradas;
+    const lblTurnos = turnosFiltrar.map(t => TURNOS_RESUMEN_META[t]?.label || t).join(' + ');
+    subtitulo = `${emp.nombre} · ${fechaBase} · ${lblTurnos}`;
+  } else {
+    const planilla = construirPlanillaExcelEmpleado(emp, periodo, rango);
+    totHotel = planilla.totales.recaudadoHotel;
+    totBar = planilla.totales.recaudadoBar;
+    totGen = planilla.totales.totalRecaudado;
+    if (fechaExacta) {
+      const filaDia = planilla.filas.find(f => f.fecha === fechaExacta);
+      totHotel = filaDia ? Number(filaDia.recaudadoHotel || 0) : 0;
+      totBar = filaDia ? Number(filaDia.recaudadoBar || 0) : 0;
+      totGen = filaDia ? Number(filaDia.totalRecaudado || 0) : 0;
+    }
+    ops = recopilarDesgloseOperacionesEmpleado(emp, periodo, rango, fechaExacta);
+    acts = recopilarActividadesLimpiezaEmpleado(emp, periodo, rango, fechaExacta);
+    subtitulo = `${emp.nombre} · ${fechaExacta ? fechaExacta : obtenerEtiquetaPeriodoResumen(periodo, rango)}`;
   }
 
-  const ops = recopilarDesgloseOperacionesEmpleado(emp, periodo, rango, fechaExacta);
-  const acts = recopilarActividadesLimpiezaEmpleado(emp, periodo, rango, fechaExacta);
-
   const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
-  setT('desg-emp-subtitulo', `${emp.nombre} · ${fechaExacta ? fechaExacta : obtenerEtiquetaPeriodoResumen(periodo, rango)}`);
+  setT('desg-emp-subtitulo', subtitulo);
   setT('desg-total-hotel', '$' + totHotel.toFixed(2));
   setT('desg-total-bar', '$' + totBar.toFixed(2));
   setT('desg-total-general', '$' + totGen.toFixed(2));
@@ -896,7 +1492,8 @@ function abrirDesgloseRecaudacionEmpleado(fechaExacta = null) {
         return `
           <div class="flex items-center justify-between gap-2.5 bg-slate-950/75 border border-slate-800 rounded-lg px-3 py-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="font-mono text-[10px] text-slate-400 shrink-0">${_escAnaHtml(fechaExacta ? op.hora : `${op.fecha} ${op.hora}`)}</span>
+              <span class="font-mono text-[10px] text-slate-400 shrink-0">${_escAnaHtml((fechaExacta && !turnoIdExacto && periodo !== 'turno') ? op.hora : `${op.fecha} ${op.hora}`)}</span>
+              ${op.turnoLabel ? `<span class="text-[8.5px] font-mono font-bold px-1.5 py-0.2 rounded bg-indigo-950/90 text-indigo-200 border border-indigo-700/70 shrink-0">${_escAnaHtml(op.turnoLabel)}</span>` : ''}
               <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${op.colorBadge}">${_escAnaHtml(op.badge)}</span>
               <span class="text-slate-100 font-medium break-words">${_escAnaHtml(op.texto)}</span>
             </div>
@@ -953,11 +1550,14 @@ function cargarDetalleResumenEmpleado(empId) {
   const emp = empleados.find(x => x.id === empleadoResumenSeleccionadoId);
   if (!emp) return;
 
-  const periodo = document.getElementById('select-resumen-periodo')?.value || 'hoy';
+  const periodo = document.getElementById('select-resumen-periodo')?.value || 'turno';
   const rango = periodo === 'rango' ? obtenerRangoFechasResumenAdmin() : null;
   _sincronizarVisibilidadRangoFechas(periodo);
 
   const planilla = construirPlanillaExcelEmpleado(emp, periodo, rango);
+  if (periodo === 'turno' && planilla && planilla.conteosPorTurno) {
+    actualizarBotonesTurnosResumenAdmin(planilla.fechaBase, planilla.conteosPorTurno);
+  }
   const tot = planilla.totales;
   const tiempoTextoTotal = typeof formatearDuracionHorasMinutos === 'function'
     ? formatearDuracionHorasMinutos(tot.totalMinutos)
@@ -981,7 +1581,7 @@ function cargarDetalleResumenEmpleado(empId) {
       tbodyExcel.innerHTML = `
         <tr>
           <td colspan="8" class="text-center py-6 px-4 text-slate-400 text-xs border border-slate-800 bg-slate-950/60">
-            Sin registros para <strong>${_escAnaHtml(emp.nombre)}</strong> en el período seleccionado.
+            Sin registros para <strong>${_escAnaHtml(emp.nombre)}</strong> en ${periodo === 'turno' ? _escAnaHtml(obtenerEtiquetaPeriodoResumen('turno')) : 'el período seleccionado'}.
           </td>
         </tr>`;
     } else {
@@ -997,8 +1597,11 @@ function cargarDetalleResumenEmpleado(empId) {
 
         const nHabs = Array.isArray(f.actividadesHabs) ? f.actividadesHabs.length : 0;
         const nExt = Array.isArray(f.actividadesExtras) ? f.actividadesExtras.length : 0;
+        const clickDesgloseArgs = f.turnoId
+          ? `'${_escAnaHtml(f.fecha)}', '${_escAnaHtml(f.turnoId)}'`
+          : `'${_escAnaHtml(f.fecha)}'`;
         const actCelda = (nHabs + nExt) > 0
-          ? `<button type="button" onclick="abrirDesgloseRecaudacionEmpleado('${_escAnaHtml(f.fecha)}')" class="px-2 py-0.5 rounded bg-teal-950/80 hover:bg-teal-900 text-teal-200 border border-teal-700/60 text-[10px] font-semibold cursor-pointer transition">${nHabs} hab · ${nExt} ext</button>`
+          ? `<button type="button" onclick="abrirDesgloseRecaudacionEmpleado(${clickDesgloseArgs})" class="px-2 py-0.5 rounded bg-teal-950/80 hover:bg-teal-900 text-teal-200 border border-teal-700/60 text-[10px] font-semibold cursor-pointer transition">${nHabs} hab · ${nExt} ext</button>`
           : '<span class="text-slate-600 text-[10px]">—</span>';
 
         let estadoBadge = '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-semibold">Sin salida</span>';
@@ -1016,16 +1619,19 @@ function cargarDetalleResumenEmpleado(empId) {
           estadoBadge += ` <span class="ml-1 px-2 py-0.5 rounded bg-teal-950 text-teal-200 border border-teal-600/70 text-[9.5px] font-bold" title="Cuadre de caja realizado por la Administradora">✓ Revisado (${_escAnaHtml(cuadreDiaFila.hora || '')})</span>`;
         }
 
+        const fechaCeldaHtml = f.etiquetaFecha
+          ? `${_escAnaHtml(f.etiquetaFecha)}`
+          : _escAnaHtml(f.fecha);
         const zebra = idx % 2 === 0 ? 'bg-slate-950/75' : 'bg-slate-900/65';
         return `
           <tr class="${zebra} hover:bg-purple-950/35 text-xs text-slate-200 transition">
-            <td class="py-2 px-3 border border-slate-800 font-mono font-bold text-white whitespace-nowrap">${_escAnaHtml(f.fecha)}</td>
+            <td class="py-2 px-3 border border-slate-800 font-mono font-bold text-white whitespace-nowrap">${fechaCeldaHtml}</td>
             <td class="py-2 px-3 border border-slate-800 font-mono text-slate-300 whitespace-nowrap">${ingTxt} – ${salTxt}</td>
             <td class="py-2 px-3 border border-slate-800 text-right font-mono font-semibold text-sky-300 whitespace-nowrap">${horasCelda}</td>
             <td class="py-2 px-3 border border-slate-800 text-right font-mono font-bold text-emerald-300 whitespace-nowrap">$${Number(f.recaudadoHotel || 0).toFixed(2)}</td>
             <td class="py-2 px-3 border border-slate-800 text-right font-mono font-bold text-sky-300 whitespace-nowrap">$${Number(f.recaudadoBar || 0).toFixed(2)}</td>
             <td class="py-2 px-3 border border-slate-800 text-right whitespace-nowrap">
-              <button type="button" onclick="abrirDesgloseRecaudacionEmpleado('${_escAnaHtml(f.fecha)}')" title="Clic para ver el detalle exacto de este día"
+              <button type="button" onclick="abrirDesgloseRecaudacionEmpleado(${clickDesgloseArgs})" title="Clic para ver el detalle exacto"
                 class="font-mono font-extrabold text-[#f3dfae] hover:text-emerald-300 underline decoration-dotted underline-offset-2 cursor-pointer transition">
                 $${Number(f.totalRecaudado || 0).toFixed(2)}
               </button>
@@ -1042,7 +1648,7 @@ function cargarDetalleResumenEmpleado(empId) {
     tfootExcel.innerHTML = `
       <tr class="bg-emerald-950/55 text-white font-bold text-xs">
         <td class="py-2.5 px-3 border border-emerald-800/70 uppercase tracking-wider text-[11px] text-emerald-200">TOTALES</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 font-mono text-[11px] text-slate-300">${tot.dias} día(s) · ${tot.turnosCerrados} salida(s)</td>
+        <td class="py-2.5 px-3 border border-emerald-800/70 font-mono text-[11px] text-slate-300">${tot.dias} ${periodo === 'turno' ? 'turno(s)' : 'día(s)'} · ${tot.turnosCerrados} salida(s)</td>
         <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sky-200">${tiempoTextoTotal} (${tot.totalHoras.toFixed(2)}h)</td>
         <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-emerald-300">$${tot.recaudadoHotel.toFixed(2)}</td>
         <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sky-300">$${tot.recaudadoBar.toFixed(2)}</td>
@@ -1055,8 +1661,10 @@ function cargarDetalleResumenEmpleado(empId) {
     `;
   }
 
-  // 2. Actividades de Aseo y Limpieza del empleado seleccionado en el período
-  const actsPeriodo = recopilarActividadesLimpiezaEmpleado(emp, periodo, rango);
+  // 2. Actividades de Aseo y Limpieza del empleado seleccionado en el período / turno(s)
+  const actsPeriodo = periodo === 'turno'
+    ? recopilarOperacionesYActividadesPorTurnos(emp, planilla.fechaBase, planilla.turnosActivos).actsFiltradas
+    : recopilarActividadesLimpiezaEmpleado(emp, periodo, rango);
   const totalActs = actsPeriodo.reduce((acc, a) => acc + a.habitaciones.length + a.extras.length, 0);
   setT('re-actividades-resumen-badge', `${totalActs} ${totalActs === 1 ? 'registro' : 'registros'}`);
   const panelActs = document.getElementById('panel-actividades-empleado-admin');
@@ -1069,7 +1677,7 @@ function exportarResumenEmpleadoExcelCSV() {
   const emp = empleados.find(x => x.id === empleadoResumenSeleccionadoId) || empleados[0];
   if (!emp) return;
 
-  const periodo = document.getElementById('select-resumen-periodo')?.value || 'hoy';
+  const periodo = document.getElementById('select-resumen-periodo')?.value || 'turno';
   const rango = periodo === 'rango' ? obtenerRangoFechasResumenAdmin() : null;
   const planilla = construirPlanillaExcelEmpleado(emp, periodo, rango);
   const tot = planilla.totales;
@@ -1109,7 +1717,7 @@ function exportarResumenEmpleadoExcelCSV() {
     const extTxt = (f.actividadesExtras || []).map(x => x.texto).join(' | ');
     lineas.push([
       emp.nombre,
-      f.fecha,
+      f.etiquetaFecha || f.fecha,
       ing,
       sal,
       Number(f.horasTrabajadas || 0).toFixed(2),

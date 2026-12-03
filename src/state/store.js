@@ -554,9 +554,17 @@ function registrarSalidaEmpleadoDia(empleado, fechaHora = new Date()) {
   let fechaObjetivo = fechaHoyLocal;
   const regHoy = empReal.asistenciaDiaria && empReal.asistenciaDiaria[fechaHoyLocal];
   const regAyer = empReal.asistenciaDiaria && empReal.asistenciaDiaria[fechaAyerLocal];
-  if ((!regHoy || !regHoy.horaIngreso) && regAyer && regAyer.horaIngreso && !regAyer.horaSalida) {
-    const diffMs = ahora.getTime() - new Date(regAyer.horaIngreso).getTime();
-    if (diffMs >= 0 && diffMs <= 24 * 3600 * 1000) {
+  const horaLocalSalida = typeof obtenerPartesHoraEcuador === 'function'
+    ? obtenerPartesHoraEcuador(ahora).hours + (obtenerPartesHoraEcuador(ahora).minutes / 60)
+    : (ahora.getHours() + ahora.getMinutes() / 60);
+  if (regAyer && regAyer.horaIngreso && !regAyer.horaSalida) {
+    const dIngAyer = new Date(regAyer.horaIngreso);
+    const horaIngAyer = typeof obtenerPartesHoraEcuador === 'function'
+      ? obtenerPartesHoraEcuador(dIngAyer).hours
+      : dIngAyer.getHours();
+    const diffMs = ahora.getTime() - dIngAyer.getTime();
+    const esCierreTurnoNocturno = horaIngAyer >= 17 && horaLocalSalida < 9.5 && diffMs >= 0 && diffMs <= 18 * 3600 * 1000;
+    if (((!regHoy || !regHoy.horaIngreso) && diffMs >= 0 && diffMs <= 24 * 3600 * 1000) || esCierreTurnoNocturno) {
       fechaObjetivo = fechaAyerLocal;
     }
   }

@@ -529,7 +529,8 @@
 
           <select id="select-resumen-periodo" onchange="alCambiarPeriodoResumenAdmin()" aria-label="Seleccionar período"
             class="w-full sm:w-56 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white font-semibold focus:outline-none focus:border-sky-400">
-            <option value="hoy" selected>Hoy</option>
+            <option value="turno" selected>Por Fecha y Turno</option>
+            <option value="hoy">Hoy (día calendario)</option>
             <option value="rango">Rango de fechas (Desde – Hasta)</option>
             <option value="ultimo_mes">Último mes (30 días)</option>
             <option value="ultimo_anio">Último año (365 días)</option>
@@ -541,6 +542,55 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
             Excel
           </button>
+        </div>
+
+        <!-- Selector 1º Fecha -> 2º Turno(s) (Multi-selección: 6pm-8am, 8am-1pm, 1pm-6pm) -->
+        <div id="resumen-fecha-turno-wrap" class="hn-smooth-collapse">
+          <div>
+            <div class="bg-slate-950/80 border border-purple-700/50 rounded-lg px-3 py-2.5 flex flex-wrap items-center justify-between gap-3">
+              <!-- Paso 1: Fecha -->
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="flex items-center gap-1.5 text-xs text-slate-200">
+                  <span class="text-[10px] uppercase font-bold text-purple-300 tracking-wider">Fecha:</span>
+                  <input type="date" id="resumen-fecha-turno" onchange="alCambiarFechaTurnoResumenAdmin()"
+                    class="bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1 text-xs text-white font-mono focus:outline-none focus:border-purple-400">
+                </label>
+                <button type="button" onclick="fijarFechaTurnoResumenAdmin(-1)"
+                  class="px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[11px] font-semibold transition cursor-pointer">
+                  Ayer
+                </button>
+                <button type="button" onclick="fijarFechaTurnoResumenAdmin(0)"
+                  class="px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-sky-300 hover:text-white border border-slate-700 text-[11px] font-semibold transition cursor-pointer">
+                  Hoy
+                </button>
+              </div>
+
+              <!-- Paso 2: Turnos (puede seleccionar uno o varios) -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mr-0.5">Turno(s):</span>
+                <button type="button" id="btn-res-turno-noche" data-turno="noche" onclick="toggleTurnoResumenAdmin('noche')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-900/90 text-indigo-100 border border-indigo-400 transition cursor-pointer flex items-center gap-1.5">
+                  <span>6pm – 8am</span>
+                  <span id="lbl-res-turno-noche-fechas" class="text-[9.5px] font-mono opacity-80"></span>
+                  <span id="cnt-res-turno-noche" class="px-1.5 py-0.2 rounded bg-slate-950/70 text-[10px] font-mono">0</span>
+                </button>
+                <button type="button" id="btn-res-turno-manana" data-turno="manana" onclick="toggleTurnoResumenAdmin('manana')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-900/90 text-sky-100 border border-sky-400 transition cursor-pointer flex items-center gap-1.5">
+                  <span>8am – 1pm</span>
+                  <span id="cnt-res-turno-manana" class="px-1.5 py-0.2 rounded bg-slate-950/70 text-[10px] font-mono">0</span>
+                </button>
+                <button type="button" id="btn-res-turno-tarde" data-turno="tarde" onclick="toggleTurnoResumenAdmin('tarde')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-900/90 text-amber-100 border border-amber-400 transition cursor-pointer flex items-center gap-1.5">
+                  <span>1pm – 6pm</span>
+                  <span id="cnt-res-turno-tarde" class="px-1.5 py-0.2 rounded bg-slate-950/70 text-[10px] font-mono">0</span>
+                </button>
+                <button type="button" id="btn-res-turno-todos" onclick="seleccionarTodosTurnosResumenAdmin()"
+                  class="px-2 py-1.5 rounded-lg text-[10.5px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer">
+                  Todos
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div id="resumen-rango-fechas-wrap" class="hn-smooth-collapse is-collapsed">

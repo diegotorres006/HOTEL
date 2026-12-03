@@ -4367,9 +4367,112 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert.strictEqual(obtenerFotoPerfilEmpleadoLogin({ nombre: 'Rosita Pérez' }), './assets/img/empleados/rosita.jpg');
   assert.strictEqual(obtenerFotoPerfilEmpleadoLogin({ nombre: 'Recepcionista Demo' }), '');
 
+  // =========================================================================
+  // Test 62: Resumen de Empleados por Fecha -> Turno(s) (6pm-8am, 8am-1pm, 1pm-6pm)
+  //          multi-selección + turno nocturno real tipo Rosita (ayer 18h -> hoy 08h)
+  //          + corrección total de recaudación real aunque esté logueada la Administradora
+  // =========================================================================
+  const wsHtml62 = fs.readFileSync(path.resolve(__dirname, '../views/main/main-workspace.html'), 'utf8');
+  assert(wsHtml62.includes('id="resumen-fecha-turno"') && wsHtml62.includes('id="btn-res-turno-noche"') && wsHtml62.includes('id="btn-res-turno-manana"') && wsHtml62.includes('id="btn-res-turno-tarde"'), 'Resumen de Empleados debe incluir selector de Fecha y los 3 turnos (6pm-8am, 8am-1pm, 1pm-6pm)');
+  assert(wsHtml62.includes('6pm – 8am') && wsHtml62.includes('8am – 1pm') && wsHtml62.includes('1pm – 6pm'), 'Las etiquetas exactas de los 3 turnos deben estar visibles');
+
+  const fHoy62 = '2026-12-03';
+  const fAyer62 = '2026-12-02';
+  const regBackupAyer62 = registrosDiarios[fAyer62] ? JSON.parse(JSON.stringify(registrosDiarios[fAyer62])) : undefined;
+  const regBackupHoy62 = registrosDiarios[fHoy62] ? JSON.parse(JSON.stringify(registrosDiarios[fHoy62])) : undefined;
+  const ventasBackup62 = JSON.parse(JSON.stringify(ventasBar));
+  const empBackup62 = JSON.parse(JSON.stringify(empleados));
+  const sesBackup62 = sesionActiva ? JSON.parse(JSON.stringify(sesionActiva)) : null;
+
+  try {
+    const rosita62 = {
+      id: 962,
+      nombre: 'Rosita',
+      cargo: 'Recepcionista',
+      pin: '7777',
+      tarifaHora: 3,
+      asistenciaDiaria: {
+        [fAyer62]: { horaIngreso: `${fAyer62}T18:00:00-05:00`, horaSalida: null },
+        [fHoy62]: { horaIngreso: `${fHoy62}T07:10:00-05:00`, horaSalida: `${fHoy62}T08:08:00-05:00` }
+      },
+      actividadesDiarias: {
+        [fAyer62]: {
+          habitaciones: ['03'],
+          aseoHabitaciones: [],
+          limpiezaHabitaciones: ['03'],
+          extras: [{ texto: 'subo a lavanderia', hora: '17:57' }],
+          actualizadoEn: `${fAyer62}T17:57:00-05:00`
+        },
+        [fHoy62]: {
+          habitaciones: [],
+          aseoHabitaciones: [],
+          limpiezaHabitaciones: [],
+          extras: [
+            { texto: 'Atiendo indicaciones de la plataforma', hora: '07:45' },
+            { texto: 'limpieza 02', hora: '07:45' }
+          ],
+          actualizadoEn: `${fHoy62}T07:48:00-05:00`
+        }
+      }
+    };
+    empleados.push(rosita62);
+
+    // Simular que la Administradora está logueada revisando a Rosita (causa original del bug $0.00)
+    const admin62 = empleados.find(e => esUsuarioAdministradora(e));
+    sesionActiva = { idTurno: 'TUR-ADM62', empleado: admin62, registros: [], gastosTurno: [], retirosAdmin: [] };
+
+    registrosDiarios[fAyer62] = [
+      { id: 46, numero: '46', estado: 'ocupada', huesped: { nombre: 'LAURO WILFRIDO CHIMBO' }, pagado: 30, debito: 0, metodoPago: 'Efectivo', horaEntrada: '22:35', registradoPor: 'Rosita' },
+      { id: 51, numero: '51', estado: 'ocupada', huesped: { nombre: 'LEIVER ALEXIS MACAS' }, pagado: 24, debito: 0, metodoPago: 'Efectivo', horaEntrada: '22:53', registradoPor: 'Rosita' }
+    ];
+    registrosDiarios[fHoy62] = [
+      { id: 33, numero: '33', estado: 'ocupada', huesped: { nombre: 'NIVELO TENEMAZA JAIME' }, pagado: 20, debito: 0, metodoPago: 'Efectivo', horaEntrada: '07:14', registradoPor: 'Rosita' },
+      { id: 50, numero: '50', estado: 'ocupada', huesped: { nombre: 'JHERSCINNO NACK EQUIZABEL' }, pagado: 0, debito: 12, metodoPago: 'Efectivo', horaEntrada: '08:06', registradoPor: 'Rosita' },
+      { id: 10, numero: '10', estado: 'ocupada', huesped: { nombre: 'CLIENTE TARDE' }, pagado: 15, debito: 0, metodoPago: 'Efectivo', horaEntrada: '14:30', registradoPor: 'Rosita' }
+    ];
+    ventasBar.length = 0;
+    ventasBar.push({
+      id: 6201, fecha: fAyer62, hora: '22:30', productoNombre: 'Galletas Daisy', cantidad: 1,
+      precioUnitario: 1.25, total: 1.25, destino: 'Venta en Barra', estadoPago: 'pagado', metodoPago: 'Efectivo',
+      registradoPor: 'Rosita'
+    });
+
+    // 62.1 Seleccionar Fecha 2026-12-03 + SOLO turno 6pm-8am ('noche')
+    const planNoche62 = construirPlanillaPorFechaYTurnosEmpleado(rosita62, fHoy62, ['noche']);
+    assert.strictEqual(planNoche62.totales.recaudadoHotel, 74, 'Recaudado Hotel de Rosita en turno 6pm-8am debe ser $74.00 ($30+$24+$20), nunca $0.00');
+    assert.strictEqual(planNoche62.totales.recaudadoBar, 1.25, 'Recaudado Bar de Rosita en turno 6pm-8am debe ser $1.25');
+    assert.strictEqual(planNoche62.totales.totalRecaudado, 75.25, 'Total recaudado de Rosita en turno 6pm-8am debe ser $75.25');
+    assert(planNoche62.totales.totalHoras >= 14, 'Horas trabajadas nocturnas (18:00 ayer -> 08:08 hoy) deben superar 14h');
+
+    const dataNoche62 = recopilarOperacionesYActividadesPorTurnos(rosita62, fHoy62, ['noche']);
+    assert.strictEqual(dataNoche62.opsFiltradas.length, 5, 'Turno 6pm-8am debe agrupar las 5 operaciones (incl. 22:30, 22:35, 22:53, 07:14 y entrega 08:06) sin incluir 14:30');
+    assert.strictEqual(dataNoche62.actsFiltradas.length, 2, 'Turno 6pm-8am debe incluir tanto las actividades de ayer 17:57 como las de hoy 07:45');
+
+    // 62.2 Seleccionar SOLO turno 8am-1pm ('manana') -> $0.00 (no mezcla noche ni tarde)
+    const planMan62 = construirPlanillaPorFechaYTurnosEmpleado(rosita62, fHoy62, ['manana']);
+    assert.strictEqual(planMan62.totales.totalRecaudado, 0, 'Turno 8am-1pm no debe mezclar operaciones de noche ni de tarde');
+
+    // 62.3 Seleccionar VARIOS turnos a la vez: 6pm-8am + 1pm-6pm (multi-selección)
+    const planMulti62 = construirPlanillaPorFechaYTurnosEmpleado(rosita62, fHoy62, ['noche', 'tarde']);
+    assert.strictEqual(planMulti62.filas.length, 2, 'Multi-selección (noche + tarde) debe generar 2 filas de turno');
+    assert.strictEqual(planMulti62.totales.recaudadoHotel, 89, 'Multi-selección (noche $74 + tarde $15) debe sumar exactamente $89.00 Hotel');
+    assert.strictEqual(planMulti62.totales.totalRecaudado, 90.25, 'Multi-selección debe sumar $90.25 sin duplicados');
+
+    // 62.4 También en modo Rango (2026-12-02 al 2026-12-03), el total ya no sale en $0.00
+    const planRango62 = construirPlanillaExcelEmpleado(rosita62, 'rango', { desde: fAyer62, hasta: fHoy62 });
+    assert.strictEqual(planRango62.totales.totalRecaudado, 90.25, 'Modo rango también debe reflejar la recaudación real de Rosita ($90.25)');
+  } finally {
+    if (regBackupAyer62 === undefined) delete registrosDiarios[fAyer62]; else registrosDiarios[fAyer62] = regBackupAyer62;
+    if (regBackupHoy62 === undefined) delete registrosDiarios[fHoy62]; else registrosDiarios[fHoy62] = regBackupHoy62;
+    ventasBar.length = 0; ventasBackup62.forEach(v => ventasBar.push(v));
+    empleados.length = 0; empBackup62.forEach(e => empleados.push(e));
+    sesionActiva = sesBackup62;
+  }
+  console.log('✓ Test 62: Resumen de Empleados por Fecha -> Turno(s) multi-selección (6pm-8am, 8am-1pm, 1pm-6pm), turno nocturno tipo Rosita y recaudación real verificados.');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
-  console.log('--- TODAS LAS PRUEBAS (61/61) PASARON CON ÉXITO ---');
+  console.log('--- TODAS LAS PRUEBAS (62/62) PASARON CON ÉXITO ---');
   process.exit(0);
 })().catch(err => { console.error(err); process.exit(1); });
