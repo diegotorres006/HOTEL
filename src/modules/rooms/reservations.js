@@ -311,6 +311,35 @@ function cancelarReservaModal() {
       if (typeof liberarDiasFuturosEstancia === 'function') {
         liberarDiasFuturosEstancia(hab, fechaSeleccionada);
       }
+      // Garantizar anulación en TODOS los días de la reserva (incluyendo reservas multi-día o de Booking)
+      const estIdAnul = hab.estanciaId || null;
+      const codBookingAnul = hab.codigoBooking || null;
+      const fechaMinAnul = hab.fechaIngreso && hab.fechaIngreso < fechaSeleccionada ? hab.fechaIngreso : fechaSeleccionada;
+      Object.keys(registrosDiarios || {}).forEach(fKey => {
+        if (fKey < fechaMinAnul) return;
+        const listaDia = registrosDiarios[fKey];
+        if (!Array.isArray(listaDia)) return;
+        const hDia = listaDia.find(x => Number(x.id) === Number(hab.id));
+        if (!hDia || hDia.estado !== 'reservada') return;
+        const coincideEst = estIdAnul && hDia.estanciaId === estIdAnul;
+        const coincideBook = codBookingAnul && hDia.codigoBooking === codBookingAnul;
+        const coincideNombre = !estIdAnul && !codBookingAnul && hDia.huesped && hDia.huesped.nombre === nom;
+        if (coincideEst || coincideBook || coincideNombre) {
+          hDia.estado = 'libre';
+          hDia.esContinuacionEstancia = false;
+          hDia.estanciaId = null;
+          hDia.huesped = null;
+          hDia.noAseo = false;
+          hDia.detallePersonas = '';
+          hDia.pagado = 0;
+          hDia.cargosBar = [];
+          hDia.cargosLavanderia = [];
+          hDia.cargosPrestamo = [];
+          hDia.debito = 0;
+          hDia.codigoBooking = null;
+          hDia.origenBooking = false;
+        }
+      });
       registrarAccion('ANULACIÓN RESERVA', 'Hab #' + hab.numero + ' · ' + nom, hab.numero);
       hab.estado = 'libre';
       hab.esContinuacionEstancia = false;

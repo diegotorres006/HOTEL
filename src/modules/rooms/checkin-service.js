@@ -1055,22 +1055,23 @@ async function guardarRegistro() {
     return;
   }
 
-  const valDoc = ValidadorHotelNorte.validarIdentificacionHuesped(ciRaw);
-  if (!valDoc.valido) {
-    UIModal.aviso({
-      titulo: 'Identificación No Válida',
-      mensaje: valDoc.mensaje,
-      tipo: 'alerta'
-    });
-    return;
+  const esReserva = fechaSeleccionada > FECHA_HOY;
+  if (!esReserva || String(ciRaw || '').trim().length > 0) {
+    const valDoc = ValidadorHotelNorte.validarIdentificacionHuesped(ciRaw);
+    if (!valDoc.valido) {
+      UIModal.aviso({
+        titulo: 'Identificación No Válida',
+        mensaje: valDoc.mensaje,
+        tipo: 'alerta'
+      });
+      return;
+    }
   }
 
   const nom = valNom.texto;
-  const ci = String(ciRaw).trim();
+  const ci = String(ciRaw || '').trim();
   const habTarget = habitacionSeleccionada;
   if (!habTarget) return;
-
-  const esReserva = fechaSeleccionada > FECHA_HOY;
   const esMomento = !esReserva && Boolean(document.getElementById('cin-es-momento')?.checked || document.getElementById('cin-momento-si')?.checked);
   let horaRetiroPrevista = '';
   if (esMomento) {
