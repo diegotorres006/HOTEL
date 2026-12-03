@@ -102,4 +102,26 @@ function iniciarAplicacionHotelNorte() {
   finalizarArranqueAplicacion();
 }
 
+// Bloqueo global a MAYÚSCULAS en toda la plataforma (nombres, procedencia, observaciones, gastos, anticipos, etc.)
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+    const tipo = String(el.type || 'text').toLowerCase();
+    if (el.tagName === 'INPUT' && tipo !== 'text' && tipo !== 'search') return;
+    if (el.dataset && el.dataset.allowLowercase === 'true') return;
+    const idOName = (String(el.id || '') + ' ' + String(el.name || '')).toLowerCase();
+    if (idOName.includes('email') || idOName.includes('correo') || idOName.includes('url')) return;
+    const val = el.value;
+    if (typeof val === 'string' && val !== val.toUpperCase()) {
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      el.value = val.toUpperCase();
+      if (typeof start === 'number' && typeof end === 'number' && typeof el.setSelectionRange === 'function') {
+        try { el.setSelectionRange(start, end); } catch (_) {}
+      }
+    }
+  }, true);
+}
+
 window.addEventListener('DOMContentLoaded', iniciarAplicacionHotelNorte);

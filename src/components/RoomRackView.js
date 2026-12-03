@@ -309,8 +309,8 @@ function renderCuadrados() {
       const adCnt = Number(hab.adultos ?? hab.numHuespedes ?? hab.capacidad ?? 1);
       const niCnt = Number(hab.ninos ?? 0);
       const banoBadgeCard = hab.conBano === false
-        ? '<span class="text-[8.5px] font-extrabold px-1 py-0.2 rounded bg-amber-950/90 text-amber-300 border border-amber-600/80 uppercase shrink-0">Sin baño</span>'
-        : '<span class="text-[8.5px] font-semibold px-1 py-0.2 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-700/60 shrink-0">Con baño</span>';
+        ? '<span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-600/80 uppercase shrink-0">SIN BAÑO</span>'
+        : '<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-950/75 text-emerald-300 border border-emerald-700/60 uppercase shrink-0">CON BAÑO</span>';
 
       if (hab.estado === 'reservada') {
         const modTxtRes = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
@@ -420,12 +420,11 @@ function renderCuadrados() {
               ? '<div class="text-[9.5px] text-emerald-400 font-mono truncate mt-0.5">Desocupada ' + ultEst.horaSalida + ' · Lista</div>'
               : (hab.registroSalidaPrevio ? '<div class="text-[9px] text-slate-400 font-mono truncate mt-0.5">Sal: ' + hab.registroSalidaPrevio.horaSalida + '</div>' : ''));
         medio = `
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span class="font-bold text-slate-200 truncate">${hab.tipo}</span>
-            <span class="text-[9px] bg-slate-800 text-slate-300 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-base font-extrabold text-white uppercase tracking-wide truncate">${hab.tipo}</span>
+            ${banoBadgeCard}
           </div>
-          <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
-          <div class="text-xs font-bold text-slate-200 font-mono mt-1">${etiquetaTarifaCard}</div>
+          <div class="text-xs font-bold text-slate-200 uppercase leading-snug mt-1.5" title="${hab.descripcionCamas}">${hab.descripcionCamas}</div>
           ${alertaMananaLinea}
           ${lineaEstadoSalida}
         `;
@@ -433,22 +432,24 @@ function renderCuadrados() {
 
       const recHabHoy = (hab.estanciasPasadas || []).reduce((acc, e) => acc + Number(e.pagado || 0), 0) + Number(hab.pagado || 0);
 
+      const estadoMontoPie = hab.debito > 0
+        ? '<span class="text-amber-400 bg-amber-950/80 border border-amber-700 px-1.5 py-0.5 rounded font-bold font-mono text-xs uppercase">DEBE $' + hab.debito + '</span>'
+        : (recHabHoy > 0
+            ? '<span class="text-emerald-400 font-mono font-bold text-xs uppercase">HOY: $' + recHabHoy.toFixed(2) + '</span>'
+            : (hab.facturaEmitida ? '<span class="text-sky-300 font-mono text-[11px] font-bold uppercase">FAC</span>' : ''));
+
       const pie = hab.estado === 'reservada'
-        ? `<span class="text-purple-300 font-medium text-[10px]">Sin Check-in (Pre-asignada)</span>
-           <span class="text-emerald-400 font-mono font-bold">$${hab.tarifa}.00</span>`
-        : `<span class="text-slate-400 font-medium text-[10px]">${hab.camas} ${hab.camas === 1 ? 'cama' : 'camas'} (${hab.capacidad}p)</span>
-           ${hab.debito > 0 ? '<span class="text-amber-400 bg-amber-950/80 border border-amber-700 px-1.5 py-0.5 rounded font-bold font-mono text-[10px]">Debe $' + hab.debito + '</span>' : (recHabHoy > 0 ? '<span class="text-emerald-400 font-mono font-bold text-[10px]">Hoy: $' + recHabHoy.toFixed(2) + '</span>' : (hab.facturaEmitida ? '<span class="text-sky-300 font-mono text-[9px] font-bold">FAC</span>' : ''))}`;
+        ? `<span class="text-purple-300 font-semibold text-xs uppercase">SIN CHECK-IN</span>
+           <span class="text-emerald-400 font-mono font-bold text-xs">$${hab.tarifa}.00</span>`
+        : estadoMontoPie;
 
       card.innerHTML = `
-        <div class="flex items-center justify-between pb-1 border-b border-slate-200/60">
-          <div class="flex items-center gap-1.5">
-            <span class="font-bold text-xs font-mono text-white">#${hab.numero}</span>
-            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900/75 text-sky-200 border border-slate-600/80 uppercase">${hab.pisoCorto}</span>
-          </div>
+        <div class="flex items-center justify-between pb-1.5 border-b border-slate-200/60">
+          <span class="font-extrabold text-2xl leading-none font-mono text-white tracking-tight">${hab.numero}</span>
           ${badge}
         </div>
-        <div class="my-1.5">${medio}</div>
-        <div class="flex items-center justify-between text-[10px] pt-1 border-t border-slate-200/80">${pie}</div>
+        <div class="my-2 uppercase">${medio}</div>
+        ${pie ? `<div class="flex items-center justify-between text-xs pt-1.5 border-t border-slate-200/80">${pie}</div>` : ''}
       `;
       grid.appendChild(card);
     });

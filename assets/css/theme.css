@@ -103,6 +103,13 @@ header,
   border-color: var(--hn-border-primary) !important;
 }
 
+/* Mayúsculas automáticas en todos los campos de texto y observaciones (excepto correos) */
+input[type="text"]:not([id*="email"]):not([id*="correo"]):not([data-allow-lowercase="true"]),
+input[type="search"]:not([data-allow-lowercase="true"]),
+textarea:not([data-allow-lowercase="true"]) {
+  text-transform: uppercase;
+}
+
 /* Degradado escalonado en 3 tonos de azul para las 3 barras superiores */
 header.bg-slate-900 {
   background: linear-gradient(180deg, #0c1426 0%, #0f172a 100%) !important;
