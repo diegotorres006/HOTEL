@@ -178,6 +178,23 @@ function obtenerTemaVisualPerfilLogin(emp, indiceStaff = 0) {
   };
 }
 
+const FOTOS_PERFIL_EMPLEADOS_MAP = [
+  { patron: /\brosita\b/i, ruta: './assets/img/empleados/rosita.jpg' }
+];
+
+function obtenerFotoPerfilEmpleadoLogin(emp) {
+  if (!emp) return '';
+  if (emp.fotoUrl && typeof emp.fotoUrl === 'string') return emp.fotoUrl.trim();
+  if (emp.foto && typeof emp.foto === 'string') return emp.foto.trim();
+  const nombreNorm = String(emp.nombre || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+  if (!nombreNorm) return '';
+  const match = FOTOS_PERFIL_EMPLEADOS_MAP.find(item => item.patron.test(nombreNorm));
+  return match ? match.ruta : '';
+}
+
 function renderListaEmpleados() {
   const cont = document.getElementById('lista-empleados-login');
   const usuarios = obtenerUsuariosLoginDisponibles();
@@ -196,19 +213,26 @@ function renderListaEmpleados() {
         ? esUsuarioAdministradora(emp)
         : String(emp.cargo || '').toLowerCase().includes('admin');
       const iniciales = obtenerInicialesUsuarioLogin(emp.nombre);
+      const fotoUrl = obtenerFotoPerfilEmpleadoLogin(emp);
       const idSeg = String(emp.id ?? '').replace(/'/g, "\\'");
       const activoAhora = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && String(sesionActiva.empleado.id) === String(emp.id));
       const avatarCls = esAdmin
         ? 'bg-slate-800/90 border-[#d4b06a]/50 text-[#f3dfae]'
         : 'bg-slate-800/90 border-sky-400/40 text-slate-100';
+      const avatarHtml = fotoUrl
+        ? `<div class="w-14 h-14 rounded-xl border border-white/25 overflow-hidden bg-slate-900 shrink-0 shadow-md">
+             <img src="${escLoginHtml(fotoUrl)}" alt="${escLoginHtml(emp.nombre)}" class="w-full h-full object-cover object-top" loading="eager"
+               onerror="this.parentElement.innerHTML='${escLoginHtml(iniciales)}';this.parentElement.className='w-14 h-14 rounded-xl border ${avatarCls} flex items-center justify-center font-bold text-sm tracking-wider shrink-0';">
+           </div>`
+        : `<div class="w-14 h-14 rounded-xl border ${avatarCls} flex items-center justify-center font-bold text-sm tracking-wider shrink-0">
+             ${escLoginHtml(iniciales)}
+           </div>`;
 
       return `
         <button type="button" data-login-emp-id="${escLoginHtml(emp.id)}" onclick="seleccionarEmpleadoLogin('${idSeg}')"
           style="background: rgba(11, 19, 39, 0.82); backdrop-filter: blur(12px); --hn-delay: ${idxEmp * 60}ms;"
-          class="text-left group rounded-2xl border ${activoAhora ? 'border-emerald-400/70 ring-1 ring-emerald-400/35' : 'border-white/15 hover:border-slate-400/60'} px-6 py-5 shadow-2xl transition flex items-center gap-4 cursor-pointer">
-          <div class="w-12 h-12 rounded-xl border ${avatarCls} flex items-center justify-center font-bold text-sm tracking-wider shrink-0">
-            ${escLoginHtml(iniciales)}
-          </div>
+          class="text-left group rounded-2xl border ${activoAhora ? 'border-emerald-400/70 ring-1 ring-emerald-400/35' : 'border-white/15 hover:border-slate-400/60'} px-5 py-4 shadow-2xl transition flex items-center gap-4 cursor-pointer">
+          ${avatarHtml}
           <div class="min-w-0 flex-1">
             <div class="font-bold text-white text-base leading-snug group-hover:text-sky-200 transition truncate">
               ${escLoginHtml(emp.nombre)}
@@ -240,15 +264,22 @@ function seleccionarEmpleadoLogin(id) {
   const esAdmin = typeof esUsuarioAdministradora === 'function'
     ? esUsuarioAdministradora(empleadoLoginSeleccionado)
     : String(empleadoLoginSeleccionado.cargo || '').toLowerCase().includes('admin');
+  const fotoUrl = obtenerFotoPerfilEmpleadoLogin(empleadoLoginSeleccionado);
+  const iniciales = obtenerInicialesUsuarioLogin(empleadoLoginSeleccionado.nombre);
 
   const elInic = document.getElementById('login-emp-iniciales');
   const elNom = document.getElementById('login-emp-nombre');
   const elCar = document.getElementById('login-emp-cargo');
   if (elInic) {
-    elInic.innerText = obtenerInicialesUsuarioLogin(empleadoLoginSeleccionado.nombre);
-    elInic.className = esAdmin
-      ? 'w-14 h-14 rounded-2xl bg-slate-800/90 border border-[#d4b06a]/50 flex items-center justify-center font-bold text-lg text-[#f3dfae] tracking-wider'
-      : 'w-14 h-14 rounded-2xl bg-slate-800/90 border border-sky-400/40 flex items-center justify-center font-bold text-lg text-white tracking-wider';
+    if (fotoUrl) {
+      elInic.className = 'w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 border border-white/25 shadow-lg flex items-center justify-center';
+      elInic.innerHTML = `<img src="${escLoginHtml(fotoUrl)}" alt="${escLoginHtml(empleadoLoginSeleccionado.nombre)}" class="w-full h-full object-cover object-top">`;
+    } else {
+      elInic.innerText = iniciales;
+      elInic.className = esAdmin
+        ? 'w-14 h-14 rounded-2xl bg-slate-800/90 border border-[#d4b06a]/50 flex items-center justify-center font-bold text-lg text-[#f3dfae] tracking-wider'
+        : 'w-14 h-14 rounded-2xl bg-slate-800/90 border border-sky-400/40 flex items-center justify-center font-bold text-lg text-white tracking-wider';
+    }
     if (elInic.style) elInic.style.background = '';
   }
   if (elNom) elNom.innerText = empleadoLoginSeleccionado.nombre || 'Usuario';

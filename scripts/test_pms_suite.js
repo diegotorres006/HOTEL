@@ -4361,6 +4361,12 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   }
   console.log('✓ Test 61: Modo Demo Aislado (visitantes con o sin login sin acceso a datos reales, sin escrituras a Firestore ni SRI) verificado.');
 
+  // Verificación foto de perfil Rosita en inicio de sesión
+  assert(fs.existsSync(path.resolve(__dirname, '../assets/img/empleados/rosita.jpg')), 'Debe existir la foto de perfil de Rosita en assets/img/empleados/rosita.jpg');
+  assert.strictEqual(obtenerFotoPerfilEmpleadoLogin({ nombre: 'Rosita' }), './assets/img/empleados/rosita.jpg');
+  assert.strictEqual(obtenerFotoPerfilEmpleadoLogin({ nombre: 'Rosita Pérez' }), './assets/img/empleados/rosita.jpg');
+  assert.strictEqual(obtenerFotoPerfilEmpleadoLogin({ nombre: 'Recepcionista Demo' }), '');
+
   if (typeof bookingMonitorInterval !== 'undefined' && bookingMonitorInterval) {
     clearInterval(bookingMonitorInterval);
   }
