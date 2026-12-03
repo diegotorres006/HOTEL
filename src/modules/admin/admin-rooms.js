@@ -144,7 +144,11 @@ function renderAdminHabitaciones() {
   if (!tbody) return;
   tbody.innerHTML = '';
 
-  const cfg = obtenerHabitacionesConfig();
+  const cfg = [...obtenerHabitacionesConfig()].sort((a, b) => {
+    const numA = parseInt(String(a?.numero || '0').replace(/\D/g, ''), 10) || 0;
+    const numB = parseInt(String(b?.numero || '0').replace(/\D/g, ''), 10) || 0;
+    return numA - numB || String(a?.numero || '').localeCompare(String(b?.numero || ''));
+  });
   const cfgTemp = typeof obtenerConfigTemporadaTarifas === 'function' ? obtenerConfigTemporadaTarifas() : { modo: 'normal' };
 
   cfg.forEach(h => {
@@ -196,7 +200,11 @@ function abrirModalNuevaHabitacion() {
 }
 
 function abrirModalEditarHabitacion(habId) {
-  const cfg = obtenerHabitacionesConfig();
+  const cfg = [...obtenerHabitacionesConfig()].sort((a, b) => {
+    const numA = parseInt(String(a?.numero || '0').replace(/\D/g, ''), 10) || 0;
+    const numB = parseInt(String(b?.numero || '0').replace(/\D/g, ''), 10) || 0;
+    return numA - numB || String(a?.numero || '').localeCompare(String(b?.numero || ''));
+  });
   const h = cfg.find(x => x.id === habId);
   if (!h) return;
 
@@ -318,7 +326,11 @@ function guardarHabitacionAdmin() {
 }
 
 function eliminarHabitacionAdmin(habId) {
-  const cfg = obtenerHabitacionesConfig();
+  const cfg = [...obtenerHabitacionesConfig()].sort((a, b) => {
+    const numA = parseInt(String(a?.numero || '0').replace(/\D/g, ''), 10) || 0;
+    const numB = parseInt(String(b?.numero || '0').replace(/\D/g, ''), 10) || 0;
+    return numA - numB || String(a?.numero || '').localeCompare(String(b?.numero || ''));
+  });
   const h = cfg.find(x => x.id === habId);
   if (!h) return;
 

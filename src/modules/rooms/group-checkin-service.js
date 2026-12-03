@@ -401,7 +401,7 @@ function aplicarPersonasMasivoGrupal(modo) {
     if (modo === 'capacidad') {
       item.adultos = Math.max(1, Number(h.capacidad || 1));
       item.ninos = 0;
-      item.toallas = Math.min(12, item.adultos);
+      item.toallas = 1;
     } else {
       item.adultos = 1;
       item.ninos = 0;
