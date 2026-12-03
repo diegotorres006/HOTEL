@@ -355,7 +355,24 @@ function cancelarReservaModal() {
       hab.codigoBooking = null;
       hab.origenBooking = false;
 
-      guardarStorage('registros_diarios', registrosDiarios);
+      // Si proviene de Booking, marcarla como Cancelada en reservasBooking para que no vuelva a re-asignarse sola
+      if (typeof reservasBooking !== 'undefined' && Array.isArray(reservasBooking)) {
+        let huboCambioBook = false;
+        reservasBooking.forEach(rb => {
+          const matchCod = codBookingAnul && String(rb.codigoBooking || '') === String(codBookingAnul);
+          const matchHabNom = !codBookingAnul && Number(rb.habAsignada) === Number(hab.id) && String(rb.huesped || '').trim().toUpperCase() === String(nom || '').trim().toUpperCase();
+          if (matchCod || matchHabNom) {
+            rb.estadoBooking = 'Cancelada';
+            rb.anuladaManualmente = true;
+            huboCambioBook = true;
+          }
+        });
+        if (huboCambioBook) {
+          guardarStorage('reservas_booking', reservasBooking, true);
+        }
+      }
+
+      guardarStorage('registros_diarios', registrosDiarios, true);
       cerrarModalDetalle();
       renderCuadrados();
 
