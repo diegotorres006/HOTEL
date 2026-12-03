@@ -313,21 +313,14 @@ function renderCuadrados() {
         : '<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-950/75 text-emerald-300 border border-emerald-700/60 uppercase shrink-0">CON BAÑO</span>';
 
       if (hab.estado === 'reservada') {
-        const modTxtRes = (hab.modificadoPor && hab.modificadoPor !== hab.registradoPor) ? ` · Mod: ${hab.modificadoPor}` : '';
         medio = `
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span class="font-bold text-purple-300 truncate">${hab.tipo}</span>
-            <span class="text-[9px] bg-purple-950 text-purple-300 border border-purple-800 px-1 py-0.2 rounded font-semibold font-mono">${hab.capacidad} pers</span>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-extrabold text-purple-300 uppercase truncate">${hab.tipo}</span>
           </div>
-          <div class="flex items-center justify-between gap-1 mt-0.5"><span class="text-[10px] text-slate-400 font-medium truncate" title="${hab.descripcionCamas}">${hab.descripcionCamas}</span>${banoBadgeCard}</div>
-          <div class="text-xs font-bold text-white truncate mt-1">
-            <span class="text-purple-300 text-[10px] font-semibold">Reserva:</span> ${hab.huesped ? hab.huesped.nombre : 'Huésped Booking'}
+          <div class="text-sm font-extrabold text-white uppercase truncate mt-1">
+            <span class="text-purple-300 text-xs font-semibold">RESERVA:</span> ${hab.huesped ? hab.huesped.nombre : 'HUÉSPED BOOKING'}
           </div>
-          <div class="text-[10px] text-purple-200 font-mono truncate mt-0.5">Hasta: ${fSalTxt} (${nNoches}n)</div>
-          ${hab.registradoPor ? `<div class="text-[9.5px] text-purple-300 truncate mt-0.5">Emp: <strong>${hab.registradoPor}</strong>${modTxtRes}</div>` : ''}
-          <div class="text-[10px] text-amber-300 font-medium truncate mt-0.5 flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Pendiente de Check-in
-          </div>
+          <div class="text-xs text-purple-200 font-mono font-semibold uppercase truncate mt-1">HASTA: ${fSalTxt} (${nNoches}N)</div>
         `;
       } else if (hab.huesped) {
         const carBadge = (hab.vieneConCarro && hab.placa)
