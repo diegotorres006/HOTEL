@@ -218,10 +218,10 @@ function renderListaEmpleados() {
       const idSeg = String(emp.id ?? '').replace(/'/g, "\\'");
       const activoAhora = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && String(sesionActiva.empleado.id) === String(emp.id));
       const avatarCls = esAdmin
-        ? 'bg-slate-800/90 border-[#d4b06a]/50 text-[#f3dfae]'
-        : 'bg-slate-800/90 border-sky-400/40 text-slate-100';
+        ? 'bg-[#1e293b] border-[#b8860b]/60 text-[#f8e7bc]'
+        : 'bg-[#1e293b] border-slate-700/60 text-white';
       const avatarHtml = fotoUrl
-        ? `<div class="w-14 h-14 rounded-xl border border-white/25 overflow-hidden bg-slate-900 shrink-0 shadow-md">
+        ? `<div class="w-14 h-14 rounded-xl border border-[#cfc0ab] overflow-hidden bg-[#eee7dc] shrink-0 shadow-sm">
              <img src="${escLoginHtml(fotoUrl)}" alt="${escLoginHtml(emp.nombre)}" class="w-full h-full object-cover object-top" loading="eager"
                onerror="this.parentElement.innerHTML='${escLoginHtml(iniciales)}';this.parentElement.className='w-14 h-14 rounded-xl border ${avatarCls} flex items-center justify-center font-bold text-sm tracking-wider shrink-0';">
            </div>`
@@ -231,11 +231,11 @@ function renderListaEmpleados() {
 
       return `
         <button type="button" data-login-emp-id="${escLoginHtml(emp.id)}" onclick="seleccionarEmpleadoLogin('${idSeg}')"
-          style="background: rgba(11, 19, 39, 0.82); backdrop-filter: blur(12px); --hn-delay: ${idxEmp * 60}ms;"
-          class="text-left group rounded-2xl border ${activoAhora ? 'border-emerald-400/70 ring-1 ring-emerald-400/35' : 'border-white/15 hover:border-slate-400/60'} px-5 py-4 shadow-2xl transition flex items-center gap-4 cursor-pointer">
+          style="background: linear-gradient(180deg, #f7f3ed 0%, #efe9e0 100%); --hn-delay: ${idxEmp * 60}ms;"
+          class="text-left group rounded-2xl border ${activoAhora ? 'border-emerald-600 ring-2 ring-emerald-500/35' : 'border-[#d8cbb8] hover:border-[#b85d3b]/70'} px-5 py-4 shadow-xl hover:shadow-2xl transition flex items-center gap-4 cursor-pointer">
           ${avatarHtml}
           <div class="min-w-0 flex-1">
-            <div class="font-bold text-white text-base leading-snug group-hover:text-sky-200 transition truncate">
+            <div class="font-bold text-black text-base leading-snug group-hover:text-slate-900 transition truncate">
               ${escLoginHtml(emp.nombre)}
             </div>
           </div>

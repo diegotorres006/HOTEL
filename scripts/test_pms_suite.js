@@ -1211,7 +1211,7 @@ document.getElementById = (id) => inputsCheckinMock[id] || createMockElement();
   assert(cinModalHtml.includes('REGISTRAR') && !cinModalHtml.includes('Registrar Ingreso'), 'Botón de Check-in debe decir REGISTRAR en mayúsculas');
 
   const themeCss = fs.readFileSync(path.resolve(__dirname, '../assets/css/theme.css'), 'utf8');
-  assert(themeCss.includes('https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg'), 'Fondo 4K debe aplicarse en todo el sistema (Rack, Planilla y Bar)');
+  assert(themeCss.includes('#f6f2ec') && !themeCss.includes('pexels.com'), 'Fondo arena/papel (v8) debe aplicarse en todo el interior sin imagen de fondo');
   assert(themeCss.includes('Playfair Display') && themeCss.includes('Plus Jakarta Sans'), 'Tema ejecutivo debe incorporar tipografía elegante hotelera');
 
   const wsHtml = ComponentLoader.templates['mount-main-workspace'] || '';

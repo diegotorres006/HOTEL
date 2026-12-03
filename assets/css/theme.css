@@ -51,12 +51,8 @@ html {
 }
 
 body {
-  background-color: var(--hn-bg-body) !important;
-  background-image:
-    linear-gradient(160deg, rgba(6, 10, 20, 0.68) 0%, rgba(10, 16, 30, 0.78) 52%, rgba(6, 10, 18, 0.84) 100%),
-    url('https://images.pexels.com/photos/417074/pexels-photo-417074.jpeg') !important;
-  background-size: cover !important;
-  background-position: center !important;
+  background-color: #f6f2ec !important;
+  background-image: linear-gradient(180deg, #f7f3ed 0%, #efe9e0 100%) !important;
   background-attachment: fixed !important;
   background-repeat: no-repeat !important;
   color: var(--hn-text-secondary) !important;
