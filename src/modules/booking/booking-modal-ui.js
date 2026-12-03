@@ -225,6 +225,9 @@ function sincronizarReservasEnRack(notificarNuevas = false, nuevasLista = []) {
         hab.estado = 'reservada';
         hab.origenBooking = true;
         hab.codigoBooking = r.codigoBooking;
+        hab.noches = fechasEstadia.length;
+        hab.fechaIngreso = r.fechaIngreso || fechasEstadia[0];
+        hab.fechaSalida = r.fechaSalida || (typeof sumarDiasISO === 'function' ? sumarDiasISO(hab.fechaIngreso, fechasEstadia.length) : '');
         hab.huesped = {
           nombre: r.huesped,
           cedula: r.documento || ('BOOKING-' + r.codigoBooking),
