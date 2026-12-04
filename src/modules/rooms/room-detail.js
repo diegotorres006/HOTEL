@@ -39,7 +39,8 @@ function esAyerEnVentanaHasta1PM(fecha) {
 }
 
 function abrirModalDetalle(hab, contexto) {
-  if (contexto === 'pasado' && esAyerEnVentanaHasta1PM(typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : '')) {
+  const permiteCheckoutHistorico = Boolean(hab && hab.estado === 'ocupada' && !hab.horaSalida);
+  if (contexto === 'pasado' && (esAyerEnVentanaHasta1PM(typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : '') || permiteCheckoutHistorico)) {
     contexto = 'hoy';
   }
   const esReservaDet = contexto === 'reserva' || hab.estado === 'reservada';
@@ -157,7 +158,7 @@ function abrirModalDetalle(hab, contexto) {
   const toallasHoy = typeof obtenerToallasDia === 'function' ? obtenerToallasDia(hab, fechaSeleccionada) : Number(hab.toallas || 0);
   const esHabitacionMensual = String(hab.numero || '').replace(/^0+/, '') === '70';
   const esFechaHoy = fechaSeleccionada === FECHA_HOY;
-  const permiteCheckout = esFechaHoy || esAyerEnVentanaHasta1PM(fechaSeleccionada);
+  const permiteCheckout = esFechaHoy || permiteCheckoutHistorico;
   document.getElementById('det-pagado').innerText = '$' + (hab.pagado || 0).toFixed(2);
   document.getElementById('det-debito').innerText = '$' + (hab.debito || 0).toFixed(2);
   document.getElementById('det-dotacion').innerText = hab.estado === 'reservada' ? 'Pendiente entrega' : ((hab.controles || 0) + ' ctrl · ' + toallasHoy + ' toa');
