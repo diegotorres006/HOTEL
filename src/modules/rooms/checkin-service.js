@@ -909,6 +909,10 @@ function clickCuadrado(id) {
 
   if (esPasado) {
     if (hab.estado === 'ocupada') abrirModalDetalle(hab, 'pasado');
+    else if (Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0 && typeof verDetalleEstanciaPasada === 'function') {
+      const idxEst = hab.estanciasPasadas.findIndex(est => String(est?.fechaIngreso || '') <= String(fechaSeleccionada));
+      if (idxEst >= 0) verDetalleEstanciaPasada(hab.id, idxEst);
+    }
     else {
       UIModal.aviso({
         titulo: 'Archivo Histórico Cerrado',

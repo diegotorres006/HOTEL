@@ -330,7 +330,18 @@ function renderCuadrados() {
       if (animarCascada && card.style && typeof card.style.setProperty === 'function') {
         card.style.setProperty('--hn-delay', `${Math.min(240, (totalRenderizadas - 1) * 10)}ms`);
       }
-      card.onclick = () => clickCuadrado(hab.id);
+      card.onclick = () => {
+        if (esPasado && estanciaFinalizadaFecha) {
+          const idxEst = Array.isArray(hab.estanciasPasadas)
+            ? hab.estanciasPasadas.indexOf(estanciaFinalizadaFecha)
+            : -1;
+          if (idxEst >= 0 && typeof verDetalleEstanciaPasada === 'function') {
+            verDetalleEstanciaPasada(hab.id, idxEst);
+            return;
+          }
+        }
+        clickCuadrado(Number(hab.id));
+      };
 
       const horaEnt = hab.horaEntrada || hab.horaRegistro || '';
       let medio = '';
