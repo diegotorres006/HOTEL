@@ -133,6 +133,14 @@ function renderCuadrados() {
   const esHoy = fechaSeleccionada === FECHA_HOY;
   const esFuturo = fechaSeleccionada > FECHA_HOY;
   const esPasado = fechaSeleccionada < FECHA_HOY;
+
+  if (esPasado && !['ocupadas', 'debito', 'pendientes'].includes(filtroActivo)) {
+    filtroActivo = 'ocupadas';
+  } else if (esFuturo && !['todas', 'reservadas', 'libres'].includes(filtroActivo)) {
+    filtroActivo = 'todas';
+  } else if (esHoy && filtroActivo === 'pendientes') {
+    filtroActivo = 'todas';
+  }
   const post12 = esPost12PM();
 
   habs.forEach(hab => {
@@ -476,19 +484,24 @@ function renderCuadrados() {
     setElText('top-debito', '$' + totalDeb.toFixed(2));
   }
 
-  // En días anteriores: ocultar filtros de Piso/Tipo y dejar únicamente Ocupadas y Pendiente de Pago
+  // Visibilidad de filtros por fecha (Pasado: Pendiente Salida, Ocupadas, Pendiente Pago; Hoy: sin Verificar 12; Futuro: solo Reservadas y Disponibles)
   const fPisoTipoPasado = document.getElementById('filtros-habitaciones-piso-tipo');
   if (fPisoTipoPasado && typeof modoVistaActual !== 'undefined' && (modoVistaActual === 'rack' || modoVistaActual === 'hoja')) {
     fPisoTipoPasado.classList.toggle('hidden', esPasado);
     if (fPisoTipoPasado.style) fPisoTipoPasado.style.display = esPasado ? 'none' : '';
   }
-  ['f-pendientes', 'f-reservadas', 'f-libres'].forEach(idBtn => {
+  const setVisBtn = (idBtn, ocultar) => {
     const btnEl = document.getElementById(idBtn);
     if (btnEl) {
-      btnEl.classList.toggle('hidden', esPasado);
-      if (btnEl.style) btnEl.style.display = esPasado ? 'none' : '';
+      btnEl.classList.toggle('hidden', ocultar);
+      if (btnEl.style) btnEl.style.display = ocultar ? 'none' : '';
     }
-  });
+  };
+  setVisBtn('f-pendientes', !esPasado);
+  setVisBtn('f-ocupadas', esFuturo);
+  setVisBtn('f-debito', esFuturo);
+  setVisBtn('f-reservadas', esPasado);
+  setVisBtn('f-libres', esPasado);
 }
 
 function cambiarModoVista(modo) {
