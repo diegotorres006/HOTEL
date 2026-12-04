@@ -261,7 +261,8 @@ function abrirModalDetalle(hab, contexto) {
     }
     btnLN.classList.remove('hidden');
     btnExt.classList.remove('hidden');
-    btnCO.classList.remove('hidden');
+    // El Check-out solo se puede registrar en el día presente.
+    if (btnCO && fechaSeleccionada === FECHA_HOY) btnCO.classList.remove('hidden');
   }
 
   const secFacD2 = document.getElementById('det-seccion-factura-d2fac');
