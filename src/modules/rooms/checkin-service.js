@@ -1003,7 +1003,7 @@ function abrirModalCheckin(hab, modo) {
   document.getElementById('cin-seccion-dotacion').classList.toggle('hidden', esReserva);
   document.getElementById('cin-seccion-identidad')?.classList.toggle('hidden', esReserva);
   document.getElementById('cin-seccion-horas')?.classList.toggle('hidden', esReserva);
-  document.getElementById('btn-modo-reserva')?.classList.toggle('hidden', esReserva || fechaSeleccionada !== FECHA_HOY);
+  actualizarBotonesModoCin(esReserva);
   const filaDotAseo = document.getElementById('cin-fila-dotacion-aseo');
   if (filaDotAseo) filaDotAseo.classList.toggle('hidden', esReserva);
   const secAseo = document.getElementById('cin-seccion-aseo');
@@ -1020,6 +1020,7 @@ function abrirModalCheckin(hab, modo) {
   limpiarCamposModalCheckin();
   document.getElementById('cin-seccion-identidad')?.classList.toggle('hidden', esReserva);
   document.getElementById('cin-seccion-horas')?.classList.toggle('hidden', esReserva);
+  actualizarBotonesModoCin(esReserva);
   recalcularEstadiaCin(true);
 
   if (sesionActiva) {
@@ -1034,6 +1035,25 @@ function abrirModalCheckin(hab, modo) {
 
   document.getElementById('modal-checkin').classList.remove('hidden');
   setTimeout(() => document.getElementById('cin-cedula').focus(), 150);
+}
+
+function actualizarBotonesModoCin(esReserva) {
+  const btnReg = document.getElementById('btn-modo-registrar');
+  const btnRes = document.getElementById('btn-modo-reserva');
+  const activo = 'bg-blue-700 text-white border border-blue-400/70 shadow-sm';
+  const inactivo = 'bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700';
+  if (btnReg) {
+    btnReg.className = `px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wide transition ${esReserva ? inactivo : activo}`;
+    btnReg.classList.toggle('hidden', fechaSeleccionada !== FECHA_HOY);
+  }
+  if (btnRes) {
+    btnRes.className = `px-3 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wide transition ${esReserva ? 'bg-indigo-700 text-white border border-indigo-400/70 shadow-sm' : inactivo}`;
+  }
+}
+
+function activarModoCheckinDesdeModal() {
+  if (!habitacionSeleccionada) return;
+  abrirModalCheckin(habitacionSeleccionada, 'checkin');
 }
 
 function activarModoReservaDesdeCheckin() {
