@@ -86,6 +86,16 @@ function obtenerActividadPermitidaHabitacion(numeroHab, fechaISO = null) {
     }
     const fIng = String(hab.fechaIngreso || '').trim();
     const noches = Math.max(1, Number(hab.noches || 1));
+    const fechaAnterior = typeof sumarDiasISO === 'function' ? sumarDiasISO(fecha, -1) : '';
+    const habAnterior = (fechaAnterior && typeof obtenerHabitacionesDia === 'function')
+      ? obtenerHabitacionesDia(fechaAnterior).find(x => String(x?.numero || '').trim() === num)
+      : null;
+    const continuidadDesdeAyer = Boolean(
+      habAnterior && habAnterior.estado === 'ocupada' &&
+      (habAnterior.estanciaId && hab.estanciaId
+        ? String(habAnterior.estanciaId) === String(hab.estanciaId)
+        : habAnterior.huesped && hab.huesped && String(habAnterior.huesped.cedula || habAnterior.huesped.nombre || '') === String(hab.huesped.cedula || hab.huesped.nombre || ''))
+    );
     // Los registros antiguos pueden no tener fechaIngreso; se conservan como
     // compatibles. Cuando la fecha sí existe, el ingreso del mismo día queda
     // bloqueado explícitamente.
@@ -95,7 +105,8 @@ function obtenerActividadPermitidaHabitacion(numeroHab, fechaISO = null) {
     // También exigimos una fecha de ingreso válida para no habilitar registros
     // antiguos/incompletos por defecto.
     const masDeUnaNoche = Boolean(llegoDiaAnterior && (
-      noches > 1 || (hab.fechaSalida && hab.fechaSalida > fecha)
+      noches > 1 || (hab.fechaSalida && hab.fechaSalida > fecha) ||
+      (continuidadDesdeAyer && hab.venceHoy !== true)
     ));
     const post12 = typeof esPost12PM === 'function' ? esPost12PM() : true;
 
