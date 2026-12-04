@@ -236,6 +236,7 @@ function abrirModalDetalle(hab, contexto) {
 
     if (btnCheckin && puedeCheckinHoy) btnCheckin.classList.remove('hidden');
     if (btnCambiarHab && !esHabitacionMensual) btnCambiarHab.classList.remove('hidden');
+    if (btnPrest && !esHabitacionMensual) btnPrest.classList.remove('hidden');
     if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
 
     btnLN.classList.remove('hidden');
