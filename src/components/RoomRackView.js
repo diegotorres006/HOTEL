@@ -203,7 +203,7 @@ function renderCuadrados() {
       const estanciaFinalizadaFecha = obtenerEstanciaFinalizadaEnFechaRack(hab);
       let pasaActual = true;
       if (filtroAplicado === 'libres' && hab.estado !== 'libre' && hab.estado !== 'sucia') pasaActual = false;
-      if (filtroAplicado === 'ocupadas' && hab.estado !== 'ocupada') pasaActual = false;
+      if (filtroAplicado === 'ocupadas' && hab.estado !== 'ocupada' && !(esPasado && estanciaFinalizadaFecha)) pasaActual = false;
       if (filtroAplicado === 'reservadas' && hab.estado !== 'reservada') pasaActual = false;
       if (filtroAplicado === 'debito' && !(Number(hab.debito || 0) > 0.05)) pasaActual = false;
       if (filtroAplicado === 'pendientes' && !pendiente12) pasaActual = false;
@@ -312,6 +312,9 @@ function renderCuadrados() {
                       ? '<span class="bg-sky-950/60 text-sky-200/90 border border-sky-400/35 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
                       : '<span class="bg-sky-950/60 text-sky-200/90 border border-sky-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">Disponible</span>')));
         badge = badgeNoDispManana ? `<div class="flex items-center gap-1 flex-wrap justify-end">${baseDispL}${badgeNoDispManana}</div>` : baseDispL;
+        if (esPasado && estanciaFinalizadaFecha?.horaSalida) {
+          badge = '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase">Checkout</span>';
+        }
       }
 
       const tieneSaldoPendiente = Number(hab.debito || 0) > 0.05;
