@@ -524,7 +524,7 @@ function renderCuadrados() {
     }
   };
   setVisBtn('f-pendientes', !esPasado);
-  setVisBtn('f-ocupadas', esFuturo);
+  setVisBtn('f-ocupadas', false);
   setVisBtn('f-debito', esFuturo);
   setVisBtn('f-reservadas', esPasado);
   setVisBtn('f-libres', esPasado);
