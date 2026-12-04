@@ -108,22 +108,12 @@ function obtenerActividadPermitidaHabitacion(numeroHab, fechaISO = null) {
       noches > 1 || (hab.fechaSalida && hab.fechaSalida > fecha) ||
       (continuidadDesdeAyer && hab.venceHoy !== true)
     ));
-    const post12 = typeof esPost12PM === 'function' ? esPost12PM() : true;
-
     if (!llegoDiaAnterior || !masDeUnaNoche) {
       return {
         permitida: null,
         hab,
         estadoVisual: 'ocupada_mismo_dia',
         motivo: `La Habitación #${num} ingresó hoy o es de 1 sola noche: el Aseo solo aplica a estadías de más de una noche desde el día siguiente.`
-      };
-    }
-    if (fecha === _obtenerFechaActividadHoy() && !post12) {
-      return {
-        permitida: null,
-        hab,
-        estadoVisual: 'ocupada_antes_12pm',
-        motivo: `La Habitación #${num} podrá recibir Aseo hoy después de las 12:00 PM.`
       };
     }
     return {
@@ -360,7 +350,7 @@ function _renderBloqueGridTipoActividad(cont, items, tipo, emptyMsg) {
           <span class="w-1.5 h-1.5 rounded-full bg-[#d4b06a]"></span>
           <span>${_escActHtml(piso)}</span>
         </div>
-        <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-1.5">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
           ${itemsHtml}
         </div>
       </div>

@@ -127,6 +127,7 @@ function actualizarInterfazSegunFecha() {
   if (lblDia) lblDia.innerText = formatearFechaLegible(fechaSeleccionada);
 
   const esHoy = fechaSeleccionada === FECHA_HOY;
+  actualizarVisibilidadBotonesSoloHoy(esHoy);
   const btnIrHoy = document.getElementById('btn-ir-hoy');
   if (btnIrHoy) {
     btnIrHoy.classList.toggle('hidden', esHoy);
@@ -156,6 +157,19 @@ function actualizarInterfazSegunFecha() {
     if (leyendaReserva) leyendaReserva.classList.remove('hidden');
     if (leyenda12PM) leyenda12PM.classList.remove('hidden');
   }
+}
+
+function actualizarVisibilidadBotonesSoloHoy(esHoy = (typeof fechaSeleccionada !== 'undefined' && fechaSeleccionada === FECHA_HOY)) {
+  const ids = [
+    'btn-booking-header', 'btn-facturacion-header', 'btn-gastos-header',
+    'btn-registrar-actividad-header', 'btn-guardar-cambios-top', 'btn-marcar-salida-top'
+  ];
+  ids.forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.toggle('hidden', !esHoy);
+    if (btn.style) btn.style.display = esHoy ? '' : 'none';
+  });
 }
 
 function filtrar(f) {
