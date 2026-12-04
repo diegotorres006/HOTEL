@@ -59,6 +59,9 @@ function _ordenarNumerosHabActividad(lista) {
  */
 function obtenerActividadPermitidaHabitacion(numeroHab, fechaISO = null) {
   const num = String(numeroHab || '').trim();
+  if (num === '70' || num === '070') {
+    return { permitida: null, hab: null, estadoVisual: 'habitacion_mensual', motivo: 'La Habitación #70 es mensual y no requiere Aseo.' };
+  }
   const fecha = fechaISO || _obtenerFechaActividadHoy();
   const habsDia = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(fecha) : [];
   const hab = habsDia.find(h => String(h?.numero || '').trim() === num) || null;

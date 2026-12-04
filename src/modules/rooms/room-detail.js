@@ -155,12 +155,13 @@ function abrirModalDetalle(hab, contexto) {
   if (elDetSalida) elDetSalida.innerText = esReservaDet ? '' : (hab.horaSalida || 'Alojado actualmente');
 
   const toallasHoy = typeof obtenerToallasDia === 'function' ? obtenerToallasDia(hab, fechaSeleccionada) : Number(hab.toallas || 0);
+  const esHabitacionMensual = String(hab.numero || '').replace(/^0+/, '') === '70';
   document.getElementById('det-pagado').innerText = '$' + (hab.pagado || 0).toFixed(2);
   document.getElementById('det-debito').innerText = '$' + (hab.debito || 0).toFixed(2);
   document.getElementById('det-dotacion').innerText = hab.estado === 'reservada' ? 'Pendiente entrega' : ((hab.controles || 0) + ' ctrl · ' + toallasHoy + ' toa');
 
   const wrapAseo = document.getElementById('det-aseo-wrap');
-  const mostrarAseo = esElegibleToggleAseoDetalle(hab, fechaSeleccionada);
+  const mostrarAseo = !esHabitacionMensual && esElegibleToggleAseoDetalle(hab, fechaSeleccionada);
   if (wrapAseo) {
     wrapAseo.classList.toggle('hidden', !mostrarAseo);
     if (mostrarAseo) {
@@ -174,7 +175,7 @@ function abrirModalDetalle(hab, contexto) {
   }
 
   const wrapToa = document.getElementById('det-toallas-dia-wrap');
-  const mostrarToallas = contexto !== 'pasado' && hab.estado === 'ocupada';
+  const mostrarToallas = !esHabitacionMensual && contexto !== 'pasado' && hab.estado === 'ocupada';
   if (wrapToa) {
     wrapToa.classList.toggle('hidden', !mostrarToallas);
     if (mostrarToallas) {
@@ -232,7 +233,7 @@ function abrirModalDetalle(hab, contexto) {
     }
 
     if (btnCheckin && puedeCheckinHoy) btnCheckin.classList.remove('hidden');
-    if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
+    if (btnCambiarHab && !esHabitacionMensual) btnCambiarHab.classList.remove('hidden');
     if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
 
     btnLN.classList.remove('hidden');
@@ -249,7 +250,7 @@ function abrirModalDetalle(hab, contexto) {
     if (pendiente) alerta12.classList.remove('hidden');
     if (btnLav) btnLav.classList.remove('hidden');
     if (btnPrest) btnPrest.classList.remove('hidden');
-    if (btnCambiarHab) btnCambiarHab.classList.remove('hidden');
+    if (btnCambiarHab && !esHabitacionMensual) btnCambiarHab.classList.remove('hidden');
     if (btnReemb && Number(hab.pagado || 0) > 0) btnReemb.classList.remove('hidden');
 
     const debAct = Number(hab.debito || 0);
@@ -442,7 +443,7 @@ function guardarToallasDesdeDetalle(nuevoValor) {
 function renderSeccionAusenciaDetalle(hab, contexto) {
   const sec = document.getElementById('det-seccion-ausencia');
   if (!sec) return;
-  const mostrar = Boolean(hab && hab.estado === 'ocupada' && hab.huesped);
+  const mostrar = Boolean(hab && String(hab.numero || '').replace(/^0+/, '') !== '70' && hab.estado === 'ocupada' && hab.huesped);
   sec.classList.toggle('hidden', !mostrar);
   if (!mostrar) return;
 
