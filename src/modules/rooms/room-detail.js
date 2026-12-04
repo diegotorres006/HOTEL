@@ -30,7 +30,18 @@ function esElegibleToggleAseoDetalle(hab, fechaRef = (typeof fechaSeleccionada !
   return noches > 1 || llegoDiaAnterior;
 }
 
+function esAyerEnVentanaHasta1PM(fecha) {
+  if (!fecha || typeof FECHA_HOY === 'undefined' || typeof sumarDiasISO !== 'function') return false;
+  const ayer = sumarDiasISO(FECHA_HOY, -1);
+  if (String(fecha) !== String(ayer)) return false;
+  const ahora = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date();
+  return ahora.getHours() < 13;
+}
+
 function abrirModalDetalle(hab, contexto) {
+  if (contexto === 'pasado' && esAyerEnVentanaHasta1PM(typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : '')) {
+    contexto = 'hoy';
+  }
   const esReservaDet = contexto === 'reserva' || hab.estado === 'reservada';
   const pendiente = typeof esPendienteVerificacionMediodia === 'function'
     ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
