@@ -84,6 +84,37 @@ function obtenerActividadPermitidaHabitacion(numeroHab, fechaISO = null) {
         motivo: `La Habitación #${num} está en uso por Momento. La limpieza completa se habilita cuando realice el Check-out.`
       };
     }
+    const fIng = String(hab.fechaIngreso || '').trim();
+    const noches = Math.max(1, Number(hab.noches || 1));
+    // Los registros antiguos pueden no tener fechaIngreso; se conservan como
+    // compatibles. Cuando la fecha sí existe, el ingreso del mismo día queda
+    // bloqueado explícitamente.
+    const llegoDiaAnterior = !fIng || fIng < fecha;
+    // Aseo significa una noche ya transcurrida: una habitación ingresada hoy
+    // nunca debe aparecer, aunque arrastre `noches` o una fecha de salida.
+    // También exigimos una fecha de ingreso válida para no habilitar registros
+    // antiguos/incompletos por defecto.
+    const masDeUnaNoche = Boolean(llegoDiaAnterior && (
+      noches > 1 || (hab.fechaSalida && hab.fechaSalida > fecha)
+    ));
+    const post12 = typeof esPost12PM === 'function' ? esPost12PM() : true;
+
+    if (!llegoDiaAnterior || !masDeUnaNoche) {
+      return {
+        permitida: null,
+        hab,
+        estadoVisual: 'ocupada_mismo_dia',
+        motivo: `La Habitación #${num} ingresó hoy o es de 1 sola noche: el Aseo solo aplica a estadías de más de una noche desde el día siguiente.`
+      };
+    }
+    if (fecha === _obtenerFechaActividadHoy() && !post12) {
+      return {
+        permitida: null,
+        hab,
+        estadoVisual: 'ocupada_antes_12pm',
+        motivo: `La Habitación #${num} podrá recibir Aseo hoy después de las 12:00 PM.`
+      };
+    }
     return {
       permitida: 'aseo',
       hab,

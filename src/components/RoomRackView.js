@@ -154,6 +154,15 @@ function renderCuadrados() {
       : false;
   };
 
+  const obtenerEstanciaFinalizadaEnFechaRack = (hab) => {
+    if (!hab || !Array.isArray(hab.estanciasPasadas)) return null;
+    return hab.estanciasPasadas.find(est => {
+      const fIng = String(est?.fechaIngreso || '').trim();
+      const fSal = String(est?.fechaSalida || '').trim();
+      return fIng && fIng <= fechaSeleccionada && (!fSal || fechaSeleccionada <= fSal);
+    }) || null;
+  };
+
   habs.forEach(hab => {
     const pendiente12 = esCheckoutPendienteRack(hab);
     if (hab.estado === 'libre' || hab.estado === 'sucia') libres++;
@@ -197,6 +206,7 @@ function renderCuadrados() {
       if (filtroTipoActivo !== 'todos' && hab.categoriaFiltro !== filtroTipoActivo) return;
 
       const pendiente12 = esCheckoutPendienteRack(hab);
+      const estanciaFinalizadaFecha = obtenerEstanciaFinalizadaEnFechaRack(hab);
       let pasaActual = true;
       if (filtroActivo === 'libres' && hab.estado !== 'libre' && hab.estado !== 'sucia') pasaActual = false;
       if (filtroActivo === 'ocupadas' && hab.estado !== 'ocupada') pasaActual = false;
@@ -204,7 +214,7 @@ function renderCuadrados() {
       if (filtroActivo === 'debito' && !(Number(hab.debito || 0) > 0.05)) pasaActual = false;
       if (filtroActivo === 'pendientes' && !pendiente12) pasaActual = false;
 
-      if (pasaActual) habsVisiblesPiso.push(hab);
+      if (pasaActual) habsVisiblesPiso.push({ hab, estanciaFinalizadaFecha });
 
       // Tarjetas distinguidas para momentos / estancias finalizadas de esta habitación en el mismo piso
       if (Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0) {
@@ -236,7 +246,7 @@ function renderCuadrados() {
       grid.appendChild(headerPiso);
     }
 
-    habsVisiblesPiso.forEach(hab => {
+    habsVisiblesPiso.forEach(({ hab, estanciaFinalizadaFecha }) => {
       totalRenderizadas++;
       const pendiente12 = esCheckoutPendienteRack(hab);
 
@@ -261,7 +271,7 @@ function renderCuadrados() {
         badge = '<span class="bg-blue-700 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Localizado</span>';
       } else if (pendiente12) {
         stateClass = 'room-pendiente';
-        badge = '<span class="bg-amber-950/55 text-[#f3e9b5] border border-[#efe3a2]/45 text-[9px] font-bold px-1.5 py-0.5 rounded">12:00 PM</span>';
+        badge = '<span class="bg-amber-950/55 text-[#f3e9b5] border border-[#efe3a2]/45 text-[9px] font-bold px-1.5 py-0.5 rounded">Checkout pendiente</span>';
       } else if (hab.estado === 'reservada') {
         stateClass = 'room-reservada';
         badge = hab.origenBooking
@@ -275,8 +285,8 @@ function renderCuadrados() {
           ? '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA (CHECK-IN)</span>'
           : '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA</span>';
         badge = esPasado
-          ? (hab.horaSalida
-              ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase">Cerrado</span>'
+          ? (hab.horaSalida || estanciaFinalizadaFecha?.horaSalida
+              ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase">Checkout</span>'
               : (debeSalirHoy
                   ? '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente</span>'
                   : badgeOcupada))
