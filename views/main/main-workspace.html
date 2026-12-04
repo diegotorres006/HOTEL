@@ -457,6 +457,7 @@
     <!-- PESTAÑA 1: GESTIÓN DE STOCK & INVENTARIO DEL BAR                     -->
     <!-- ==================================================================== -->
     <div id="admin-content-inventario" class="hidden space-y-4">
+      <div id="admin-inv-stock-editor-wrap" class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-300">
         <div>
           <h3 class="text-sm font-bold text-white uppercase tracking-wide">Inventario General de Bar, Cafetería y Frigobar</h3>
@@ -486,6 +487,19 @@
           </thead>
           <tbody id="tbody-admin-inventario"></tbody>
         </table>
+      </div>
+      </div>
+
+      <!-- Historial de Ventas del Bar de la fecha seleccionada -->
+      <div id="admin-inv-ventas-historial-wrap" class="bg-white rounded-xl border border-slate-300 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/60">
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-300">Historial de Ventas del Bar (<span id="admin-inv-ventas-fecha">Hoy</span>)</h4>
+            <p class="text-[11px] text-slate-400">Detalle de productos vendidos en la fecha seleccionada.</p>
+          </div>
+          <strong id="admin-inv-ventas-total" class="font-mono text-sm font-extrabold text-emerald-400">$0.00</strong>
+        </div>
+        <div id="admin-inv-ventas-lista" class="space-y-1.5 max-h-80 overflow-y-auto text-xs"></div>
       </div>
     </div>
 

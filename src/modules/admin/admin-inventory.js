@@ -4,6 +4,41 @@
    ========================================================================== */
 
 function renderAdminInventario() {
+  const esHoy = typeof fechaSeleccionada !== 'undefined' && typeof FECHA_HOY !== 'undefined' && fechaSeleccionada === FECHA_HOY;
+  const stockWrap = document.getElementById('admin-inv-stock-editor-wrap');
+  if (stockWrap) stockWrap.classList.toggle('hidden', !esHoy);
+
+  // Renderizar historial de ventas del bar para fechaSeleccionada
+  const lblFecha = document.getElementById('admin-inv-ventas-fecha');
+  const lblTotal = document.getElementById('admin-inv-ventas-total');
+  const listaVentasEl = document.getElementById('admin-inv-ventas-lista');
+  if (lblFecha) lblFecha.innerText = typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : '';
+  const ventasFecha = (typeof ventasBar !== 'undefined' && Array.isArray(ventasBar))
+    ? ventasBar.filter(v => v.fecha === fechaSeleccionada)
+    : [];
+  const totalVentasFecha = ventasFecha.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
+  if (lblTotal) lblTotal.innerText = '$' + totalVentasFecha.toFixed(2);
+  if (listaVentasEl) {
+    if (ventasFecha.length === 0) {
+      listaVentasEl.innerHTML = '<div class="text-center py-4 text-slate-400 text-xs">No hay ventas del bar registradas en esta fecha.</div>';
+    } else {
+      listaVentasEl.innerHTML = ventasFecha.map(v => `
+        <div class="flex items-center justify-between gap-3 bg-slate-900/75 border border-slate-700/70 rounded-lg px-3 py-2">
+          <div class="min-w-0">
+            <div class="font-bold text-white truncate">${Number(v.cantidad || 1)}x ${String(v.productoNombre || '').replace(/</g, '&lt;')}</div>
+            <div class="text-[10.5px] text-slate-400">${v.hora || ''} · ${String(v.destino || v.metodoPago || '').replace(/</g, '&lt;')} · ${String(v.registradoPor || '').replace(/</g, '&lt;')}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <strong class="font-mono font-bold text-emerald-400">$${Number(v.total || 0).toFixed(2)}</strong>
+            <span class="block text-[9.5px] uppercase font-semibold ${v.estadoPago === 'pendiente' ? 'text-amber-300' : 'text-emerald-300'}">${v.estadoPago === 'pendiente' ? 'Pendiente' : 'Pagado'}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  if (!esHoy) return;
+
   const tbody = document.getElementById('tbody-admin-inventario');
   if (!tbody) return;
   tbody.innerHTML = '';

@@ -121,6 +121,14 @@ function cambiarTabAdmin(tabId) {
     }
   });
 
+  // Ocultar barra de fechas (Día Anterior / Día Siguiente) en Personal, Resumen de Empleados, Habitaciones y Cajas
+  const barraFechas = document.getElementById('barra-fechas');
+  if (barraFechas && typeof modoVistaActual !== 'undefined' && modoVistaActual === 'admin') {
+    const ocultarBarra = ['empleados', 'resumen', 'habitaciones', 'cajas'].includes(tabFinal);
+    barraFechas.classList.toggle('hidden', ocultarBarra);
+    if (barraFechas.style) barraFechas.style.display = ocultarBarra ? 'none' : '';
+  }
+
   if (tabFinal === 'diario' && typeof renderAdminResumenDiario === 'function') renderAdminResumenDiario();
   else if (tabFinal === 'inventario' && typeof renderAdminInventario === 'function') renderAdminInventario();
   else if (tabFinal === 'empleados' && typeof renderAdminEmpleados === 'function') renderAdminEmpleados();
