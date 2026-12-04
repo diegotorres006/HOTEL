@@ -475,6 +475,20 @@ function renderCuadrados() {
     setElText('top-pagado', '$' + totalPag.toFixed(2));
     setElText('top-debito', '$' + totalDeb.toFixed(2));
   }
+
+  // En días anteriores: ocultar filtros de Piso/Tipo y dejar únicamente Ocupadas y Pendiente de Pago
+  const fPisoTipoPasado = document.getElementById('filtros-habitaciones-piso-tipo');
+  if (fPisoTipoPasado && typeof modoVistaActual !== 'undefined' && (modoVistaActual === 'rack' || modoVistaActual === 'hoja')) {
+    fPisoTipoPasado.classList.toggle('hidden', esPasado);
+    if (fPisoTipoPasado.style) fPisoTipoPasado.style.display = esPasado ? 'none' : '';
+  }
+  ['f-pendientes', 'f-reservadas', 'f-libres'].forEach(idBtn => {
+    const btnEl = document.getElementById(idBtn);
+    if (btnEl) {
+      btnEl.classList.toggle('hidden', esPasado);
+      if (btnEl.style) btnEl.style.display = esPasado ? 'none' : '';
+    }
+  });
 }
 
 function cambiarModoVista(modo) {
