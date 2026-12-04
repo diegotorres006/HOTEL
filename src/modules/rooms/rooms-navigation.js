@@ -112,8 +112,11 @@ function seleccionarFechaDirecta(f) {
   if (esBar && typeof renderVistaBar === 'function') {
     renderVistaBar();
   }
-  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'admin' && typeof renderAdminResumenDiario === 'function') {
-    renderAdminResumenDiario();
+  if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'admin') {
+    if (typeof renderAdminResumenDiario === 'function') renderAdminResumenDiario();
+    if (typeof tabAdminActivo !== 'undefined' && tabAdminActivo === 'inventario' && typeof renderAdminInventario === 'function') {
+      renderAdminInventario();
+    }
   }
 }
 
