@@ -452,24 +452,35 @@ function guardarToallasDesdeDetalle(nuevoValor) {
 function editarHabitacionDesdeDetalle() {
   const h = habitacionSeleccionada;
   if (!h || fechaSeleccionada !== FECHA_HOY) return;
-  const ask = (label, value) => {
-    const next = window.prompt(label, value == null ? '' : String(value));
-    return next === null ? null : next.trim();
-  };
-  const nombre = ask('Nombre del huésped', h.huesped?.nombre || ''); if (nombre === null) return;
-  const cedula = ask('Cédula / documento', h.huesped?.cedula || ''); if (cedula === null) return;
-  const procedencia = ask('Procedencia', h.huesped?.procedencia || ''); if (procedencia === null) return;
-  const telefono = ask('Teléfono', h.huesped?.telefono || ''); if (telefono === null) return;
-  const adultos = ask('Adultos', h.adultos ?? 1); if (adultos === null) return;
-  const ninos = ask('Niños', h.ninos ?? 0); if (ninos === null) return;
-  const observaciones = ask('Observaciones', h.observacionesHuesped || ''); if (observaciones === null) return;
-  const fechaSalida = ask('Fecha de salida (AAAA-MM-DD)', h.fechaSalida || ''); if (fechaSalida === null) return;
-  const total = Number(ask('Cobro total', h.totalEstadia || 0));
-  const pagado = Number(ask('Valor abonado', h.pagado || 0));
-  const metodo = ask('Método de cobro (Efectivo, Transferencia o Datafono)', h.metodoPago || 'Efectivo');
-  if (![total, pagado].every(Number.isFinite) || total < 0 || pagado < 0 || pagado > total || !metodo) {
-    UIModal.aviso({ titulo: 'Datos inválidos', mensaje: 'Revise total, abonado y método de cobro.', tipo: 'alerta' }); return;
+  if (typeof abrirModalCheckin === 'function') abrirModalCheckin(h, 'edicion');
+}
+
+function guardarEdicionDesdeModal() {
+  const h = habitacionSeleccionada;
+  if (!h) return;
+  const val = id => String(document.getElementById(id)?.value || '').trim();
+  const total = Number(val('cin-total')), pagado = Number(val('cin-pagado'));
+  const metodo = val('cin-metodo-pago') || 'Efectivo';
+  if (![total, pagado].every(Number.isFinite) || total < 0 || pagado < 0 || pagado > total) {
+    UIModal.aviso({ titulo: 'Datos inválidos', mensaje: 'Revise total y abonado.', tipo: 'alerta' }); return;
   }
+  const nombre = val('cin-nombre'), cedula = val('cin-cedula');
+  if (!nombre || !cedula) { UIModal.aviso({ titulo: 'Datos requeridos', mensaje: 'Complete nombre y documento.', tipo: 'alerta' }); return; }
+  const oldPaid = Number(h.pagado || 0), oldMethod = h.metodoPago || 'Efectivo';
+  if (oldPaid > 0 && typeof registrarEgresoReembolsoHospedaje === 'function') registrarEgresoReembolsoHospedaje(oldPaid, oldMethod);
+  if (pagado > 0 && typeof registrarIngresoHospedaje === 'function') registrarIngresoHospedaje(pagado, metodo);
+  h.huesped = { ...(h.huesped || {}), nombre, cedula, procedencia: val('cin-procedencia'), telefono: val('cin-telefono') };
+  h.adultos = Math.max(1, Number(val('cin-adultos')) || 1); h.ninos = Math.max(0, Number(val('cin-ninos')) || 0); h.numHuespedes = h.adultos + h.ninos;
+  h.observacionesHuesped = val('cin-obs'); h.totalEstadia = total; h.pagado = pagado; h.debito = total - pagado; h.metodoPago = metodo;
+  if (typeof registrarAccion === 'function') registrarAccion('EDICIÓN COBRO', `Hab #${h.numero}: $${total.toFixed(2)} · $${pagado.toFixed(2)} · ${metodo}`, h.numero);
+  guardarStorage('registros_diarios', registrosDiarios, true); actualizarIndicadoresCajaHeader(); cerrarModalCheckin(); abrirModalDetalle(h, 'hoy'); renderCuadrados();
+}
+
+/*
+  La edición usa el mismo formulario visual del Check-in y no prompts del navegador.
+*/
+/* old implementation removed */
+/*
   const oldPaid = Number(h.pagado || 0), oldMethod = h.metodoPago || 'Efectivo';
   if (oldPaid > 0 && typeof registrarEgresoReembolsoHospedaje === 'function') registrarEgresoReembolsoHospedaje(oldPaid, oldMethod);
   if (pagado > 0 && typeof registrarIngresoHospedaje === 'function') registrarIngresoHospedaje(pagado, metodo);
@@ -482,6 +493,7 @@ function editarHabitacionDesdeDetalle() {
   guardarStorage('registros_diarios', registrosDiarios, true); actualizarIndicadoresCajaHeader();
   abrirModalDetalle(h, 'hoy'); renderCuadrados();
 }
+*/
 
 function mostrarListadoRegistroTurno() {
   const s = sesionActiva, nombre = String(s?.empleado?.nombre || '').trim();

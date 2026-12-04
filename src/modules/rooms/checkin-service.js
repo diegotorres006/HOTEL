@@ -984,7 +984,8 @@ function limpiarCamposModalCheckin() {
 
 function abrirModalCheckin(hab, modo) {
   const esReserva = modo === 'reserva';
-  window._cinModoRegistro = esReserva ? 'reserva' : 'checkin';
+  const esEdicion = modo === 'edicion';
+  window._cinModoRegistro = esEdicion ? 'edicion' : (esReserva ? 'reserva' : 'checkin');
   window._cinAutoSyncPagado = true;
   document.getElementById('cin-hab-num').innerText = 'HAB ' + hab.numero;
   const elHabInfo = document.getElementById('cin-hab-info');
@@ -1018,10 +1019,22 @@ function abrirModalCheckin(hab, modo) {
   if (secFacturacion) secFacturacion.classList.toggle('hidden', esReserva);
   document.getElementById('cin-titulo-pagos').innerText = esReserva ? 'Cobro de Anticipo de Reserva' : 'Cobro de Hospedaje';
   document.getElementById('cin-lbl-pagado').innerText = esReserva ? 'Anticipo Recibido ($)' : 'Valor Pagado ($)';
-  document.getElementById('btn-confirmar-ingreso').innerText = esReserva ? 'GUARDAR RESERVA' : 'REGISTRAR';
+  document.getElementById('btn-confirmar-ingreso').innerText = esEdicion ? 'GUARDAR CAMBIOS' : (esReserva ? 'GUARDAR RESERVA' : 'REGISTRAR');
   document.getElementById('btn-confirmar-ingreso').className = 'bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md';
 
   limpiarCamposModalCheckin();
+  if (esEdicion) {
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+    set('cin-cedula', hab.huesped?.cedula); set('cin-nombre', hab.huesped?.nombre);
+    set('cin-procedencia', hab.huesped?.procedencia); set('cin-telefono', hab.huesped?.telefono);
+    set('cin-adultos', hab.adultos ?? 1); set('cin-ninos', hab.ninos ?? 0);
+    set('cin-obs', hab.observacionesHuesped || ''); set('cin-hora-entrada', hab.horaEntrada || '');
+    set('cin-hora-pago', hab.horaPago || ''); set('cin-pagado', hab.pagado || 0);
+    set('cin-total', hab.totalEstadia || 0); set('cin-debito', '$' + Number(hab.debito || 0).toFixed(2));
+    set('cin-metodo-pago', hab.metodoPago || 'Efectivo');
+    document.getElementById('btn-modo-registrar')?.classList.add('hidden');
+    document.getElementById('btn-modo-reserva')?.classList.add('hidden');
+  }
   document.getElementById('cin-seccion-identidad')?.classList.toggle('hidden', esReserva);
   document.getElementById('cin-seccion-horas')?.classList.toggle('hidden', esReserva);
   actualizarBotonesModoCin(esReserva);
@@ -1076,6 +1089,7 @@ function calcularDebitoCin() {
 }
 
 async function guardarRegistro() {
+  if (window._cinModoRegistro === 'edicion') { guardarEdicionDesdeModal(); return; }
   const nomRaw = document.getElementById('cin-nombre').value;
   const ciRaw = document.getElementById('cin-cedula').value;
 
