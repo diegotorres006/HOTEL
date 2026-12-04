@@ -452,6 +452,8 @@ function guardarToallasDesdeDetalle(nuevoValor) {
 function editarHabitacionDesdeDetalle() {
   const h = habitacionSeleccionada;
   if (!h || fechaSeleccionada !== FECHA_HOY) return;
+  const detalle = document.getElementById('modal-detalle-hab');
+  if (detalle) detalle.classList.add('hidden');
   if (typeof abrirModalCheckin === 'function') abrirModalCheckin(h, 'edicion');
 }
 

@@ -994,7 +994,7 @@ function abrirModalCheckin(hab, modo) {
     elHabInfo.classList.add('hidden');
   }
 
-  document.getElementById('cin-modal-titulo').innerText = 'Registro de Habitaciones';
+  document.getElementById('cin-modal-titulo').innerText = esEdicion ? 'Editar información' : 'Registro de Habitaciones';
 
   document.getElementById('cin-aviso-futuro').classList.toggle('hidden', !esReserva);
   if (esReserva) document.getElementById('cin-aviso-fecha-texto').innerText = formatearFechaLegible(fechaSeleccionada);
@@ -1034,6 +1034,8 @@ function abrirModalCheckin(hab, modo) {
     set('cin-metodo-pago', hab.metodoPago || 'Efectivo');
     document.getElementById('btn-modo-registrar')?.classList.add('hidden');
     document.getElementById('btn-modo-reserva')?.classList.add('hidden');
+    const modal = document.getElementById('modal-checkin');
+    if (modal) { modal.style.zIndex = '110'; modal.classList.remove('hidden'); }
   }
   document.getElementById('cin-seccion-identidad')?.classList.toggle('hidden', esReserva);
   document.getElementById('cin-seccion-horas')?.classList.toggle('hidden', esReserva);
