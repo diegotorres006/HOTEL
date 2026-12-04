@@ -1,0 +1,17 @@
+{
+  "name": "Hotel Norte — Monitor Móvil",
+  "short_name": "Hotel Norte",
+  "description": "Monitor ejecutivo en tiempo real de habitaciones, ventas del bar y reservas del Hotel Norte.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c1426",
+  "theme_color": "#0c1426",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./assets/img/empleados/rosita.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    }
+  ]
+}
