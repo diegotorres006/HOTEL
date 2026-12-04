@@ -134,13 +134,6 @@ function renderCuadrados() {
   const esFuturo = fechaSeleccionada > FECHA_HOY;
   const esPasado = fechaSeleccionada < FECHA_HOY;
 
-  if (esPasado && !['ocupadas', 'debito', 'pendientes'].includes(filtroActivo)) {
-    filtroActivo = 'ocupadas';
-  } else if (esFuturo && !['todas', 'reservadas', 'libres'].includes(filtroActivo)) {
-    filtroActivo = 'todas';
-  } else if (esHoy && filtroActivo === 'pendientes') {
-    filtroActivo = 'todas';
-  }
   const post12 = esPost12PM();
 
   const esCheckoutPendienteRack = (hab) => {

@@ -104,6 +104,10 @@ function seleccionarFechaDirecta(f) {
     }
   }
   fechaSeleccionada = fechaFinal;
+  // Cada fecha comienza sin filtros heredados del día anterior o siguiente.
+  filtroActivo = 'todas';
+  filtroPisoActivo = 'todos';
+  filtroTipoActivo = 'todos';
   actualizarInterfazSegunFecha();
   if (typeof actualizarIndicadoresCajaHeader === 'function') {
     actualizarIndicadoresCajaHeader(fechaSeleccionada);
