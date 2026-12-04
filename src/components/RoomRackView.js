@@ -143,10 +143,19 @@ function renderCuadrados() {
   }
   const post12 = esPost12PM();
 
-  habs.forEach(hab => {
-    const pendiente12 = typeof esPendienteVerificacionMediodia === 'function'
+  const esCheckoutPendienteRack = (hab) => {
+    if (esPasado && hab && hab.estado === 'ocupada' && !hab.horaSalida) {
+      if ((hab.fechaSalida && hab.fechaSalida <= FECHA_HOY) || (!hab.fechaSalida && Number(hab.noches || 1) <= 1)) {
+        return true;
+      }
+    }
+    return typeof esPendienteVerificacionMediodia === 'function'
       ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
       : false;
+  };
+
+  habs.forEach(hab => {
+    const pendiente12 = esCheckoutPendienteRack(hab);
     if (hab.estado === 'libre' || hab.estado === 'sucia') libres++;
     else if (hab.estado === 'reservada') reservadas++;
     else if (hab.estado === 'ocupada') {
@@ -187,9 +196,7 @@ function renderCuadrados() {
     habsEnPisoTotal.forEach(hab => {
       if (filtroTipoActivo !== 'todos' && hab.categoriaFiltro !== filtroTipoActivo) return;
 
-      const pendiente12 = typeof esPendienteVerificacionMediodia === 'function'
-      ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
-      : false;
+      const pendiente12 = esCheckoutPendienteRack(hab);
       let pasaActual = true;
       if (filtroActivo === 'libres' && hab.estado !== 'libre' && hab.estado !== 'sucia') pasaActual = false;
       if (filtroActivo === 'ocupadas' && hab.estado !== 'ocupada') pasaActual = false;
@@ -231,9 +238,7 @@ function renderCuadrados() {
 
     habsVisiblesPiso.forEach(hab => {
       totalRenderizadas++;
-      const pendiente12 = typeof esPendienteVerificacionMediodia === 'function'
-      ? esPendienteVerificacionMediodia(hab, fechaSeleccionada)
-      : false;
+      const pendiente12 = esCheckoutPendienteRack(hab);
 
       let matchB1 = false;
       if (busquedaActivosTexto && hab.huesped) {
@@ -264,7 +269,7 @@ function renderCuadrados() {
           : '<span class="bg-purple-950/65 text-purple-200 border border-purple-300/45 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide">RESERVA PENDIENTE</span>';
       } else if (hab.estado === 'ocupada') {
         stateClass = esPasado ? 'room-pasado' : 'room-ocupada';
-        const debeSalirHoy = !hab.horaSalida && Boolean((hab.fechaSalida && hab.fechaSalida <= FECHA_HOY) || (!hab.fechaSalida && Number(hab.noches || 1) <= 1));
+        const debeSalirHoy = esCheckoutPendienteRack(hab);
         const esDiaIngreso = !hab.esContinuacionEstancia && (!hab.fechaIngreso || hab.fechaIngreso === fechaSeleccionada);
         const badgeOcupada = esDiaIngreso
           ? '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA (CHECK-IN)</span>'
@@ -498,6 +503,11 @@ function renderCuadrados() {
   if (fPisoTipoPasado && typeof modoVistaActual !== 'undefined' && (modoVistaActual === 'rack' || modoVistaActual === 'hoja')) {
     fPisoTipoPasado.classList.toggle('hidden', esPasado);
     if (fPisoTipoPasado.style) fPisoTipoPasado.style.display = esPasado ? 'none' : '';
+  }
+  const leyendaPlano = document.getElementById('leyenda-plano');
+  if (leyendaPlano) {
+    leyendaPlano.classList.toggle('xl:flex', !esPasado);
+    if (leyendaPlano.style) leyendaPlano.style.display = esPasado ? 'none' : '';
   }
   const setVisBtn = (idBtn, ocultar) => {
     const btnEl = document.getElementById(idBtn);
