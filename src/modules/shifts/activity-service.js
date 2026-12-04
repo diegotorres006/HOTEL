@@ -92,10 +92,18 @@ function obtenerActividadPermitidaHabitacion(numeroHab, fechaISO = null) {
     };
   }
 
+  const ayerISO = typeof sumarDiasISO === 'function' ? sumarDiasISO(_obtenerFechaActividadHoy(), -1) : '';
+  const habAyer = (ayerISO && typeof obtenerHabitacionesDia === 'function')
+    ? obtenerHabitacionesDia(ayerISO).find(x => String(x.numero).padStart(2, '0') === num)
+    : null;
+  const suciaDesdeAyer = Boolean(habAyer && (habAyer.estado === 'sucia' || habAyer.pendienteLimpieza === true) && !hab.limpiezaCompletadaHoy);
+
   const requiereLimpieza =
     hab.estado === 'sucia' ||
     (hab.estado === 'libre' && (
       hab.pendienteLimpieza === true ||
+      hab.limpiezaCompletadaHoy === true ||
+      suciaDesdeAyer ||
       (hab.pendienteLimpieza === undefined && Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0 && !hab.limpiezaCompletadaHoy)
     ));
 
@@ -285,7 +293,7 @@ function _renderBloqueGridTipoActividad(cont, items, tipo, emptyMsg) {
         : 'bg-slate-900/90 border-slate-700/80 text-slate-300 hover:border-slate-500 hover:text-white';
       const subTxt = esAseo
         ? (hab.huesped?.nombre ? hab.huesped.nombre.split(' ')[0] : 'Ocupada')
-        : (hab.ultimaSalidaParaLimpieza ? `Sal. ${hab.ultimaSalidaParaLimpieza}` : (hab.limpiezaCompletadaHoy ? 'Limpia ✓' : 'Sucia'));
+        : (hab.limpiezaCompletadaHoy ? `Limpiada ✓${hab.limpiadaPor ? ' · ' + hab.limpiadaPor : ''}` : (hab.ultimaSalidaParaLimpieza ? `Sal. ${hab.ultimaSalidaParaLimpieza}` : 'Sucia'));
       const accentCls = esAseo ? 'accent-sky-400' : 'accent-amber-400';
 
       return `
