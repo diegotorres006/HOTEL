@@ -157,6 +157,7 @@ function abrirModalDetalle(hab, contexto) {
   const toallasHoy = typeof obtenerToallasDia === 'function' ? obtenerToallasDia(hab, fechaSeleccionada) : Number(hab.toallas || 0);
   const esHabitacionMensual = String(hab.numero || '').replace(/^0+/, '') === '70';
   const esFechaHoy = fechaSeleccionada === FECHA_HOY;
+  const permiteCheckout = esFechaHoy || esAyerEnVentanaHasta1PM(fechaSeleccionada);
   document.getElementById('det-pagado').innerText = '$' + (hab.pagado || 0).toFixed(2);
   document.getElementById('det-debito').innerText = '$' + (hab.debito || 0).toFixed(2);
   document.getElementById('det-dotacion').innerText = hab.estado === 'reservada' ? 'Pendiente entrega' : ((hab.controles || 0) + ' ctrl · ' + toallasHoy + ' toa');
@@ -263,7 +264,7 @@ function abrirModalDetalle(hab, contexto) {
     btnLN.classList.remove('hidden');
     btnExt.classList.remove('hidden');
     // El Check-out solo se puede registrar en el día presente.
-    if (btnCO && fechaSeleccionada === FECHA_HOY) btnCO.classList.remove('hidden');
+    if (btnCO && permiteCheckout) btnCO.classList.remove('hidden');
   }
 
   const secFacD2 = document.getElementById('det-seccion-factura-d2fac');
