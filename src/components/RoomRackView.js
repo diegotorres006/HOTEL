@@ -264,10 +264,13 @@ function renderCuadrados() {
           : '<span class="bg-purple-950/65 text-purple-200 border border-purple-300/45 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide">RESERVA PENDIENTE</span>';
       } else if (hab.estado === 'ocupada') {
         stateClass = esPasado ? 'room-pasado' : 'room-ocupada';
+        const debeSalirHoy = !hab.horaSalida && Boolean((hab.fechaSalida && hab.fechaSalida <= FECHA_HOY) || (!hab.fechaSalida && Number(hab.noches || 1) <= 1));
         badge = esPasado
           ? (hab.horaSalida
               ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase">Cerrado</span>'
-              : '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente</span>')
+              : (debeSalirHoy
+                  ? '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente</span>'
+                  : '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">OCUPADA (CHECK-IN)</span>'))
           : '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA (CHECK-IN)</span>';
       } else if (hab.estado === 'sucia') {
         hab.estado = 'libre';
