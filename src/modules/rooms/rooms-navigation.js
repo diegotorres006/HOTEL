@@ -108,6 +108,7 @@ function seleccionarFechaDirecta(f) {
   filtroActivo = 'todas';
   filtroPisoActivo = 'todos';
   filtroTipoActivo = 'todos';
+  restablecerEstadoVisualFiltros();
   actualizarInterfazSegunFecha();
   if (typeof actualizarIndicadoresCajaHeader === 'function') {
     actualizarIndicadoresCajaHeader(fechaSeleccionada);
@@ -122,6 +123,15 @@ function seleccionarFechaDirecta(f) {
       renderAdminInventario();
     }
   }
+}
+
+function restablecerEstadoVisualFiltros() {
+  ['pendientes', 'ocupadas', 'reservadas', 'libres', 'debito'].forEach(id => {
+    const btn = document.getElementById('f-' + id);
+    if (!btn) return;
+    const tienePunto = id === 'pendientes' || id === 'debito';
+    btn.className = 'px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium transition cursor-pointer' + (tienePunto ? ' flex items-center gap-1.5' : '');
+  });
 }
 
 function actualizarInterfazSegunFecha() {
@@ -141,21 +151,34 @@ function actualizarInterfazSegunFecha() {
   actualizarVisibilidadBarraFechasPorVista();
 
   const btnReservadas = document.getElementById('f-reservadas');
+  const btnOcupadas = document.getElementById('f-ocupadas');
+  const btnLibres = document.getElementById('f-libres');
+  const btnDebito = document.getElementById('f-debito');
   const btnPendientes = document.getElementById('f-pendientes');
   const leyendaReserva = document.getElementById('leyenda-item-reservada');
   const leyenda12PM = document.getElementById('leyenda-item-12pm');
 
   if (fechaSeleccionada < FECHA_HOY) {
+    [btnOcupadas, btnReservadas, btnLibres].forEach(btn => {
+      if (btn) { btn.classList.add('hidden'); if (btn.style) btn.style.display = 'none'; }
+    });
+    if (btnDebito) { btnDebito.classList.remove('hidden'); if (btnDebito.style) btnDebito.style.display = ''; }
     if (btnReservadas) btnReservadas.classList.add('hidden');
-    if (btnPendientes) btnPendientes.classList.add('hidden');
+    if (btnPendientes) { btnPendientes.classList.remove('hidden'); if (btnPendientes.style) btnPendientes.style.display = ''; }
     if (leyendaReserva) leyendaReserva.classList.add('hidden');
     if (leyenda12PM) leyenda12PM.classList.add('hidden');
   } else if (fechaSeleccionada > FECHA_HOY) {
+    [btnOcupadas, btnLibres, btnDebito].forEach(btn => {
+      if (btn) { btn.classList.remove('hidden'); if (btn.style) btn.style.display = ''; }
+    });
     if (btnReservadas) btnReservadas.classList.remove('hidden');
     if (btnPendientes) btnPendientes.classList.add('hidden');
     if (leyendaReserva) leyendaReserva.classList.remove('hidden');
     if (leyenda12PM) leyenda12PM.classList.add('hidden');
   } else {
+    [btnOcupadas, btnLibres, btnDebito].forEach(btn => {
+      if (btn) { btn.classList.remove('hidden'); if (btn.style) btn.style.display = ''; }
+    });
     if (btnReservadas) btnReservadas.classList.remove('hidden');
     if (btnPendientes) btnPendientes.classList.remove('hidden');
     if (leyendaReserva) leyendaReserva.classList.remove('hidden');
@@ -177,6 +200,7 @@ function actualizarVisibilidadBotonesSoloHoy(esHoy = (typeof fechaSeleccionada !
 }
 
 function filtrar(f) {
+  if (fechaSeleccionada < FECHA_HOY && !['pendientes', 'debito'].includes(f)) return;
   filtroActivo = (f !== 'todas' && filtroActivo === f) ? 'todas' : f;
   ['pendientes', 'ocupadas', 'reservadas', 'libres', 'debito'].forEach(id => {
     const btn = document.getElementById('f-' + id);
