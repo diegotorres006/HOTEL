@@ -189,7 +189,8 @@ function actualizarInterfazSegunFecha() {
 function actualizarVisibilidadBotonesSoloHoy(esHoy = (typeof fechaSeleccionada !== 'undefined' && fechaSeleccionada === FECHA_HOY)) {
   const ids = [
     'btn-booking-header', 'btn-facturacion-header', 'btn-gastos-header',
-    'btn-registrar-actividad-header', 'btn-guardar-cambios-top', 'btn-marcar-salida-top'
+    'btn-registrar-actividad-header', 'btn-guardar-cambios-top', 'btn-marcar-salida-top',
+    'btn-listado-registro-header'
   ];
   ids.forEach(id => {
     const btn = document.getElementById(id);
