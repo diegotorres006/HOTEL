@@ -265,7 +265,9 @@ function renderCuadrados() {
       } else if (hab.estado === 'ocupada') {
         stateClass = esPasado ? 'room-pasado' : 'room-ocupada';
         badge = esPasado
-          ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded">Cerrado</span>'
+          ? (hab.horaSalida
+              ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase">Cerrado</span>'
+              : '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente</span>')
           : '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA (CHECK-IN)</span>';
       } else if (hab.estado === 'sucia') {
         hab.estado = 'libre';
@@ -502,6 +504,23 @@ function renderCuadrados() {
   setVisBtn('f-debito', esFuturo);
   setVisBtn('f-reservadas', esPasado);
   setVisBtn('f-libres', esPasado);
+
+  // Mantener resaltado visualmente el botón del filtro activo (incluyendo Check-out pendiente)
+  [
+    { id: 'f-pendientes', key: 'pendientes' },
+    { id: 'f-ocupadas', key: 'ocupadas' },
+    { id: 'f-reservadas', key: 'reservadas' },
+    { id: 'f-libres', key: 'libres' },
+    { id: 'f-debito', key: 'debito' }
+  ].forEach(({ id, key }) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    const activo = filtroActivo === key;
+    b.classList.toggle('ring-2', activo);
+    b.classList.toggle('ring-amber-400', activo && (key === 'pendientes' || key === 'debito'));
+    b.classList.toggle('ring-sky-400', activo && key !== 'pendientes' && key !== 'debito');
+    b.classList.toggle('font-bold', activo);
+  });
 }
 
 function cambiarModoVista(modo) {
