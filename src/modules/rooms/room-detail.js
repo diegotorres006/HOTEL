@@ -215,7 +215,9 @@ function abrirModalDetalle(hab, contexto) {
   const btnLav = document.getElementById('btn-det-agregar-lavanderia');
   const btnPrest = document.getElementById('btn-det-agregar-prestamo');
   const btnReemb = document.getElementById('btn-det-reembolso');
-  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav, btnPrest, btnReemb].forEach(el => { if (el) el.classList.add('hidden'); });
+  const btnEditar = document.getElementById('btn-det-editar');
+  const btnListado = document.getElementById('btn-det-listado-registro');
+  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav, btnPrest, btnReemb, btnEditar, btnListado].forEach(el => { if (el) el.classList.add('hidden'); });
 
   if (contexto === 'pasado') {
     avisoPas.classList.remove('hidden');
@@ -251,6 +253,10 @@ function abrirModalDetalle(hab, contexto) {
     }
     btnCan.classList.remove('hidden');
   } else {
+    if (fechaSeleccionada === FECHA_HOY) {
+      if (btnEditar) btnEditar.classList.remove('hidden');
+      if (btnListado) btnListado.classList.remove('hidden');
+    }
     if (pendiente) alerta12.classList.remove('hidden');
     if (esFechaHoy && btnLav) btnLav.classList.remove('hidden');
     if (esFechaHoy && btnPrest) btnPrest.classList.remove('hidden');
@@ -443,6 +449,49 @@ function ajustarToallasDesdeDetalle(delta) {
 function guardarToallasDesdeDetalle(nuevoValor) {
   if (!habitacionSeleccionada || typeof actualizarToallasDia !== 'function') return;
   actualizarToallasDia(habitacionSeleccionada.id, fechaSeleccionada, nuevoValor);
+}
+
+function editarHabitacionDesdeDetalle() {
+  const h = habitacionSeleccionada;
+  if (!h || fechaSeleccionada !== FECHA_HOY) return;
+  const ask = (label, value) => {
+    const next = window.prompt(label, value == null ? '' : String(value));
+    return next === null ? null : next.trim();
+  };
+  const nombre = ask('Nombre del huésped', h.huesped?.nombre || ''); if (nombre === null) return;
+  const cedula = ask('Cédula / documento', h.huesped?.cedula || ''); if (cedula === null) return;
+  const procedencia = ask('Procedencia', h.huesped?.procedencia || ''); if (procedencia === null) return;
+  const telefono = ask('Teléfono', h.huesped?.telefono || ''); if (telefono === null) return;
+  const adultos = ask('Adultos', h.adultos ?? 1); if (adultos === null) return;
+  const ninos = ask('Niños', h.ninos ?? 0); if (ninos === null) return;
+  const observaciones = ask('Observaciones', h.observacionesHuesped || ''); if (observaciones === null) return;
+  const fechaSalida = ask('Fecha de salida (AAAA-MM-DD)', h.fechaSalida || ''); if (fechaSalida === null) return;
+  const total = Number(ask('Cobro total', h.totalEstadia || 0));
+  const pagado = Number(ask('Valor abonado', h.pagado || 0));
+  const metodo = ask('Método de cobro (Efectivo, Transferencia o Datafono)', h.metodoPago || 'Efectivo');
+  if (![total, pagado].every(Number.isFinite) || total < 0 || pagado < 0 || pagado > total || !metodo) {
+    UIModal.aviso({ titulo: 'Datos inválidos', mensaje: 'Revise total, abonado y método de cobro.', tipo: 'alerta' }); return;
+  }
+  const oldPaid = Number(h.pagado || 0), oldMethod = h.metodoPago || 'Efectivo';
+  if (oldPaid > 0 && typeof registrarEgresoReembolsoHospedaje === 'function') registrarEgresoReembolsoHospedaje(oldPaid, oldMethod);
+  if (pagado > 0 && typeof registrarIngresoHospedaje === 'function') registrarIngresoHospedaje(pagado, metodo);
+  h.huesped = { ...(h.huesped || {}), nombre, cedula, procedencia, telefono };
+  h.adultos = Math.max(1, Number(adultos) || 1); h.ninos = Math.max(0, Number(ninos) || 0);
+  h.numHuespedes = h.adultos + h.ninos; h.observacionesHuesped = observaciones;
+  h.fechaSalida = fechaSalida; h.totalEstadia = Math.round(total * 100) / 100;
+  h.pagado = Math.round(pagado * 100) / 100; h.debito = Math.round((total - pagado) * 100) / 100; h.metodoPago = metodo;
+  if (typeof registrarAccion === 'function') registrarAccion('EDICIÓN COBRO', `Hab #${h.numero}: total $${total.toFixed(2)}, abonado $${pagado.toFixed(2)}, método ${metodo}`, h.numero);
+  guardarStorage('registros_diarios', registrosDiarios, true); actualizarIndicadoresCajaHeader();
+  abrirModalDetalle(h, 'hoy'); renderCuadrados();
+}
+
+function mostrarListadoRegistroTurno() {
+  const s = sesionActiva, nombre = String(s?.empleado?.nombre || '').trim();
+  const movs = Array.isArray(s?.registros) ? s.registros.filter(r => !r.empleado || String(r.empleado).trim() === nombre) : [];
+  const hospedaje = movs.filter(r => /CHECK-IN|RESERVA|ABONO|EDICIÓN COBRO/i.test(r.tipo || '')).length;
+  const transferencias = movs.filter(r => /TRANSFERENCIA/i.test((r.tipo || '') + ' ' + (r.descripcion || ''))).length;
+  const bar = movs.filter(r => /BAR|PEDIDO_BAR/i.test(r.tipo || '')).length;
+  UIModal.aviso({ titulo: `Listado de registro · ${nombre || 'Empleado'}`, mensaje: `Desde el inicio del turno hasta ahora\n\nHospedaje y cobros: ${hospedaje}\nTransferencias: ${transferencias}\nCaja Bar: ${bar}\n\nMovimientos totales: ${movs.length}`, tipo: 'info' });
 }
 
 function renderSeccionAusenciaDetalle(hab, contexto) {
