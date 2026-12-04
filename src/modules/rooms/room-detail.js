@@ -216,8 +216,7 @@ function abrirModalDetalle(hab, contexto) {
   const btnPrest = document.getElementById('btn-det-agregar-prestamo');
   const btnReemb = document.getElementById('btn-det-reembolso');
   const btnEditar = document.getElementById('btn-det-editar');
-  const btnListado = document.getElementById('btn-det-listado-registro');
-  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav, btnPrest, btnReemb, btnEditar, btnListado].forEach(el => { if (el) el.classList.add('hidden'); });
+  [btnLN, btnExt, btnCO, btnAb, btnCan, btnCer, btnCheckin, btnCambiarHab, btnLav, btnPrest, btnReemb, btnEditar].forEach(el => { if (el) el.classList.add('hidden'); });
 
   if (contexto === 'pasado') {
     avisoPas.classList.remove('hidden');
@@ -255,7 +254,6 @@ function abrirModalDetalle(hab, contexto) {
   } else {
     if (fechaSeleccionada === FECHA_HOY) {
       if (btnEditar) btnEditar.classList.remove('hidden');
-      if (btnListado) btnListado.classList.remove('hidden');
     }
     if (pendiente) alerta12.classList.remove('hidden');
     if (esFechaHoy && btnLav) btnLav.classList.remove('hidden');
