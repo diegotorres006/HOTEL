@@ -980,6 +980,7 @@ function limpiarCamposModalCheckin() {
 
 function abrirModalCheckin(hab, modo) {
   const esReserva = modo === 'reserva';
+  window._cinModoRegistro = esReserva ? 'reserva' : 'checkin';
   window._cinAutoSyncPagado = true;
   document.getElementById('cin-hab-num').innerText = 'HAB ' + hab.numero;
   const elHabInfo = document.getElementById('cin-hab-info');
@@ -1000,6 +1001,9 @@ function abrirModalCheckin(hab, modo) {
   if (document.getElementById('cin-ninos')) document.getElementById('cin-ninos').value = '0';
   if (document.getElementById('cin-num-huespedes')) document.getElementById('cin-num-huespedes').value = '1';
   document.getElementById('cin-seccion-dotacion').classList.toggle('hidden', esReserva);
+  document.getElementById('cin-seccion-identidad')?.classList.toggle('hidden', esReserva);
+  document.getElementById('cin-seccion-horas')?.classList.toggle('hidden', esReserva);
+  document.getElementById('btn-modo-reserva')?.classList.toggle('hidden', esReserva || fechaSeleccionada !== FECHA_HOY);
   const filaDotAseo = document.getElementById('cin-fila-dotacion-aseo');
   if (filaDotAseo) filaDotAseo.classList.toggle('hidden', esReserva);
   const secAseo = document.getElementById('cin-seccion-aseo');
@@ -1014,6 +1018,8 @@ function abrirModalCheckin(hab, modo) {
   document.getElementById('btn-confirmar-ingreso').className = 'bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md';
 
   limpiarCamposModalCheckin();
+  document.getElementById('cin-seccion-identidad')?.classList.toggle('hidden', esReserva);
+  document.getElementById('cin-seccion-horas')?.classList.toggle('hidden', esReserva);
   recalcularEstadiaCin(true);
 
   if (sesionActiva) {
@@ -1028,6 +1034,11 @@ function abrirModalCheckin(hab, modo) {
 
   document.getElementById('modal-checkin').classList.remove('hidden');
   setTimeout(() => document.getElementById('cin-cedula').focus(), 150);
+}
+
+function activarModoReservaDesdeCheckin() {
+  if (!habitacionSeleccionada) return;
+  abrirModalCheckin(habitacionSeleccionada, 'reserva');
 }
 
 function cerrarModalCheckin() {
@@ -1055,7 +1066,7 @@ async function guardarRegistro() {
     return;
   }
 
-  const esReserva = fechaSeleccionada > FECHA_HOY;
+  const esReserva = window._cinModoRegistro === 'reserva' || fechaSeleccionada > FECHA_HOY;
   if (!esReserva || String(ciRaw || '').trim().length > 0) {
     const valDoc = ValidadorHotelNorte.validarIdentificacionHuesped(ciRaw);
     if (!valDoc.valido) {
@@ -1267,9 +1278,9 @@ async function guardarRegistro() {
   habTarget.horaModificacion = null;
   habTarget.fechaModificacion = null;
   habTarget.turnoRegistro = sesionActiva ? sesionActiva.turno : 'Sin horario';
-  habTarget.horaRegistro = horaSistema;
-  habTarget.horaEntrada = horaSistema;
-  habTarget.horaPago = horaSistema;
+  habTarget.horaRegistro = esReserva ? null : horaSistema;
+  habTarget.horaEntrada = esReserva ? null : horaSistema;
+  habTarget.horaPago = esReserva ? null : horaSistema;
   habTarget.numHuespedes = numHuesElegido;
   habTarget.horaSalida = null;
   habTarget.controlesSalida = null;
@@ -1279,7 +1290,7 @@ async function guardarRegistro() {
     detalle: `${nom} · ${detallePersonas} · $${Number(pagado || 0).toFixed(2)}`,
     empleado: operadorActivo,
     fecha: typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO() : FECHA_HOY,
-    hora: horaSistema
+    hora: esReserva ? '' : horaSistema
   }];
 
   if (typeof sincronizarEstanciaMultiDia === 'function') {
@@ -1305,8 +1316,8 @@ async function guardarRegistro() {
     observaciones: obsTexto,
     fechaIngreso: fechaSeleccionada,
     fechaSalida: habTarget.fechaSalida,
-    horaEntrada: horaSistema,
-    horaPago: horaSistema,
+    horaEntrada: esReserva ? '' : horaSistema,
+    horaPago: esReserva ? '' : horaSistema,
     habitacionNumero: habTarget.numero,
     tipoHabitacion: habTarget.tipo,
     noches: noches,

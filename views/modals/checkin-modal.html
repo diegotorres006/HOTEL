@@ -36,7 +36,7 @@
       </div>
 
       <!-- Identificación (Búsqueda en Base de Datos + SRI D2Fac) -->
-      <div class="bg-slate-50 p-4 rounded-lg border border-slate-300 space-y-2">
+      <div id="cin-seccion-identidad" class="bg-slate-50 p-4 rounded-lg border border-slate-300 space-y-2">
         <div class="flex justify-between items-center">
           <label class="font-bold text-slate-900 text-xs uppercase tracking-wide">Documento de Identidad (Cédula / RUC / Pasaporte)</label>
 
@@ -74,7 +74,7 @@
       </div>
 
       <!-- Hora de Ingreso, Hora de Pago, Estadía (Noches) y Hasta Qué Día -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end bg-slate-50 p-3 rounded-lg border border-slate-200">
+      <div id="cin-seccion-horas" class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end bg-slate-50 p-3 rounded-lg border border-slate-200">
         <div>
           <label class="block text-slate-600 font-bold uppercase text-[10px] mb-1 whitespace-nowrap">Hora de Ingreso</label>
           <input type="time" id="cin-hora-entrada" readonly tabindex="-1" onkeydown="return false;" title="Hora automática del sistema (no modificable)"
@@ -382,10 +382,16 @@
 
     <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-between items-center">
       <button onclick="cerrarModalCheckin()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900">Cancelar</button>
+      <div class="flex items-center gap-2">
+      <button onclick="activarModoReservaDesdeCheckin()" id="btn-modo-reserva"
+        class="hidden bg-indigo-700 hover:bg-indigo-600 text-white font-extrabold uppercase tracking-wider px-6 py-2.5 rounded-lg transition text-sm shadow-md">
+        RESERVAR
+      </button>
       <button onclick="guardarRegistro()" id="btn-confirmar-ingreso"
         class="bg-blue-700 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider px-8 py-2.5 rounded-lg transition text-sm shadow-md">
         REGISTRAR
       </button>
+      </div>
     </div>
   </div>
 </div>
