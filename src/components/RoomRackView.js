@@ -340,6 +340,11 @@ function renderCuadrados() {
             return;
           }
         }
+        if (!esPasado && !esFuturo && hab.estado === 'ocupada' && typeof abrirModalDetalle === 'function' && typeof sesionActiva !== 'undefined' && sesionActiva?.empleado) {
+          habitacionSeleccionada = hab;
+          abrirModalDetalle(hab, 'hoy');
+          return;
+        }
         clickCuadrado(Number(hab.id));
       };
 
