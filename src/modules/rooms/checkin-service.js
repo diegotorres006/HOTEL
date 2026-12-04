@@ -1040,6 +1040,11 @@ function abrirModalCheckin(hab, modo) {
   document.getElementById('cin-seccion-identidad')?.classList.toggle('hidden', esReserva);
   document.getElementById('cin-seccion-horas')?.classList.toggle('hidden', esReserva);
   actualizarBotonesModoCin(esReserva);
+  if (esEdicion) {
+    document.getElementById('btn-modo-registrar')?.classList.add('hidden');
+    document.getElementById('btn-modo-reserva')?.classList.add('hidden');
+    document.getElementById('cin-seccion-facturacion')?.classList.add('hidden');
+  }
   recalcularEstadiaCin(true);
 
   if (sesionActiva) {
