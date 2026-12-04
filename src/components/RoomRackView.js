@@ -277,13 +277,16 @@ function renderCuadrados() {
         const badgeOcupada = esDiaIngreso
           ? '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA (CHECK-IN)</span>'
           : '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA</span>';
+        const badgeAseoRealizado = (!esPasado && !esFuturo && hab.aseoRealizadoHoy === true)
+          ? '<span class="bg-teal-950/90 text-teal-200 border border-teal-400/70 text-[9px] font-bold px-1.5 py-0.5 rounded">ASEO REALIZADO</span>'
+          : '';
         badge = esPasado
           ? (hab.horaSalida || estanciaFinalizadaFecha?.horaSalida
               ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase">Checkout</span>'
               : (debeSalirHoy
                   ? '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente</span>'
                   : badgeOcupada))
-          : badgeOcupada;
+          : `${badgeOcupada}${badgeAseoRealizado}`;
       } else if (hab.estado === 'sucia') {
         hab.estado = 'libre';
         hab.pendienteLimpieza = true;
