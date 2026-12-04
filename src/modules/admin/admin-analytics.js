@@ -1327,6 +1327,46 @@ function construirPlanillaPorFechaYTurnosEmpleado(emp, fechaBaseISO, turnosSelec
     });
   });
 
+  // Si existe una única jornada real que cubre la mañana, no mostrarla duplicada
+  // en noche/tarde por registros heredados o por actividades clasificadas en una
+  // franja vecina. Ejemplo: ingreso 07:31 y salida 13:38 = turno 8am–1pm.
+  // Se conservan los cobros, check-ins y actividades, pero se presentan dentro
+  // de la única fila de asistencia que sí tiene entrada y salida.
+  const asisCandidatas = [asisPrev, asisBase]
+    .filter(r => r && r.horaIngreso)
+    .map(r => ({
+      ingreso: new Date(r.horaIngreso).getTime(),
+      salida: r.horaSalida ? new Date(r.horaSalida).getTime() : 0
+    }))
+    .filter(r => Number.isFinite(r.ingreso));
+  const filaManana = filas.find(f => f.turnoId === 'manana');
+  const ingresoManana = filaManana?.horaIngreso ? new Date(filaManana.horaIngreso).getTime() : 0;
+  const salidaManana = filaManana?.horaSalida ? new Date(filaManana.horaSalida).getTime() : 0;
+  const esJornadaMatutinaUnica = Boolean(
+    filaManana && ingresoManana && salidaManana &&
+    asisCandidatas.length > 0 &&
+    asisCandidatas.every(r => Math.abs(r.ingreso - ingresoManana) <= 30 * 60 * 1000) &&
+    _parseHoraAMinutosAna(filaManana.horaIngreso) >= 7 * 60 &&
+    _parseHoraAMinutosAna(filaManana.horaIngreso) <= 9 * 60 &&
+    _parseHoraAMinutosAna(filaManana.horaSalida) >= 12 * 60 &&
+    _parseHoraAMinutosAna(filaManana.horaSalida) <= 14 * 60 + 30
+  );
+  if (esJornadaMatutinaUnica) {
+    filas.forEach(f => {
+      if (f === filaManana) return;
+      filaManana.recaudadoHotel = Math.round((filaManana.recaudadoHotel + Number(f.recaudadoHotel || 0)) * 100) / 100;
+      filaManana.recaudadoBar = Math.round((filaManana.recaudadoBar + Number(f.recaudadoBar || 0)) * 100) / 100;
+      filaManana.totalRecaudado = Math.round((filaManana.recaudadoHotel + filaManana.recaudadoBar) * 100) / 100;
+      filaManana.checkins += Number(f.checkins || 0);
+      filaManana.actividadesHabs = Array.from(new Set([...(filaManana.actividadesHabs || []), ...(f.actividadesHabs || [])]));
+      filaManana.actividadesAseo = Array.from(new Set([...(filaManana.actividadesAseo || []), ...(f.actividadesAseo || [])]));
+      filaManana.actividadesLimpieza = Array.from(new Set([...(filaManana.actividadesLimpieza || []), ...(f.actividadesLimpieza || [])]));
+      filaManana.actividadesExtras = [...(filaManana.actividadesExtras || []), ...(f.actividadesExtras || [])];
+    });
+    filas.splice(0, filas.length, filaManana);
+    totalTurnosCerrados = filaManana.horaSalida ? 1 : 0;
+  }
+
   const recaudadoHotel = Math.round(filas.reduce((acc, f) => acc + Number(f.recaudadoHotel || 0), 0) * 100) / 100;
   const recaudadoBar = Math.round(filas.reduce((acc, f) => acc + Number(f.recaudadoBar || 0), 0) * 100) / 100;
   const totalRecaudado = Math.round((recaudadoHotel + recaudadoBar) * 100) / 100;
