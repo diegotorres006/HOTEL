@@ -326,7 +326,10 @@ function _renderBloqueGridTipoActividad(cont, items, tipo, emptyMsg) {
     const habsPiso = filtrados.filter(x => (x.hab.piso || 'Otros') === piso);
     const itemsHtml = habsPiso.map(({ hab }) => {
       const num = String(hab.numero);
-      const checked = setObjetivo.has(num);
+      const aseoCompartido = esAseo && hab.aseoRealizadoHoy === true;
+      const marcadoPorEsteEmpleado = setObjetivo.has(num);
+      const checked = marcadoPorEsteEmpleado || aseoCompartido;
+      const bloqueadoPorAseoCompartido = aseoCompartido && !marcadoPorEsteEmpleado;
       const numEsc = _escActHtml(num);
       const clsTile = checked
         ? (esAseo
@@ -334,14 +337,16 @@ function _renderBloqueGridTipoActividad(cont, items, tipo, emptyMsg) {
             : 'bg-amber-950/95 border-amber-400 text-amber-100 shadow-xs')
         : 'bg-slate-900/90 border-slate-700/80 text-slate-300 hover:border-slate-500 hover:text-white';
       const subTxt = esAseo
-        ? (hab.huesped?.nombre ? hab.huesped.nombre.split(' ')[0] : 'Ocupada')
+        ? (aseoCompartido
+            ? `Aseo hecho · ${hab.aseoRealizadoPor || 'Empleado registrado'}`
+            : (hab.huesped?.nombre ? hab.huesped.nombre.split(' ')[0] : 'Ocupada'))
         : (hab.limpiezaCompletadaHoy ? `Limpiada ✓${hab.limpiadaPor ? ' · ' + hab.limpiadaPor : ''}` : (hab.ultimaSalidaParaLimpieza ? `Sal. ${hab.ultimaSalidaParaLimpieza}` : 'Sucia'));
       const accentCls = esAseo ? 'accent-sky-400' : 'accent-amber-400';
 
       return `
-        <label class="flex flex-col justify-center gap-0.5 px-2.5 py-2 rounded-lg border cursor-pointer transition select-none ${clsTile}">
+        <label class="flex flex-col justify-center gap-0.5 px-2.5 py-2 rounded-lg border ${bloqueadoPorAseoCompartido ? 'cursor-default' : 'cursor-pointer'} transition select-none ${clsTile}" title="${aseoCompartido ? _escActHtml('Aseo realizado por ' + (hab.aseoRealizadoPor || 'Empleado registrado')) : ''}">
           <div class="flex items-center gap-1.5">
-            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleHabitacionActividad('${numEsc}', '${tipo}')" class="${accentCls} w-3.5 h-3.5 cursor-pointer shrink-0">
+            <input type="checkbox" ${checked ? 'checked' : ''} ${bloqueadoPorAseoCompartido ? 'disabled' : ''} onchange="toggleHabitacionActividad('${numEsc}', '${tipo}')" class="${accentCls} w-3.5 h-3.5 ${bloqueadoPorAseoCompartido ? 'cursor-default' : 'cursor-pointer'} shrink-0">
             <span class="font-mono font-bold text-[11px]">#${numEsc}</span>
           </div>
           <span class="text-[9.5px] opacity-80 truncate pl-5">${_escActHtml(subTxt)}</span>
