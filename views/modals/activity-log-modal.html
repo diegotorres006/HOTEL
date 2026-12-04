@@ -27,13 +27,10 @@
       <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
           <div>
-            <h4 class="text-xs font-bold uppercase tracking-wider text-teal-300">Habitaciones: Aseo vs. Limpieza</h4>
-            <p class="text-[11px] text-slate-400">Solo aparecen las habitaciones habilitadas según su estado actual del día.</p>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-teal-300">Habitaciones</h4>
           </div>
           <div class="flex items-center gap-2">
-            <input type="text" id="act-buscar-hab" oninput="filtrarHabitacionesActividad(this.value)" placeholder="Buscar # hab..."
-              class="w-32 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-teal-400">
-            <span id="act-contador-habs" class="px-2.5 py-1 rounded-md bg-teal-950 border border-teal-700/70 text-teal-200 font-mono text-[10.5px] font-bold">0 marcadas</span>
+            <span id="act-contador-habs" class="hidden">0 marcadas</span>
           </div>
         </div>
 
@@ -45,12 +42,11 @@
                 <span class="w-2 h-2 rounded-full bg-sky-400"></span>
                 <span>Aseo — Habitaciones Ocupadas</span>
               </h5>
-              <p class="text-[10.5px] text-slate-400">Huésped alojado: tender cama y limpiar baño. No aplica a habitaciones libres, reservadas ni con «No desea aseo».</p>
             </div>
             <span id="act-contador-aseo" class="px-2 py-0.5 rounded bg-sky-950 border border-sky-700/70 text-sky-200 font-mono text-[10px] font-bold">0 aseo</span>
           </div>
           <div id="act-grid-aseo" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
-          <p id="act-nota-no-aseo" class="hidden text-[10px] text-rose-300/90 bg-rose-950/40 border border-rose-800/50 rounded px-2.5 py-1"></p>
+          <p id="act-nota-no-aseo" class="hidden"></p>
         </div>
 
         <!-- 1B. LIMPIEZA COMPLETA (Habitaciones Sucias tras Check-out) -->
@@ -61,7 +57,6 @@
                 <span class="w-2 h-2 rounded-full bg-amber-400"></span>
                 <span>Limpieza Completa — Habitaciones Sucias (Check-out)</span>
               </h5>
-              <p class="text-[10.5px] text-slate-400">Huésped ya se retiró: cambio de sábanas y limpieza total. No se permite limpieza en habitaciones ocupadas.</p>
             </div>
             <span id="act-contador-limpieza" class="px-2 py-0.5 rounded bg-amber-950 border border-amber-700/70 text-amber-200 font-mono text-[10px] font-bold">0 limpieza</span>
           </div>
@@ -75,12 +70,11 @@
       <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
         <div>
           <h4 class="text-xs font-bold uppercase tracking-wider text-sky-300">Otras Actividades Realizadas</h4>
-          <p class="text-[11px] text-slate-400">Escriba otra tarea realizada (ej: Limpié la sala, Limpié el pasillo) y pulse el visto para agregarla.</p>
         </div>
 
         <div class="flex items-center gap-2">
           <input type="text" id="act-input-extra" maxlength="160"
-            placeholder="Ej: Limpié la sala, Limpié el pasillo, Lavé sábanas..."
+            placeholder="Escriba una actividad"
             onkeydown="if (event.key === 'Enter') { event.preventDefault(); agregarActividadExtraEmpleado(); }"
             class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400">
           <button type="button" id="btn-agregar-actividad-extra" onclick="agregarActividadExtraEmpleado()"
