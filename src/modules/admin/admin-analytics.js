@@ -1469,16 +1469,28 @@ function abrirDesgloseRecaudacionEmpleado(fechaExacta = null, turnoIdExacto = nu
 
   if (periodo === 'turno' || turnoIdExacto) {
     const fechaBase = (fechaExacta && /^\d{4}-\d{2}-\d{2}$/.test(fechaExacta)) ? fechaExacta : obtenerFechaTurnoResumenAdmin();
-    const turnosFiltrar = turnoIdExacto ? [turnoIdExacto] : obtenerTurnosResumenSeleccionados();
+    const sesionEmpleadoActiva = !turnoIdExacto && typeof sesionActiva !== 'undefined' && sesionActiva?.empleado && _coincideEmpleadoConTurno(emp, sesionActiva);
+    const turnosFiltrar = sesionEmpleadoActiva ? [...TURNOS_RESUMEN_ORDEN] : (turnoIdExacto ? [turnoIdExacto] : obtenerTurnosResumenSeleccionados());
     const planillaT = construirPlanillaPorFechaYTurnosEmpleado(emp, fechaBase, turnosFiltrar);
     const dataT = recopilarOperacionesYActividadesPorTurnos(emp, fechaBase, turnosFiltrar);
-    totHotel = planillaT.totales.recaudadoHotel;
-    totBar = planillaT.totales.recaudadoBar;
-    totGen = planillaT.totales.totalRecaudado;
     ops = dataT.opsFiltradas;
+    if (sesionEmpleadoActiva) {
+      const desdeTs = sesionActiva.horaInicio ? new Date(sesionActiva.horaInicio).getTime() : 0;
+      const hastaTs = Date.now();
+      ops = ops.filter(op => !op.ts || (op.ts >= desdeTs && op.ts <= hastaTs));
+      totHotel = ops.filter(op => op.signo === '+' && op.categoria === 'hotel').reduce((s, op) => s + Number(op.monto || 0), 0);
+      totBar = ops.filter(op => op.signo === '+' && op.categoria === 'bar').reduce((s, op) => s + Number(op.monto || 0), 0);
+      totGen = Math.round((totHotel + totBar) * 100) / 100;
+    } else {
+      totHotel = planillaT.totales.recaudadoHotel;
+      totBar = planillaT.totales.recaudadoBar;
+      totGen = planillaT.totales.totalRecaudado;
+    }
     acts = dataT.actsFiltradas;
     const lblTurnos = turnosFiltrar.map(t => TURNOS_RESUMEN_META[t]?.label || t).join(' + ');
-    subtitulo = `${emp.nombre} · ${fechaBase} · ${lblTurnos}`;
+    subtitulo = sesionEmpleadoActiva
+      ? `${emp.nombre} · ${fechaBase} · Turno activo desde ${formatHoraCompleta(new Date(sesionActiva.horaInicio))}`
+      : `${emp.nombre} · ${fechaBase} · ${lblTurnos}`;
   } else {
     const planilla = construirPlanillaExcelEmpleado(emp, periodo, rango);
     totHotel = planilla.totales.recaudadoHotel;
