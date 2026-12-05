@@ -684,7 +684,7 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   const cajaBarMostrar = esAdmin
     ? res.cajaContableBar
     : _round2Caja(Number(res.ultimoCuadreAdmin?.baseDejadaBar ?? 3) + barEfectivoListadoEmpleado);
-  actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), esAdmin ? fmtSigned(res.netoEfectivoBarDia) : '$' + cajaBarMostrar.toFixed(2));
+  actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), '$' + cajaBarMostrar.toFixed(2));
   actualizarConPulso(document.getElementById('top-pagado'), '$' + (esAdmin
     ? _round2Caja(recHotelMostrar + recBarMostrar).toFixed(2)
     : _round2Caja(hotelListadoEmpleado + barListadoEmpleado).toFixed(2)));

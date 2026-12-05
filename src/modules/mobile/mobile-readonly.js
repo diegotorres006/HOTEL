@@ -5,10 +5,15 @@
 
 (function () {
   const MOBILE_VIEW_ID = 'hn-mobile-readonly-root';
+  const NOTIF_STORAGE_KEY = 'hn_mob_last_notif_state_v1';
   let _tabMovilActiva = 'rentadas';
   let _ultimoHashNotif = '';
   let _ultimoRenderFirma = '';
   let _swReg = null;
+  let _audioCtxMovil = null;
+  let _ultimosIdsVentasMovil = null;
+  let _ultimasHabsMapaMovil = null;
+  let _ultimasReservasSetMovil = null;
 
   function esDispositivoMovil() {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
@@ -33,40 +38,122 @@
     }
   }
 
-  async function mostrarNotificacionNativa(titulo, cuerpo) {
-    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  function desbloquearAudioMovil() {
+    if (typeof window === 'undefined') return null;
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return null;
     try {
-      if (_swReg && typeof _swReg.showNotification === 'function') {
-        await _swReg.showNotification(titulo, { body: cuerpo, icon: './assets/img/empleados/rosita.jpg' });
-        return;
+      if (!_audioCtxMovil) _audioCtxMovil = new AudioCtor();
+      if (_audioCtxMovil.state === 'suspended' && typeof _audioCtxMovil.resume === 'function') {
+        _audioCtxMovil.resume().catch(() => {});
       }
-      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.ready;
-        if (reg && typeof reg.showNotification === 'function') {
-          await reg.showNotification(titulo, { body: cuerpo, icon: './assets/img/empleados/rosita.jpg' });
-          return;
-        }
-      }
-      new Notification(titulo, { body: cuerpo });
+      return _audioCtxMovil;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function sonarCampanaNotifMovil() {
+    const ctx = desbloquearAudioMovil();
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      const now = ctx.currentTime;
+      const tocarNota = (freq, startOffset, dur) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur + 0.02);
+      };
+      tocarNota(784, 0, 0.16);
+      tocarNota(1046.5, 0.14, 0.24);
     } catch (_) {}
   }
 
+  async function mostrarNotificacionNativa(titulo, cuerpo) {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+    const opts = {
+      body: cuerpo,
+      icon: './assets/img/hotel-norte-icon-192.png',
+      badge: './assets/img/hotel-norte-icon-192.png',
+      tag: 'hn-alerta-' + Date.now(),
+      renotify: true
+    };
+    if (_swReg && typeof _swReg.showNotification === 'function') {
+      try {
+        await _swReg.showNotification(titulo, opts);
+        return true;
+      } catch (_) {
+        try {
+          await _swReg.showNotification(titulo, { body: cuerpo, tag: opts.tag });
+          return true;
+        } catch (__) {}
+      }
+    }
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      try {
+        const reg = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((_, rej) => setTimeout(() => rej(new Error('sw-timeout')), 1500))
+        ]);
+        if (reg && typeof reg.showNotification === 'function') {
+          _swReg = reg;
+          await reg.showNotification(titulo, opts);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        if (navigator.serviceWorker.controller && typeof navigator.serviceWorker.controller.postMessage === 'function') {
+          navigator.serviceWorker.controller.postMessage({ type: 'HN_SHOW_NOTIFICATION', title: titulo, body: cuerpo });
+        }
+      } catch (_) {}
+    }
+    try {
+      new Notification(titulo, { body: cuerpo, icon: './assets/img/hotel-norte-icon-192.png' });
+      return true;
+    } catch (_) {
+      try {
+        new Notification(titulo, { body: cuerpo });
+        return true;
+      } catch (__) {}
+    }
+    return false;
+  }
+
   async function solicitarPermisoNotificacionesMovil() {
+    desbloquearAudioMovil();
     if (typeof Notification === 'undefined') {
       mostrarToastMovil('En iPhone: pulsa Compartir → "Añadir a pantalla de inicio" y abre la app desde ahí.');
       return;
     }
     try {
-      const res = await Notification.requestPermission();
+      const res = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
       actualizarBotonNotifMovil();
       if (res === 'granted') {
-        mostrarToastMovil('Alertas activadas. Recibirás notificaciones en vivo.');
-        mostrarNotificacionNativa('Hotel Norte · Monitor Activo', 'Recibirás alertas de habitaciones, ventas del bar, reservas y cobros.');
+        sonarCampanaNotifMovil();
+        const okNativa = await mostrarNotificacionNativa(
+          'Hotel Norte · Alertas Activas',
+          'Recibirás alertas en vivo de habitaciones, ventas del bar y reservas.'
+        );
+        const esIOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        if (okNativa) {
+          mostrarToastMovil('Alertas ON', 'Notificaciones activadas con sonido y banner en vivo.');
+        } else if (esIOS) {
+          mostrarToastMovil('Alertas en vivo activadas', 'Con el monitor abierto sonarán las alertas al instante. (iPhone bloquea alertas con pantalla apagada).');
+        } else {
+          mostrarToastMovil('Alertas en vivo activadas', 'Se mostrarán alertas con sonido dentro de la app.');
+        }
       } else {
-        mostrarToastMovil('Permiso de notificaciones denegado en el navegador.');
+        mostrarToastMovil('Permiso bloqueado', 'Activa las notificaciones para Hotel Norte en Ajustes del navegador o del teléfono.');
       }
     } catch (e) {
-      mostrarToastMovil('Para alertas en iPhone, añade esta página a tu Pantalla de Inicio.');
+      mostrarToastMovil('Añade a Pantalla de Inicio', 'En iPhone, abre esta app desde Pantalla de Inicio para activar alertas.');
     }
   }
 
@@ -83,28 +170,61 @@
     }
   }
 
-  function mostrarToastMovil(texto) {
+  function mostrarToastMovil(titulo, cuerpo = '') {
     let toast = document.getElementById('hn-mob-toast');
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'hn-mob-toast';
-      toast.className = 'fixed bottom-5 left-4 right-4 z-[220] bg-slate-900/95 backdrop-blur-md text-white border border-[#d4b06a]/60 rounded-2xl px-4 py-3 text-xs font-semibold shadow-2xl transition-opacity duration-300';
-      document.body.appendChild(toast);
+      toast.className = 'fixed top-3 left-3 right-3 z-[220] bg-[#0f1a33]/95 backdrop-blur-md text-white border border-[#d4b06a]/80 rounded-2xl px-4 py-3 shadow-2xl transition-all duration-300 cursor-pointer';
+      toast.onclick = () => { toast.style.opacity = '0'; toast.style.pointerEvents = 'none'; };
+      if (document.body) document.body.appendChild(toast);
     }
-    toast.innerText = texto;
+    toast.innerHTML = cuerpo
+      ? `<div class="flex items-start gap-2.5"><span class="text-base leading-none shrink-0">🔔</span><div class="min-w-0 flex-1"><div class="text-xs font-extrabold text-[#f3dfae] truncate">${escMob(titulo)}</div><div class="text-[11px] text-slate-200 leading-snug mt-0.5">${escMob(cuerpo)}</div></div></div>`
+      : `<div class="text-xs font-semibold text-white">${escMob(titulo)}</div>`;
     toast.style.opacity = '1';
+    toast.style.pointerEvents = 'auto';
     clearTimeout(window._hnMobToastTimer);
     window._hnMobToastTimer = setTimeout(() => {
-      if (toast) toast.style.opacity = '0';
-    }, 4500);
+      if (toast) {
+        toast.style.opacity = '0';
+        toast.style.pointerEvents = 'none';
+      }
+    }, 6000);
   }
 
   function emitirAlertaCambioMovil(titulo, cuerpo) {
-    mostrarToastMovil(`${titulo}: ${cuerpo}`);
+    mostrarToastMovil(titulo, cuerpo);
+    sonarCampanaNotifMovil();
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      try { navigator.vibrate([120, 60, 120]); } catch (_) {}
+      try { navigator.vibrate([150, 70, 150]); } catch (_) {}
     }
     mostrarNotificacionNativa(titulo, cuerpo);
+  }
+
+  function leerEstadoNotifPersistido(hoy) {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(NOTIF_STORAGE_KEY) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.fecha !== hoy) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function guardarEstadoNotifPersistido(hoy, estado) {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify({
+        fecha: hoy,
+        firma: estado.firma,
+        ventaIds: estado.ventaIds,
+        habKeys: estado.habKeys,
+        reservaKeys: estado.reservaKeys
+      }));
+    } catch (_) {}
   }
 
   function esHabitacionLlegadaHoyMovil(h, hoy) {
@@ -163,33 +283,67 @@
     return `${ocupadas}||${reservadasSig}||${ventas}||${totalHotelHoy.toFixed(2)}||${totalDebitoHoy.toFixed(2)}||${logTop}`;
   }
 
-  let _ultimosIdsVentasMovil = null;
-
   function verificarNuevosEventosMovil() {
     if (!esDispositivoMovil()) return;
-    const modalGoogle = document.getElementById('modal-auth-google');
+    const modalGoogle = document.getElementById('pantalla-google-auth');
     if (modalGoogle && !modalGoogle.classList.contains('hidden')) return;
+    const bridge = typeof window !== 'undefined' ? window.HotelNorteFirestore : null;
+    if (bridge && typeof bridge.estaListo === 'function' && !bridge.estaListo()) return;
 
     const hoy = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : new Date().toISOString().slice(0, 10);
-    const { ventasHoy } = obtenerEstadoDiaMovil(hoy);
-    const idsVentasSet = new Set(ventasHoy.map(v => String(v.id)));
-    if (_ultimosIdsVentasMovil === null) {
-      _ultimosIdsVentasMovil = idsVentasSet;
-    }
-    const nuevaVenta = ventasHoy.find(v => !_ultimosIdsVentasMovil.has(String(v.id)));
-    _ultimosIdsVentasMovil = idsVentasSet;
-
+    const { ocupadasHoy, reservadas, ventasHoy } = obtenerEstadoDiaMovil(hoy);
+    const idsVentasArr = ventasHoy.map(v => String(v.id));
+    const habKeysArr = ocupadasHoy.map(h => `${h.numero}:${h.huesped?.nombre || ''}`);
+    const reservaKeysArr = reservadas.map(h => `${h.numero}:${h.huesped?.nombre || ''}`);
     const firma = construirFirmaEventosMovil();
+
     if (!_ultimoHashNotif) {
-      _ultimoHashNotif = firma;
-      return;
+      const prevPersistido = leerEstadoNotifPersistido(hoy);
+      if (prevPersistido) {
+        _ultimoHashNotif = prevPersistido.firma || '';
+        _ultimosIdsVentasMovil = new Set(prevPersistido.ventaIds || []);
+        _ultimasHabsMapaMovil = new Set(prevPersistido.habKeys || []);
+        _ultimasReservasSetMovil = new Set(prevPersistido.reservaKeys || []);
+      } else {
+        _ultimoHashNotif = firma;
+        _ultimosIdsVentasMovil = new Set(idsVentasArr);
+        _ultimasHabsMapaMovil = new Set(habKeysArr);
+        _ultimasReservasSetMovil = new Set(reservaKeysArr);
+        guardarEstadoNotifPersistido(hoy, { firma, ventaIds: idsVentasArr, habKeys: habKeysArr, reservaKeys: reservaKeysArr });
+        return;
+      }
     }
+
+    const nuevaVenta = ventasHoy.find(v => !_ultimosIdsVentasMovil.has(String(v.id)));
+    const nuevaHab = ocupadasHoy.find(h => !_ultimasHabsMapaMovil.has(`${h.numero}:${h.huesped?.nombre || ''}`));
+    const nuevaReserva = reservadas.find(h => !_ultimasReservasSetMovil.has(`${h.numero}:${h.huesped?.nombre || ''}`));
+
+    _ultimosIdsVentasMovil = new Set(idsVentasArr);
+    _ultimasHabsMapaMovil = new Set(habKeysArr);
+    _ultimasReservasSetMovil = new Set(reservaKeysArr);
+
     if (firma !== _ultimoHashNotif) {
       _ultimoHashNotif = firma;
+      guardarEstadoNotifPersistido(hoy, { firma, ventaIds: idsVentasArr, habKeys: habKeysArr, reservaKeys: reservaKeysArr });
+
       if (nuevaVenta) {
         emitirAlertaCambioMovil(
           `Hotel Norte · Venta Bar ($${Number(nuevaVenta.total || 0).toFixed(2)})`,
           `${Number(nuevaVenta.cantidad || 1)}× ${nuevaVenta.productoNombre || 'Producto'} · ${nuevaVenta.destino || nuevaVenta.metodoPago || 'Efectivo'} (${nuevaVenta.registradoPor || 'Recepción'} · ${nuevaVenta.hora || ''})`
+        );
+        return;
+      }
+      if (nuevaHab) {
+        emitirAlertaCambioMovil(
+          `Hotel Norte · Hab #${nuevaHab.numero} ($${Number(nuevaHab.pagado || 0).toFixed(2)})`,
+          `${nuevaHab.huesped?.nombre || 'Huésped'} · ${nuevaHab.registradoPor || 'Recepción'} (${nuevaHab.horaEntrada || ''})`
+        );
+        return;
+      }
+      if (nuevaReserva) {
+        emitirAlertaCambioMovil(
+          `Hotel Norte · Nueva Reserva Hab #${nuevaReserva.numero}`,
+          `${nuevaReserva.huesped?.nombre || 'Reserva'} · Hasta ${nuevaReserva.fechaSalida || hoy}`
         );
         return;
       }
@@ -218,7 +372,7 @@
     if (!esDispositivoMovil()) return;
     if (typeof document === 'undefined' || !document.body) return;
 
-    const modalGoogle = document.getElementById('modal-auth-google');
+    const modalGoogle = document.getElementById('pantalla-google-auth');
     const googleAbierto = Boolean(modalGoogle && !modalGoogle.classList.contains('hidden'));
     const pinModal = document.getElementById('pantalla-login');
     if (pinModal && !googleAbierto) pinModal.classList.add('hidden');
@@ -385,8 +539,20 @@
 
   if (typeof window !== 'undefined' && esDispositivoMovil()) {
     registrarServiceWorkerMovil();
+    const desbloquearEnGesto = () => { desbloquearAudioMovil(); };
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('touchstart', desbloquearEnGesto, { passive: true, once: true });
+      document.addEventListener('click', desbloquearEnGesto, { passive: true, once: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          verificarNuevosEventosMovil();
+          renderVistaMovilSoloLectura(false);
+        }
+      });
+    }
     window.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => {
+        verificarNuevosEventosMovil();
         renderVistaMovilSoloLectura(true);
         setInterval(() => {
           verificarNuevosEventosMovil();
