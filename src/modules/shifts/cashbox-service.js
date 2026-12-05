@@ -628,6 +628,9 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
     .filter(h => !/transfer|data|tarjeta/i.test(String(h.metodoPago || 'Efectivo')))
     .reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0));
   const barListadoEmpleado = _round2Caja(ventasBarEmpleado.filter(v => v.estadoPago === 'pagado').reduce((s, v) => s + Number(v.total || 0), 0));
+  const barEfectivoListadoEmpleado = _round2Caja(ventasBarEmpleado
+    .filter(v => v.estadoPago === 'pagado' && !/transfer|data|tarjeta/i.test(String(v.metodoPago || v.metodo || v.formaPago || 'Efectivo')))
+    .reduce((s, v) => s + Number(v.total || 0), 0));
   const recTurno = esAdmin ? null : {
     // El turno activo es la única fuente para empleados; no se mezclan
     // cobros de turnos anteriores del mismo empleado.
@@ -644,8 +647,19 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   const cajaHotelMostrar = esAdmin
     ? res.cajaContableHotel
     : _round2Caja(hotelEfectivoListadoEmpleado + Number(sesionActiva?.fondoInicialHospedaje ?? res.fondoHotel) + Number(sesionActiva?.fondoInicialBar ?? res.fondoBar));
+  if (!esAdmin) {
+    const baseTurno = _round2Caja(Number(sesionActiva?.fondoInicialHospedaje ?? res.fondoHotel) + Number(sesionActiva?.fondoInicialBar ?? res.fondoBar));
+    const recaudadoEmpleado = _round2Caja(hotelListadoEmpleado + barListadoEmpleado);
+    const cajaFisicaEmpleado = _round2Caja(baseTurno + hotelEfectivoListadoEmpleado + barEfectivoListadoEmpleado);
+    actualizarConPulso(document.getElementById('hdr-caja-unica-total'), '$' + cajaFisicaEmpleado.toFixed(2));
+    actualizarConPulso(document.getElementById('hdr-caja-unica-neto'), '+$' + _round2Caja(hotelEfectivoListadoEmpleado + barEfectivoListadoEmpleado).toFixed(2));
+    actualizarConPulso(document.getElementById('top-pagado'), '$' + recaudadoEmpleado.toFixed(2));
+  }
   actualizarConPulso(document.getElementById('hdr-caja-hosp-recaudado'), '$' + cajaHotelMostrar.toFixed(2));
-  actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), fmtSigned(esAdmin ? res.netoEfectivoBarDia : recBarMostrar));
+  const cajaBarMostrar = esAdmin
+    ? res.cajaContableBar
+    : _round2Caja(Number(sesionActiva?.fondoInicialBar ?? res.fondoBar) + barEfectivoListadoEmpleado);
+  actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), esAdmin ? fmtSigned(res.netoEfectivoBarDia) : '$' + cajaBarMostrar.toFixed(2));
   actualizarConPulso(document.getElementById('top-pagado'), '$' + _round2Caja(recHotelMostrar + recBarMostrar).toFixed(2));
   actualizarConPulso(document.getElementById('top-debito'), '$' + res.porCobrarDia.toFixed(2));
 
