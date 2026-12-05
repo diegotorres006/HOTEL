@@ -611,12 +611,23 @@ function renderAdminResumenDiario(fechaOverride = null) {
       }
       setT('admdia-habs-count-badge', `${listaResumenHabs.length} registro(s)`);
 
-      // Última llegada primero (más reciente -> más antigua)
+      // Última llegada primero (más reciente -> más antigua usando fecha + hora real)
+      const _tsLlegadaResumen = (item) => {
+        let f = String(item.fechaIngreso || fecha || '');
+        const hRaw = String(item.horaEntrada || item.horaRegistro || '00:00');
+        const m = hRaw.match(/(\d{1,2}):(\d{2})/);
+        const hh = m ? String(m[1]).padStart(2, '0') : '00';
+        const mm = m ? m[2] : '00';
+        if (f === FECHA_HOY && fechaPrevAdm && parseInt(hh, 10) >= 18) {
+          const ahoraD = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date();
+          if (ahoraD.getHours() < parseInt(hh, 10)) f = fechaPrevAdm;
+        }
+        item._fechaLlegadaReal = f;
+        const ts = new Date(`${f}T${hh}:${mm}:00`).getTime();
+        return Number.isFinite(ts) ? ts : 0;
+      };
       const habitacionesPorLlegada = listaResumenHabs.sort((a, b) => {
-        const fa = String(a.fechaIngreso || fecha || '');
-        const fb = String(b.fechaIngreso || fecha || '');
-        if (fa !== fb) return fb.localeCompare(fa);
-        const diferencia = _horaLlegadaAdmDia(b) - _horaLlegadaAdmDia(a);
+        const diferencia = _tsLlegadaResumen(b) - _tsLlegadaResumen(a);
         return diferencia !== 0 ? diferencia : String(b.numero || '').localeCompare(String(a.numero || ''), undefined, { numeric: true });
       });
       tbodyHabs.innerHTML = habitacionesPorLlegada.map(item => {
@@ -627,7 +638,7 @@ function renderAdminResumenDiario(fechaOverride = null) {
               : (item.esMomento
                   ? `<span class="px-2 py-0.5 rounded text-[9.5px] font-bold uppercase bg-teal-900 text-teal-100 border border-teal-500/70">Momento (${_escAdmDia(item.horaSalida)})</span>`
                   : `<span class="px-2 py-0.5 rounded text-[9.5px] font-bold uppercase bg-blue-900 text-blue-100 border border-blue-500/70">Ocupada (${item.noches}n)</span>`));
-        const fLlegada = item.fechaIngreso || fecha || '';
+        const fLlegada = item._fechaLlegadaReal || item.fechaIngreso || fecha || '';
         const hLlegada = item.horaEntrada || item.horaRegistro || '—';
         const llegadaTxt = fLlegada ? `${fLlegada} · ${hLlegada}` : hLlegada;
         const salioHoy = Boolean(item.horaSalida && item.horaSalida !== '—' && (item.estado === 'finalizada' || item.estado === 'momento_salida' || item.fechaSalidaReal === fecha));

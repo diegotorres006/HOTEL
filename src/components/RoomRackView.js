@@ -119,7 +119,25 @@ function renderCuadrados() {
   if (modoVistaActual === 'hoja') {
     if (typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
   }
-  const habs = obtenerHabitacionesDia(fechaSeleccionada);
+  const habsBase = obtenerHabitacionesDia(fechaSeleccionada);
+  // Si se consulta ayer, incluir también habitaciones que entraron hoy en la madrugada (00:00–03:59) porque cuentan como noche de ayer y salen hoy a mediodía
+  let habs = habsBase;
+  if (fechaSeleccionada < FECHA_HOY && typeof sumarDiasISO === 'function' && fechaSeleccionada === sumarDiasISO(FECHA_HOY, -1)) {
+    const habsHoy = obtenerHabitacionesDia(FECHA_HOY);
+    habs = habsBase.map(h => {
+      const hHoy = habsHoy.find(x => x.id === h.id);
+      if (h.estado === 'libre' && hHoy && hHoy.estado === 'ocupada' && (hHoy.salidaMediodiaMismoDia || hHoy.politicaMadrugada === 'hoy_mediodia')) {
+        return hHoy;
+      }
+      if (h.estado === 'libre' && !(h.estanciasPasadas && h.estanciasPasadas.length) && hHoy && Array.isArray(hHoy.estanciasPasadas)) {
+        const estMad = hHoy.estanciasPasadas.find(e => e.salidaMediodiaMismoDia || e.politicaMadrugada === 'hoy_mediodia');
+        if (estMad) {
+          return { ...h, estado: 'ocupada', huesped: { nombre: estMad.huesped }, horaSalida: estMad.horaSalida, fechaSalida: FECHA_HOY, noches: 1, pagado: estMad.pagado, debito: estMad.debito, estanciasPasadas: [estMad] };
+        }
+      }
+      return h;
+    });
+  }
   const grid = document.getElementById('grid-habitaciones');
   if (!grid) return;
 

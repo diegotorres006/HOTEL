@@ -714,31 +714,70 @@ function abrirDesgloseCajaHeader() {
   const medio = { efectivo: 0, transferencia: 0, datafono: 0 };
   const habitacionesTransferencia = [];
   const habitacionesEfectivo = [];
+  const porEmpleadoTransfer = {};
+  const porEmpleadoEfectivo = {};
+  const porEmpleadoBar = {};
+  const agregarItemEmp = (mapa, empNom, htmlItem, montoVal) => {
+    const k = String(empNom || 'Sin operador').trim() || 'Sin operador';
+    if (!mapa[k]) mapa[k] = { items: [], total: 0 };
+    mapa[k].items.push(htmlItem);
+    mapa[k].total += Number(montoVal || 0);
+  };
   const habitacionesIncluidas = new Set();
   (res.habitacionesListado || []).filter(h => esAdmin || !nombreEmpleado || String(h.registradoPor || '').trim().toLowerCase() === nombreEmpleado).forEach(h => {
     const monto = Number(h.pagadoHospedaje || 0);
     if (monto <= 0) return;
     const mp = String(h.metodoPago || 'Efectivo').toLowerCase();
-    // Todo medio digital (transferencia, datafono o tarjeta) se presenta en
-    // la columna de transferencia; no ingresa a la caja física.
     const key = (mp.includes('transfer') || mp.includes('data') || mp.includes('tarjeta')) ? 'transferencia' : 'efectivo';
     habitacionesIncluidas.add(`${h.numero}|${monto.toFixed(2)}|${key}`);
     medio[key] += monto;
-    const cobrador = esAdmin ? ` <span class="text-slate-400">· ${esc(h.registradoPor || h.operador || 'Sin operador')}</span>` : '';
+    const empNom = h.registradoPor || h.operador || 'Sin operador';
     const tsCobro = convertirHoraAFechaTs(h.horaRegistro || h.horaEntrada);
     const revisado = Boolean(corteCajaTs && tsCobro && tsCobro <= corteCajaTs);
-    const badgeRetiro = revisado ? ' <span class="text-emerald-300 text-[10px]">✓ Retirado y revisado</span>' : '';
-    const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(h.numero)}${cobrador}${badgeRetiro}</span><strong>$${monto.toFixed(2)}</strong></div>`;
-    if (key === 'transferencia') habitacionesTransferencia.push(item);
-    else if (key === 'efectivo') habitacionesEfectivo.push(item);
+    const badgeRetiro = revisado ? ' <span class="text-emerald-300 text-[10px]">✓ Retirado</span>' : '';
+    const item = `<div class="flex justify-between gap-2"><span>Hab ${esc(h.numero)}${badgeRetiro}</span><strong>$${monto.toFixed(2)}</strong></div>`;
+    if (key === 'transferencia') {
+      habitacionesTransferencia.push(item);
+      agregarItemEmp(porEmpleadoTransfer, empNom, item, monto);
+    } else {
+      habitacionesEfectivo.push(item);
+      agregarItemEmp(porEmpleadoEfectivo, empNom, item, monto);
+    }
   });
   const ventas = (res.ventasBarDia || []).filter(v => v.estadoPago === 'pagado' && (esAdmin || !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado));
-  let barHtml = ventas.length ? ventas.map(v => `<div class="flex justify-between gap-3"><span>${esc(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${Number(v.total || 0).toFixed(2)}</strong></div>`).join('') : '<span class="text-slate-500">Sin ventas cobradas</span>';
-  let habTransferHtml = habitacionesTransferencia.length ? habitacionesTransferencia.join('') : '<span class="text-slate-500">Sin cobros por transferencia</span>';
-  let habEfectivoHtml = habitacionesEfectivo.length ? habitacionesEfectivo.join('') : '<span class="text-slate-500">Sin cobros en efectivo</span>';
+  ventas.forEach(v => {
+    const m = Number(v.total || 0);
+    const empNom = v.registradoPor || v.empleado || 'Sin operador';
+    const item = `<div class="flex justify-between gap-2"><span>${esc(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${m.toFixed(2)}</strong></div>`;
+    agregarItemEmp(porEmpleadoBar, empNom, item, m);
+  });
   let totalTransfer = habitacionesTransferencia.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
   let totalEfectivo = habitacionesEfectivo.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
   let totalBar = ventas.reduce((sum, v) => sum + Number(v.total || 0), 0);
+
+  const renderColumnasEmpleados = (mapa, vacioTxt, colorSub = 'text-emerald-300') => {
+    const emps = Object.keys(mapa);
+    if (emps.length === 0) return `<span class="text-slate-500">${vacioTxt}</span>`;
+    return `<div class="grid gap-2.5" style="grid-template-columns: repeat(${emps.length}, minmax(0, 1fr));">` +
+      emps.map(empNom => {
+        const data = mapa[empNom];
+        return `
+          <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 flex flex-col justify-between space-y-1.5 min-w-0">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-wider ${colorSub} border-b border-slate-800 pb-1 mb-1.5 truncate">${esc(empNom)}</div>
+              <div class="space-y-1 text-[11px]">${data.items.join('')}</div>
+            </div>
+            <div class="pt-1 border-t border-slate-800 flex justify-between text-[11px] font-bold text-white">
+              <span>Subt.</span><span>$${data.total.toFixed(2)}</span>
+            </div>
+          </div>
+        `;
+      }).join('') +
+    `</div>`;
+  };
+  let habTransferHtml = renderColumnasEmpleados(porEmpleadoTransfer, 'Sin cobros por transferencia', 'text-purple-300');
+  let habEfectivoHtml = renderColumnasEmpleados(porEmpleadoEfectivo, 'Sin cobros en efectivo', 'text-emerald-300');
+  let barHtml = renderColumnasEmpleados(porEmpleadoBar, 'Sin ventas cobradas', 'text-sky-300');
   // Respaldo para cobros registrados en el turno que todavía no tienen una
   // fila completa en el resumen diario (por ejemplo, antes de sincronizar).
   // La bitácora conserva habitación, monto y método exactos.
@@ -776,7 +815,7 @@ function abrirDesgloseCajaHeader() {
   const modal = document.createElement('div');
   modal.id = 'modal-desglose-caja-header';
   modal.className = 'fixed inset-0 z-[120] bg-slate-950/80 flex items-center justify-center p-4';
-  modal.innerHTML = `<div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-[#d4b06a]/60 rounded-xl shadow-2xl text-white">
+  modal.innerHTML = `<div class="w-full max-w-6xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-[#d4b06a]/60 rounded-xl shadow-2xl text-white">
     <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700"><div><h3 class="font-bold text-[#f3dfae] uppercase tracking-wide">Desglose de caja</h3><p class="text-[11px] text-slate-400">${esc(fecha)} · ${esAdmin ? 'Todos los empleados' : 'Turno actual'}</p></div><button type="button" onclick="document.getElementById('modal-desglose-caja-header')?.remove()" class="text-slate-400 hover:text-white text-xl">×</button></div>
     <div class="p-5 space-y-4 text-xs"><div class="grid md:grid-cols-3 gap-3"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Habitaciones · transferencia</h4>${habTransferHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalTransfer.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${habEfectivoHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivo.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Cobros del bar</h4>${barHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalBar.toFixed(2)}</strong></div></section></div><div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 flex justify-between text-sm font-bold"><span>Total recaudado</span><strong class="text-[#f3dfae]">$${(totalTransfer + totalEfectivo + totalBar).toFixed(2)}</strong></div></div>
   </div>`;
