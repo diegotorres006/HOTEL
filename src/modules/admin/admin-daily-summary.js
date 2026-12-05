@@ -514,10 +514,9 @@ function renderAdminResumenDiario(fechaOverride = null) {
   setT('admdia-recaudado-hotel', '$' + res.hospedajeCobradoTotal.toFixed(2));
   setT('admdia-recaudado-bar', '$' + res.barCobradoTotal.toFixed(2));
   setT('admdia-desglose-medios', `Efectivo: $${res.recaudadoEfectivoBrutoDia.toFixed(2)} · Transferencias: $${res.recaudadoDigitalTotalDia.toFixed(2)}`);
-  const totalNetoDia = res.recaudadoTotalDia - res.egresosOperativosCajaDia;
-  setT('admdia-total-fila', '$' + totalNetoDia.toFixed(2));
-  setT('admdia-total-fila-detalle', `Hotel $${res.hospedajeCobradoTotal.toFixed(2)} · Bar $${res.barCobradoTotal.toFixed(2)}`);
-  setT('admdia-total-fila-medios', `Ef. $${res.recaudadoEfectivoBrutoDia.toFixed(2)} · Transf. $${res.recaudadoDigitalTotalDia.toFixed(2)}`);
+  setT('admdia-total-fila', '$' + res.recaudadoTotalDia.toFixed(2));
+  setT('admdia-total-fila-pagado', '$' + res.recaudadoTotalDia.toFixed(2));
+  setT('admdia-total-fila-por-cobrar', '$' + res.porCobrarDia.toFixed(2));
 
   // KPI 2: Caja Física Única ($250 base)
   const kpi2TitDia = document.getElementById('admdia-kpi2-titulo');
@@ -594,17 +593,17 @@ function renderAdminResumenDiario(fechaOverride = null) {
           : '';
         const idxArg = item.idxEstanciaPasada !== undefined ? item.idxEstanciaPasada : 'null';
         return `
-          <tr onclick="abrirHabitacionDesdeResumenAdmin(${item.habId}, ${idxArg})" class="border-b border-slate-800/80 hover:bg-slate-800/70 transition cursor-pointer">
-            <td class="py-2.5 px-3 font-mono font-bold text-white whitespace-nowrap">${_escAdmDia(item.numero)}</td>
-            <td class="py-2.5 px-3">
+          <tr onclick="abrirHabitacionDesdeResumenAdmin(${item.habId}, ${idxArg})" class="border-b border-slate-800/80 hover:bg-slate-800/70 transition cursor-pointer text-sm">
+            <td class="py-3 px-3 font-mono font-bold text-base text-white whitespace-nowrap">${_escAdmDia(item.numero)}</td>
+            <td class="py-3 px-3 text-base">
               <div class="font-bold text-white">${_escAdmDia(item.huesped)}</div>
             </td>
-            <td class="py-2.5 px-3 text-center font-mono font-bold text-sky-300">${item.personas} <span class="text-[10px] text-slate-400 font-normal">(${item.adultos}A${item.ninos > 0 ? '+' + item.ninos + 'N' : ''})</span></td>
-            <td class="py-2.5 px-3 text-center">${badgeEst}</td>
-            <td class="py-2.5 px-3 text-right font-mono text-slate-200">$${Number(item.totalEstadia || 0).toFixed(2)}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">$${Number(item.pagadoHospedaje || 0).toFixed(2)}</td>
-            <td class="py-2.5 px-3 text-right font-mono font-bold ${item.debito > 0.05 ? 'text-amber-400' : 'text-slate-500'}">${item.debito > 0.05 ? '$' + Number(item.debito).toFixed(2) : '—'}</td>
-            <td class="py-2.5 px-3 text-slate-300 text-[11px]">${_escAdmDia(item.registradoPor)}</td>
+            <td class="py-3 px-3 text-center font-mono font-bold text-base text-sky-300">${item.personas} <span class="text-xs text-slate-400 font-normal">(${item.adultos}A${item.ninos > 0 ? '+' + item.ninos + 'N' : ''})</span></td>
+            <td class="py-3 px-3 text-center text-sm">${badgeEst}</td>
+            <td class="py-3 px-3 text-right font-mono text-base text-slate-200">$${Number(item.totalEstadia || 0).toFixed(2)}</td>
+            <td class="py-3 px-3 text-right font-mono font-bold text-base text-emerald-400">${Number(item.pagadoHospedaje || 0) > 0.005 ? '$' + Number(item.pagadoHospedaje).toFixed(2) : '/'}</td>
+            <td class="py-3 px-3 text-right font-mono font-bold text-base ${item.debito > 0.05 ? 'text-amber-400' : 'text-slate-500'}">${item.debito > 0.05 ? '$' + Number(item.debito).toFixed(2) : '/'}</td>
+            <td class="py-3 px-3 text-slate-300 text-sm">${_escAdmDia(item.registradoPor)}</td>
           </tr>
         `;
       }).join('');
