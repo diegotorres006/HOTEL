@@ -595,10 +595,9 @@ function renderAdminResumenDiario(fechaOverride = null) {
         const idxArg = item.idxEstanciaPasada !== undefined ? item.idxEstanciaPasada : 'null';
         return `
           <tr onclick="abrirHabitacionDesdeResumenAdmin(${item.habId}, ${idxArg})" class="border-b border-slate-800/80 hover:bg-slate-800/70 transition cursor-pointer">
-            <td class="py-2.5 px-3 font-mono font-bold text-white whitespace-nowrap">#${_escAdmDia(item.numero)} <span class="text-[10px] text-slate-400 font-normal">${_escAdmDia(item.pisoCorto)}</span></td>
+            <td class="py-2.5 px-3 font-mono font-bold text-white whitespace-nowrap">${_escAdmDia(item.numero)}</td>
             <td class="py-2.5 px-3">
-              <div class="font-bold text-white">${_escAdmDia(item.huesped)}${grpTag}</div>
-              <div class="text-[10px] text-slate-400 font-mono">${_escAdmDia(item.tipo)} · ID: ${_escAdmDia(item.cedula)}${contTag}</div>
+              <div class="font-bold text-white">${_escAdmDia(item.huesped)}</div>
             </td>
             <td class="py-2.5 px-3 text-center font-mono font-bold text-sky-300">${item.personas} <span class="text-[10px] text-slate-400 font-normal">(${item.adultos}A${item.ninos > 0 ? '+' + item.ninos + 'N' : ''})</span></td>
             <td class="py-2.5 px-3 text-center">${badgeEst}</td>
