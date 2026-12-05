@@ -122,15 +122,23 @@ function renderCuadrados() {
   const habsBase = obtenerHabitacionesDia(fechaSeleccionada);
   // Si se consulta ayer, incluir también habitaciones que entraron hoy en la madrugada (00:00–03:59) porque cuentan como noche de ayer y salen hoy a mediodía
   let habs = habsBase;
+  const _esMadrugada00_03 = (obj) => {
+    if (!obj || obj.esMomento) return false;
+    if (obj.salidaMediodiaMismoDia || obj.politicaMadrugada === 'hoy_mediodia') return true;
+    const hStr = String(obj.horaEntrada || obj.horaRegistro || '');
+    const m = hStr.match(/^(\d{1,2}):(\d{2})/);
+    return Boolean(m && parseInt(m[1], 10) >= 0 && parseInt(m[1], 10) < 4);
+  };
+
   if (fechaSeleccionada < FECHA_HOY && typeof sumarDiasISO === 'function' && fechaSeleccionada === sumarDiasISO(FECHA_HOY, -1)) {
     const habsHoy = obtenerHabitacionesDia(FECHA_HOY);
     habs = habsBase.map(h => {
       const hHoy = habsHoy.find(x => x.id === h.id);
-      if (h.estado === 'libre' && hHoy && hHoy.estado === 'ocupada' && (hHoy.salidaMediodiaMismoDia || hHoy.politicaMadrugada === 'hoy_mediodia')) {
+      if (h.estado === 'libre' && hHoy && hHoy.estado === 'ocupada' && _esMadrugada00_03(hHoy)) {
         return hHoy;
       }
       if (h.estado === 'libre' && !(h.estanciasPasadas && h.estanciasPasadas.length) && hHoy && Array.isArray(hHoy.estanciasPasadas)) {
-        const estMad = hHoy.estanciasPasadas.find(e => e.salidaMediodiaMismoDia || e.politicaMadrugada === 'hoy_mediodia');
+        const estMad = hHoy.estanciasPasadas.find(e => _esMadrugada00_03(e));
         if (estMad) {
           return { ...h, estado: 'ocupada', huesped: { nombre: estMad.huesped }, horaSalida: estMad.horaSalida, fechaSalida: FECHA_HOY, noches: 1, pagado: estMad.pagado, debito: estMad.debito, estanciasPasadas: [estMad] };
         }
@@ -232,6 +240,8 @@ function renderCuadrados() {
       // Tarjetas distinguidas para momentos / estancias finalizadas de esta habitación en el mismo piso
       if (Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0) {
         hab.estanciasPasadas.forEach((est, idx) => {
+          // Las estancias de madrugada (00:00–03:59) cuentan como noche del día anterior, no de hoy
+          if (esHoy && _esMadrugada00_03(est)) return;
           const pasaMomento =
             filtroAplicado === 'todas' ||
             (filtroAplicado === 'debito' && esHabitacionConAlojamiento && Number(est.debito || 0) > 0.05);
