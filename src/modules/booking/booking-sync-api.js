@@ -51,7 +51,15 @@ function emitirSonidoNotificacionBooking() {
 }
 
 function esHabitacionValidaHotelNorte(habId) {
-  return DISTRIBUCION_HOTEL_NORTE.some(d => d.id === Number(habId));
+  const id = Number(habId);
+  if (!Number.isFinite(id)) return false;
+  // La reasignación debe validar contra el catálogo vigente (incluye
+  // habitaciones agregadas o corregidas desde Administración), no únicamente
+  // contra el catálogo base inicial.
+  const catalogo = typeof obtenerHabitacionesConfig === 'function'
+    ? obtenerHabitacionesConfig()
+    : DISTRIBUCION_HOTEL_NORTE;
+  return Array.isArray(catalogo) && catalogo.some(d => Number(d?.id) === id || Number(d?.numero) === id);
 }
 
 function obtenerFechasEstadiaReserva(fechaIngreso, noches = 1) {
