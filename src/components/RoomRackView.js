@@ -67,7 +67,7 @@ function crearTarjetaMomentoPasadoRack(hab, est, idx) {
   const card = document.createElement('div');
   card.setAttribute('data-momento-hab', String(hab.numero));
   card.setAttribute('data-momento-piso', String(hab.pisoId || ''));
-  card.className = 'room-card room-momento-pasado p-3 cursor-pointer flex flex-col justify-between min-h-[110px]'
+  card.className = 'room-card room-momento-pasado p-3.5 cursor-pointer flex flex-col'
     + (matchBusq ? ' ring-2 ring-teal-300' : '')
     + (tieneDebito ? ' room-bar-alerta' : '');
   card.onclick = () => {
@@ -88,24 +88,17 @@ function crearTarjetaMomentoPasadoRack(hab, est, idx) {
     : `<span class="text-teal-200 font-mono font-bold text-[10px]">Pagado: $${pagadoVal.toFixed(2)}</span>`;
 
   card.innerHTML = `
-    <div class="flex items-center justify-between pb-1 border-b border-teal-500/30">
-      <div class="flex items-center gap-1.5">
-        <span class="font-bold text-xs font-mono text-teal-100">#${hab.numero}</span>
-        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-teal-950/90 text-teal-300 border border-teal-600/70 uppercase">${hab.pisoCorto}</span>
-      </div>
+    <div class="flex items-center justify-between pb-1.5 border-b border-teal-500/30 shrink-0">
+      <span class="font-extrabold text-3xl leading-none font-mono text-white tracking-tight">${hab.numero}</span>
       ${badge}
     </div>
-    <div class="my-1.5">
-      <div class="flex items-center justify-between text-[11px] text-teal-200/80">
-        <span class="font-bold text-teal-200 truncate">${hab.tipo}</span>
-        <span class="text-[9px] bg-teal-950/90 text-teal-200 border border-teal-700/80 px-1 py-0.2 rounded font-semibold font-mono">${codigoPers}</span>
-      </div>
-      <div class="text-xs font-bold text-white truncate mt-1">${est.huesped || 'Huésped'}</div>
-      <div class="text-[10px] text-teal-200 font-mono font-semibold truncate mt-0.5">Ent: ${est.horaEntrada || '—'} → Sal: ${est.horaSalida || '—'}</div>
-      <div class="text-[10px] text-slate-300 font-mono truncate mt-0.5">Emp: <strong class="text-amber-300">${est.registradoPor || '—'}</strong></div>
+    <div class="mt-2.5 flex-1 uppercase overflow-hidden">
+      <div class="text-sm font-extrabold text-teal-200 uppercase truncate">${hab.tipo}</div>
+      <div class="text-sm font-extrabold text-white uppercase truncate mt-1">${est.huesped || 'HUÉSPED'}</div>
+      <div class="text-[11px] text-teal-200 font-mono font-semibold uppercase truncate mt-1">${est.horaEntrada || '—'} → ${est.horaSalida || '—'}</div>
     </div>
-    <div class="flex items-center justify-between text-[10px] pt-1 border-t border-teal-500/30">
-      <span class="text-teal-300/90 font-medium text-[10px] truncate">${estadoTexto}</span>
+    <div class="flex items-center justify-between text-xs pt-1.5 mt-auto border-t border-teal-500/30 shrink-0">
+      <span class="text-teal-300/90 font-semibold uppercase truncate">${estadoTexto}</span>
       ${pieDerecha}
     </div>
   `;
@@ -239,7 +232,8 @@ function renderCuadrados() {
       if (filtroAplicado === 'debito' && (!esHabitacionConAlojamiento || !(Number(hab.debito || 0) > 0.05))) pasaActual = false;
       if (filtroAplicado === 'pendientes' && !pendiente12) pasaActual = false;
 
-      if (pasaActual) habsVisiblesPiso.push({ hab, estanciaFinalizadaFecha });
+      const ocultarCascaronCheckoutPasado = Boolean(esPasado && hab.estado !== 'ocupada' && Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0);
+      if (pasaActual && !ocultarCascaronCheckoutPasado) habsVisiblesPiso.push({ hab, estanciaFinalizadaFecha });
 
       // Tarjetas distinguidas para momentos / estancias finalizadas de esta habitación en el mismo piso
       if (Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0) {
