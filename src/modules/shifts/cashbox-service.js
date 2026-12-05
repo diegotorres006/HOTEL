@@ -649,7 +649,8 @@ function abrirDesgloseCajaHeader() {
     // la columna de transferencia; no ingresa a la caja física.
     const key = (mp.includes('transfer') || mp.includes('data') || mp.includes('tarjeta')) ? 'transferencia' : 'efectivo';
     medio[key] += monto;
-    const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(h.numero)}</span><strong>$${monto.toFixed(2)}</strong></div>`;
+    const cobrador = esAdmin ? ` <span class="text-slate-400">· ${esc(h.registradoPor || h.operador || 'Sin operador')}</span>` : '';
+    const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(h.numero)}${cobrador}</span><strong>$${monto.toFixed(2)}</strong></div>`;
     if (key === 'transferencia') habitacionesTransferencia.push(item);
     else if (key === 'efectivo') habitacionesEfectivo.push(item);
   });
@@ -676,7 +677,8 @@ function abrirDesgloseCajaHeader() {
         barHtml = `${barHtml.includes('Sin ventas cobradas') ? '' : barHtml}${item}`;
       } else if (tipo === 'CHECK-IN' || tipo === 'COBRO') {
         const hab = r.hab || (desc.match(/Hab\s*#?\s*(\d+)/i) || [])[1] || '—';
-        const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(hab)}</span><strong>$${monto.toFixed(2)}</strong></div>`;
+        const cobrador = esAdmin ? ` <span class="text-slate-400">· ${esc(r.empleado || r.operador || r.usuario || 'Sin operador')}</span>` : '';
+        const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(hab)}${cobrador}</span><strong>$${monto.toFixed(2)}</strong></div>`;
         if (/transfer|datafono|tarjeta/i.test(desc)) habitacionesTransferencia.push(item);
         else habitacionesEfectivo.push(item);
       }
