@@ -702,12 +702,21 @@ function convertirHoraAFechaTs(valor, fechaBaseCorte = (typeof fechaSeleccionada
   if (typeof actualizarBadgeGastosHeader === 'function') actualizarBadgeGastosHeader();
 }
 
-function abrirDesgloseCajaHeader() {
+function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
   const fecha = typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY;
   const res = calcularResumenDiarioHotel(fecha);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora(sesionActiva?.empleado);
   const nombreEmpleado = String(sesionActiva?.empleado?.nombre || '').trim().toLowerCase();
+  const filtroEmpNorm = String(filtroEmpleado || 'todos').trim().toLowerCase();
+  const empleadosSet = new Set();
+  (res.habitacionesListado || []).forEach(h => {
+    if (Number(h.pagadoHospedaje || 0) > 0) empleadosSet.add(String(h.registradoPor || h.operador || 'Sin operador').trim() || 'Sin operador');
+  });
+  (res.ventasBarDia || []).filter(v => v.estadoPago === 'pagado').forEach(v => {
+    empleadosSet.add(String(v.registradoPor || v.empleado || 'Sin operador').trim() || 'Sin operador');
+  });
+  const empleadosDelDia = Array.from(empleadosSet).sort((a, b) => a.localeCompare(b));
   const corteCajaTs = res.ultimoCuadreAdmin?.revisadoHastaIso
     ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
     : 0;
@@ -725,7 +734,12 @@ function abrirDesgloseCajaHeader() {
   };
   const habitacionesIncluidas = new Set();
   const habitacionesOrdenadas = (res.habitacionesListado || [])
-    .filter(h => esAdmin || !nombreEmpleado || String(h.registradoPor || '').trim().toLowerCase() === nombreEmpleado)
+    .filter(h => {
+      const empH = String(h.registradoPor || h.operador || 'Sin operador').trim().toLowerCase();
+      if (!esAdmin) return !nombreEmpleado || empH === nombreEmpleado;
+      if (filtroEmpNorm !== 'todos') return empH === filtroEmpNorm;
+      return true;
+    })
     .sort((a, b) => {
       const tsA = convertirHoraAFechaTs(a.horaRegistro || a.horaEntrada);
       const tsB = convertirHoraAFechaTs(b.horaRegistro || b.horaEntrada);
@@ -752,7 +766,13 @@ function abrirDesgloseCajaHeader() {
     }
   });
   const ventas = (res.ventasBarDia || [])
-    .filter(v => v.estadoPago === 'pagado' && (esAdmin || !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado))
+    .filter(v => {
+      if (v.estadoPago !== 'pagado') return false;
+      const empV = String(v.registradoPor || v.empleado || 'Sin operador').trim().toLowerCase();
+      if (!esAdmin) return !nombreEmpleado || empV === nombreEmpleado;
+      if (filtroEmpNorm !== 'todos') return empV === filtroEmpNorm;
+      return true;
+    })
     .sort((a, b) => convertirHoraAFechaTs(a.hora || a.timestamp) - convertirHoraAFechaTs(b.hora || b.timestamp));
   ventas.forEach(v => {
     const m = Number(v.total || 0);
@@ -792,8 +812,14 @@ function abrirDesgloseCajaHeader() {
   const modal = document.createElement('div');
   modal.id = 'modal-desglose-caja-header';
   modal.className = 'fixed inset-0 z-[120] bg-slate-950/80 flex items-center justify-center p-4';
+  const comboEmpHtml = esAdmin
+    ? `<select id="desglose-caja-select-empleado" onchange="abrirDesgloseCajaHeader(this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white font-semibold focus:outline-none focus:border-[#d4b06a]">
+         <option value="todos" ${filtroEmpNorm === 'todos' ? 'selected' : ''}>Todos los empleados (${empleadosDelDia.length})</option>
+         ${empleadosDelDia.map(emp => `<option value="${esc(emp)}" ${emp.toLowerCase() === filtroEmpNorm ? 'selected' : ''}>${esc(emp)}</option>`).join('')}
+       </select>`
+    : '';
   modal.innerHTML = `<div class="w-full max-w-6xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-[#d4b06a]/60 rounded-xl shadow-2xl text-white">
-    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700"><div><h3 class="font-bold text-[#f3dfae] uppercase tracking-wide">Desglose de caja</h3><p class="text-[11px] text-slate-400">${esc(fecha)} · ${esAdmin ? 'Todos los empleados' : 'Turno actual'}</p></div><button type="button" onclick="document.getElementById('modal-desglose-caja-header')?.remove()" class="text-slate-400 hover:text-white text-xl">×</button></div>
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-700"><div><h3 class="font-bold text-[#f3dfae] uppercase tracking-wide">Desglose de caja</h3><p class="text-[11px] text-slate-400">${esc(fecha)} · ${esAdmin ? (filtroEmpNorm === 'todos' ? 'Todos los empleados' : esc(filtroEmpleado)) : 'Turno actual'}</p></div><div class="flex items-center gap-3">${comboEmpHtml}<button type="button" onclick="document.getElementById('modal-desglose-caja-header')?.remove()" class="text-slate-400 hover:text-white text-xl">×</button></div></div>
     <div class="p-5 space-y-4 text-xs"><div class="grid md:grid-cols-3 gap-3"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Habitaciones · transferencia</h4>${habTransferHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalTransfer.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${habEfectivoHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivo.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Cobros del bar</h4>${barHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalBar.toFixed(2)}</strong></div></section></div><div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 flex justify-between text-sm font-bold"><span>Total recaudado</span><strong class="text-[#f3dfae]">$${(totalTransfer + totalEfectivo + totalBar).toFixed(2)}</strong></div></div>
   </div>`;
   modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
