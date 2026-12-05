@@ -200,32 +200,6 @@
     <!-- PESTAÑA 0: RESUMEN GENERAL (DÍA / SEMANA / MES / AÑO)                -->
     <!-- ==================================================================== -->
     <div id="admin-content-diario" class="space-y-4">
-      <!-- Selector de Período del Resumen (Día · Semana · Mes · Año) -->
-      <div class="bg-white border border-slate-300 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" id="btn-resumen-periodo-dia" onclick="seleccionarPeriodoResumenAdmin('dia')"
-            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-800 text-white border border-blue-500 transition cursor-pointer">
-            Resumen del Día
-          </button>
-          <button type="button" id="btn-resumen-periodo-semana" onclick="seleccionarPeriodoResumenAdmin('semana')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer">
-            Resumen de la Semana
-          </button>
-          <button type="button" id="btn-resumen-periodo-mes" onclick="seleccionarPeriodoResumenAdmin('mes')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer">
-            Resumen del Mes
-          </button>
-          <button type="button" id="btn-resumen-periodo-anio" onclick="seleccionarPeriodoResumenAdmin('anio')"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer">
-            Resumen del Año
-          </button>
-        </div>
-        <div class="flex items-center gap-2 text-xs">
-          <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Período:</span>
-          <strong id="admdia-rango-activo-label" class="font-mono text-xs text-[#f3dfae] bg-slate-900 border border-[#d4b06a]/40 px-2.5 py-1 rounded-lg">—</strong>
-        </div>
-      </div>
-
       <!-- KPIs Coherentes del Período Activo -->
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <!-- KPI 1: Recaudado Total -->
@@ -274,17 +248,6 @@
           <div id="admdia-estancias-extra" class="text-[10px] text-slate-400 font-mono">0 estancias · 0 reservas</div>
         </div>
 
-        <!-- KPI 4: Por Cobrar y Egresos -->
-        <div class="bg-white border border-amber-500/45 rounded-xl p-4 space-y-1.5 shadow-md">
-          <span id="admdia-kpi4-titulo" class="text-[10px] uppercase font-bold tracking-wider text-amber-300 block">Por Cobrar & Egresos</span>
-          <div id="admdia-por-cobrar" class="font-mono text-2xl font-extrabold text-amber-400">$0.00</div>
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-300 pt-1 border-t border-slate-700/60">
-            <span>Gastos/Ant.: <strong id="admdia-egresos-total" class="font-mono text-rose-400">-$0.00</strong></span>
-            <span>·</span>
-            <span>Bar vend.: <strong id="admdia-bar-vendido" class="font-mono text-sky-300">$0.00</strong></span>
-          </div>
-          <div id="admdia-egresos-detalle" class="text-[10px] text-slate-400 font-mono">Gastos: $0.00 · Anticipos: $0.00 · Prést.: $0.00</div>
-        </div>
       </div>
 
       <!-- BLOQUE EJECUTIVO CONSOLIDADO (SOLO PARA SEMANA, MES Y AÑO — SIN LISTAS DE HUÉSPEDES INDIVIDUALES) -->
@@ -414,7 +377,7 @@
         </div>
 
         <!-- Gastos, Anticipos y Retiros del Día -->
-        <div class="xl:col-span-5 bg-white border border-slate-300 rounded-xl overflow-hidden shadow-md">
+        <div class="hidden xl:col-span-5 bg-white border border-slate-300 rounded-xl overflow-hidden shadow-md">
           <div class="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">Gastos, Anticipos y Retiros del Día</h3>
             <span id="admdia-egresos-count-badge" class="text-[10.5px] font-mono text-amber-200 font-bold">0 movimientos</span>
@@ -424,7 +387,7 @@
       </div>
 
       <!-- Historial Diario del Hotel (clic en cualquier fecha para ver todo su detalle) -->
-      <div class="bg-white border border-slate-300 rounded-xl overflow-hidden shadow-md">
+      <div class="hidden bg-white border border-slate-300 rounded-xl overflow-hidden shadow-md">
         <div class="px-4 py-2.5 bg-slate-950/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-xs font-bold uppercase tracking-wider text-[#f3dfae]">Registro Histórico Diario (Clic en un día para consultar)</h3>
@@ -697,14 +660,14 @@
       <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-300">
         <div>
           <h3 class="text-sm font-bold text-white uppercase tracking-wide">Configuración Maestra de Habitaciones</h3>
-          <p class="text-xs text-slate-400">Tarifas oficiales por persona/pareja y ajuste rápido para Fines de Semana y Feriados.</p>
+          <p class="text-xs text-slate-400">Tarifas oficiales por persona y pareja.</p>
         </div>
         <button onclick="abrirModalNuevaHabitacion()" class="bg-purple-800 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer">
           <span class="text-sm font-black">+</span> Nueva Habitación
         </button>
       </div>
 
-      <div class="bg-slate-950/85 border border-amber-700/50 rounded-xl p-4 space-y-3">
+      <div class="hidden bg-slate-950/85 border border-amber-700/50 rounded-xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300">Temporada y Ajuste de Tarifas</h4>
