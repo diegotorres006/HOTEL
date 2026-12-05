@@ -5,6 +5,16 @@
    en Hospedaje (Hotel) y Bar para claridad contable diaria sin incongruencias.
    ========================================================================== */
 
+function convertirHoraAFechaTs(valor, fechaBaseCorte = (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY)) {
+  if (!valor) return 0;
+  const texto = String(valor);
+  const tsDirecto = new Date(texto).getTime();
+  if (Number.isFinite(tsDirecto) && /[-T/]/.test(texto)) return tsDirecto;
+  const hora = texto.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!hora) return 0;
+  return new Date(`${fechaBaseCorte}T${String(hora[1]).padStart(2, '0')}:${hora[2]}:${hora[3] || '00'}`).getTime();
+}
+
 function _round2Caja(val) {
   return Math.round((Number(val) || 0) * 100) / 100;
 }
