@@ -638,7 +638,9 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   // transferencias se mantienen en Recaudado, pero no ingresan a esta caja.
   const cajaHotelMostrar = esAdmin
     ? res.cajaContableHotel
-    : _round2Caja(res.fondoHotel + Number(sesionActiva?.recaudadoEfectivoHospedaje || 0));
+    : _round2Caja((hotelListadoEmpleado > 0
+      ? hotelListadoEmpleado
+      : Number(sesionActiva?.recaudadoEfectivoHospedaje || 0)) + res.fondoTotal);
   actualizarConPulso(document.getElementById('hdr-caja-hosp-recaudado'), '$' + cajaHotelMostrar.toFixed(2));
   actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), fmtSigned(esAdmin ? res.netoEfectivoBarDia : recBarMostrar));
   actualizarConPulso(document.getElementById('top-pagado'), '$' + _round2Caja(recHotelMostrar + recBarMostrar).toFixed(2));
