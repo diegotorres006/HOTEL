@@ -627,9 +627,6 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   // lo recaudado en su turno actual; Por Cobrar siempre es el total del día.
   const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora(sesionActiva?.empleado);
   const nombreEmpleado = String(sesionActiva?.empleado?.nombre || '').trim().toLowerCase();
-  const corteCajaTs = res.ultimoCuadreAdmin?.revisadoHastaIso
-    ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
-    : 0;
   const corteCajaTs = !esAdmin && res.ultimoCuadreAdmin?.revisadoHastaIso
     ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
     : 0;
