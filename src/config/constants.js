@@ -885,8 +885,8 @@ const HUESPEDES_DEFAULT = [];
 
 // Configuración de Fondo Fijo de Cajas Independientes (Hospedaje y Bar)
 const CONFIG_CAJAS_DEFAULT = {
-  fondoFijoHospedaje: 200.00,
-  fondoFijoBar: 50.00
+  fondoFijoHospedaje: 30.00,
+  fondoFijoBar: 3.00
 };
 
 const D2FAC_CONFIG = {

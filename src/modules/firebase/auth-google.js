@@ -51,7 +51,7 @@ function activarModoDemoAislado(correoVisitante = '') {
   // Cargar estado 100% aislado desde el prefijo `hotel_norte_demo_` (NUNCA desde `hotel_norte_` ni Firestore)
   const habsDefaultDemo = typeof DISTRIBUCION_HOTEL_NORTE !== 'undefined' ? DISTRIBUCION_HOTEL_NORTE : [];
   const barDefaultDemo = (typeof PRODUCTOS_BAR_DEFAULT !== 'undefined' ? PRODUCTOS_BAR_DEFAULT : []).map(p => ({ ...p, stock: 10 }));
-  const cajasDefaultDemo = typeof CONFIG_CAJAS_DEFAULT !== 'undefined' ? CONFIG_CAJAS_DEFAULT : { fondoFijoHospedaje: 200, fondoFijoBar: 50 };
+  const cajasDefaultDemo = typeof CONFIG_CAJAS_DEFAULT !== 'undefined' ? CONFIG_CAJAS_DEFAULT : { fondoFijoHospedaje: 30, fondoFijoBar: 3 };
 
   if (typeof habitacionesConfig !== 'undefined') habitacionesConfig = cargarStorage('habitaciones_config', habsDefaultDemo);
   if (typeof configCajas !== 'undefined') configCajas = cargarStorage('config_cajas', cajasDefaultDemo);

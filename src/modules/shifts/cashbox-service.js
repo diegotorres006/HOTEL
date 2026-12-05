@@ -626,8 +626,10 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   const hotelListadoEmpleado = _round2Caja(habitacionesEmpleado.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0));
   const barListadoEmpleado = _round2Caja(ventasBarEmpleado.filter(v => v.estadoPago === 'pagado').reduce((s, v) => s + Number(v.total || 0), 0));
   const recTurno = esAdmin ? null : {
-    hotel: hotelListadoEmpleado > 0 ? hotelListadoEmpleado : Number(sesionActiva?.recaudadoEfectivoHospedaje || 0) + Number(sesionActiva?.recaudadoTransferenciaHospedaje || 0) + Number(sesionActiva?.recaudadoDatafonoHospedaje || 0),
-    bar: barListadoEmpleado > 0 ? barListadoEmpleado : Number(sesionActiva?.recaudadoEfectivoBar || 0) + Number(sesionActiva?.recaudadoTransferenciaBar || 0) + Number(sesionActiva?.recaudadoDatafonoBar || 0)
+    // El turno activo es la única fuente para empleados; no se mezclan
+    // cobros de turnos anteriores del mismo empleado.
+    hotel: Number(sesionActiva?.recaudadoEfectivoHospedaje || 0) + Number(sesionActiva?.recaudadoTransferenciaHospedaje || 0) + Number(sesionActiva?.recaudadoDatafonoHospedaje || 0),
+    bar: Number(sesionActiva?.recaudadoEfectivoBar || 0) + Number(sesionActiva?.recaudadoTransferenciaBar || 0) + Number(sesionActiva?.recaudadoDatafonoBar || 0)
   };
   // Cada retiro/cuadre abre un nuevo ciclo de recaudación. Por eso, para la
   // administradora, lo mostrado es lo cobrado desde el último retiro y no el
@@ -638,9 +640,7 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   // transferencias se mantienen en Recaudado, pero no ingresan a esta caja.
   const cajaHotelMostrar = esAdmin
     ? res.cajaContableHotel
-    : _round2Caja((hotelListadoEmpleado > 0
-      ? hotelListadoEmpleado
-      : Number(sesionActiva?.recaudadoEfectivoHospedaje || 0)) + res.fondoTotal);
+    : _round2Caja(Number(sesionActiva?.fondoInicialHospedaje ?? res.fondoHotel) + Number(sesionActiva?.fondoInicialBar ?? res.fondoBar) + Number(sesionActiva?.recaudadoEfectivoHospedaje || 0));
   actualizarConPulso(document.getElementById('hdr-caja-hosp-recaudado'), '$' + cajaHotelMostrar.toFixed(2));
   actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), fmtSigned(esAdmin ? res.netoEfectivoBarDia : recBarMostrar));
   actualizarConPulso(document.getElementById('top-pagado'), '$' + _round2Caja(recHotelMostrar + recBarMostrar).toFixed(2));

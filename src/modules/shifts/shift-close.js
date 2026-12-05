@@ -95,11 +95,11 @@ function iniciarCierreTurno() {
   setT('cierre-fin', formatHoraCompleta(ahora));
   setT('cierre-duracion', diffHrs + ' h ' + diffMins + ' min');
 
-  const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
+  const fBaseHosp = Number(configCajas?.fondoFijoHospedaje ?? 30.00);
   const recHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
   const espHosp = fBaseHosp + recHosp;
 
-  const fBaseBar = Number(configCajas?.fondoFijoBar || 50.00);
+  const fBaseBar = Number(configCajas?.fondoFijoBar ?? 3.00);
   const recBar = Number(sesionActiva.recaudadoEfectivoBar || 0);
   const espBar = fBaseBar + recBar;
 
@@ -154,11 +154,11 @@ function cerrarSesionDesdeArqueo() {
     if (typeof abrirModalLoginEmpleado === 'function') abrirModalLoginEmpleado();
     return;
   }
-  const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
+  const fBaseHosp = Number(configCajas?.fondoFijoHospedaje ?? 30.00);
   const recHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
   const espHosp = fBaseHosp + recHosp;
 
-  const fBaseBar = Number(configCajas?.fondoFijoBar || 50.00);
+  const fBaseBar = Number(configCajas?.fondoFijoBar ?? 3.00);
   const recBar = Number(sesionActiva.recaudadoEfectivoBar || 0);
   const espBar = fBaseBar + recBar;
 
@@ -175,11 +175,11 @@ function confirmarCierreSesion(fechaHoraOverride = null) {
   if (!sesionActiva || !sesionActiva.empleado) return;
   const ahora = fechaHoraOverride instanceof Date ? fechaHoraOverride : (typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date());
 
-  const fBaseHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
+  const fBaseHosp = Number(configCajas?.fondoFijoHospedaje ?? 30.00);
   const recHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
   const espHosp = fBaseHosp + recHosp;
 
-  const fBaseBar = Number(configCajas?.fondoFijoBar || 50.00);
+  const fBaseBar = Number(configCajas?.fondoFijoBar ?? 3.00);
   const recBar = Number(sesionActiva.recaudadoEfectivoBar || 0);
   const espBar = fBaseBar + recBar;
 

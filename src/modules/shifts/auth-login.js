@@ -414,8 +414,8 @@ function iniciarSesion(empleado, fechaHoraOverride = null) {
   const ahora = fechaHoraOverride instanceof Date
     ? fechaHoraOverride
     : (typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date());
-  const fFijoHosp = Number(configCajas?.fondoFijoHospedaje || 200.00);
-  const fFijoBar = Number(configCajas?.fondoFijoBar || 50.00);
+  const fFijoHosp = Number(configCajas?.fondoFijoHospedaje ?? 30.00);
+  const fFijoBar = Number(configCajas?.fondoFijoBar ?? 3.00);
   const empReal = (Array.isArray(empleados)
     ? empleados.find(e => e.id === empleado.id || (empleado.pin && e.pin === empleado.pin))
     : null) || empleado;
