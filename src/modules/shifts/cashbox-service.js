@@ -623,7 +623,7 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   const ventasBarEmpleado = (res.ventasBarDia || []).filter(v =>
     !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado
   );
-  const hotelListadoEmpleado = _round2Caja(habitacionesEmpleado.reduce((s, h) => s + Number(h.pagadoTotalHab ?? h.pagadoHospedaje ?? 0), 0));
+  const hotelListadoEmpleado = _round2Caja(habitacionesEmpleado.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0));
   const hotelEfectivoListadoEmpleado = _round2Caja(habitacionesEmpleado
     .filter(h => !/transfer|data|tarjeta/i.test(String(h.metodoPago || 'Efectivo')))
     .reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0));
