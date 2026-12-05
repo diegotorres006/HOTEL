@@ -634,7 +634,12 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   // acumulado bruto del día. Si retiró todo, queda exactamente en $0.00.
   const recHotelMostrar = esAdmin ? Math.max(0, _round2Caja(res.hospedajeCobradoTotal - res.retirosHotelDia)) : _round2Caja(recTurno.hotel);
   const recBarMostrar = esAdmin ? Math.max(0, _round2Caja(res.barCobradoTotal - res.retirosBarDia)) : _round2Caja(recTurno.bar);
-  actualizarConPulso(document.getElementById('hdr-caja-hosp-recaudado'), fmtSigned(esAdmin ? res.netoEfectivoHotelDia : recHotelMostrar));
+  // Caja Hotel es efectivo físico de habitaciones + la base dejada. Las
+  // transferencias se mantienen en Recaudado, pero no ingresan a esta caja.
+  const cajaHotelMostrar = esAdmin
+    ? res.cajaContableHotel
+    : _round2Caja(res.fondoHotel + Number(sesionActiva?.recaudadoEfectivoHospedaje || 0));
+  actualizarConPulso(document.getElementById('hdr-caja-hosp-recaudado'), '$' + cajaHotelMostrar.toFixed(2));
   actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), fmtSigned(esAdmin ? res.netoEfectivoBarDia : recBarMostrar));
   actualizarConPulso(document.getElementById('top-pagado'), '$' + _round2Caja(recHotelMostrar + recBarMostrar).toFixed(2));
   actualizarConPulso(document.getElementById('top-debito'), '$' + res.porCobrarDia.toFixed(2));
