@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HOTEL NORTE — MODO MÓVIL DE SOLO LECTURA Y NOTIFICACIONES EN TIEMPO REAL
+   HOTEL NORTE — MONITOR MÓVIL EJECUTIVO DE SOLO LECTURA (PWA iPhone/Android)
    Archivo: src/modules/mobile/mobile-readonly.js
    ========================================================================== */
 
@@ -7,6 +7,7 @@
   const MOBILE_VIEW_ID = 'hn-mobile-readonly-root';
   let _tabMovilActiva = 'rentadas';
   let _ultimoHashNotif = '';
+  let _ultimoRenderFirma = '';
   let _swReg = null;
 
   function esDispositivoMovil() {
@@ -52,14 +53,14 @@
 
   async function solicitarPermisoNotificacionesMovil() {
     if (typeof Notification === 'undefined') {
-      mostrarToastMovil('En iPhone: pulsa Compartir → "Añadir a pantalla de inicio" y abre la app desde ahí para activar alertas.');
+      mostrarToastMovil('En iPhone: pulsa Compartir → "Añadir a pantalla de inicio" y abre la app desde ahí.');
       return;
     }
     try {
       const res = await Notification.requestPermission();
       actualizarBotonNotifMovil();
       if (res === 'granted') {
-        mostrarToastMovil('Notificaciones activadas. Recibirás alertas en vivo de cada movimiento.');
+        mostrarToastMovil('Alertas activadas. Recibirás notificaciones en vivo.');
         mostrarNotificacionNativa('Hotel Norte · Monitor Activo', 'Recibirás alertas de habitaciones, ventas del bar, reservas y cobros.');
       } else {
         mostrarToastMovil('Permiso de notificaciones denegado en el navegador.');
@@ -74,11 +75,11 @@
     if (!btn) return;
     const perm = typeof Notification !== 'undefined' ? Notification.permission : 'default';
     if (perm === 'granted') {
-      btn.innerText = '🔔 Alertas Activas';
-      btn.className = 'px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-bold border border-emerald-400/50';
+      btn.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Alertas ON</span>';
+      btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-950/80 text-emerald-300 text-[11px] font-bold border border-emerald-500/40 shadow-sm';
     } else {
-      btn.innerText = '🔔 Activar Alertas';
-      btn.className = 'px-3 py-1.5 rounded-lg bg-amber-600 text-white text-[11px] font-bold border border-amber-400/60';
+      btn.innerHTML = '<span>🔔 Activar</span>';
+      btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-200 text-[11px] font-bold border border-amber-400/50 shadow-sm';
     }
   }
 
@@ -87,7 +88,7 @@
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'hn-mob-toast';
-      toast.className = 'fixed bottom-4 left-4 right-4 z-[220] bg-slate-900 text-white border border-sky-400/60 rounded-xl px-4 py-3 text-xs font-semibold shadow-2xl transition-opacity duration-300';
+      toast.className = 'fixed bottom-5 left-4 right-4 z-[220] bg-slate-900/95 backdrop-blur-md text-white border border-[#d4b06a]/60 rounded-2xl px-4 py-3 text-xs font-semibold shadow-2xl transition-opacity duration-300';
       document.body.appendChild(toast);
     }
     toast.innerText = texto;
@@ -149,14 +150,14 @@
 
   function cambiarTabMovil(tab) {
     _tabMovilActiva = tab;
-    renderVistaMovilSoloLectura();
+    _ultimoRenderFirma = '';
+    renderVistaMovilSoloLectura(true);
   }
 
-  function renderVistaMovilSoloLectura() {
+  function renderVistaMovilSoloLectura(forzar = false) {
     if (!esDispositivoMovil()) return;
     if (typeof document === 'undefined' || !document.body) return;
 
-    // Si aún falta el login único de Google, ocultar temporalmente el monitor para permitir iniciar sesión con Google
     const modalGoogle = document.getElementById('modal-auth-google');
     const googleAbierto = Boolean(modalGoogle && !modalGoogle.classList.contains('hidden'));
     const pinModal = document.getElementById('pantalla-login');
@@ -166,11 +167,20 @@
     if (!root) {
       root = document.createElement('div');
       root.id = MOBILE_VIEW_ID;
-      root.className = 'fixed inset-0 z-[95] bg-[#0c1426] text-slate-100 flex flex-col overflow-hidden';
+      root.className = 'fixed inset-0 z-[95] bg-[#080d1a] text-slate-100 flex flex-col overflow-hidden';
       document.body.appendChild(root);
     }
     root.classList.toggle('hidden', googleAbierto);
     if (googleAbierto) return;
+
+    const firmaActual = `${_tabMovilActiva}||${construirFirmaEventosMovil()}`;
+    if (!forzar && firmaActual === _ultimoRenderFirma && root.innerHTML !== '') {
+      return;
+    }
+    _ultimoRenderFirma = firmaActual;
+
+    const prevScrollEl = document.getElementById('hn-mob-scroll-body');
+    const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
 
     const hoy = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : new Date().toISOString().slice(0, 10);
     const habs = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(hoy) : [];
@@ -182,108 +192,127 @@
     const totalBarHoy = ventasHoy.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
     const totalHotelHoy = ocupadas.reduce((acc, h) => acc + (Number(h.pagado) || 0), 0)
       + habs.reduce((acc, h) => acc + (Array.isArray(h.estanciasPasadas) ? h.estanciasPasadas.reduce((a, e) => a + (Number(e.pagado) || 0), 0) : 0), 0);
+    const totalDebitoHoy = habs.reduce((acc, h) => acc + (Number(h.debito) || 0), 0);
     const log = (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.accionesLog))
-      ? sesionActiva.accionesLog.slice(0, 30)
+      ? sesionActiva.accionesLog.slice(0, 35)
       : [];
 
     let cuerpoHtml = '';
     if (_tabMovilActiva === 'rentadas') {
       cuerpoHtml = ocupadas.length === 0
-        ? '<div class="text-center py-10 text-slate-400 text-xs">No hay habitaciones rentadas en este momento.</div>'
-        : ocupadas.map(h => `
-            <div class="bg-[#132342] border border-emerald-500/40 rounded-xl p-3.5 space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="text-lg font-extrabold font-mono text-white">Hab ${escMob(h.numero)} · ${escMob(h.tipo)}</span>
-                <span class="text-[11px] font-mono font-bold text-emerald-300">Pagado: $${Number(h.pagado || 0).toFixed(2)}</span>
+        ? '<div class="rounded-2xl bg-slate-900/60 border border-slate-800 py-12 text-center text-slate-400 text-xs">No hay habitaciones rentadas en este momento.</div>'
+        : ocupadas.map(h => {
+            const debe = Number(h.debito || 0);
+            const bordeLat = debe > 0 ? 'border-l-amber-400' : 'border-l-emerald-400';
+            return `
+              <div class="rounded-2xl bg-gradient-to-br from-[#121c33] to-[#0c1426] border border-white/10 border-l-4 ${bordeLat} p-4 shadow-lg space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-baseline gap-2 min-w-0">
+                    <span class="text-xl font-black font-mono text-white tracking-tight">${escMob(h.numero)}</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 truncate">${escMob(h.tipo)}</span>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 font-mono text-xs font-bold text-emerald-300 shrink-0">$${Number(h.pagado || 0).toFixed(2)}</span>
+                </div>
+                <div class="text-sm font-bold text-white uppercase tracking-tight truncate">${escMob(h.huesped?.nombre || 'HUÉSPED')}</div>
+                <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-white/5">
+                  <span>${escMob(h.detallePersonas || `${h.adultos || 1} adulto(s)`)}</span>
+                  <span class="font-mono text-slate-300">Hasta ${escMob(h.fechaSalida || hoy)} · ${Number(h.noches || 1)}n</span>
+                </div>
+                ${debe > 0 ? `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-[11px] font-bold text-amber-300">Saldo pendiente: $${debe.toFixed(2)}</div>` : ''}
               </div>
-              <div class="text-xs font-bold text-emerald-200 uppercase">${escMob(h.huesped?.nombre || 'HUÉSPED')}</div>
-              <div class="flex items-center justify-between text-[11px] text-slate-300">
-                <span>${escMob(h.detallePersonas || `${h.adultos || 1} adulto(s)`)}</span>
-                <span>Hasta: ${escMob(h.fechaSalida || hoy)} (${Number(h.noches || 1)}n)</span>
+            `;
+          }).join('');
+    } else if (_tabMovilActiva === 'ventas') {
+      cuerpoHtml = ventasHoy.length === 0
+        ? '<div class="rounded-2xl bg-slate-900/60 border border-slate-800 py-12 text-center text-slate-400 text-xs">Sin ventas del bar registradas hoy.</div>'
+        : ventasHoy.map(v => `
+            <div class="rounded-2xl bg-gradient-to-br from-[#121c33] to-[#0c1426] border border-white/10 border-l-4 border-l-sky-400 p-3.5 shadow-md flex items-center justify-between gap-3">
+              <div class="min-w-0 space-y-0.5">
+                <div class="text-xs font-bold text-white truncate">${Number(v.cantidad || 1)}× ${escMob(v.productoNombre)}</div>
+                <div class="text-[11px] text-slate-400 truncate">${escMob(v.hora)} · ${escMob(v.destino || v.metodoPago)} · ${escMob(v.registradoPor || '')}</div>
               </div>
-              ${Number(h.debito || 0) > 0 ? `<div class="text-[11px] font-bold text-amber-300">Pendiente: $${Number(h.debito).toFixed(2)}</div>` : ''}
+              <span class="px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-400/30 font-mono text-xs font-extrabold text-sky-300 shrink-0">$${Number(v.total || 0).toFixed(2)}</span>
             </div>
           `).join('');
-    } else if (_tabMovilActiva === 'ventas') {
-      cuerpoHtml = `
-        <div class="grid grid-cols-2 gap-2.5 mb-3">
-          <div class="bg-[#132342] border border-emerald-500/40 rounded-xl p-3">
-            <span class="text-[10px] uppercase text-slate-400 block">Hotel Hoy</span>
-            <strong class="text-lg font-mono font-extrabold text-emerald-400">$${totalHotelHoy.toFixed(2)}</strong>
-          </div>
-          <div class="bg-[#132342] border border-sky-500/40 rounded-xl p-3">
-            <span class="text-[10px] uppercase text-slate-400 block">Bar Hoy (${ventasHoy.length})</span>
-            <strong class="text-lg font-mono font-extrabold text-sky-300">$${totalBarHoy.toFixed(2)}</strong>
-          </div>
-        </div>
-        ${ventasHoy.length === 0
-          ? '<div class="text-center py-8 text-slate-400 text-xs">Sin ventas de bar registradas hoy.</div>'
-          : ventasHoy.map(v => `
-              <div class="bg-[#132342] border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-xs font-bold text-white truncate">${Number(v.cantidad || 1)}x ${escMob(v.productoNombre)}</div>
-                  <div class="text-[10.5px] text-slate-400">${escMob(v.hora)} · ${escMob(v.destino || v.metodoPago)} · ${escMob(v.registradoPor || '')}</div>
-                </div>
-                <strong class="font-mono text-sm font-bold text-emerald-400 shrink-0">$${Number(v.total || 0).toFixed(2)}</strong>
-              </div>
-            `).join('')
-        }
-      `;
     } else if (_tabMovilActiva === 'reservas') {
       cuerpoHtml = reservadas.length === 0
-        ? '<div class="text-center py-10 text-slate-400 text-xs">No hay reservas pendientes para hoy.</div>'
+        ? '<div class="rounded-2xl bg-slate-900/60 border border-slate-800 py-12 text-center text-slate-400 text-xs">No hay reservas pendientes para hoy.</div>'
         : reservadas.map(h => `
-            <div class="bg-[#1b1838] border border-purple-400/45 rounded-xl p-3.5 space-y-1">
+            <div class="rounded-2xl bg-gradient-to-br from-[#1c1635] to-[#110e24] border border-purple-400/25 border-l-4 border-l-purple-400 p-4 shadow-lg space-y-1.5">
               <div class="flex items-center justify-between">
-                <span class="text-base font-extrabold font-mono text-white">Hab ${escMob(h.numero)} · ${escMob(h.tipo)}</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-900/80 text-purple-200">RESERVA</span>
+                <div class="flex items-baseline gap-2">
+                  <span class="text-xl font-black font-mono text-white">${escMob(h.numero)}</span>
+                  <span class="text-[11px] font-bold uppercase text-purple-300">${escMob(h.tipo)}</span>
+                </div>
+                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/35 uppercase">Reserva</span>
               </div>
-              <div class="text-xs font-bold text-purple-200 uppercase">${escMob(h.huesped?.nombre || 'RESERVA')}</div>
-              <div class="text-[11px] text-slate-300">Hasta: ${escMob(h.fechaSalida || hoy)} (${Number(h.noches || 1)}n)</div>
+              <div class="text-sm font-bold text-white uppercase truncate">${escMob(h.huesped?.nombre || 'RESERVA')}</div>
+              <div class="text-[11px] text-slate-300 font-mono">Hasta ${escMob(h.fechaSalida || hoy)} · ${Number(h.noches || 1)}n</div>
             </div>
           `).join('');
     } else {
       cuerpoHtml = log.length === 0
-        ? '<div class="text-center py-10 text-slate-400 text-xs">Sin movimientos recientes registrados.</div>'
+        ? '<div class="rounded-2xl bg-slate-900/60 border border-slate-800 py-12 text-center text-slate-400 text-xs">Sin movimientos recientes registrados.</div>'
         : log.map(a => `
-            <div class="bg-[#132342] border border-slate-700 rounded-xl p-3 space-y-0.5">
+            <div class="rounded-2xl bg-[#10192e] border border-white/10 p-3.5 space-y-1">
               <div class="flex items-center justify-between text-[10.5px]">
-                <strong class="text-sky-300 uppercase">${escMob(a.tipo)}</strong>
+                <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 font-bold uppercase tracking-wide">${escMob(a.tipo)}</span>
                 <span class="font-mono text-slate-400">${escMob(a.hora)} · ${escMob(a.operador || '')}</span>
               </div>
-              <div class="text-xs text-slate-100">${escMob(a.detalle)}</div>
+              <div class="text-xs text-slate-100 leading-relaxed">${escMob(a.detalle)}</div>
             </div>
           `).join('');
     }
 
     const tabCls = (t) => _tabMovilActiva === t
-      ? 'flex-1 py-2 text-[11px] font-bold rounded-lg bg-blue-700 text-white'
-      : 'flex-1 py-2 text-[11px] font-semibold rounded-lg text-slate-300 hover:bg-slate-800';
+      ? 'flex-1 py-2 text-[11px] font-bold rounded-xl bg-gradient-to-r from-[#d4b06a] to-[#b8893a] text-slate-950 shadow-md transition'
+      : 'flex-1 py-2 text-[11px] font-semibold rounded-xl text-slate-300 hover:text-white transition';
 
     root.innerHTML = `
-      <div class="bg-[#0c1426] border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2 shrink-0">
-        <div>
-          <h1 class="text-sm font-extrabold text-white tracking-wide">HOTEL NORTE · ADMINISTRACIÓN MÓVIL</h1>
-          <p class="text-[10.5px] text-slate-400 font-mono">${escMob(hoy)} · ${ocupadas.length} rentadas · ${reservadas.length} reservas</p>
+      <header class="bg-gradient-to-b from-[#0e172d] to-[#0a1122] border-b border-white/10 px-4 pt-4 pb-3 space-y-3 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#f3dfae] to-[#b8893a] text-slate-950 font-black text-xs flex items-center justify-center shadow-md shrink-0">HN</div>
+            <div class="min-w-0">
+              <h1 class="text-sm font-extrabold text-[#f3dfae] tracking-wider uppercase truncate">Hotel Norte</h1>
+              <p class="text-[10.5px] text-slate-400 font-mono truncate">${escMob(hoy)} · Solo Lectura</p>
+            </div>
+          </div>
+          <button type="button" id="hn-mob-btn-notif" onclick="HotelNorteMobile.solicitarNotificaciones()"></button>
         </div>
-        <button type="button" id="hn-mob-btn-notif" onclick="HotelNorteMobile.solicitarNotificaciones()"></button>
-      </div>
 
-      <div class="px-3 py-2 bg-[#162540] border-b border-slate-800 flex gap-1.5 shrink-0">
-        <button type="button" onclick="HotelNorteMobile.cambiarTab('rentadas')" class="${tabCls('rentadas')}">Rentadas (${ocupadas.length})</button>
-        <button type="button" onclick="HotelNorteMobile.cambiarTab('ventas')" class="${tabCls('ventas')}">Ventas Hoy</button>
-        <button type="button" onclick="HotelNorteMobile.cambiarTab('reservas')" class="${tabCls('reservas')}">Reservas (${reservadas.length})</button>
-        <button type="button" onclick="HotelNorteMobile.cambiarTab('actividad')" class="${tabCls('actividad')}">Actividad</button>
-      </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="rounded-xl bg-white/5 border border-white/10 px-3 py-2">
+            <span class="text-[9.5px] uppercase tracking-wider text-slate-400 block">Hotel Hoy</span>
+            <strong class="text-sm font-mono font-extrabold text-emerald-400">$${totalHotelHoy.toFixed(2)}</strong>
+          </div>
+          <div class="rounded-xl bg-white/5 border border-white/10 px-3 py-2">
+            <span class="text-[9.5px] uppercase tracking-wider text-slate-400 block">Bar Hoy</span>
+            <strong class="text-sm font-mono font-extrabold text-sky-300">$${totalBarHoy.toFixed(2)}</strong>
+          </div>
+          <div class="rounded-xl bg-white/5 border border-white/10 px-3 py-2">
+            <span class="text-[9.5px] uppercase tracking-wider text-slate-400 block">Por Cobrar</span>
+            <strong class="text-sm font-mono font-extrabold ${totalDebitoHoy > 0 ? 'text-amber-300' : 'text-slate-400'}">$${totalDebitoHoy.toFixed(2)}</strong>
+          </div>
+        </div>
 
-      <div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-[#0f172a]">
+        <nav class="p-1 rounded-2xl bg-slate-950/80 border border-white/10 flex gap-1">
+          <button type="button" onclick="HotelNorteMobile.cambiarTab('rentadas')" class="${tabCls('rentadas')}">Rentadas (${ocupadas.length})</button>
+          <button type="button" onclick="HotelNorteMobile.cambiarTab('ventas')" class="${tabCls('ventas')}">Bar (${ventasHoy.length})</button>
+          <button type="button" onclick="HotelNorteMobile.cambiarTab('reservas')" class="${tabCls('reservas')}">Reservas (${reservadas.length})</button>
+          <button type="button" onclick="HotelNorteMobile.cambiarTab('actividad')" class="${tabCls('actividad')}">Actividad</button>
+        </nav>
+      </header>
+
+      <div id="hn-mob-scroll-body" class="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-2.5 bg-[#080d1a]" style="-webkit-overflow-scrolling: touch;">
         ${cuerpoHtml}
       </div>
-
-      <div class="bg-[#0c1426] border-t border-slate-800 px-4 py-2 text-center text-[10px] text-slate-400 shrink-0">
-        Sesión Administradora · Solo Lectura en tiempo real
-      </div>
     `;
+
+    const newScrollEl = document.getElementById('hn-mob-scroll-body');
+    if (newScrollEl && prevScrollTop > 0) {
+      newScrollEl.scrollTop = prevScrollTop;
+    }
     actualizarBotonNotifMovil();
   }
 
@@ -291,7 +320,7 @@
     esMovil: esDispositivoMovil,
     solicitarNotificaciones: solicitarPermisoNotificacionesMovil,
     cambiarTab: cambiarTabMovil,
-    render: renderVistaMovilSoloLectura,
+    render: () => renderVistaMovilSoloLectura(false),
     verificarAlertas: verificarNuevosEventosMovil
   };
 
@@ -299,10 +328,10 @@
     registrarServiceWorkerMovil();
     window.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => {
-        renderVistaMovilSoloLectura();
+        renderVistaMovilSoloLectura(true);
         setInterval(() => {
           verificarNuevosEventosMovil();
-          renderVistaMovilSoloLectura();
+          renderVistaMovilSoloLectura(false);
         }, 2500);
       }, 600);
     });
