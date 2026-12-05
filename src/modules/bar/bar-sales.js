@@ -245,8 +245,8 @@ function confirmarVentaRapida() {
   const esPendientePago = esDestHabitacion;
   const metodoPago = esPendientePago ? 'Cuenta de Habitación' : 'Efectivo';
   const totalVenta = Math.round(cant * precioAplicado * 100) / 100;
-  const ahora = new Date();
-  const horaStr = ahora.toTimeString().slice(0, 5);
+  const ahora = typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date();
+  const horaStr = typeof formatHora === 'function' ? formatHora(ahora) : ahora.toTimeString().slice(0, 5);
   const operadorNombre = typeof obtenerOperadorActivoNombre === 'function'
     ? obtenerOperadorActivoNombre()
     : (sesionActiva ? sesionActiva.empleado.nombre : 'Sin Operador');
@@ -259,29 +259,31 @@ function confirmarVentaRapida() {
   const destinoTexto = esDestHabitacion
     ? `Hab #${habObj.numero}`
     : (esDestEmpleado ? `Empleado: ${empleadoComprador}` : 'Venta en Barra');
+  const empCompradorLimpio = empleadoComprador ? String(empleadoComprador).trim().slice(0, 120) : null;
+  const huespedNomLimpio = (habObj && habObj.huesped ? String(habObj.huesped.nombre || '') : (empCompradorLimpio || '')).trim().slice(0, 160) || null;
 
   const nuevaVenta = {
     id: Date.now(),
-    fecha: fechaSeleccionada,
-    hora: horaStr,
+    fecha: String(fechaSeleccionada || FECHA_HOY).slice(0, 20),
+    hora: String(horaStr || '').slice(0, 20),
     timestamp: ahora.toISOString(),
     productoId: productoVentaSeleccionado.id,
-    productoNombre: productoVentaSeleccionado.nombre,
-    codigo: productoVentaSeleccionado.codigo,
-    categoria: productoVentaSeleccionado.categoria,
+    productoNombre: String(productoVentaSeleccionado.nombre || 'Producto').trim().slice(0, 160) || 'Producto',
+    codigo: productoVentaSeleccionado.codigo != null ? String(productoVentaSeleccionado.codigo).slice(0, 40) : null,
+    categoria: productoVentaSeleccionado.categoria != null ? String(productoVentaSeleccionado.categoria).slice(0, 80) : null,
     cantidad: cant,
     precioUnitario: precioAplicado,
     total: totalVenta,
-    destino: destinoTexto,
-    esVentaEmpleado: esDestEmpleado,
-    empleadoComprador: empleadoComprador,
+    destino: String(destinoTexto || 'Venta en Barra').slice(0, 80),
+    esVentaEmpleado: Boolean(esDestEmpleado),
+    empleadoComprador: empCompradorLimpio,
     habitacionId: habObj ? habObj.id : null,
-    habitacionNumero: habObj ? habObj.numero : null,
-    huespedNombre: habObj && habObj.huesped ? habObj.huesped.nombre : (empleadoComprador || null),
+    habitacionNumero: habObj && habObj.numero != null ? String(habObj.numero).slice(0, 20) : null,
+    huespedNombre: huespedNomLimpio,
     estadoPago: esPendientePago ? 'pendiente' : 'pagado',
     metodoPago: metodoPago,
-    registradoPor: operadorNombre,
-    turnoId: sesionActiva ? sesionActiva.idTurno : null
+    registradoPor: String(operadorNombre || 'Sin Operador').trim().slice(0, 120),
+    turnoId: sesionActiva && sesionActiva.idTurno != null ? String(sesionActiva.idTurno).slice(0, 80) : null
   };
 
   ventasBar.unshift(nuevaVenta);
@@ -342,6 +344,7 @@ function confirmarVentaRapida() {
   renderCuadrados();
   if (typeof actualizarIndicadoresCajaHeader === 'function') actualizarIndicadoresCajaHeader();
   if (modoVistaActual === 'hoja') renderTablaHojaRegistro();
+  if (modoVistaActual === 'admin' && typeof renderAdminResumenDiario === 'function') renderAdminResumenDiario();
 
   UIModal.aviso({
     titulo: 'Venta Registrada Exitosamente',

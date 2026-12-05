@@ -35,6 +35,11 @@ function refrescarVistasDespuesDeSync() {
     if (vistaAdmin && !vistaAdmin.classList.contains('hidden') && typeof cambiarTabAdmin === 'function' && typeof tabAdminActivo !== 'undefined') {
       cambiarTabAdmin(tabAdminActivo);
     }
+
+    if (typeof window !== 'undefined' && window.HotelNorteMobile) {
+      if (typeof window.HotelNorteMobile.verificarAlertas === 'function') window.HotelNorteMobile.verificarAlertas();
+      if (typeof window.HotelNorteMobile.render === 'function') window.HotelNorteMobile.render();
+    }
   } catch (e) {
     console.warn('Error refrescando vistas tras sincronización cloud:', e);
   }

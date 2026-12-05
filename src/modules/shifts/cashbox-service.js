@@ -630,32 +630,23 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   const corteCajaTs = !esAdmin && res.ultimoCuadreAdmin?.revisadoHastaIso
     ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
     : 0;
-function convertirHoraAFechaTs(valor, fechaBaseCorte = (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY)) {
-  if (!valor) return 0;
-  const texto = String(valor);
-  const tsDirecto = new Date(texto).getTime();
-  if (Number.isFinite(tsDirecto) && /[-T/]/.test(texto)) return tsDirecto;
-  const hora = texto.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-  if (!hora) return 0;
-  return new Date(`${fechaBaseCorte}T${String(hora[1]).padStart(2, '0')}:${hora[2]}:${hora[3] || '00'}`).getTime();
-}
 
-  const esPosteriorCorte = (valor) => {
+  const esPosteriorCorte = (valor, fechaBase = fechaRef) => {
     if (!corteCajaTs || !valor) return true;
-    const ts = convertirHoraAFechaTs(valor);
+    const ts = convertirHoraAFechaTs(valor, fechaBase);
     return !Number.isFinite(ts) || ts > corteCajaTs;
   };
   const habitacionesEmpleadoTodas = (res.habitacionesListado || []).filter(h =>
     !nombreEmpleado || String(h.registradoPor || '').trim().toLowerCase() === nombreEmpleado
   );
   const habitacionesEmpleado = habitacionesEmpleadoTodas.filter(h =>
-    esPosteriorCorte(h.horaRegistro || h.horaEntrada)
+    esPosteriorCorte(h.horaRegistro || h.horaEntrada, h.fechaIngreso || fechaRef)
   );
   const ventasBarEmpleadoTodas = (res.ventasBarDia || []).filter(v =>
     !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado
   );
   const ventasBarEmpleado = ventasBarEmpleadoTodas.filter(v =>
-    esPosteriorCorte(v.timestamp || `${v.fecha || fecha}T${v.hora || '00:00'}`)
+    esPosteriorCorte(v.timestamp || `${v.fecha || fechaRef}T${v.hora || '00:00'}`, v.fecha || fechaRef)
   );
   const hotelListadoEmpleado = _round2Caja(habitacionesEmpleadoTodas.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0));
   const hotelEfectivoListadoEmpleado = _round2Caja(habitacionesEmpleado
@@ -773,11 +764,15 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
       if (filtroEmpNorm !== 'todos') return empV === filtroEmpNorm;
       return true;
     })
-    .sort((a, b) => convertirHoraAFechaTs(a.hora || a.timestamp) - convertirHoraAFechaTs(b.hora || b.timestamp));
+    .sort((a, b) => convertirHoraAFechaTs(a.timestamp || a.hora, a.fecha || fecha) - convertirHoraAFechaTs(b.timestamp || b.hora, b.fecha || fecha));
   ventas.forEach(v => {
     const m = Number(v.total || 0);
     const empNom = v.registradoPor || v.empleado || 'Sin operador';
-    const item = `<div class="flex justify-between gap-2"><span>${esc(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${m.toFixed(2)}</strong></div>`;
+    const tsCobroBar = convertirHoraAFechaTs(v.timestamp || v.hora, v.fecha || fecha);
+    const revisadoBar = Boolean(corteCajaTs && tsCobroBar && tsCobroBar <= corteCajaTs);
+    const badgeRetiroBar = revisadoBar ? ' <span class="text-emerald-300 text-[10px]">✓ Retirado</span>' : '';
+    const nombreProdBar = v.productoNombre || v.producto || v.nombre || 'Producto';
+    const item = `<div class="flex justify-between gap-2"><span>${esc(nombreProdBar)} × ${Number(v.cantidad || 1)}${badgeRetiroBar}</span><strong>$${m.toFixed(2)}</strong></div>`;
     agregarItemEmp(porEmpleadoBar, empNom, item, m);
   });
   let totalTransfer = habitacionesTransferencia.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);

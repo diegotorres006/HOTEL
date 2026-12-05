@@ -107,24 +107,77 @@
     mostrarNotificacionNativa(titulo, cuerpo);
   }
 
+  function esHabitacionLlegadaHoyMovil(h, hoy) {
+    if (!h || h.estado !== 'ocupada') return false;
+    if (h.esContinuacionEstancia === true) return false;
+    if (h.fechaIngreso && String(h.fechaIngreso).slice(0, 10) !== hoy) return false;
+    return true;
+  }
+
+  function calcularPagoSoloHotelMovil(obj) {
+    const pagBruto = Math.max(0, Number(obj?.pagado || 0));
+    const barPagado = Array.isArray(obj?.cargosBar)
+      ? obj.cargosBar.reduce((s, c) => {
+          if (!c || c.estadoPago !== 'pagado') return s;
+          const val = Number(c.montoPagado !== undefined ? c.montoPagado : c.total) || 0;
+          return s + Math.max(0, val);
+        }, 0)
+      : 0;
+    return Math.max(0, Math.round((pagBruto - barPagado) * 100) / 100);
+  }
+
+  function obtenerEstadoDiaMovil(hoy) {
+    const habs = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(hoy) : [];
+    const ocupadasHoy = habs.filter(h => esHabitacionLlegadaHoyMovil(h, hoy));
+    const todasOcupadas = habs.filter(h => h && h.estado === 'ocupada');
+    const reservadas = habs.filter(h => h && h.estado === 'reservada');
+    const ventasHoy = (typeof ventasBar !== 'undefined' && Array.isArray(ventasBar))
+      ? ventasBar
+          .filter(v => v && String(v.fecha || '').slice(0, 10) === hoy)
+          .slice()
+          .sort((a, b) => Number(b.id || 0) - Number(a.id || 0))
+      : [];
+    const totalBarHoy = ventasHoy.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
+    const totalHotelHoy = ocupadasHoy.reduce((acc, h) => acc + calcularPagoSoloHotelMovil(h), 0)
+      + habs.reduce((acc, h) => {
+          if (!Array.isArray(h?.estanciasPasadas)) return acc;
+          return acc + h.estanciasPasadas.reduce((a, e) => {
+            if (!e) return a;
+            if (e.fechaIngreso && String(e.fechaIngreso).slice(0, 10) !== hoy) return a;
+            return a + calcularPagoSoloHotelMovil(e);
+          }, 0);
+        }, 0);
+    const totalDebitoHoy = todasOcupadas.reduce((acc, h) => acc + (Number(h.debito) || 0), 0);
+    return { habs, ocupadasHoy, reservadas, ventasHoy, totalBarHoy, totalHotelHoy, totalDebitoHoy };
+  }
+
   function construirFirmaEventosMovil() {
     const hoy = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : new Date().toISOString().slice(0, 10);
-    const habs = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(hoy) : [];
-    const ocupadas = habs.filter(h => h.estado === 'ocupada').map(h => `${h.numero}:${h.huesped?.nombre || ''}:${h.pagado || 0}:${h.debito || 0}`).join(',');
-    const reservadas = habs.filter(h => h.estado === 'reservada').map(h => `${h.numero}:${h.huesped?.nombre || ''}`).join(',');
-    const ventas = (typeof ventasBar !== 'undefined' && Array.isArray(ventasBar))
-      ? ventasBar.filter(v => v.fecha === hoy).map(v => `${v.id}:${v.total}`).join(',')
-      : '';
+    const { ocupadasHoy, reservadas, ventasHoy, totalHotelHoy, totalDebitoHoy } = obtenerEstadoDiaMovil(hoy);
+    const ocupadas = ocupadasHoy.map(h => `${h.numero}:${h.huesped?.nombre || ''}:${h.pagado || 0}:${h.debito || 0}`).join(',');
+    const reservadasSig = reservadas.map(h => `${h.numero}:${h.huesped?.nombre || ''}`).join(',');
+    const ventas = ventasHoy.map(v => `${v.id}:${v.total}:${v.estadoPago || ''}`).join(',');
     const logTop = (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.accionesLog) && sesionActiva.accionesLog[0])
       ? `${sesionActiva.accionesLog[0].hora}|${sesionActiva.accionesLog[0].tipo}|${sesionActiva.accionesLog[0].detalle}`
       : '';
-    return `${ocupadas}||${reservadas}||${ventas}||${logTop}`;
+    return `${ocupadas}||${reservadasSig}||${ventas}||${totalHotelHoy.toFixed(2)}||${totalDebitoHoy.toFixed(2)}||${logTop}`;
   }
+
+  let _ultimosIdsVentasMovil = null;
 
   function verificarNuevosEventosMovil() {
     if (!esDispositivoMovil()) return;
     const modalGoogle = document.getElementById('modal-auth-google');
     if (modalGoogle && !modalGoogle.classList.contains('hidden')) return;
+
+    const hoy = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : new Date().toISOString().slice(0, 10);
+    const { ventasHoy } = obtenerEstadoDiaMovil(hoy);
+    const idsVentasSet = new Set(ventasHoy.map(v => String(v.id)));
+    if (_ultimosIdsVentasMovil === null) {
+      _ultimosIdsVentasMovil = idsVentasSet;
+    }
+    const nuevaVenta = ventasHoy.find(v => !_ultimosIdsVentasMovil.has(String(v.id)));
+    _ultimosIdsVentasMovil = idsVentasSet;
 
     const firma = construirFirmaEventosMovil();
     if (!_ultimoHashNotif) {
@@ -133,6 +186,13 @@
     }
     if (firma !== _ultimoHashNotif) {
       _ultimoHashNotif = firma;
+      if (nuevaVenta) {
+        emitirAlertaCambioMovil(
+          `Hotel Norte · Venta Bar ($${Number(nuevaVenta.total || 0).toFixed(2)})`,
+          `${Number(nuevaVenta.cantidad || 1)}× ${nuevaVenta.productoNombre || 'Producto'} · ${nuevaVenta.destino || nuevaVenta.metodoPago || 'Efectivo'} (${nuevaVenta.registradoPor || 'Recepción'} · ${nuevaVenta.hora || ''})`
+        );
+        return;
+      }
       const log = (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.accionesLog))
         ? sesionActiva.accionesLog
         : [];
@@ -183,16 +243,14 @@
     const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
 
     const hoy = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : new Date().toISOString().slice(0, 10);
-    const habs = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(hoy) : [];
-    const ocupadas = habs.filter(h => h.estado === 'ocupada');
-    const reservadas = habs.filter(h => h.estado === 'reservada');
-    const ventasHoy = (typeof ventasBar !== 'undefined' && Array.isArray(ventasBar))
-      ? ventasBar.filter(v => v.fecha === hoy)
-      : [];
-    const totalBarHoy = ventasHoy.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
-    const totalHotelHoy = ocupadas.reduce((acc, h) => acc + (Number(h.pagado) || 0), 0)
-      + habs.reduce((acc, h) => acc + (Array.isArray(h.estanciasPasadas) ? h.estanciasPasadas.reduce((a, e) => a + (Number(e.pagado) || 0), 0) : 0), 0);
-    const totalDebitoHoy = habs.reduce((acc, h) => acc + (Number(h.debito) || 0), 0);
+    const {
+      ocupadasHoy: ocupadas,
+      reservadas,
+      ventasHoy,
+      totalBarHoy,
+      totalHotelHoy,
+      totalDebitoHoy
+    } = obtenerEstadoDiaMovil(hoy);
     const log = (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.accionesLog))
       ? sesionActiva.accionesLog.slice(0, 35)
       : [];
@@ -200,9 +258,10 @@
     let cuerpoHtml = '';
     if (_tabMovilActiva === 'rentadas') {
       cuerpoHtml = ocupadas.length === 0
-        ? '<div class="rounded-2xl bg-slate-900/60 border border-slate-800 py-12 text-center text-slate-400 text-xs">No hay habitaciones rentadas en este momento.</div>'
+        ? '<div class="rounded-2xl bg-slate-900/60 border border-slate-800 py-12 text-center text-slate-400 text-xs">No hay habitaciones rentadas hoy.</div>'
         : ocupadas.map(h => {
             const debe = Number(h.debito || 0);
+            const pagSoloHotel = calcularPagoSoloHotelMovil(h);
             const bordeLat = debe > 0 ? 'border-l-amber-400' : 'border-l-emerald-400';
             return `
               <div class="rounded-2xl bg-gradient-to-br from-[#121c33] to-[#0c1426] border border-white/10 border-l-4 ${bordeLat} p-4 shadow-lg space-y-2">
@@ -211,7 +270,7 @@
                     <span class="text-xl font-black font-mono text-white tracking-tight">${escMob(h.numero)}</span>
                     <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 truncate">${escMob(h.tipo)}</span>
                   </div>
-                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 font-mono text-xs font-bold text-emerald-300 shrink-0">$${Number(h.pagado || 0).toFixed(2)}</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 font-mono text-xs font-bold text-emerald-300 shrink-0">$${pagSoloHotel.toFixed(2)}</span>
                 </div>
                 <div class="text-sm font-bold text-white uppercase tracking-tight truncate">${escMob(h.huesped?.nombre || 'HUÉSPED')}</div>
                 <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-white/5">

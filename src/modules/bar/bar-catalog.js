@@ -73,7 +73,7 @@ function renderVistaBar() {
  * Métricas financieras superiores del Bar
  */
 function actualizarResumenMetricasBar() {
-  const ventasHoy = ventasBar.filter(v => v.fecha === fechaSeleccionada);
+  const ventasHoy = ventasBar.filter(v => v && String(v.fecha || '').slice(0, 10) === fechaSeleccionada);
 
   let totalRecaudadoCaja = 0;
   let totalCargadoHabitaciones = 0;
@@ -243,7 +243,10 @@ function renderHistorialVentasBar() {
   if (!tbody) return;
   tbody.innerHTML = '';
 
-  const ventas = ventasBar.filter(v => v.fecha === fechaSeleccionada);
+  const ventas = ventasBar
+    .filter(v => v && String(v.fecha || '').slice(0, 10) === fechaSeleccionada)
+    .slice()
+    .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
 
   if (ventas.length === 0) {
     tbody.innerHTML = `

@@ -147,6 +147,8 @@ service cloud.firestore {
     //   - precioUnitario: number (required, 0..100000)
     //   - total: number (required, 0..1000000)
     //   - destino: string | null (optional, 0..80 chars)
+    //   - esVentaEmpleado: bool | null (optional)
+    //   - empleadoComprador: string | null (optional, 0..120 chars)
     //   - habitacionId: number | string | null (optional)
     //   - habitacionNumero: string | null (optional, 0..20 chars)
     //   - huespedNombre: string | null (optional, 0..160 chars)
@@ -584,9 +586,10 @@ service cloud.firestore {
              hasOnlyAllowedFields([
                'id', 'fecha', 'hora', 'timestamp', 'productoId',
                'productoNombre', 'codigo', 'categoria', 'cantidad',
-               'precioUnitario', 'total', 'destino', 'habitacionId',
-               'habitacionNumero', 'huespedNombre', 'estadoPago',
-               'metodoPago', 'registradoPor', 'turnoId', 'updatedAt', 'updatedBy'
+               'precioUnitario', 'total', 'destino', 'esVentaEmpleado',
+               'empleadoComprador', 'habitacionId', 'habitacionNumero',
+               'huespedNombre', 'estadoPago', 'metodoPago',
+               'registradoPor', 'turnoId', 'updatedAt', 'updatedBy'
              ]) &&
              hasRequiredFields([
                'productoNombre', 'cantidad', 'precioUnitario',
@@ -604,6 +607,8 @@ service cloud.firestore {
              isValidNonNegNumber(data.precioUnitario, 100000) &&
              isValidNonNegNumber(data.total, 1000000) &&
              isValidNullableString(data, 'destino', 0, 80) &&
+             isValidOptionalBool(data, 'esVentaEmpleado') &&
+             isValidNullableString(data, 'empleadoComprador', 0, 120) &&
              isValidOptionalIdOrNull(data, 'habitacionId', 40) &&
              isValidNullableString(data, 'habitacionNumero', 0, 20) &&
              isValidNullableString(data, 'huespedNombre', 0, 160) &&
