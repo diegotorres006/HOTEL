@@ -277,7 +277,9 @@ function calcularResumenDiarioHotel(fechaStr = null) {
       const pagBruto = Math.max(0, Number(h.pagado || 0));
       const deb = Math.max(0, Number(h.debito || 0));
 
-      porCobrarDia = _round2Caja(porCobrarDia + deb);
+      // Una reserva todavía no es una deuda: el huésped aún no ha llegado.
+      // Solo cuentan los débitos de una estancia ocupada/check-in realizado.
+      if (!esReserva) porCobrarDia = _round2Caja(porCobrarDia + deb);
       acumularPrestamosYReembolsos(h);
 
       let pagHospContabilizadoHoy = 0;
