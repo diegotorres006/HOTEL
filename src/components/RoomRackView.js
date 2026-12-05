@@ -137,10 +137,14 @@ function renderCuadrados() {
       if (h.estado === 'libre' && hHoy && hHoy.estado === 'ocupada' && _esMadrugada00_03(hHoy)) {
         return hHoy;
       }
-      if (h.estado === 'libre' && !(h.estanciasPasadas && h.estanciasPasadas.length) && hHoy && Array.isArray(hHoy.estanciasPasadas)) {
-        const estMad = hHoy.estanciasPasadas.find(e => _esMadrugada00_03(e));
-        if (estMad) {
-          return { ...h, estado: 'ocupada', huesped: { nombre: estMad.huesped }, horaSalida: estMad.horaSalida, fechaSalida: FECHA_HOY, noches: 1, pagado: estMad.pagado, debito: estMad.debito, estanciasPasadas: [estMad] };
+      if (h.estado === 'libre' && hHoy && Array.isArray(hHoy.estanciasPasadas)) {
+        const mads = hHoy.estanciasPasadas.filter(e => _esMadrugada00_03(e));
+        if (mads.length > 0) {
+          const prevEst = Array.isArray(h.estanciasPasadas) ? h.estanciasPasadas : [];
+          const nuevasMads = mads.filter(em => !prevEst.some(pe => pe.huesped === em.huesped && pe.horaEntrada === em.horaEntrada));
+          if (nuevasMads.length > 0) {
+            return { ...h, estanciasPasadas: [...prevEst, ...nuevasMads] };
+          }
         }
       }
       return h;
