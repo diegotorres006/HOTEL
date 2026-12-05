@@ -201,11 +201,12 @@ function renderCuadrados() {
 
       const pendiente12 = esCheckoutPendienteRack(hab);
       const estanciaFinalizadaFecha = obtenerEstanciaFinalizadaEnFechaRack(hab);
+      const esHabitacionConAlojamiento = hab.estado === 'ocupada' || (esPasado && estanciaFinalizadaFecha);
       let pasaActual = true;
       if (filtroAplicado === 'libres' && hab.estado !== 'libre' && hab.estado !== 'sucia') pasaActual = false;
       if (filtroAplicado === 'ocupadas' && hab.estado !== 'ocupada' && !(esPasado && estanciaFinalizadaFecha)) pasaActual = false;
       if (filtroAplicado === 'reservadas' && hab.estado !== 'reservada') pasaActual = false;
-      if (filtroAplicado === 'debito' && !(Number(hab.debito || 0) > 0.05)) pasaActual = false;
+      if (filtroAplicado === 'debito' && (!esHabitacionConAlojamiento || !(Number(hab.debito || 0) > 0.05))) pasaActual = false;
       if (filtroAplicado === 'pendientes' && !pendiente12) pasaActual = false;
 
       if (pasaActual) habsVisiblesPiso.push({ hab, estanciaFinalizadaFecha });
@@ -215,7 +216,7 @@ function renderCuadrados() {
         hab.estanciasPasadas.forEach((est, idx) => {
           const pasaMomento =
             filtroAplicado === 'todas' ||
-            (filtroAplicado === 'debito' && Number(est.debito || 0) > 0.05);
+            (filtroAplicado === 'debito' && esHabitacionConAlojamiento && Number(est.debito || 0) > 0.05);
           if (pasaMomento) {
             momentosVisiblesPiso.push({ hab, est, idx });
           }

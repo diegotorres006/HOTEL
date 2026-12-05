@@ -208,7 +208,7 @@ function renderTablaHojaRegistro() {
       if (filtroActivo === 'libres' && hab.estado !== 'libre' && hab.estado !== 'sucia') return false;
       if (filtroActivo === 'ocupadas' && hab.estado !== 'ocupada') return false;
       if (filtroActivo === 'reservadas' && hab.estado !== 'reservada') return false;
-      if (filtroActivo === 'debito' && !(Number(hab.debito || 0) > 0.05)) return false;
+      if (filtroActivo === 'debito' && (hab.estado === 'reservada' || !(Number(hab.debito || 0) > 0.05))) return false;
       if (filtroActivo === 'pendientes' && !pendiente12) return false;
       return true;
     };
@@ -218,7 +218,7 @@ function renderTablaHojaRegistro() {
       if (filtroActivo === 'ocupadas') return false;
       if (filtroActivo === 'reservadas') return false;
       if (filtroActivo === 'pendientes') return false;
-      if (filtroActivo === 'debito' && !(Number(est.debito || 0) > 0.05)) return false;
+      if (filtroActivo === 'debito' && (hab.estado === 'reservada' || !(Number(est.debito || 0) > 0.05))) return false;
       return true;
     };
 
