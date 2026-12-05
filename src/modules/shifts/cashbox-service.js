@@ -724,7 +724,14 @@ function abrirDesgloseCajaHeader() {
     mapa[k].total += Number(montoVal || 0);
   };
   const habitacionesIncluidas = new Set();
-  (res.habitacionesListado || []).filter(h => esAdmin || !nombreEmpleado || String(h.registradoPor || '').trim().toLowerCase() === nombreEmpleado).forEach(h => {
+  const habitacionesOrdenadas = (res.habitacionesListado || [])
+    .filter(h => esAdmin || !nombreEmpleado || String(h.registradoPor || '').trim().toLowerCase() === nombreEmpleado)
+    .sort((a, b) => {
+      const tsA = convertirHoraAFechaTs(a.horaRegistro || a.horaEntrada);
+      const tsB = convertirHoraAFechaTs(b.horaRegistro || b.horaEntrada);
+      return tsA - tsB;
+    });
+  habitacionesOrdenadas.forEach(h => {
     const monto = Number(h.pagadoHospedaje || 0);
     if (monto <= 0) return;
     const mp = String(h.metodoPago || 'Efectivo').toLowerCase();
@@ -744,7 +751,9 @@ function abrirDesgloseCajaHeader() {
       agregarItemEmp(porEmpleadoEfectivo, empNom, item, monto);
     }
   });
-  const ventas = (res.ventasBarDia || []).filter(v => v.estadoPago === 'pagado' && (esAdmin || !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado));
+  const ventas = (res.ventasBarDia || [])
+    .filter(v => v.estadoPago === 'pagado' && (esAdmin || !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado))
+    .sort((a, b) => convertirHoraAFechaTs(a.hora || a.timestamp) - convertirHoraAFechaTs(b.hora || b.timestamp));
   ventas.forEach(v => {
     const m = Number(v.total || 0);
     const empNom = v.registradoPor || v.empleado || 'Sin operador';
@@ -778,38 +787,6 @@ function abrirDesgloseCajaHeader() {
   let habTransferHtml = renderColumnasEmpleados(porEmpleadoTransfer, 'Sin cobros por transferencia', 'text-purple-300');
   let habEfectivoHtml = renderColumnasEmpleados(porEmpleadoEfectivo, 'Sin cobros en efectivo', 'text-emerald-300');
   let barHtml = renderColumnasEmpleados(porEmpleadoBar, 'Sin ventas cobradas', 'text-sky-300');
-  // Respaldo para cobros registrados en el turno que todavía no tienen una
-  // fila completa en el resumen diario (por ejemplo, antes de sincronizar).
-  // La bitácora conserva habitación, monto y método exactos.
-  const registrosTurno = Array.isArray(sesionActiva?.registros) ? sesionActiva.registros : [];
-  if (registrosTurno.length > 0) {
-    registrosTurno.forEach(r => {
-      const desc = String(r?.descripcion || '');
-      const monto = Number((desc.match(/\$\s*([\d,]+(?:\.\d{1,2})?)/) || [])[1]?.replace(',', '') || 0);
-      if (monto <= 0) return;
-      const tipo = String(r?.tipo || '').toUpperCase();
-      if (tipo === 'VENTA_BAR' && /cobrado/i.test(desc)) {
-        const producto = (desc.match(/Venta Bar:\s*(.*?)(?:\s+·|\s+\(\$)/i) || [])[1] || 'Producto del bar';
-        const item = `<div class="flex justify-between gap-3"><span>${esc(producto)}</span><strong>$${monto.toFixed(2)}</strong></div>`;
-        barHtml = `${barHtml.includes('Sin ventas cobradas') ? '' : barHtml}${item}`;
-      } else if (tipo === 'CHECK-IN' || tipo === 'COBRO') {
-        const hab = r.hab || (desc.match(/Hab\s*#?\s*(\d+)/i) || [])[1] || '—';
-        const key = /transfer|datafono|tarjeta/i.test(desc) ? 'transferencia' : 'efectivo';
-        const claveHabitacion = `${hab}|${monto.toFixed(2)}|${key}`;
-        if (habitacionesIncluidas.has(claveHabitacion)) return;
-        habitacionesIncluidas.add(claveHabitacion);
-        const cobrador = esAdmin ? ` <span class="text-slate-400">· ${esc(r.empleado || r.operador || r.usuario || 'Sin operador')}</span>` : '';
-        const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(hab)}${cobrador}</span><strong>$${monto.toFixed(2)}</strong></div>`;
-        if (key === 'transferencia') habitacionesTransferencia.push(item);
-        else habitacionesEfectivo.push(item);
-      }
-    });
-    totalTransfer = habitacionesTransferencia.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
-    totalEfectivo = habitacionesEfectivo.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
-    totalBar = (barHtml.match(/\$(\d+\.\d{2})/g) || []).reduce((sum, val) => sum + Number(val.replace('$', '')), 0);
-    habTransferHtml = habitacionesTransferencia.length ? habitacionesTransferencia.join('') : '<span class="text-slate-500">Sin cobros por transferencia</span>';
-    habEfectivoHtml = habitacionesEfectivo.length ? habitacionesEfectivo.join('') : '<span class="text-slate-500">Sin cobros en efectivo</span>';
-  }
   const old = document.getElementById('modal-desglose-caja-header');
   if (old) old.remove();
   const modal = document.createElement('div');
