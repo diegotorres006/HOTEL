@@ -617,9 +617,17 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   // lo recaudado en su turno actual; Por Cobrar siempre es el total del día.
   const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora(sesionActiva?.empleado);
   const nombreEmpleado = String(sesionActiva?.empleado?.nombre || '').trim().toLowerCase();
+  const habitacionesEmpleado = (res.habitacionesListado || []).filter(h =>
+    !nombreEmpleado || String(h.registradoPor || '').trim().toLowerCase() === nombreEmpleado
+  );
+  const ventasBarEmpleado = (res.ventasBarDia || []).filter(v =>
+    !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado
+  );
+  const hotelListadoEmpleado = _round2Caja(habitacionesEmpleado.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0));
+  const barListadoEmpleado = _round2Caja(ventasBarEmpleado.filter(v => v.estadoPago === 'pagado').reduce((s, v) => s + Number(v.total || 0), 0));
   const recTurno = esAdmin ? null : {
-    hotel: Number(sesionActiva?.recaudadoEfectivoHospedaje || 0) + Number(sesionActiva?.recaudadoTransferenciaHospedaje || 0) + Number(sesionActiva?.recaudadoDatafonoHospedaje || 0),
-    bar: Number(sesionActiva?.recaudadoEfectivoBar || 0) + Number(sesionActiva?.recaudadoTransferenciaBar || 0) + Number(sesionActiva?.recaudadoDatafonoBar || 0)
+    hotel: hotelListadoEmpleado > 0 ? hotelListadoEmpleado : Number(sesionActiva?.recaudadoEfectivoHospedaje || 0) + Number(sesionActiva?.recaudadoTransferenciaHospedaje || 0) + Number(sesionActiva?.recaudadoDatafonoHospedaje || 0),
+    bar: barListadoEmpleado > 0 ? barListadoEmpleado : Number(sesionActiva?.recaudadoEfectivoBar || 0) + Number(sesionActiva?.recaudadoTransferenciaBar || 0) + Number(sesionActiva?.recaudadoDatafonoBar || 0)
   };
   // Cada retiro/cuadre abre un nuevo ciclo de recaudación. Por eso, para la
   // administradora, lo mostrado es lo cobrado desde el último retiro y no el
