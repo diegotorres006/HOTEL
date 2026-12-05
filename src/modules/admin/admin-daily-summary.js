@@ -514,6 +514,10 @@ function renderAdminResumenDiario(fechaOverride = null) {
   setT('admdia-recaudado-hotel', '$' + res.hospedajeCobradoTotal.toFixed(2));
   setT('admdia-recaudado-bar', '$' + res.barCobradoTotal.toFixed(2));
   setT('admdia-desglose-medios', `Efectivo: $${res.recaudadoEfectivoBrutoDia.toFixed(2)} · Transferencias: $${res.recaudadoDigitalTotalDia.toFixed(2)}`);
+  const totalNetoDia = res.recaudadoTotalDia - res.egresosOperativosCajaDia;
+  setT('admdia-total-fila', '$' + totalNetoDia.toFixed(2));
+  setT('admdia-total-fila-detalle', `Hotel $${res.hospedajeCobradoTotal.toFixed(2)} · Bar $${res.barCobradoTotal.toFixed(2)}`);
+  setT('admdia-total-fila-medios', `Ef. $${res.recaudadoEfectivoBrutoDia.toFixed(2)} · Transf. $${res.recaudadoDigitalTotalDia.toFixed(2)}`);
 
   // KPI 2: Caja Física Única ($250 base)
   const kpi2TitDia = document.getElementById('admdia-kpi2-titulo');
