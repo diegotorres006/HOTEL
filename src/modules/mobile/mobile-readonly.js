@@ -124,7 +124,9 @@
     if (!root) {
       root = document.createElement('div');
       root.id = MOBILE_VIEW_ID;
-      root.className = 'fixed inset-0 z-[200] bg-[#0c1426] text-slate-100 flex flex-col overflow-hidden';
+      // El login debe permanecer por encima del monitor móvil para que en
+      // iPhone se pueda seleccionar el usuario e ingresar el PIN.
+      root.className = 'fixed inset-0 z-[50] bg-[#0c1426] text-slate-100 flex flex-col overflow-hidden';
       document.body.appendChild(root);
     }
 
