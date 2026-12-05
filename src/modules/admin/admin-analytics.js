@@ -1275,7 +1275,7 @@ function construirPlanillaPorFechaYTurnosEmpleado(emp, fechaBaseISO, turnosSelec
       }
       if (!horaIngreso && asisBase && asisBase.horaIngreso) {
         const mIngBase = _parseHoraAMinutosAna(asisBase.horaIngreso);
-        if (mIngBase !== null && mIngBase < 8 * 60 + 15) {
+        if (mIngBase !== null && mIngBase < 7 * 60 + 30) {
           horaIngreso = asisBase.horaIngreso;
           if (asisBase.horaSalida) {
             const mSalBase = _parseHoraAMinutosAna(asisBase.horaSalida);
