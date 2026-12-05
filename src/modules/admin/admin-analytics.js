@@ -114,6 +114,8 @@ function clasificarEventoEnTurnoOperativo(fechaEv, horaStr, fechaBaseISO, contex
   }
 
   // fechaEv === fechaBase
+  // Si marcó entrada en la mañana (ej. 07:57) y no trabajó de noche, pertenece a su rango de hoy ('manana')
+  if (mins >= 7 * 60 + 45 && mins < 8 * 60 && contextoEmp && !contextoEmp.trabajoNoche) return 'manana';
   if (mins < 8 * 60) return 'noche';
   // Tolerancia de entrega de turno nocturno (08:00 - 08:15) si trabajó en la noche y no continuó toda la mañana
   if (mins <= 8 * 60 + 15 && contextoEmp && contextoEmp.trabajoNoche && !contextoEmp.trabajoMananaPlena) {
