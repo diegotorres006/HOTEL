@@ -1183,6 +1183,39 @@ function recopilarOperacionesYActividadesPorTurnos(emp, fechaBaseISO, turnosSele
 function construirPlanillaPorFechaYTurnosEmpleado(emp, fechaBaseISO, turnosSeleccionados = null, ahoraRef = new Date()) {
   const dataTurnos = recopilarOperacionesYActividadesPorTurnos(emp, fechaBaseISO, turnosSeleccionados, ahoraRef);
   const { fechaPrev, fechaBase, turnosActivos, opsPorTurno, actsPorTurno, conteosPorTurno } = dataTurnos;
+  const sesionRangoActiva = typeof sesionActiva !== 'undefined' && sesionActiva?.empleado && _coincideEmpleadoConTurno(emp, sesionActiva);
+  if (sesionRangoActiva) {
+    const desde = new Date(sesionActiva.horaInicio).getTime();
+    const hasta = ahoraRef instanceof Date ? ahoraRef.getTime() : Date.now();
+    const opsRango = dataTurnos.opsFiltradas.filter(op => !op.ts || (op.ts >= desde && op.ts <= hasta));
+    const actsRango = dataTurnos.actsFiltradas.filter(a => {
+      const ts = a.actualizadoEn ? new Date(a.actualizadoEn).getTime() : 0;
+      return !ts || (ts >= desde && ts <= hasta);
+    });
+    const recHotel = opsRango.filter(o => o.signo === '+' && o.categoria === 'hotel').reduce((s, o) => s + Number(o.monto || 0), 0);
+    const recBar = opsRango.filter(o => o.signo === '+' && o.categoria === 'bar').reduce((s, o) => s + Number(o.monto || 0), 0);
+    const ingreso = sesionActiva.horaInicio;
+    const salida = sesionActiva.horaFin || null;
+    const ms = salida ? Math.max(0, new Date(salida).getTime() - desde) : Math.max(0, hasta - desde);
+    const fila = {
+      fecha: fechaBase, turnoId: 'rango', turnoLabel: 'Rango real',
+      etiquetaFecha: `${formatHoraCompleta(new Date(ingreso))} – ${salida ? formatHoraCompleta(new Date(salida)) : 'Ahora'}`,
+      horaIngreso: ingreso, horaSalida: salida, minutosTrabajados: Math.round(ms / 60000), horasTrabajadas: Number((ms / 3600000).toFixed(2)),
+      tarifaHora: Number(emp?.tarifaHora || 0), sueldoCalculado: Math.round((ms / 3600000) * Number(emp?.tarifaHora || 0) * 100) / 100,
+      recaudadoHotel: Math.round(recHotel * 100) / 100, recaudadoBar: Math.round(recBar * 100) / 100,
+      totalRecaudado: Math.round((recHotel + recBar) * 100) / 100, turnosCerrados: salida ? 1 : 0,
+      checkins: opsRango.filter(o => o.tipo === 'CHECK-IN').length, diferenciaCaja: 0,
+      actividadesHabs: [], actividadesAseo: [], actividadesLimpieza: [], actividadesExtras: [], enTurnoActivo: !salida
+    };
+    actsRango.forEach(a => {
+      (a.habitaciones || []).forEach(n => fila.actividadesHabs.push(n));
+      (a.aseoHabitaciones || []).forEach(n => fila.actividadesAseo.push(n));
+      (a.limpiezaHabitaciones || []).forEach(n => fila.actividadesLimpieza.push(n));
+      (a.extras || []).forEach(x => fila.actividadesExtras.push(x));
+    });
+    fila.actividadesHabs = [...new Set(fila.actividadesHabs)]; fila.actividadesAseo = [...new Set(fila.actividadesAseo)]; fila.actividadesLimpieza = [...new Set(fila.actividadesLimpieza)];
+    return { fechaPrev, fechaBase, turnosActivos: ['rango'], filas: [fila], totales: { recaudadoHotel: fila.recaudadoHotel, recaudadoBar: fila.recaudadoBar, totalRecaudado: fila.totalRecaudado, totalMinutos: fila.minutosTrabajados, totalHoras: fila.horasTrabajadas, totalSueldo: fila.sueldoCalculado, totalActividadesHabs: fila.actividadesHabs.length, totalActividadesExtras: fila.actividadesExtras.length, dias: 1, turnosCerrados: fila.turnosCerrados } };
+  }
   const mapaAsis = (emp && emp.asistenciaDiaria && typeof emp.asistenciaDiaria === 'object') ? emp.asistenciaDiaria : {};
   const asisPrev = mapaAsis[fechaPrev] || null;
   const asisBase = mapaAsis[fechaBase] || null;
@@ -1469,8 +1502,9 @@ function abrirDesgloseRecaudacionEmpleado(fechaExacta = null, turnoIdExacto = nu
 
   if (periodo === 'turno' || turnoIdExacto) {
     const fechaBase = (fechaExacta && /^\d{4}-\d{2}-\d{2}$/.test(fechaExacta)) ? fechaExacta : obtenerFechaTurnoResumenAdmin();
-    const sesionEmpleadoActiva = !turnoIdExacto && typeof sesionActiva !== 'undefined' && sesionActiva?.empleado && _coincideEmpleadoConTurno(emp, sesionActiva);
-    const turnosFiltrar = sesionEmpleadoActiva ? [...TURNOS_RESUMEN_ORDEN] : (turnoIdExacto ? [turnoIdExacto] : obtenerTurnosResumenSeleccionados());
+    const rangoRealSolicitado = turnoIdExacto === 'rango';
+    const sesionEmpleadoActiva = (rangoRealSolicitado || !turnoIdExacto) && typeof sesionActiva !== 'undefined' && sesionActiva?.empleado && _coincideEmpleadoConTurno(emp, sesionActiva);
+    const turnosFiltrar = sesionEmpleadoActiva ? [...TURNOS_RESUMEN_ORDEN] : (turnoIdExacto && !rangoRealSolicitado ? [turnoIdExacto] : obtenerTurnosResumenSeleccionados());
     const planillaT = construirPlanillaPorFechaYTurnosEmpleado(emp, fechaBase, turnosFiltrar);
     const dataT = recopilarOperacionesYActividadesPorTurnos(emp, fechaBase, turnosFiltrar);
     ops = dataT.opsFiltradas;

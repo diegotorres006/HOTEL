@@ -530,7 +530,7 @@
           </button>
         </div>
 
-        <!-- Selector 1º Fecha -> 2º Turno(s) (Multi-selección: 6pm-8am, 8am-1pm, 1pm-6pm) -->
+        <!-- Selector de fecha; los empleados se muestran por rango real de ingreso a salida. -->
         <div id="resumen-fecha-turno-wrap" class="hn-smooth-collapse">
           <div>
             <div class="bg-slate-950/80 border border-purple-700/50 rounded-lg px-3 py-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -551,8 +551,8 @@
                 </button>
               </div>
 
-              <!-- Paso 2: Turnos (puede seleccionar uno o varios) -->
-              <div class="flex flex-wrap items-center gap-1.5">
+              <!-- Las franjas fijas se conservan ocultas para compatibilidad histórica. -->
+              <div class="hidden flex-wrap items-center gap-1.5">
                 <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider mr-0.5">Turno(s):</span>
                 <button type="button" id="btn-res-turno-noche" data-turno="noche" onclick="toggleTurnoResumenAdmin('noche')"
                   class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-900/90 text-indigo-100 border border-indigo-400 transition cursor-pointer flex items-center gap-1.5">
