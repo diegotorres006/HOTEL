@@ -620,9 +620,18 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   const corteCajaTs = !esAdmin && res.ultimoCuadreAdmin?.revisadoHastaIso
     ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
     : 0;
+  const convertirHoraAFechaTs = (valor, fechaBaseCorte = fecha) => {
+    if (!valor) return 0;
+    const texto = String(valor);
+    const tsDirecto = new Date(texto).getTime();
+    if (Number.isFinite(tsDirecto) && /[-T/]/.test(texto)) return tsDirecto;
+    const hora = texto.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (!hora) return 0;
+    return new Date(`${fechaBaseCorte}T${String(hora[1]).padStart(2, '0')}:${hora[2]}:${hora[3] || '00'}`).getTime();
+  };
   const esPosteriorCorte = (valor) => {
     if (!corteCajaTs || !valor) return true;
-    const ts = new Date(valor).getTime();
+    const ts = convertirHoraAFechaTs(valor);
     return !Number.isFinite(ts) || ts > corteCajaTs;
   };
   const habitacionesEmpleadoTodas = (res.habitacionesListado || []).filter(h =>
@@ -635,7 +644,7 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
     !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado
   );
   const ventasBarEmpleado = ventasBarEmpleadoTodas.filter(v =>
-    esPosteriorCorte(v.timestamp || `${v.fecha || ''}T${v.hora || '00:00'}`)
+    esPosteriorCorte(v.timestamp || `${v.fecha || fecha}T${v.hora || '00:00'}`)
   );
   const hotelListadoEmpleado = _round2Caja(habitacionesEmpleadoTodas.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0));
   const hotelEfectivoListadoEmpleado = _round2Caja(habitacionesEmpleado
@@ -702,7 +711,10 @@ function abrirDesgloseCajaHeader() {
     habitacionesIncluidas.add(`${h.numero}|${monto.toFixed(2)}|${key}`);
     medio[key] += monto;
     const cobrador = esAdmin ? ` <span class="text-slate-400">· ${esc(h.registradoPor || h.operador || 'Sin operador')}</span>` : '';
-    const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(h.numero)}${cobrador}</span><strong>$${monto.toFixed(2)}</strong></div>`;
+    const tsCobro = convertirHoraAFechaTs(h.horaRegistro || h.horaEntrada);
+    const revisado = Boolean(corteCajaTs && tsCobro && tsCobro <= corteCajaTs);
+    const badgeRetiro = revisado ? ' <span class="text-emerald-300 text-[10px]">✓ Retirado y revisado</span>' : '';
+    const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(h.numero)}${cobrador}${badgeRetiro}</span><strong>$${monto.toFixed(2)}</strong></div>`;
     if (key === 'transferencia') habitacionesTransferencia.push(item);
     else if (key === 'efectivo') habitacionesEfectivo.push(item);
   });
