@@ -321,6 +321,29 @@ function abrirModalArqueo() {
   const debitoMostrarArq = resHoy ? resHoy.porCobrarDia : Number(sesionActiva.totalDebito || 0);
   setT('arq-debito', '$' + debitoMostrarArq.toFixed(2));
 
+  const escArq = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const nombreArq = String(sesionActiva?.empleado?.nombre || '').trim().toLowerCase();
+  const habArq = (resHoy?.habitacionesListado || []).filter(h => !nombreArq || String(h.registradoPor || '').trim().toLowerCase() === nombreArq);
+  const ventasArq = (resHoy?.ventasBarDia || []).filter(v => v.estadoPago === 'pagado' && (!nombreArq || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreArq));
+  const itemArq = (h, medio) => habArq.filter(x => {
+    const mp = String(x.metodoPago || 'Efectivo').toLowerCase();
+    const digital = /transfer|data|tarjeta/.test(mp);
+    return (medio === 'transferencia') === digital;
+  }).filter(x => Number(x.pagadoHospedaje || 0) > 0.001);
+  const transferArq = itemArq(null, 'transferencia');
+  const efectivoArq = itemArq(null, 'efectivo');
+  const htmlItemsArq = (lista) => lista.length
+    ? lista.map(h => `<div class="flex justify-between gap-3"><span>Habitación ${escArq(h.numero)}</span><strong>$${Number(h.pagadoHospedaje || 0).toFixed(2)}</strong></div>`).join('')
+    : '<span class="text-slate-400">Sin cobros</span>';
+  const htmlBarArq = ventasArq.length
+    ? ventasArq.map(v => `<div class="flex justify-between gap-3"><span>${escArq(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${Number(v.total || 0).toFixed(2)}</strong></div>`).join('')
+    : '<span class="text-slate-400">Sin ventas cobradas</span>';
+  const totalTransferArq = transferArq.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0);
+  const totalEfectivoArq = efectivoArq.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0);
+  const totalBarArq = ventasArq.reduce((s, v) => s + Number(v.total || 0), 0);
+  const desgloseArq = document.getElementById('arq-desglose-caja');
+  if (desgloseArq) desgloseArq.innerHTML = `<h3 class="font-bold text-[#f3dfae] uppercase tracking-wide mb-3">Desglose de caja</h3><div class="grid md:grid-cols-3 gap-3 text-xs"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Habitaciones · transferencia</h4>${htmlItemsArq(transferArq)}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalTransferArq.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${htmlItemsArq(efectivoArq)}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivoArq.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Cobros del bar</h4>${htmlBarArq}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalBarArq.toFixed(2)}</strong></div></section></div><div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 mt-3 flex justify-between text-sm font-bold"><span>Total recaudado</span><strong class="text-[#f3dfae]">$${(totalTransferArq + totalEfectivoArq + totalBarArq).toFixed(2)}</strong></div>`;
+
   const gHospArq = resHoy ? resHoy.gastosHotelDia : Number(sesionActiva.totalGastosHospedaje || 0);
   const antArq = resHoy ? resHoy.anticiposDia : Number(sesionActiva.totalAnticipos || 0);
   const reemArq = resHoy ? resHoy.reembolsosDia : Number(sesionActiva.totalReembolsos || 0);
