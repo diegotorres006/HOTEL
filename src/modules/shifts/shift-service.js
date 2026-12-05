@@ -332,17 +332,21 @@ function abrirModalArqueo() {
   }).filter(x => Number(x.pagadoHospedaje || 0) > 0.001);
   const transferArq = itemArq(null, 'transferencia');
   const efectivoArq = itemArq(null, 'efectivo');
+  const esTransferBarArq = (v) => /transfer|data|tarjeta/i.test(String(v.metodoPago || v.metodo || v.formaPago || 'Efectivo'));
+  const barTransferArq = ventasArq.filter(esTransferBarArq);
+  const barEfectivoArq = ventasArq.filter(v => !esTransferBarArq(v));
   const htmlItemsArq = (lista) => lista.length
     ? lista.map(h => `<div class="flex justify-between gap-3"><span>Habitación ${escArq(h.numero)}</span><strong>$${Number(h.pagadoHospedaje || 0).toFixed(2)}</strong></div>`).join('')
     : '<span class="text-slate-400">Sin cobros</span>';
-  const htmlBarArq = ventasArq.length
-    ? ventasArq.map(v => `<div class="flex justify-between gap-3"><span>${escArq(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${Number(v.total || 0).toFixed(2)}</strong></div>`).join('')
+  const htmlBarArq = (lista) => lista.length
+    ? lista.map(v => `<div class="flex justify-between gap-3"><span>${escArq(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${Number(v.total || 0).toFixed(2)}</strong></div>`).join('')
     : '<span class="text-slate-400">Sin ventas cobradas</span>';
-  const totalTransferArq = transferArq.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0);
+  const htmlTransferBarArq = htmlBarArq(barTransferArq);
+  const totalTransferArq = transferArq.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0) + barTransferArq.reduce((s, v) => s + Number(v.total || 0), 0);
   const totalEfectivoArq = efectivoArq.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0);
-  const totalBarArq = ventasArq.reduce((s, v) => s + Number(v.total || 0), 0);
+  const totalBarEfectivoArq = barEfectivoArq.reduce((s, v) => s + Number(v.total || 0), 0);
   const desgloseArq = document.getElementById('arq-desglose-caja');
-  if (desgloseArq) desgloseArq.innerHTML = `<h3 class="font-bold text-[#f3dfae] uppercase tracking-wide mb-3">Desglose de caja</h3><div class="grid md:grid-cols-3 gap-3 text-xs"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Habitaciones · transferencia</h4>${htmlItemsArq(transferArq)}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalTransferArq.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${htmlItemsArq(efectivoArq)}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivoArq.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Cobros del bar</h4>${htmlBarArq}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalBarArq.toFixed(2)}</strong></div></section></div><div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 mt-3 flex justify-between text-sm font-bold"><span>Total recaudado efectivo</span><strong class="text-[#f3dfae]">$${totalEfectivoArq.toFixed(2)}</strong></div>`;
+  if (desgloseArq) desgloseArq.innerHTML = `<h3 class="font-bold text-[#f3dfae] uppercase tracking-wide mb-3">Desglose de caja</h3><div class="grid md:grid-cols-3 gap-3 text-xs"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Transferencias</h4>${htmlItemsArq(transferArq)}${htmlTransferBarArq}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalTransferArq.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${htmlItemsArq(efectivoArq)}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivoArq.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Bar · efectivo</h4>${htmlBarArq(barEfectivoArq)}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalBarEfectivoArq.toFixed(2)}</strong></div></section></div><div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 mt-3 flex justify-between text-sm font-bold"><span>Total recaudado efectivo</span><strong class="text-[#f3dfae]">$${(totalEfectivoArq + totalBarEfectivoArq).toFixed(2)}</strong></div>`;
 
   const gHospArq = resHoy ? resHoy.gastosHotelDia : Number(sesionActiva.totalGastosHospedaje || 0);
   const antArq = resHoy ? resHoy.anticiposDia : Number(sesionActiva.totalAnticipos || 0);
