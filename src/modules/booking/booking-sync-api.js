@@ -76,8 +76,41 @@ function obtenerFechasEstadiaReserva(fechaIngreso, noches = 1) {
   return fechas;
 }
 
-function asignarHabitacionInteligenteBooking(tipoHabTexto = '', fechaIngreso = FECHA_HOY, habSugerida = null, codigoBookingActual = null) {
+const BOOKING_DESTINOS_POR_ORIGEN = Object.freeze({
+  7:[21,22], 8:[51,52,60,61,62], 10:[51,52,60,61,62], 12:[51,52,60,61,62],
+  17:[51,52,60,61,62], 18:[51,52,60,61,62], 41:[51,52,60,61,62,18],
+  43:[51,52,60,61,62,18], 45:[51,52,60,61,62,18], 46:[51,52,60,61,62,18],
+  1:[13,54,12], 2:[13,54,12], 3:[13,54,12], 13:[13,54,12], 20:[13,54,12], 37:[13,54,12],
+  28:[13,12], 44:[13,12], 47:[13,12], 9:[15,16], 15:[15,16], 16:[15,16], 49:[15,16], 50:[15,16],
+  11:[11], 42:[53], 19:[19], 14:[14], 22:[22], 21:[21]
+});
+
+function obtenerNumeroHabitacionBooking(valor) {
+  const match = String(valor ?? '').match(/\b(\d{1,2})\b/);
+  return match ? Number(match[1]) : null;
+}
+
+function obtenerDestinosBooking(habSugerida) {
+  const origen = obtenerNumeroHabitacionBooking(habSugerida);
+  if (origen && BOOKING_DESTINOS_POR_ORIGEN[origen]) return [...BOOKING_DESTINOS_POR_ORIGEN[origen]];
+  return origen && esHabitacionValidaHotelNorte(origen) ? [origen] : [];
+}
+
+function asignarHabitacionInteligenteBooking(tipoHabTexto = '', fechaIngreso = FECHA_HOY, habSugerida = null, codigoBookingActual = null, noches = 1) {
   const habsDia = obtenerHabitacionesDia(fechaIngreso || FECHA_HOY);
+
+  const destinosMapeados = obtenerDestinosBooking(habSugerida);
+  if (destinosMapeados.length) {
+    for (const idCand of destinosMapeados) {
+      if (!esHabitacionValidaHotelNorte(idCand)) continue;
+      const h = habsDia.find(x => x.id === idCand);
+      const disponible = typeof ValidadorHotelNorte !== 'undefined' && typeof ValidadorHotelNorte.verificarDisponibilidadEstadia === 'function'
+        ? ValidadorHotelNorte.verificarDisponibilidadEstadia(idCand, fechaIngreso || FECHA_HOY, Math.max(1, Number(noches) || 1), codigoBookingActual)
+        : Boolean(h && (h.estado === 'libre' || h.codigoBooking === codigoBookingActual));
+      if (h && disponible && (h.estado === 'libre' || h.codigoBooking === codigoBookingActual)) return idCand;
+    }
+    return null;
+  }
 
   if (habSugerida && esHabitacionValidaHotelNorte(habSugerida)) {
     const hSug = habsDia.find(x => x.id === Number(habSugerida));
@@ -418,7 +451,7 @@ function integrarReservasEntrantesBooking(entrantes = [], mostrarAvisoManual = f
 
     if (existenteIdx === -1) {
       const fechaIng = ent.fechaIngreso || FECHA_HOY;
-      const habAsig = asignarHabitacionInteligenteBooking(tipoHabLimpio, fechaIng, ent.habAsignada, codStr);
+      const habAsig = asignarHabitacionInteligenteBooking(tipoHabLimpio, fechaIng, ent.habAsignada, codStr, ent.noches);
       const nuevaObj = {
         codigoBooking: codStr,
         huesped: huespedLimpio,
@@ -427,6 +460,9 @@ function integrarReservasEntrantesBooking(entrantes = [], mostrarAvisoManual = f
         telefono: ent.telefono || '',
         correo: ent.correo || '',
         habAsignada: habAsig,
+        bookingHabitacionOrigen: ent.habAsignada ?? null,
+        asignacionPendienteManual: habAsig == null,
+        habitacionesPermitidasBooking: obtenerDestinosBooking(ent.habAsignada),
         tipoHab: tipoHabLimpio,
         tarifa: Number(ent.tarifa) || 30.00,
         fechaIngreso: fechaIng,

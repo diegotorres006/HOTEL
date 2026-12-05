@@ -212,11 +212,21 @@ function sincronizarReservasEnRack(notificarNuevas = false, nuevasLista = []) {
       return;
     }
 
-    r.habAsignada = asignarHabitacionInteligenteBooking(r.tipoHab, fechaRes, r.habAsignada, r.codigoBooking);
+    const origenBooking = r.bookingHabitacionOrigen ?? r.habAsignada;
+    const habCalculada = r.asignacionManualConfirmada
+      ? r.habAsignada
+      : asignarHabitacionInteligenteBooking(r.tipoHab, fechaRes, origenBooking, r.codigoBooking, r.noches);
+    if (habCalculada == null && typeof obtenerDestinosBooking === 'function' && obtenerDestinosBooking(origenBooking).length) {
+      r.asignacionPendienteManual = true;
+      r.habitacionesPermitidasBooking = obtenerDestinosBooking(origenBooking);
+    } else if (habCalculada != null) {
+      r.habAsignada = habCalculada;
+      r.asignacionPendienteManual = false;
+    }
 
     fechasEstadia.forEach((fDia, idxNoche) => {
       const habsFecha = obtenerHabitacionesDia(fDia);
-      const hab = habsFecha.find(x => x.id === Number(r.habAsignada));
+      const hab = r.habAsignada == null ? null : habsFecha.find(x => x.id === Number(r.habAsignada));
       if (!hab) return;
 
       if (!r.recibido && (hab.estado === 'libre' || hab.codigoBooking === r.codigoBooking)) {
@@ -262,18 +272,23 @@ function sincronizarReservasEnRack(notificarNuevas = false, nuevasLista = []) {
     if (nuevasVigentes.length > 0) {
       emitirSonidoNotificacionBooking();
       const primeraConf = nuevasVigentes[0];
+      const pendientes = nuevasVigentes.filter(r => r.asignacionPendienteManual || r.habAsignada == null);
       UIModal.aviso({
-        titulo: nuevasVigentes.length === 1
+        titulo: pendientes.length > 0
+          ? 'Reservas requieren asignación manual'
+          : nuevasVigentes.length === 1
           ? 'Nueva Reserva Recibida de Booking.com'
           : `${nuevasVigentes.length} Nuevas Reservas Vigentes Sincronizadas`,
         subtitulo: 'Sincronización Automática · Hotel Norte (ID: 2862226)',
-        mensaje: nuevasVigentes.length === 1
+        mensaje: pendientes.length > 0
+          ? `No hay disponibilidad en las habitaciones permitidas para ${pendientes.map(r => `${r.huesped} (origen Booking #${r.codigoBooking})`).join(', ')}. La reserva quedó sin habitación asignada. Verifique y asígnela manualmente.`
+          : nuevasVigentes.length === 1
           ? `Se ha pre-asignado tentativamente la Habitación #${String(primeraConf.habAsignada).padStart(2, '0')} a ${primeraConf.huesped} (Llegada: ${primeraConf.fechaIngreso}). Puede reasignarla en cualquier momento antes del check-in.`
           : `Se sincronizaron ${nuevasVigentes.length} reservas vigentes en segundo plano y se pre-asignaron en el Rack.`,
-        tipo: 'exito',
+        tipo: pendientes.length > 0 ? 'alerta' : 'exito',
         detalles: [
           { etiqueta: 'Próxima Llegada', valor: `${primeraConf.huesped} (${primeraConf.fechaIngreso || hoyStr})` },
-          { etiqueta: 'Habitación Pre-Asignada', valor: 'Hab #' + String(primeraConf.habAsignada).padStart(2, '0') },
+          { etiqueta: pendientes.length > 0 ? 'Asignación requerida' : 'Habitación Pre-Asignada', valor: pendientes.length > 0 ? `${pendientes.length} reserva(s)` : 'Hab #' + String(primeraConf.habAsignada).padStart(2, '0') },
           { etiqueta: 'Total Vigentes Activas', valor: String(confirmadasVigentes.length) + ' reserva(s)' }
         ]
       });
@@ -304,6 +319,8 @@ function cambiarHabitacionReservaBooking(codigoBooking, nuevaHabId) {
   });
 
   r.habAsignada = nuevoId;
+  r.asignacionManualConfirmada = true;
+  r.asignacionPendienteManual = false;
   r.modificadoPor = typeof obtenerOperadorActivoNombre === 'function' ? obtenerOperadorActivoNombre() : null;
   sincronizarReservasEnRack(false, []);
   fechasEstadia.forEach(fDia => {
@@ -422,6 +439,7 @@ function renderReservasBooking() {
     const esPasada = !esCancelada && !esVigente;
     const fechaIng = r.fechaIngreso || FECHA_HOY;
     const fechaSal = r.fechaSalida || '';
+    const requiereAsignacionManual = r.asignacionPendienteManual || r.habAsignada == null;
 
     const opcionesHab = DISTRIBUCION_HOTEL_NORTE.map(d =>
       `<option value="${d.id}" ${d.id === Number(r.habAsignada) ? 'selected' : ''}>Hab #${d.numero} (${d.pisoCorto} · ${d.tipo} ${d.capacidad}p)</option>`
@@ -434,6 +452,8 @@ function renderReservasBooking() {
       badgeEstadoHTML = `<span class="bg-slate-200 text-slate-700 border border-slate-300 text-[10px] px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">Pasada · ${fechaIng}</span>`;
     } else if (r.recibido) {
       badgeEstadoHTML = `<span class="bg-emerald-950/80 text-emerald-200 border border-emerald-700/70 text-[10px] px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">Check-in Realizado</span>`;
+    } else if (requiereAsignacionManual) {
+      badgeEstadoHTML = `<span class="bg-amber-950/80 text-amber-200 border border-amber-700/70 text-[10px] px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">Requiere asignación manual</span>`;
     } else {
       badgeEstadoHTML = `<span class="bg-indigo-950/80 text-indigo-200 border border-indigo-600/60 text-[10px] px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">Confirmada Vigente</span>`;
     }
@@ -471,14 +491,14 @@ function renderReservasBooking() {
               <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0" title="Pre-asignación tentativa. Se puede reasignar en cualquier momento.">Pre-asignar:</span>
               <select onchange="cambiarHabitacionReservaBooking('${r.codigoBooking}', this.value)" ${r.recibido ? 'disabled' : ''}
                 class="rounded px-2 py-0.5 text-[11px] font-mono font-semibold bg-white border border-slate-300 text-slate-900 max-w-[260px] focus:outline-none focus:border-blue-600">
-                ${opcionesHab}
+                ${r.habAsignada == null ? '<option value="" selected>Seleccione habitación...</option>' : ''}${opcionesHab}
               </select>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <button onclick="irAFechaReservaBooking('${fechaIng}', ${Number(r.habAsignada)})"
+              <button ${r.habAsignada == null ? 'disabled' : `onclick="irAFechaReservaBooking('${fechaIng}', ${Number(r.habAsignada)})"`}
                 class="bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600/80 font-semibold px-3 py-1.5 rounded-lg text-[11px] transition whitespace-nowrap cursor-pointer"
                 title="Ir a la fecha ${fechaIng} en el Rack para ver la habitación pre-asignada">
-                Ver en Rack
+              ${r.habAsignada == null ? 'Asignar en Rack' : 'Ver en Rack'}
               </button>
               ${!r.recibido ? `
                 <button onclick="recibirHuespedBooking('${r.codigoBooking}')"
@@ -493,8 +513,8 @@ function renderReservasBooking() {
               `}
             </div>
           ` : `
-            <span class="text-[11px] text-slate-500 font-mono">Habitación asignada: <strong>#${String(r.habAsignada || '—').padStart(2, '0')}</strong></span>
-            <button onclick="irAFechaReservaBooking('${fechaIng}', ${Number(r.habAsignada)})"
+            <span class="text-[11px] text-slate-500 font-mono">Habitación asignada: <strong>${r.habAsignada == null ? 'Pendiente de asignación manual' : '#' + String(r.habAsignada).padStart(2, '0')}</strong></span>
+            <button ${r.habAsignada == null ? 'disabled' : `onclick="irAFechaReservaBooking('${fechaIng}', ${Number(r.habAsignada)})"`}
               class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-2.5 py-1 rounded-md text-[11px] transition whitespace-nowrap cursor-pointer">
               Ver en Rack (${fechaIng})
             </button>
