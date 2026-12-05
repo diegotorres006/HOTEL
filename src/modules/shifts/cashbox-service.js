@@ -637,6 +637,7 @@ function abrirDesgloseCajaHeader() {
   const res = calcularResumenDiarioHotel(fecha);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora(sesionActiva?.empleado);
+  const nombreEmpleado = String(sesionActiva?.empleado?.nombre || '').trim().toLowerCase();
   const medio = { efectivo: 0, transferencia: 0, datafono: 0 };
   const habitacionesTransferencia = [];
   const habitacionesEfectivo = [];
