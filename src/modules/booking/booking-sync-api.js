@@ -480,6 +480,10 @@ function integrarReservasEntrantesBooking(entrantes = [], mostrarAvisoManual = f
       nuevasDetectadas.push(nuevaObj);
     } else {
       const actual = reservasBooking[existenteIdx];
+      // Una anulación hecha por el hotel es una decisión local y debe tener
+      // prioridad sobre una copia anterior que Booking vuelva a entregar.
+      // Así, pulsar "Sincronizar reservas" no reactiva ni reasigna la reserva.
+      if (actual.anuladaManualmente && actual.estadoBooking === 'Cancelada') return;
       if (huespedLimpio && !huespedLimpio.startsWith('Huésped Booking #')) actual.huesped = huespedLimpio;
       if (tipoHabLimpio && tipoHabLimpio !== 'Estándar Booking') actual.tipoHab = tipoHabLimpio;
       if (ent.tarifa && Number(ent.tarifa) > 0) actual.tarifa = Number(ent.tarifa);
