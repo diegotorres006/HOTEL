@@ -155,8 +155,12 @@ function mostrarOverlayGoogleAuth(mostrar, errorTexto = '') {
     loginPin.classList.add('hidden');
   }
   if (app) {
+    const esMovilMonitor = Boolean(typeof window !== 'undefined' && window.HotelNorteMobile && window.HotelNorteMobile.esMovil());
+    if (esMovilMonitor && sesionCloudActiva) {
+      window._pinValidadoEnEstaCarga = true;
+    }
     const pinOk = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && typeof window !== 'undefined' && window._pinValidadoEnEstaCarga);
-    app.classList.toggle('hidden', mostrar || !pinOk);
+    app.classList.toggle('hidden', mostrar || (!pinOk && !esMovilMonitor));
   }
   if (btnSalir) btnSalir.classList.toggle('hidden', !errorTexto && !hayUsuarioGoogle);
   if (btnVolverPruebas) {

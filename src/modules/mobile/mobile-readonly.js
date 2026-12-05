@@ -7,7 +7,7 @@
   const MOBILE_VIEW_ID = 'hn-mobile-readonly-root';
   let _tabMovilActiva = 'rentadas';
   let _ultimoHashNotif = '';
-  let _notifsActivas = false;
+  let _swReg = null;
 
   function esDispositivoMovil() {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
@@ -24,22 +24,43 @@
       .replace(/>/g, '&gt;');
   }
 
+  function registrarServiceWorkerMovil() {
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        _swReg = reg;
+      }).catch(() => {});
+    }
+  }
+
+  async function mostrarNotificacionNativa(titulo, cuerpo) {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    try {
+      if (_swReg && typeof _swReg.showNotification === 'function') {
+        await _swReg.showNotification(titulo, { body: cuerpo, icon: './assets/img/empleados/rosita.jpg' });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(titulo, { body: cuerpo, icon: './assets/img/empleados/rosita.jpg' });
+          return;
+        }
+      }
+      new Notification(titulo, { body: cuerpo });
+    } catch (_) {}
+  }
+
   async function solicitarPermisoNotificacionesMovil() {
     if (typeof Notification === 'undefined') {
-      mostrarToastMovil('En iPhone: pulsa Compartir → "Añadir a pantalla de inicio" para activar notificaciones.');
+      mostrarToastMovil('En iPhone: pulsa Compartir → "Añadir a pantalla de inicio" y abre la app desde ahí para activar alertas.');
       return;
     }
     try {
       const res = await Notification.requestPermission();
-      _notifsActivas = res === 'granted';
       actualizarBotonNotifMovil();
-      if (_notifsActivas) {
+      if (res === 'granted') {
         mostrarToastMovil('Notificaciones activadas. Recibirás alertas en vivo de cada movimiento.');
-        try {
-          new Notification('Hotel Norte · Monitor Activo', {
-            body: 'Recibirás alertas de habitaciones, ventas del bar, reservas y cobros.'
-          });
-        } catch (_) {}
+        mostrarNotificacionNativa('Hotel Norte · Monitor Activo', 'Recibirás alertas de habitaciones, ventas del bar, reservas y cobros.');
       } else {
         mostrarToastMovil('Permiso de notificaciones denegado en el navegador.');
       }
@@ -53,7 +74,6 @@
     if (!btn) return;
     const perm = typeof Notification !== 'undefined' ? Notification.permission : 'default';
     if (perm === 'granted') {
-      _notifsActivas = true;
       btn.innerText = '🔔 Alertas Activas';
       btn.className = 'px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-bold border border-emerald-400/50';
     } else {
@@ -83,31 +103,47 @@
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       try { navigator.vibrate([120, 60, 120]); } catch (_) {}
     }
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      try {
-        new Notification(titulo, { body: cuerpo });
-      } catch (_) {}
-    }
+    mostrarNotificacionNativa(titulo, cuerpo);
+  }
+
+  function construirFirmaEventosMovil() {
+    const hoy = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : new Date().toISOString().slice(0, 10);
+    const habs = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(hoy) : [];
+    const ocupadas = habs.filter(h => h.estado === 'ocupada').map(h => `${h.numero}:${h.huesped?.nombre || ''}:${h.pagado || 0}:${h.debito || 0}`).join(',');
+    const reservadas = habs.filter(h => h.estado === 'reservada').map(h => `${h.numero}:${h.huesped?.nombre || ''}`).join(',');
+    const ventas = (typeof ventasBar !== 'undefined' && Array.isArray(ventasBar))
+      ? ventasBar.filter(v => v.fecha === hoy).map(v => `${v.id}:${v.total}`).join(',')
+      : '';
+    const logTop = (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.accionesLog) && sesionActiva.accionesLog[0])
+      ? `${sesionActiva.accionesLog[0].hora}|${sesionActiva.accionesLog[0].tipo}|${sesionActiva.accionesLog[0].detalle}`
+      : '';
+    return `${ocupadas}||${reservadas}||${ventas}||${logTop}`;
   }
 
   function verificarNuevosEventosMovil() {
     if (!esDispositivoMovil()) return;
-    const log = (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.accionesLog))
-      ? sesionActiva.accionesLog
-      : [];
-    const ultimo = log[0];
-    if (!ultimo) return;
-    const firma = `${ultimo.hora || ''}|${ultimo.tipo || ''}|${ultimo.detalle || ''}|${ultimo.operador || ''}`;
+    const modalGoogle = document.getElementById('modal-auth-google');
+    if (modalGoogle && !modalGoogle.classList.contains('hidden')) return;
+
+    const firma = construirFirmaEventosMovil();
     if (!_ultimoHashNotif) {
       _ultimoHashNotif = firma;
       return;
     }
     if (firma !== _ultimoHashNotif) {
       _ultimoHashNotif = firma;
-      emitirAlertaCambioMovil(
-        `Hotel Norte · ${ultimo.tipo || 'Movimiento'}`,
-        `${ultimo.detalle || ''} (${ultimo.operador || 'Recepción'} · ${ultimo.hora || ''})`
-      );
+      const log = (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.accionesLog))
+        ? sesionActiva.accionesLog
+        : [];
+      const ultimo = log[0];
+      if (ultimo) {
+        emitirAlertaCambioMovil(
+          `Hotel Norte · ${ultimo.tipo || 'Actualización'}`,
+          `${ultimo.detalle || ''} (${ultimo.operador || 'Recepción'} · ${ultimo.hora || ''})`
+        );
+      } else {
+        emitirAlertaCambioMovil('Hotel Norte · Nuevo Movimiento', 'Se registró una actualización en habitaciones, reservas o ventas.');
+      }
     }
   }
 
@@ -120,15 +156,21 @@
     if (!esDispositivoMovil()) return;
     if (typeof document === 'undefined' || !document.body) return;
 
+    // Si aún falta el login único de Google, ocultar temporalmente el monitor para permitir iniciar sesión con Google
+    const modalGoogle = document.getElementById('modal-auth-google');
+    const googleAbierto = Boolean(modalGoogle && !modalGoogle.classList.contains('hidden'));
+    const pinModal = document.getElementById('pantalla-login');
+    if (pinModal && !googleAbierto) pinModal.classList.add('hidden');
+
     let root = document.getElementById(MOBILE_VIEW_ID);
     if (!root) {
       root = document.createElement('div');
       root.id = MOBILE_VIEW_ID;
-      // El login debe permanecer por encima del monitor móvil para que en
-      // iPhone se pueda seleccionar el usuario e ingresar el PIN.
-      root.className = 'fixed inset-0 z-[50] bg-[#0c1426] text-slate-100 flex flex-col overflow-hidden';
+      root.className = 'fixed inset-0 z-[95] bg-[#0c1426] text-slate-100 flex flex-col overflow-hidden';
       document.body.appendChild(root);
     }
+    root.classList.toggle('hidden', googleAbierto);
+    if (googleAbierto) return;
 
     const hoy = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : new Date().toISOString().slice(0, 10);
     const habs = typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(hoy) : [];
@@ -221,7 +263,7 @@
     root.innerHTML = `
       <div class="bg-[#0c1426] border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2 shrink-0">
         <div>
-          <h1 class="text-sm font-extrabold text-white tracking-wide">HOTEL NORTE · SOLO LECTURA</h1>
+          <h1 class="text-sm font-extrabold text-white tracking-wide">HOTEL NORTE · ADMINISTRACIÓN MÓVIL</h1>
           <p class="text-[10.5px] text-slate-400 font-mono">${escMob(hoy)} · ${ocupadas.length} rentadas · ${reservadas.length} reservas</p>
         </div>
         <button type="button" id="hn-mob-btn-notif" onclick="HotelNorteMobile.solicitarNotificaciones()"></button>
@@ -239,7 +281,7 @@
       </div>
 
       <div class="bg-[#0c1426] border-t border-slate-800 px-4 py-2 text-center text-[10px] text-slate-400 shrink-0">
-        Modo monitor móvil (solo lectura) · iPhone: Compartir → Añadir a pantalla de inicio
+        Sesión Administradora · Solo Lectura en tiempo real
       </div>
     `;
     actualizarBotonNotifMovil();
@@ -254,14 +296,15 @@
   };
 
   if (typeof window !== 'undefined' && esDispositivoMovil()) {
+    registrarServiceWorkerMovil();
     window.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => {
         renderVistaMovilSoloLectura();
         setInterval(() => {
           verificarNuevosEventosMovil();
           renderVistaMovilSoloLectura();
-        }, 4000);
-      }, 800);
+        }, 2500);
+      }, 600);
     });
   }
 })();
