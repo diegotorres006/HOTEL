@@ -59,6 +59,9 @@ function _ordenarNumerosHabActividad(lista) {
  */
 function obtenerActividadPermitidaHabitacion(numeroHab, fechaISO = null) {
   const num = String(numeroHab || '').trim();
+  if (/^Baño\s+(21|3|30|58|23)$/i.test(num)) {
+    return { permitida: 'limpieza', hab: { numero: num, piso: 'Baños diarios', estado: 'libre', esBanoDiario: true }, estadoVisual: 'bano_diario', motivo: 'Baño de limpieza diaria.' };
+  }
   if (num === '70' || num === '070') {
     return { permitida: null, hab: null, estadoVisual: 'habitacion_mensual', motivo: 'La Habitación #70 es mensual y no requiere Aseo.' };
   }
@@ -190,6 +193,17 @@ function obtenerHabitacionesElegiblesActividad(fechaISO = null) {
     if (info.estadoVisual === 'ocupada_no_aseo' && !yaEnAseo) {
       excluidasNoAseo.push(num);
     }
+  });
+
+  // Estos baños son áreas comunes y deben estar disponibles todos los días,
+  // independientemente del estado de las habitaciones.
+  ['Baño 21', 'Baño 3', 'Baño 30', 'Baño 58', 'Baño 23'].forEach(num => {
+    const yaEnLimpieza = _borradorActividadesLimpiezaSet.has(num);
+    paraLimpieza.push({
+      hab: { numero: num, piso: 'Baños diarios', estado: 'libre', esBanoDiario: true },
+      info: obtenerActividadPermitidaHabitacion(num, fecha),
+      yaRegistrada: yaEnLimpieza
+    });
   });
 
   return { paraAseo, paraLimpieza, excluidasNoAseo };

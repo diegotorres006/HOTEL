@@ -611,11 +611,52 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), fmtSigned(res.netoEfectivoBarDia));
   actualizarConPulso(document.getElementById('hdr-caja-bar-total'), '$' + res.cajaContableBar.toFixed(2));
 
-  // Recaudado y Por Cobrar estrictamente del día seleccionado
-  actualizarConPulso(document.getElementById('top-pagado'), '$' + res.recaudadoTotalDia.toFixed(2));
+  // La administradora ve todo lo recaudado del día. Cada empleado ve solamente
+  // lo recaudado en su turno actual; Por Cobrar siempre es el total del día.
+  const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora(sesionActiva?.empleado);
+  const nombreEmpleado = String(sesionActiva?.empleado?.nombre || '').trim().toLowerCase();
+  const recTurno = esAdmin ? null : {
+    hotel: Number(sesionActiva?.recaudadoEfectivoHospedaje || 0) + Number(sesionActiva?.recaudadoTransferenciaHospedaje || 0) + Number(sesionActiva?.recaudadoDatafonoHospedaje || 0),
+    bar: Number(sesionActiva?.recaudadoEfectivoBar || 0) + Number(sesionActiva?.recaudadoTransferenciaBar || 0) + Number(sesionActiva?.recaudadoDatafonoBar || 0)
+  };
+  const recHotelMostrar = esAdmin ? res.hospedajeCobradoTotal : _round2Caja(recTurno.hotel);
+  const recBarMostrar = esAdmin ? res.barCobradoTotal : _round2Caja(recTurno.bar);
+  actualizarConPulso(document.getElementById('hdr-caja-hosp-recaudado'), fmtSigned(esAdmin ? res.netoEfectivoHotelDia : recHotelMostrar));
+  actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), fmtSigned(esAdmin ? res.netoEfectivoBarDia : recBarMostrar));
+  actualizarConPulso(document.getElementById('top-pagado'), '$' + _round2Caja(recHotelMostrar + recBarMostrar).toFixed(2));
   actualizarConPulso(document.getElementById('top-debito'), '$' + res.porCobrarDia.toFixed(2));
 
   if (typeof actualizarBadgeGastosHeader === 'function') actualizarBadgeGastosHeader();
+}
+
+function abrirDesgloseCajaHeader() {
+  const fecha = typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY;
+  const res = calcularResumenDiarioHotel(fecha);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora(sesionActiva?.empleado);
+  const medio = { efectivo: 0, transferencia: 0, datafono: 0 };
+  const habitaciones = [];
+  (res.habitacionesListado || []).filter(h => esAdmin || !nombreEmpleado || String(h.registradoPor || '').trim().toLowerCase() === nombreEmpleado).forEach(h => {
+    const monto = Number(h.pagadoHospedaje || 0);
+    if (monto <= 0) return;
+    const mp = String(h.metodoPago || 'Efectivo').toLowerCase();
+    const key = mp.includes('transfer') ? 'transferencia' : (mp.includes('data') || mp.includes('tarjeta') ? 'datafono' : 'efectivo');
+    medio[key] += monto;
+    habitaciones.push(`<div class="flex justify-between gap-3"><span>Habitación ${esc(h.numero)}</span><strong>$${monto.toFixed(2)}</strong></div>`);
+  });
+  const ventas = (res.ventasBarDia || []).filter(v => v.estadoPago === 'pagado' && (esAdmin || !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado));
+  const barHtml = ventas.length ? ventas.map(v => `<div class="flex justify-between gap-3"><span>${esc(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${Number(v.total || 0).toFixed(2)}</strong></div>`).join('') : '<span class="text-slate-500">Sin ventas cobradas</span>';
+  const old = document.getElementById('modal-desglose-caja-header');
+  if (old) old.remove();
+  const modal = document.createElement('div');
+  modal.id = 'modal-desglose-caja-header';
+  modal.className = 'fixed inset-0 z-[120] bg-slate-950/80 flex items-center justify-center p-4';
+  modal.innerHTML = `<div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-[#d4b06a]/60 rounded-xl shadow-2xl text-white">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700"><div><h3 class="font-bold text-[#f3dfae] uppercase tracking-wide">Desglose de caja</h3><p class="text-[11px] text-slate-400">${esc(fecha)} · ${esAdmin ? 'Todos los empleados' : 'Turno actual'}</p></div><button type="button" onclick="document.getElementById('modal-desglose-caja-header')?.remove()" class="text-slate-400 hover:text-white text-xl">×</button></div>
+    <div class="p-5 grid md:grid-cols-2 gap-4 text-xs"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Hospedaje · medios de pago</h4><div class="flex justify-between"><span>Efectivo</span><strong>$${medio.efectivo.toFixed(2)}</strong></div><div class="flex justify-between"><span>Transferencia</span><strong>$${medio.transferencia.toFixed(2)}</strong></div><div class="flex justify-between"><span>Datafono / tarjeta</span><strong>$${medio.datafono.toFixed(2)}</strong></div><div class="border-t border-slate-700 pt-2">${habitaciones.join('') || '<span class="text-slate-500">Sin cobros de habitaciones</span>'}</div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Bar · productos cobrados</h4>${barHtml}</section></div>
+  </div>`;
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  document.body.appendChild(modal);
 }
 
 function registrarEgresoBar(monto) {

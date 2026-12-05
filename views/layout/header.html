@@ -35,7 +35,7 @@
   <div class="flex items-center gap-3">
     <!-- Caja Física Única ($250.00 Base) dividida contablemente en Hotel y Bar (100% diaria) -->
     <div class="hidden xl:flex items-center gap-2 border-l border-slate-800 pl-3">
-      <div class="bg-slate-800/95 border border-[#d4b06a]/45 rounded-lg px-3 py-1 text-[11px]" title="Caja Física Única: Fondo Fijo $250.00 + Recaudado neto del día. Dividida contablemente en Hotel y Bar para claridad diaria.">
+      <button type="button" onclick="abrirDesgloseCajaHeader()" class="text-left bg-slate-800/95 hover:bg-slate-700 border border-[#d4b06a]/45 rounded-lg px-3 py-1 text-[11px] transition cursor-pointer" title="Ver desglose de cobros de la caja">
         <div class="flex items-center justify-between gap-3">
           <span class="text-[#f3dfae] text-[10px] uppercase font-bold tracking-wider">Caja (<span id="hdr-caja-unica-base">$250</span>)</span>
           <strong id="hdr-caja-unica-total" class="text-white font-mono font-extrabold text-xs">$250.00</strong>
@@ -48,7 +48,7 @@
           <span id="hdr-caja-hosp-total" class="hidden">$200.00</span>
           <span id="hdr-caja-bar-total" class="hidden">$50.00</span>
         </div>
-      </div>
+      </button>
     </div>
 
     <div class="text-right text-xs border-l border-slate-800 pl-3">
