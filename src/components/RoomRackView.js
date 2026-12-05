@@ -248,6 +248,7 @@ function renderCuadrados() {
           if (esHoy && _esMadrugada00_03(est)) return;
           const pasaMomento =
             filtroAplicado === 'todas' ||
+            (esPasado && filtroAplicado === 'ocupadas') ||
             (filtroAplicado === 'debito' && esHabitacionConAlojamiento && Number(est.debito || 0) > 0.05);
           if (pasaMomento) {
             momentosVisiblesPiso.push({ hab, est, idx });
