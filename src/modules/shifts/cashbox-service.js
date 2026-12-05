@@ -677,6 +677,7 @@ function abrirDesgloseCajaHeader() {
   const medio = { efectivo: 0, transferencia: 0, datafono: 0 };
   const habitacionesTransferencia = [];
   const habitacionesEfectivo = [];
+  const habitacionesIncluidas = new Set();
   (res.habitacionesListado || []).filter(h => esAdmin || !nombreEmpleado || String(h.registradoPor || '').trim().toLowerCase() === nombreEmpleado).forEach(h => {
     const monto = Number(h.pagadoHospedaje || 0);
     if (monto <= 0) return;
@@ -684,6 +685,7 @@ function abrirDesgloseCajaHeader() {
     // Todo medio digital (transferencia, datafono o tarjeta) se presenta en
     // la columna de transferencia; no ingresa a la caja física.
     const key = (mp.includes('transfer') || mp.includes('data') || mp.includes('tarjeta')) ? 'transferencia' : 'efectivo';
+    habitacionesIncluidas.add(`${h.numero}|${monto.toFixed(2)}|${key}`);
     medio[key] += monto;
     const cobrador = esAdmin ? ` <span class="text-slate-400">· ${esc(h.registradoPor || h.operador || 'Sin operador')}</span>` : '';
     const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(h.numero)}${cobrador}</span><strong>$${monto.toFixed(2)}</strong></div>`;
@@ -701,7 +703,7 @@ function abrirDesgloseCajaHeader() {
   // fila completa en el resumen diario (por ejemplo, antes de sincronizar).
   // La bitácora conserva habitación, monto y método exactos.
   const registrosTurno = Array.isArray(sesionActiva?.registros) ? sesionActiva.registros : [];
-  if (totalTransfer + totalEfectivo + totalBar <= 0 && registrosTurno.length > 0) {
+  if (registrosTurno.length > 0) {
     registrosTurno.forEach(r => {
       const desc = String(r?.descripcion || '');
       const monto = Number((desc.match(/\$\s*([\d,]+(?:\.\d{1,2})?)/) || [])[1]?.replace(',', '') || 0);
@@ -713,9 +715,13 @@ function abrirDesgloseCajaHeader() {
         barHtml = `${barHtml.includes('Sin ventas cobradas') ? '' : barHtml}${item}`;
       } else if (tipo === 'CHECK-IN' || tipo === 'COBRO') {
         const hab = r.hab || (desc.match(/Hab\s*#?\s*(\d+)/i) || [])[1] || '—';
+        const key = /transfer|datafono|tarjeta/i.test(desc) ? 'transferencia' : 'efectivo';
+        const claveHabitacion = `${hab}|${monto.toFixed(2)}|${key}`;
+        if (habitacionesIncluidas.has(claveHabitacion)) return;
+        habitacionesIncluidas.add(claveHabitacion);
         const cobrador = esAdmin ? ` <span class="text-slate-400">· ${esc(r.empleado || r.operador || r.usuario || 'Sin operador')}</span>` : '';
         const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(hab)}${cobrador}</span><strong>$${monto.toFixed(2)}</strong></div>`;
-        if (/transfer|datafono|tarjeta/i.test(desc)) habitacionesTransferencia.push(item);
+        if (key === 'transferencia') habitacionesTransferencia.push(item);
         else habitacionesEfectivo.push(item);
       }
     });
