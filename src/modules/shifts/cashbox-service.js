@@ -654,12 +654,39 @@ function abrirDesgloseCajaHeader() {
     else if (key === 'efectivo') habitacionesEfectivo.push(item);
   });
   const ventas = (res.ventasBarDia || []).filter(v => v.estadoPago === 'pagado' && (esAdmin || !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado));
-  const barHtml = ventas.length ? ventas.map(v => `<div class="flex justify-between gap-3"><span>${esc(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${Number(v.total || 0).toFixed(2)}</strong></div>`).join('') : '<span class="text-slate-500">Sin ventas cobradas</span>';
-  const habTransferHtml = habitacionesTransferencia.length ? habitacionesTransferencia.join('') : '<span class="text-slate-500">Sin cobros por transferencia</span>';
-  const habEfectivoHtml = habitacionesEfectivo.length ? habitacionesEfectivo.join('') : '<span class="text-slate-500">Sin cobros en efectivo</span>';
-  const totalTransfer = habitacionesTransferencia.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
-  const totalEfectivo = habitacionesEfectivo.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
-  const totalBar = ventas.reduce((sum, v) => sum + Number(v.total || 0), 0);
+  let barHtml = ventas.length ? ventas.map(v => `<div class="flex justify-between gap-3"><span>${esc(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${Number(v.total || 0).toFixed(2)}</strong></div>`).join('') : '<span class="text-slate-500">Sin ventas cobradas</span>';
+  let habTransferHtml = habitacionesTransferencia.length ? habitacionesTransferencia.join('') : '<span class="text-slate-500">Sin cobros por transferencia</span>';
+  let habEfectivoHtml = habitacionesEfectivo.length ? habitacionesEfectivo.join('') : '<span class="text-slate-500">Sin cobros en efectivo</span>';
+  let totalTransfer = habitacionesTransferencia.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
+  let totalEfectivo = habitacionesEfectivo.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
+  let totalBar = ventas.reduce((sum, v) => sum + Number(v.total || 0), 0);
+  // Respaldo para cobros registrados en el turno que todavía no tienen una
+  // fila completa en el resumen diario (por ejemplo, antes de sincronizar).
+  // La bitácora conserva habitación, monto y método exactos.
+  const registrosTurno = Array.isArray(sesionActiva?.registros) ? sesionActiva.registros : [];
+  if (totalTransfer + totalEfectivo + totalBar <= 0 && registrosTurno.length > 0) {
+    registrosTurno.forEach(r => {
+      const desc = String(r?.descripcion || '');
+      const monto = Number((desc.match(/\$\s*([\d,]+(?:\.\d{1,2})?)/) || [])[1]?.replace(',', '') || 0);
+      if (monto <= 0) return;
+      const tipo = String(r?.tipo || '').toUpperCase();
+      if (tipo === 'VENTA_BAR' && /cobrado/i.test(desc)) {
+        const producto = (desc.match(/Venta Bar:\s*(.*?)(?:\s+·|\s+\(\$)/i) || [])[1] || 'Producto del bar';
+        const item = `<div class="flex justify-between gap-3"><span>${esc(producto)}</span><strong>$${monto.toFixed(2)}</strong></div>`;
+        barHtml = `${barHtml.includes('Sin ventas cobradas') ? '' : barHtml}${item}`;
+      } else if (tipo === 'CHECK-IN' || tipo === 'COBRO') {
+        const hab = r.hab || (desc.match(/Hab\s*#?\s*(\d+)/i) || [])[1] || '—';
+        const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(hab)}</span><strong>$${monto.toFixed(2)}</strong></div>`;
+        if (/transfer|datafono|tarjeta/i.test(desc)) habitacionesTransferencia.push(item);
+        else habitacionesEfectivo.push(item);
+      }
+    });
+    totalTransfer = habitacionesTransferencia.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
+    totalEfectivo = habitacionesEfectivo.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
+    totalBar = (barHtml.match(/\$(\d+\.\d{2})/g) || []).reduce((sum, val) => sum + Number(val.replace('$', '')), 0);
+    habTransferHtml = habitacionesTransferencia.length ? habitacionesTransferencia.join('') : '<span class="text-slate-500">Sin cobros por transferencia</span>';
+    habEfectivoHtml = habitacionesEfectivo.length ? habitacionesEfectivo.join('') : '<span class="text-slate-500">Sin cobros en efectivo</span>';
+  }
   const old = document.getElementById('modal-desglose-caja-header');
   if (old) old.remove();
   const modal = document.createElement('div');
