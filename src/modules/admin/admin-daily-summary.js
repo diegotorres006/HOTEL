@@ -27,6 +27,21 @@ function _r2Adm(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
+function _horaLlegadaAdmDia(item) {
+  const valor = item?.horaEntrada || item?.horaRegistro || '';
+  if (!valor) return 0;
+  const texto = String(valor).trim();
+  const iso = Date.parse(texto);
+  if (!Number.isNaN(iso) && /[-T]/.test(texto)) return iso;
+  const m = texto.match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i);
+  if (!m) return 0;
+  let h = Number(m[1]);
+  const min = Number(m[2]);
+  if (m[3] && m[3].toLowerCase() === 'pm' && h < 12) h += 12;
+  if (m[3] && m[3].toLowerCase() === 'am' && h === 12) h = 0;
+  return h * 60 + min;
+}
+
 function _parseISOAdm(isoStr) {
   const s = String(isoStr || (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : '2026-01-01')).slice(0, 10);
   const [y, m, d] = s.split('-').map(Number);
@@ -554,7 +569,12 @@ function renderAdminResumenDiario(fechaOverride = null) {
     if (res.habitacionesListado.length === 0) {
       tbodyHabs.innerHTML = '<tr><td colspan="8" class="py-6 px-4 text-center text-slate-400 italic">No hubo habitaciones ocupadas ni registradas en esta fecha.</td></tr>';
     } else {
-      tbodyHabs.innerHTML = res.habitacionesListado.map(item => {
+      // Última llegada primero; la primera habitación registrada queda al final.
+      const habitacionesPorLlegada = [...res.habitacionesListado].sort((a, b) => {
+        const diferencia = _horaLlegadaAdmDia(b) - _horaLlegadaAdmDia(a);
+        return diferencia !== 0 ? diferencia : String(b.numero || '').localeCompare(String(a.numero || ''), undefined, { numeric: true });
+      });
+      tbodyHabs.innerHTML = habitacionesPorLlegada.map(item => {
         const badgeEst = item.estado === 'reservada'
           ? '<span class="px-2 py-0.5 rounded text-[9.5px] font-bold uppercase bg-purple-950 text-purple-200 border border-purple-600/70">Reserva</span>'
           : (item.estado === 'momento_salida' || item.estado === 'finalizada'
