@@ -619,8 +619,11 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
     hotel: Number(sesionActiva?.recaudadoEfectivoHospedaje || 0) + Number(sesionActiva?.recaudadoTransferenciaHospedaje || 0) + Number(sesionActiva?.recaudadoDatafonoHospedaje || 0),
     bar: Number(sesionActiva?.recaudadoEfectivoBar || 0) + Number(sesionActiva?.recaudadoTransferenciaBar || 0) + Number(sesionActiva?.recaudadoDatafonoBar || 0)
   };
-  const recHotelMostrar = esAdmin ? res.hospedajeCobradoTotal : _round2Caja(recTurno.hotel);
-  const recBarMostrar = esAdmin ? res.barCobradoTotal : _round2Caja(recTurno.bar);
+  // Cada retiro/cuadre abre un nuevo ciclo de recaudación. Por eso, para la
+  // administradora, lo mostrado es lo cobrado desde el último retiro y no el
+  // acumulado bruto del día. Si retiró todo, queda exactamente en $0.00.
+  const recHotelMostrar = esAdmin ? Math.max(0, _round2Caja(res.hospedajeCobradoTotal - res.retirosHotelDia)) : _round2Caja(recTurno.hotel);
+  const recBarMostrar = esAdmin ? Math.max(0, _round2Caja(res.barCobradoTotal - res.retirosBarDia)) : _round2Caja(recTurno.bar);
   actualizarConPulso(document.getElementById('hdr-caja-hosp-recaudado'), fmtSigned(esAdmin ? res.netoEfectivoHotelDia : recHotelMostrar));
   actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), fmtSigned(esAdmin ? res.netoEfectivoBarDia : recBarMostrar));
   actualizarConPulso(document.getElementById('top-pagado'), '$' + _round2Caja(recHotelMostrar + recBarMostrar).toFixed(2));
