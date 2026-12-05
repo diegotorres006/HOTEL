@@ -638,17 +638,27 @@ function abrirDesgloseCajaHeader() {
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora(sesionActiva?.empleado);
   const medio = { efectivo: 0, transferencia: 0, datafono: 0 };
-  const habitaciones = [];
+  const habitacionesTransferencia = [];
+  const habitacionesEfectivo = [];
   (res.habitacionesListado || []).filter(h => esAdmin || !nombreEmpleado || String(h.registradoPor || '').trim().toLowerCase() === nombreEmpleado).forEach(h => {
     const monto = Number(h.pagadoHospedaje || 0);
     if (monto <= 0) return;
     const mp = String(h.metodoPago || 'Efectivo').toLowerCase();
-    const key = mp.includes('transfer') ? 'transferencia' : (mp.includes('data') || mp.includes('tarjeta') ? 'datafono' : 'efectivo');
+    // Todo medio digital (transferencia, datafono o tarjeta) se presenta en
+    // la columna de transferencia; no ingresa a la caja física.
+    const key = (mp.includes('transfer') || mp.includes('data') || mp.includes('tarjeta')) ? 'transferencia' : 'efectivo';
     medio[key] += monto;
-    habitaciones.push(`<div class="flex justify-between gap-3"><span>Habitación ${esc(h.numero)}</span><strong>$${monto.toFixed(2)}</strong></div>`);
+    const item = `<div class="flex justify-between gap-3"><span>Habitación ${esc(h.numero)}</span><strong>$${monto.toFixed(2)}</strong></div>`;
+    if (key === 'transferencia') habitacionesTransferencia.push(item);
+    else if (key === 'efectivo') habitacionesEfectivo.push(item);
   });
   const ventas = (res.ventasBarDia || []).filter(v => v.estadoPago === 'pagado' && (esAdmin || !nombreEmpleado || String(v.registradoPor || v.empleado || '').trim().toLowerCase() === nombreEmpleado));
   const barHtml = ventas.length ? ventas.map(v => `<div class="flex justify-between gap-3"><span>${esc(v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${Number(v.total || 0).toFixed(2)}</strong></div>`).join('') : '<span class="text-slate-500">Sin ventas cobradas</span>';
+  const habTransferHtml = habitacionesTransferencia.length ? habitacionesTransferencia.join('') : '<span class="text-slate-500">Sin cobros por transferencia</span>';
+  const habEfectivoHtml = habitacionesEfectivo.length ? habitacionesEfectivo.join('') : '<span class="text-slate-500">Sin cobros en efectivo</span>';
+  const totalTransfer = habitacionesTransferencia.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
+  const totalEfectivo = habitacionesEfectivo.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
+  const totalBar = ventas.reduce((sum, v) => sum + Number(v.total || 0), 0);
   const old = document.getElementById('modal-desglose-caja-header');
   if (old) old.remove();
   const modal = document.createElement('div');
@@ -656,7 +666,7 @@ function abrirDesgloseCajaHeader() {
   modal.className = 'fixed inset-0 z-[120] bg-slate-950/80 flex items-center justify-center p-4';
   modal.innerHTML = `<div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-[#d4b06a]/60 rounded-xl shadow-2xl text-white">
     <div class="flex items-center justify-between px-5 py-4 border-b border-slate-700"><div><h3 class="font-bold text-[#f3dfae] uppercase tracking-wide">Desglose de caja</h3><p class="text-[11px] text-slate-400">${esc(fecha)} · ${esAdmin ? 'Todos los empleados' : 'Turno actual'}</p></div><button type="button" onclick="document.getElementById('modal-desglose-caja-header')?.remove()" class="text-slate-400 hover:text-white text-xl">×</button></div>
-    <div class="p-5 grid md:grid-cols-2 gap-4 text-xs"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Hospedaje · medios de pago</h4><div class="flex justify-between"><span>Efectivo</span><strong>$${medio.efectivo.toFixed(2)}</strong></div><div class="flex justify-between"><span>Transferencia</span><strong>$${medio.transferencia.toFixed(2)}</strong></div><div class="flex justify-between"><span>Datafono / tarjeta</span><strong>$${medio.datafono.toFixed(2)}</strong></div><div class="border-t border-slate-700 pt-2">${habitaciones.join('') || '<span class="text-slate-500">Sin cobros de habitaciones</span>'}</div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Bar · productos cobrados</h4>${barHtml}</section></div>
+    <div class="p-5 space-y-4 text-xs"><div class="grid md:grid-cols-3 gap-3"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Habitaciones · transferencia</h4>${habTransferHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalTransfer.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${habEfectivoHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivo.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Cobros del bar</h4>${barHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalBar.toFixed(2)}</strong></div></section></div><div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 flex justify-between text-sm font-bold"><span>Total recaudado</span><strong class="text-[#f3dfae]">$${(totalTransfer + totalEfectivo + totalBar).toFixed(2)}</strong></div></div>
   </div>`;
   modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
   document.body.appendChild(modal);
