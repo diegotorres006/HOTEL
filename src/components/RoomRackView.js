@@ -74,9 +74,9 @@ function crearTarjetaMomentoPasadoRack(hab, est, idx) {
     if (typeof verDetalleEstanciaPasada === 'function') verDetalleEstanciaPasada(hab.id, idx);
   };
 
-  const etiquetaSalida = (hab.estanciasPasadas && hab.estanciasPasadas.length > 1)
-    ? `${idx + 1}ª SALIDA`
-    : 'MOMENTO · SALIDA';
+  const etiquetaSalida = est.esMomento
+    ? 'MOMENTO · SALIDA'
+    : ((hab.estanciasPasadas && hab.estanciasPasadas.length > 1) ? `${idx + 1}ª SALIDA` : 'SALIDA · CHECK-OUT');
   const badge = `<span class="bg-cyan-950/70 text-cyan-200 border border-cyan-300/50 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wide">${etiquetaSalida}</span>`;
 
   const estadoTexto = est.estadoEstancia === 'cambio_habitacion'

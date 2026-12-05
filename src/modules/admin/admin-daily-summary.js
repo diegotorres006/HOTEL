@@ -572,8 +572,50 @@ function renderAdminResumenDiario(fechaOverride = null) {
     if (res.habitacionesListado.length === 0) {
       tbodyHabs.innerHTML = '<tr><td colspan="8" class="py-6 px-4 text-center text-slate-400 italic">No hubo habitaciones ocupadas ni registradas en esta fecha.</td></tr>';
     } else {
-      // Última llegada primero; la primera habitación registrada queda al final.
-      const habitacionesPorLlegada = [...res.habitacionesListado].sort((a, b) => {
+      // Incluir también habitaciones ingresadas ayer desde las 18:00 (6pm) si aún no aparecen hoy
+      const listaResumenHabs = [...res.habitacionesListado];
+      const fechaPrevAdm = typeof sumarDiasISO === 'function' ? sumarDiasISO(fecha, -1) : '';
+      if (fechaPrevAdm && typeof obtenerHabitacionesDia === 'function') {
+        const habsPrev = obtenerHabitacionesDia(fechaPrevAdm);
+        const idsYa = new Set(listaResumenHabs.map(x => `${x.habId}|${x.huesped}|${x.horaEntrada || ''}`));
+        habsPrev.forEach(hp => {
+          if (hp && hp.estado === 'ocupada' && hp.huesped) {
+            const hStr = String(hp.horaEntrada || hp.horaRegistro || '');
+            const m = hStr.match(/(\d{1,2}):(\d{2})/);
+            if (m && parseInt(m[1], 10) >= 18) {
+              const keyP = `${hp.id}|${hp.huesped.nombre}|${hStr}`;
+              if (!idsYa.has(keyP)) {
+                idsYa.add(keyP);
+                listaResumenHabs.push({
+                  habId: hp.id,
+                  numero: hp.numero,
+                  huesped: hp.huesped.nombre || 'Huésped',
+                  adultos: Number(hp.adultos || hp.numHuespedes || 1),
+                  ninos: Number(hp.ninos || 0),
+                  personas: Number(hp.numHuespedes || hp.adultos || 1),
+                  estado: 'ocupada',
+                  noches: Number(hp.noches || 1),
+                  fechaIngreso: hp.fechaIngreso || fechaPrevAdm,
+                  horaEntrada: hStr,
+                  horaSalida: hp.horaSalida || null,
+                  totalEstadia: Number(hp.totalEstadia ?? hp.tarifa ?? 0),
+                  pagadoHospedaje: Number(hp.pagado || 0),
+                  debito: Number(hp.debito || 0),
+                  registradoPor: hp.registradoPor || '—',
+                  esContinuacion: true
+                });
+              }
+            }
+          }
+        });
+      }
+      setT('admdia-habs-count-badge', `${listaResumenHabs.length} registro(s)`);
+
+      // Última llegada primero (más reciente -> más antigua)
+      const habitacionesPorLlegada = listaResumenHabs.sort((a, b) => {
+        const fa = String(a.fechaIngreso || fecha || '');
+        const fb = String(b.fechaIngreso || fecha || '');
+        if (fa !== fb) return fb.localeCompare(fa);
         const diferencia = _horaLlegadaAdmDia(b) - _horaLlegadaAdmDia(a);
         return diferencia !== 0 ? diferencia : String(b.numero || '').localeCompare(String(a.numero || ''), undefined, { numeric: true });
       });
@@ -585,22 +627,23 @@ function renderAdminResumenDiario(fechaOverride = null) {
               : (item.esMomento
                   ? `<span class="px-2 py-0.5 rounded text-[9.5px] font-bold uppercase bg-teal-900 text-teal-100 border border-teal-500/70">Momento (${_escAdmDia(item.horaSalida)})</span>`
                   : `<span class="px-2 py-0.5 rounded text-[9.5px] font-bold uppercase bg-blue-900 text-blue-100 border border-blue-500/70">Ocupada (${item.noches}n)</span>`));
-        const grpTag = item.esRegistroGrupal
-          ? ' <span class="ml-1 px-1.5 py-0.2 rounded text-[9px] font-bold uppercase bg-indigo-950 text-indigo-200 border border-indigo-500/70">Grupo</span>'
-          : '';
-        const contTag = item.esContinuacion
-          ? ' <span class="text-[9.5px] text-slate-400">(Cont. estancia)</span>'
-          : '';
+        const fLlegada = item.fechaIngreso || fecha || '';
+        const hLlegada = item.horaEntrada || item.horaRegistro || '—';
+        const llegadaTxt = fLlegada ? `${fLlegada} · ${hLlegada}` : hLlegada;
+        const salioHoy = Boolean(item.horaSalida && item.horaSalida !== '—' && (item.estado === 'finalizada' || item.estado === 'momento_salida' || item.fechaSalidaReal === fecha));
+        const salidaTxt = salioHoy ? `${fecha} · ${item.horaSalida}` : '—';
         const idxArg = item.idxEstanciaPasada !== undefined ? item.idxEstanciaPasada : 'null';
         return `
           <tr onclick="abrirHabitacionDesdeResumenAdmin(${item.habId}, ${idxArg})" class="border-b border-slate-800/80 hover:bg-slate-800/70 transition cursor-pointer text-sm">
             <td class="py-3 px-3 font-mono font-bold text-base text-white whitespace-nowrap">${_escAdmDia(item.numero)}</td>
+            <td class="py-3 px-3 text-center font-mono text-xs text-sky-300 whitespace-nowrap">${_escAdmDia(llegadaTxt)}</td>
             <td class="py-3 px-3 text-base">
               <div class="font-bold text-white">${_escAdmDia(item.huesped)}</div>
             </td>
             <td class="py-3 px-3 text-center font-mono font-bold text-base text-sky-300">${item.personas} <span class="text-xs text-slate-400 font-normal">(${item.adultos}A${item.ninos > 0 ? '+' + item.ninos + 'N' : ''})</span></td>
             <td class="py-3 px-3 text-center text-sm">${badgeEst}</td>
             <td class="py-3 px-3 text-right font-mono text-base text-slate-200">$${Number(item.totalEstadia || 0).toFixed(2)}</td>
+            <td class="py-3 px-3 text-center font-mono text-xs ${salioHoy ? 'text-teal-300 font-bold' : 'text-slate-500'} whitespace-nowrap">${_escAdmDia(salidaTxt)}</td>
             <td class="py-3 px-3 text-right font-mono font-bold text-base text-emerald-400">${Number(item.pagadoHospedaje || 0) > 0.005 ? '$' + Number(item.pagadoHospedaje).toFixed(2) : '/'}</td>
             <td class="py-3 px-3 text-right font-mono font-bold text-base ${item.debito > 0.05 ? 'text-amber-400' : 'text-slate-500'}">${item.debito > 0.05 ? '$' + Number(item.debito).toFixed(2) : '/'}</td>
             <td class="py-3 px-3 text-slate-300 text-sm">${_escAdmDia(item.registradoPor)}</td>

@@ -192,16 +192,18 @@ function actualizarVisibilidadBotonesSoloHoy(esHoy = (typeof fechaSeleccionada !
     'btn-registrar-actividad-header', 'btn-guardar-cambios-top', 'btn-marcar-salida-top',
     'btn-listado-registro-header'
   ];
+  const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora();
   ids.forEach(id => {
     const btn = document.getElementById(id);
     if (!btn) return;
-    btn.classList.toggle('hidden', !esHoy);
-    if (btn.style) btn.style.display = esHoy ? '' : 'none';
+    const ocultar = !esHoy || (esAdmin && (id === 'btn-registrar-actividad-header' || id === 'btn-marcar-salida-top'));
+    btn.classList.toggle('hidden', ocultar);
+    if (btn.style) btn.style.display = ocultar ? 'none' : '';
   });
 }
 
 function filtrar(f) {
-  if (fechaSeleccionada < FECHA_HOY && !['pendientes', 'debito'].includes(f)) return;
+  if (fechaSeleccionada < FECHA_HOY && !['pendientes', 'debito', 'ocupadas'].includes(f)) return;
   filtroActivo = (f !== 'todas' && filtroActivo === f) ? 'todas' : f;
   ['pendientes', 'ocupadas', 'reservadas', 'libres', 'debito'].forEach(id => {
     const btn = document.getElementById('f-' + id);

@@ -352,7 +352,14 @@ function renderReservasBooking() {
   const sumEl = document.getElementById('booking-count-summary');
   if (!cont) return;
 
-  const vigentesList = reservasBooking.filter(r => r.estadoBooking !== 'Cancelada' && esReservaVigente(r));
+  filtroBandejaBooking = 'confirmadas';
+  const esValidaVigente = (r) => {
+    if (!r || r.estadoBooking === 'Cancelada') return false;
+    const txt = `${r.estadoBooking || ''} ${r.huesped || ''}`;
+    if (/no\s*presentado|no-show|datos de la reserva/i.test(txt)) return false;
+    return esReservaVigente(r);
+  };
+  const vigentesList = reservasBooking.filter(esValidaVigente);
   const canceladasList = reservasBooking.filter(r => r.estadoBooking === 'Cancelada');
   const pasadasList = reservasBooking.filter(r => r.estadoBooking !== 'Cancelada' && !esReservaVigente(r));
   const todasList = reservasBooking;

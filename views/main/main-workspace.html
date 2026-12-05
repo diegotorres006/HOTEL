@@ -189,10 +189,6 @@
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           Habitaciones & Tarifas
         </button>
-        <button id="tab-btn-cajas" onclick="cambiarTabAdmin('cajas')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-          Cajas
-        </button>
       </div>
     </div>
 
@@ -337,10 +333,12 @@
             <thead>
               <tr class="bg-slate-950/70 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
                 <th class="py-2.5 px-3">HAB</th>
+                <th class="py-2.5 px-3 text-center">HORA DE LLEGADA</th>
                 <th class="py-2.5 px-3">HUÉSPED / TITULAR</th>
                 <th class="py-2.5 px-3 text-center">PERSONAS</th>
                 <th class="py-2.5 px-3 text-center">ESTADO / SALIDA</th>
                 <th class="py-2.5 px-3 text-right">TOTAL</th>
+                <th class="py-2.5 px-3 text-center">HORA DE SALIDA</th>
                 <th class="py-2.5 px-3 text-right">PAGADO HOY</th>
                 <th class="py-2.5 px-3 text-right">POR COBRAR</th>
                 <th class="py-2.5 px-3">OPERADOR</th>
@@ -349,8 +347,9 @@
             <tbody id="tbody-admdia-habitaciones"></tbody>
             <tfoot>
               <tr class="bg-slate-950 text-white font-bold border-t-2 border-[#d4b06a]/70">
-                <td colspan="4" class="py-3 px-3 uppercase text-[10px] tracking-wider">TOTAL DEL DÍA</td>
+                <td colspan="5" class="py-3 px-3 uppercase text-[10px] tracking-wider">TOTAL DEL DÍA</td>
                 <td id="admdia-total-fila" class="py-3 px-3 text-right font-mono text-[#f3dfae]">$0.00</td>
+                <td class="py-3 px-3 text-center text-[11px] text-slate-400">/</td>
                 <td id="admdia-total-fila-pagado" class="py-3 px-3 text-right font-mono text-emerald-300">$0.00</td>
                 <td id="admdia-total-fila-por-cobrar" class="py-3 px-3 text-right font-mono text-amber-300">$0.00</td>
                 <td class="py-3 px-3 text-right text-[11px] text-slate-400">/</td>
