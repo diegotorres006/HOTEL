@@ -627,6 +627,9 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   // lo recaudado en su turno actual; Por Cobrar siempre es el total del día.
   const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora(sesionActiva?.empleado);
   const nombreEmpleado = String(sesionActiva?.empleado?.nombre || '').trim().toLowerCase();
+  const corteCajaTs = res.ultimoCuadreAdmin?.revisadoHastaIso
+    ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
+    : 0;
   const corteCajaTs = !esAdmin && res.ultimoCuadreAdmin?.revisadoHastaIso
     ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
     : 0;
@@ -708,6 +711,9 @@ function abrirDesgloseCajaHeader() {
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora(sesionActiva?.empleado);
   const nombreEmpleado = String(sesionActiva?.empleado?.nombre || '').trim().toLowerCase();
+  const corteCajaTs = res.ultimoCuadreAdmin?.revisadoHastaIso
+    ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
+    : 0;
   const medio = { efectivo: 0, transferencia: 0, datafono: 0 };
   const habitacionesTransferencia = [];
   const habitacionesEfectivo = [];
