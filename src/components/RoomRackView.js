@@ -591,7 +591,8 @@ function renderCuadrados() {
 
 function cambiarModoVista(modo) {
   const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
-  const modoFinal = (modo === 'admin' && !esAdmin) ? 'rack' : modo;
+  const modoNorm = (modo === 'hoja') ? 'rack' : modo;
+  const modoFinal = (modoNorm === 'admin' && !esAdmin) ? 'rack' : modoNorm;
   modoVistaActual = modoFinal;
 
   const btnRack = document.getElementById('btn-vista-rack');

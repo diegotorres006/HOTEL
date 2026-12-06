@@ -164,7 +164,7 @@
         <div data-hn-logo class="hn-brand-logo w-9 h-9 rounded-lg font-bold text-xs tracking-wider select-none hn-font-serif">HN</div>
         <div>
           <h2 class="font-bold text-sm uppercase tracking-wider text-[#f3dfae] hn-font-serif">Administración y Control Gerencial</h2>
-          <p id="adm-subtitulo-fecha" class="text-[11px] text-slate-300">Resumen diario, stock del bar, personal y habitaciones</p>
+          <p id="adm-subtitulo-fecha" class="text-[11px] text-slate-300">Resumen diario, resumen de empleados y configuración del hotel</p>
         </div>
       </div>
 
@@ -173,21 +173,13 @@
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
           Resumen
         </button>
-        <button id="tab-btn-inventario" onclick="cambiarTabAdmin('inventario')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-          Stock & Bar
-        </button>
-        <button id="tab-btn-empleados" onclick="cambiarTabAdmin('empleados')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-          Personal
-        </button>
         <button id="tab-btn-resumen" onclick="cambiarTabAdmin('resumen')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
           Resumen de Empleados
         </button>
         <button id="tab-btn-habitaciones" onclick="cambiarTabAdmin('habitaciones')" class="px-3.5 py-1.5 font-medium text-xs rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-          Habitaciones & Tarifas
+          Configurar Hotel
         </button>
       </div>
     </div>
@@ -422,85 +414,6 @@
         </div>
       </div>
       </div> <!-- /#admdia-bloque-detalle-dia -->
-    </div>
-
-    <!-- ==================================================================== -->
-    <!-- PESTAÑA 1: GESTIÓN DE STOCK & INVENTARIO DEL BAR                     -->
-    <!-- ==================================================================== -->
-    <div id="admin-content-inventario" class="hidden space-y-4">
-      <div id="admin-inv-stock-editor-wrap" class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-300">
-        <div>
-          <h3 class="text-sm font-bold text-white uppercase tracking-wide">Inventario General de Bar, Cafetería y Frigobar</h3>
-          <p class="text-xs text-slate-400">Modifique el stock disponible en tiempo real o ajuste precios de venta al público.</p>
-        </div>
-        <div class="flex items-center gap-2.5">
-          <input type="text" id="busq-admin-bar" oninput="renderAdminInventario()" placeholder="Buscar producto o código..."
-            class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500">
-          <button onclick="abrirModalNuevoProducto()" class="bg-purple-800 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer">
-            <span class="text-sm font-black">+</span> Nuevo Producto
-          </button>
-        </div>
-      </div>
-
-      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
-        <table class="w-full border-collapse text-left">
-          <thead>
-            <tr class="bg-slate-950 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
-              <th class="py-3 px-3">CÓDIGO</th>
-              <th class="py-3 px-3">PRODUCTO</th>
-              <th class="py-3 px-3">CATEGORÍA</th>
-              <th class="py-3 px-3 text-right">PRECIO VENTA</th>
-              <th class="py-3 px-3 text-center">AJUSTE RÁPIDO DE STOCK</th>
-              <th class="py-3 px-3 text-center">ESTADO</th>
-              <th class="py-3 px-3 text-right">ACCIONES</th>
-            </tr>
-          </thead>
-          <tbody id="tbody-admin-inventario"></tbody>
-        </table>
-      </div>
-      </div>
-
-      <!-- Historial de Ventas del Bar de la fecha seleccionada -->
-      <div id="admin-inv-ventas-historial-wrap" class="bg-white rounded-xl border border-slate-300 p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/60">
-          <div>
-            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-300">Historial de Ventas del Bar (<span id="admin-inv-ventas-fecha">Hoy</span>)</h4>
-            <p class="text-[11px] text-slate-400">Detalle de productos vendidos en la fecha seleccionada.</p>
-          </div>
-          <strong id="admin-inv-ventas-total" class="font-mono text-sm font-extrabold text-emerald-400">$0.00</strong>
-        </div>
-        <div id="admin-inv-ventas-lista" class="space-y-1.5 max-h-80 overflow-y-auto text-xs"></div>
-      </div>
-    </div>
-
-    <!-- ==================================================================== -->
-    <!-- PESTAÑA 2: PERSONAL Y NÓMINA (ASISTENCIA REAL)                       -->
-    <!-- ==================================================================== -->
-    <div id="admin-content-empleados" class="hidden space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-300">
-        <div>
-          <h3 class="text-sm font-bold text-white uppercase tracking-wide">Nómina de Personal</h3>
-          <p class="text-xs text-slate-400">Gestione colaboradores, clave PIN y valor por hora. Las horas trabajadas y sueldos se calculan según la asistencia real registrada.</p>
-        </div>
-        <button onclick="abrirModalNuevoEmpleado()" class="bg-purple-800 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer">
-          <span class="text-sm font-black">+</span> Agregar Colaborador
-        </button>
-      </div>
-
-      <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
-        <table class="w-full border-collapse text-left">
-          <thead>
-            <tr class="bg-slate-950 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
-              <th class="py-3 px-3">COLABORADOR / CARGO</th>
-              <th class="py-3 px-3 text-center">VALOR / HORA</th>
-              <th class="py-3 px-3 text-center">CLAVE PIN</th>
-              <th class="py-3 px-3 text-right">ACCIONES</th>
-            </tr>
-          </thead>
-          <tbody id="tbody-admin-empleados"></tbody>
-        </table>
-      </div>
     </div>
 
     <!-- ==================================================================== -->
@@ -760,6 +673,33 @@
           </thead>
           <tbody id="tbody-admin-habitaciones"></tbody>
         </table>
+      </div>
+
+      <!-- Sección integrada: Personal y Nómina -->
+      <div class="pt-4 border-t border-slate-700/70 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-300">
+          <div>
+            <h3 class="text-sm font-bold text-white uppercase tracking-wide">Nómina de Personal</h3>
+            <p class="text-xs text-slate-400">Gestione colaboradores, clave PIN y valor por hora. Las horas trabajadas y sueldos se calculan según la asistencia real registrada.</p>
+          </div>
+          <button onclick="abrirModalNuevoEmpleado()" class="bg-purple-800 hover:bg-purple-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+            <span class="text-sm font-black">+</span> Agregar Colaborador
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-slate-950 text-slate-400 text-[10px] font-bold uppercase tracking-wider border-b border-slate-800">
+                <th class="py-3 px-3">COLABORADOR / CARGO</th>
+                <th class="py-3 px-3 text-center">VALOR / HORA</th>
+                <th class="py-3 px-3 text-center">CLAVE PIN</th>
+                <th class="py-3 px-3 text-right">ACCIONES</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-admin-empleados"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 

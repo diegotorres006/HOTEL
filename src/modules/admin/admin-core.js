@@ -104,8 +104,11 @@ function cerrarModalAdmin() {
  * Conmutador de pestañas de la vista de Administración en pantalla grande
  */
 function cambiarTabAdmin(tabId) {
-  const tabs = ['diario', 'inventario', 'empleados', 'resumen', 'habitaciones', 'cajas'];
-  const tabFinal = tabs.includes(tabId) ? tabId : 'diario';
+  const tabs = ['diario', 'resumen', 'habitaciones', 'cajas'];
+  let tabNormalizado = tabId;
+  if (tabNormalizado === 'empleados') tabNormalizado = 'habitaciones';
+  else if (tabNormalizado === 'inventario') tabNormalizado = 'diario';
+  const tabFinal = tabs.includes(tabNormalizado) ? tabNormalizado : 'diario';
   tabAdminActivo = tabFinal;
 
   tabs.forEach(t => {
@@ -121,18 +124,19 @@ function cambiarTabAdmin(tabId) {
     }
   });
 
-  // Ocultar barra de fechas (Día Anterior / Día Siguiente) en Personal, Resumen de Empleados, Habitaciones y Cajas
+  // Ocultar barra de fechas (Día Anterior / Día Siguiente) en Resumen de Empleados, Configurar Hotel y Cajas
   const barraFechas = document.getElementById('barra-fechas');
   if (barraFechas && typeof modoVistaActual !== 'undefined' && modoVistaActual === 'admin') {
-    const ocultarBarra = ['empleados', 'resumen', 'habitaciones', 'cajas'].includes(tabFinal);
+    const ocultarBarra = ['resumen', 'habitaciones', 'cajas'].includes(tabFinal);
     barraFechas.classList.toggle('hidden', ocultarBarra);
     if (barraFechas.style) barraFechas.style.display = ocultarBarra ? 'none' : '';
   }
 
   if (tabFinal === 'diario' && typeof renderAdminResumenDiario === 'function') renderAdminResumenDiario();
-  else if (tabFinal === 'inventario' && typeof renderAdminInventario === 'function') renderAdminInventario();
-  else if (tabFinal === 'empleados' && typeof renderAdminEmpleados === 'function') renderAdminEmpleados();
   else if (tabFinal === 'resumen' && typeof renderAdminResumenEmpleados === 'function') renderAdminResumenEmpleados();
-  else if (tabFinal === 'habitaciones' && typeof renderAdminHabitaciones === 'function') renderAdminHabitaciones();
+  else if (tabFinal === 'habitaciones') {
+    if (typeof renderAdminHabitaciones === 'function') renderAdminHabitaciones();
+    if (typeof renderAdminEmpleados === 'function') renderAdminEmpleados();
+  }
   else if (tabFinal === 'cajas' && typeof renderAdminCajas === 'function') renderAdminCajas();
 }
