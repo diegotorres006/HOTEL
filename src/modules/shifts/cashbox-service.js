@@ -228,11 +228,15 @@ function calcularResumenDiarioHotel(fechaStr = null) {
     ? registrosDiarios[fecha]
     : [];
 
+  const renovacionesContadas = new Set();
+
   listaDia.forEach(h => {
     if (!h) return;
 
     if (h.tipo === 'RENOVACION_COBRO' && Number(h.monto || 0) > 0) {
       const mRen = _round2Caja(Number(h.monto || 0));
+      const keyRen = `${h.habitacion}|${String(h.hora || '').slice(0, 5)}|${mRen.toFixed(2)}`;
+      renovacionesContadas.add(keyRen);
       const esEfecRen = !h.metodoPago || !/transfer|data|tarjeta/i.test(String(h.metodoPago));
       if (esEfecRen) hospedajeEfectivo = _round2Caja(hospedajeEfectivo + mRen);
       else hospedajeDigital = _round2Caja(hospedajeDigital + mRen);
@@ -312,6 +316,36 @@ function calcularResumenDiarioHotel(fechaStr = null) {
       // Solo cuentan los débitos de una estancia ocupada/check-in realizado.
       if (!esReserva) porCobrarDia = _round2Caja(porCobrarDia + deb);
       acumularPrestamosYReembolsos(h);
+
+      if (esContinuacion && Array.isArray(h.historialCambios)) {
+        h.historialCambios.forEach(hc => {
+          if (!hc || hc.accion !== 'RENOVACIÓN') return;
+          const fHc = hc.fecha ? String(hc.fecha).slice(0, 10) : fecha;
+          if (fHc !== fecha) return;
+          const mMatch = String(hc.detalle || '').match(/Cobrado\s+\$(\d+(?:\.\d+)?)\s*\(([^)]+)\)/i);
+          if (!mMatch) return;
+          const mRen = _round2Caja(Number(mMatch[1] || 0));
+          if (mRen <= 0) return;
+          const metRen = mMatch[2] || 'Efectivo';
+          const horaHc = String(hc.hora || '').slice(0, 5);
+          const keyRen = `${h.numero}|${horaHc}|${mRen.toFixed(2)}`;
+          if (renovacionesContadas.has(keyRen)) return;
+          renovacionesContadas.add(keyRen);
+          const esEfecRen = !/transfer|data|tarjeta/i.test(metRen);
+          if (esEfecRen) hospedajeEfectivo = _round2Caja(hospedajeEfectivo + mRen);
+          else hospedajeDigital = _round2Caja(hospedajeDigital + mRen);
+          habitacionesListado.push({
+            habId: h.id,
+            numero: `${h.numero} (Renov.)`,
+            pagadoHospedaje: mRen,
+            metodoPago: metRen,
+            horaRegistro: horaHc,
+            horaEntrada: horaHc,
+            fechaIngreso: fecha,
+            registradoPor: hc.operador || 'Sistema'
+          });
+        });
+      }
 
       let pagHospContabilizadoHoy = 0;
       if (!esContinuacion) {
