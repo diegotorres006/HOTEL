@@ -1771,6 +1771,26 @@ function cargarDetalleResumenEmpleado(empId) {
     : `${Math.floor(tot.totalMinutos / 60)}h ${String(tot.totalMinutos % 60).padStart(2, '0')}m`;
 
   const setT = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+  const esAdminEmp = typeof esUsuarioAdministradora === 'function'
+    ? esUsuarioAdministradora(emp)
+    : /admin/i.test(String(emp.cargo || ''));
+
+  if (typeof document !== 'undefined') {
+    const cardHoras = document.getElementById('card-resumen-horas-trabajadas');
+    const gridKpis = document.getElementById('grid-resumen-kpis');
+    const cardActs = document.getElementById('card-resumen-actividades-limpieza');
+    if (cardHoras) cardHoras.classList.toggle('hidden', esAdminEmp);
+    if (gridKpis) {
+      gridKpis.className = esAdminEmp
+        ? 'grid grid-cols-1 gap-3'
+        : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+    }
+    if (cardActs) cardActs.classList.toggle('hidden', esAdminEmp);
+    document.querySelectorAll('#tabla-excel-resumen-empleado .re-col-emp-only').forEach(th => {
+      th.classList.toggle('hidden', esAdminEmp);
+    });
+  }
+
   const badgePeriodoTxt = periodo === 'rango_turnos'
     ? (rango.desde === rango.hasta ? rango.desde : `${rango.desde} → ${rango.hasta}`)
     : obtenerEtiquetaPeriodoResumen(periodo, rango);
@@ -1790,7 +1810,7 @@ function cargarDetalleResumenEmpleado(empId) {
     if (planilla.filas.length === 0) {
       tbodyExcel.innerHTML = `
         <tr>
-          <td colspan="8" class="text-center py-6 px-4 text-slate-400 text-xs border border-slate-800 bg-slate-950/60">
+          <td colspan="${esAdminEmp ? 4 : 8}" class="text-center py-6 px-4 text-slate-400 text-xs border border-slate-800 bg-slate-950/60">
             Sin registros para <strong>${_escAnaHtml(emp.nombre)}</strong> en ${periodo === 'turno' ? _escAnaHtml(obtenerEtiquetaPeriodoResumen('turno')) : 'el período seleccionado'}.
           </td>
         </tr>`;
@@ -1833,6 +1853,21 @@ function cargarDetalleResumenEmpleado(empId) {
           ? `${_escAnaHtml(f.etiquetaFecha)}`
           : _escAnaHtml(f.fecha);
         const zebra = idx % 2 === 0 ? 'bg-slate-950/75' : 'bg-slate-900/65';
+        if (esAdminEmp) {
+          return `
+            <tr class="${zebra} hover:bg-purple-950/35 text-xs text-slate-200 transition">
+              <td class="py-2 px-3 border border-slate-800 font-mono font-bold text-white whitespace-nowrap">${_escAnaHtml(f.fecha)}</td>
+              <td class="py-2 px-3 border border-slate-800 text-right font-mono font-bold text-emerald-300 whitespace-nowrap">$${Number(f.recaudadoHotel || 0).toFixed(2)}</td>
+              <td class="py-2 px-3 border border-slate-800 text-right font-mono font-bold text-sky-300 whitespace-nowrap">$${Number(f.recaudadoBar || 0).toFixed(2)}</td>
+              <td class="py-2 px-3 border border-slate-800 text-right whitespace-nowrap">
+                <button type="button" onclick="abrirDesgloseRecaudacionEmpleado(${clickDesgloseArgs})" title="Clic para ver el detalle exacto"
+                  class="font-mono font-extrabold text-[#f3dfae] hover:text-emerald-300 underline decoration-dotted underline-offset-2 cursor-pointer transition">
+                  $${Number(f.totalRecaudado || 0).toFixed(2)}
+                </button>
+              </td>
+            </tr>
+          `;
+        }
         return `
           <tr class="${zebra} hover:bg-purple-950/35 text-xs text-slate-200 transition">
             <td class="py-2 px-3 border border-slate-800 font-mono font-bold text-white whitespace-nowrap">${fechaCeldaHtml}</td>
@@ -1855,20 +1890,33 @@ function cargarDetalleResumenEmpleado(empId) {
   }
 
   if (tfootExcel) {
-    tfootExcel.innerHTML = `
-      <tr class="bg-emerald-950/55 text-white font-bold text-xs">
-        <td class="py-2.5 px-3 border border-emerald-800/70 uppercase tracking-wider text-[11px] text-emerald-200">TOTALES</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 font-mono text-[11px] text-slate-300">${tot.dias} ${periodo === 'turno' ? 'turno(s)' : 'día(s)'} · ${tot.turnosCerrados} salida(s)</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sky-200">${tiempoTextoTotal} (${tot.totalHoras.toFixed(2)}h)</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-emerald-300">$${tot.recaudadoHotel.toFixed(2)}</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sky-300">$${tot.recaudadoBar.toFixed(2)}</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sm text-[#f3dfae]">
-          <button type="button" onclick="abrirDesgloseRecaudacionEmpleado()" class="underline decoration-dotted underline-offset-2 hover:text-emerald-300 cursor-pointer">$${tot.totalRecaudado.toFixed(2)}</button>
-        </td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 text-center font-mono text-[11px] text-teal-200">${tot.totalActividadesHabs} hab · ${tot.totalActividadesExtras} ext</td>
-        <td class="py-2.5 px-3 border border-emerald-800/70 text-center text-[10px] text-emerald-200">Ver detalle</td>
-      </tr>
-    `;
+    if (esAdminEmp) {
+      tfootExcel.innerHTML = `
+        <tr class="bg-emerald-950/55 text-white font-bold text-xs">
+          <td class="py-2.5 px-3 border border-emerald-800/70 uppercase tracking-wider text-[11px] text-emerald-200">TOTALES</td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-emerald-300">$${tot.recaudadoHotel.toFixed(2)}</td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sky-300">$${tot.recaudadoBar.toFixed(2)}</td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sm text-[#f3dfae]">
+            <button type="button" onclick="abrirDesgloseRecaudacionEmpleado()" class="underline decoration-dotted underline-offset-2 hover:text-emerald-300 cursor-pointer">$${tot.totalRecaudado.toFixed(2)}</button>
+          </td>
+        </tr>
+      `;
+    } else {
+      tfootExcel.innerHTML = `
+        <tr class="bg-emerald-950/55 text-white font-bold text-xs">
+          <td class="py-2.5 px-3 border border-emerald-800/70 uppercase tracking-wider text-[11px] text-emerald-200">TOTALES</td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 font-mono text-[11px] text-slate-300">${tot.dias} ${periodo === 'turno' ? 'turno(s)' : 'día(s)'} · ${tot.turnosCerrados} salida(s)</td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sky-200">${tiempoTextoTotal} (${tot.totalHoras.toFixed(2)}h)</td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-emerald-300">$${tot.recaudadoHotel.toFixed(2)}</td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sky-300">$${tot.recaudadoBar.toFixed(2)}</td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 text-right font-mono text-sm text-[#f3dfae]">
+            <button type="button" onclick="abrirDesgloseRecaudacionEmpleado()" class="underline decoration-dotted underline-offset-2 hover:text-emerald-300 cursor-pointer">$${tot.totalRecaudado.toFixed(2)}</button>
+          </td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 text-center font-mono text-[11px] text-teal-200">${tot.totalActividadesHabs} hab · ${tot.totalActividadesExtras} ext</td>
+          <td class="py-2.5 px-3 border border-emerald-800/70 text-center text-[10px] text-emerald-200">Ver detalle</td>
+        </tr>
+      `;
+    }
   }
 
   // 2. Actividades de Aseo y Limpieza del empleado seleccionado en el período / turno(s)

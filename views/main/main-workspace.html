@@ -440,8 +440,8 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="bg-white border border-sky-700/60 px-4 py-3 rounded-xl flex items-center justify-between gap-3">
+      <div id="grid-resumen-kpis" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div id="card-resumen-horas-trabajadas" class="bg-white border border-sky-700/60 px-4 py-3 rounded-xl flex items-center justify-between gap-3">
           <div>
             <span class="text-[10px] uppercase font-bold text-sky-300 block tracking-wider">Horas Trabajadas</span>
             <strong id="re-horas-reales" class="font-mono text-xl font-bold text-white block mt-0.5">0h 00m (0.00 h)</strong>
@@ -474,13 +474,13 @@
             <thead>
               <tr class="bg-slate-900 text-slate-300 text-[10px] font-bold uppercase tracking-wider">
                 <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95">Fecha</th>
-                <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95">Ingreso / Salida</th>
-                <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-sky-300">Horas Trabajadas</th>
+                <th class="re-col-emp-only py-2.5 px-3 border border-slate-700/80 bg-slate-900/95">Ingreso / Salida</th>
+                <th class="re-col-emp-only py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-sky-300">Horas Trabajadas</th>
                 <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-emerald-300">Recaudado Hotel</th>
                 <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-sky-300">Recaudado Bar</th>
                 <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-right text-[#f3dfae]">Total Recaudado</th>
-                <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-center text-teal-300">Actividades</th>
-                <th class="py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-center">Estado</th>
+                <th class="re-col-emp-only py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-center text-teal-300">Actividades</th>
+                <th class="re-col-emp-only py-2.5 px-3 border border-slate-700/80 bg-slate-900/95 text-center">Estado</th>
               </tr>
             </thead>
             <tbody id="tbody-excel-resumen-empleado"></tbody>
@@ -489,7 +489,7 @@
         </div>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div id="card-resumen-actividades-limpieza" class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
         <div class="px-3.5 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-2">
           <h4 class="text-[11px] font-bold uppercase tracking-wider text-teal-300">Actividades de Aseo y Limpieza Registradas</h4>
           <span id="re-actividades-resumen-badge" class="text-[10px] font-mono text-slate-400">0 registros</span>
