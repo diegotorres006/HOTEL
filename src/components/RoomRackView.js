@@ -344,7 +344,7 @@ function renderCuadrados() {
           ? '<span class="bg-teal-950/90 text-teal-200 border border-teal-400/70 text-[9px] font-bold px-1.5 py-0.5 rounded">ASEO REALIZADO</span>'
           : '';
         badge = esPasado
-          ? (hab.horaSalida || estanciaFinalizadaFecha?.horaSalida
+          ? (hab.horaSalida
               ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase">Checkout</span>'
               : (debeSalirHoy
                   ? '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente</span>'
@@ -395,7 +395,7 @@ function renderCuadrados() {
         card.style.setProperty('--hn-delay', `${Math.min(240, (totalRenderizadas - 1) * 10)}ms`);
       }
       card.onclick = () => {
-        if (esPasado && estanciaFinalizadaFecha) {
+        if (esPasado && hab.estado !== 'ocupada' && estanciaFinalizadaFecha) {
           const idxEst = Array.isArray(hab.estanciasPasadas)
             ? hab.estanciasPasadas.indexOf(estanciaFinalizadaFecha)
             : -1;
