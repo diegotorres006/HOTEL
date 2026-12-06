@@ -346,14 +346,14 @@ function abrirModalArqueo() {
     ? lista.map(h => {
         const hTxt = fmtHoraArq(h.horaRegistro || h.horaEntrada, null);
         const hSpan = hTxt ? `<span class="text-slate-400 font-mono mr-1.5">${escArq(hTxt)}</span>` : '';
-        return `<div class="flex justify-between gap-3"><span>${hSpan}Hab ${escArq(h.numero)}</span><strong>$${Number(h.pagadoHospedaje || 0).toFixed(2)}</strong></div>`;
+        return `<div class="flex items-center justify-between gap-3"><span class="whitespace-nowrap">${hSpan}Hab ${escArq(h.numero)}</span><strong class="whitespace-nowrap">$${Number(h.pagadoHospedaje || 0).toFixed(2)}</strong></div>`;
       }).join('')
     : '<span class="text-slate-400">Sin cobros</span>';
   const htmlBarArq = (lista) => lista.length
     ? lista.map(v => {
         const hTxt = fmtHoraArq(v.hora, v.timestamp);
         const hSpan = hTxt ? `<span class="text-slate-400 font-mono mr-1.5">${escArq(hTxt)}</span>` : '';
-        return `<div class="flex justify-between gap-3"><span>${hSpan}${escArq(v.productoNombre || v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong>$${Number(v.total || 0).toFixed(2)}</strong></div>`;
+        return `<div class="flex items-center justify-between gap-3"><span class="truncate">${hSpan}${escArq(v.productoNombre || v.producto || v.nombre || 'Producto')} × ${Number(v.cantidad || 1)}</span><strong class="whitespace-nowrap">$${Number(v.total || 0).toFixed(2)}</strong></div>`;
       }).join('')
     : '<span class="text-slate-400">Sin ventas cobradas</span>';
   const totalTransferArq = transferArq.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0);
