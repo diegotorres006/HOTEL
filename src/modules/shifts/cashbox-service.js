@@ -224,11 +224,132 @@ function calcularResumenDiarioHotel(fechaStr = null) {
     }, 0);
   };
 
+  const _esMadrugadaPre3AMCaja = (obj) => {
+    if (!obj || obj.esMomento) return false;
+    if (obj.salidaMediodiaMismoDia || obj.politicaMadrugada === 'hoy_mediodia') return true;
+    const hStr = String(obj.horaEntrada || obj.horaRegistro || '');
+    const m = hStr.match(/^(\d{1,2}):(\d{2})/);
+    return Boolean(m && parseInt(m[1], 10) >= 0 && parseInt(m[1], 10) < 3);
+  };
+
   const listaDia = (typeof registrosDiarios === 'object' && registrosDiarios && Array.isArray(registrosDiarios[fecha]))
     ? registrosDiarios[fecha]
     : [];
 
+  const fechaDiaSiguiente = (() => {
+    const p = String(fecha || '').split('-').map(Number);
+    if (p.length !== 3 || p.some(isNaN)) return '';
+    const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 1, 12, 0, 0));
+    return d.toISOString().slice(0, 10);
+  })();
+  const listaDiaSiguiente = (fechaDiaSiguiente && typeof registrosDiarios === 'object' && registrosDiarios && Array.isArray(registrosDiarios[fechaDiaSiguiente]))
+    ? registrosDiarios[fechaDiaSiguiente]
+    : [];
+
   const renovacionesContadas = new Set();
+
+  listaDiaSiguiente.forEach(hSig => {
+    if (!hSig) return;
+    if (Array.isArray(hSig.estanciasPasadas)) {
+      hSig.estanciasPasadas.forEach((est, idxEst) => {
+        if (!est || !_esMadrugadaPre3AMCaja(est)) return;
+        const fEst = String(est.fechaIngreso || fechaDiaSiguiente).slice(0, 10);
+        if (fEst !== fechaDiaSiguiente) return;
+        const ad = Math.max(0, Number(est.adultos ?? est.numHuespedes ?? 1));
+        const ni = Math.max(0, Number(est.ninos ?? 0));
+        const pagBruto = Math.max(0, Number(est.pagado || 0));
+        const deb = Math.max(0, Number(est.debito || 0));
+        const barPagEst = calcularBarPagadoEnObjetoHab(est);
+        const pagHosp = Math.max(0, _round2Caja(pagBruto - barPagEst));
+        const esEfectivo = !/transfer|data|tarjeta/i.test(String(est.metodoPago || 'Efectivo'));
+        if (esEfectivo) hospedajeEfectivo = _round2Caja(hospedajeEfectivo + pagHosp);
+        else hospedajeDigital = _round2Caja(hospedajeDigital + pagHosp);
+        porCobrarDia = _round2Caja(porCobrarDia + deb);
+        acumularPrestamosYReembolsos(est);
+        habsRentadasSet.add(hSig.id);
+        totalEstanciasDia++;
+        totalAdultos += ad;
+        totalNinos += ni;
+        habitacionesListado.push({
+          habId: hSig.id,
+          numero: hSig.numero,
+          pisoCorto: hSig.pisoCorto || '',
+          tipo: hSig.tipo || '',
+          huesped: est.huesped || 'Huésped',
+          cedula: est.cedula || '—',
+          adultos: ad,
+          ninos: ni,
+          personas: ad + ni,
+          noches: Number(est.noches || 1),
+          estado: 'finalizada',
+          esMomento: false,
+          esRegistroGrupal: Boolean(est.esRegistroGrupal),
+          esContinuacion: false,
+          totalEstadia: Number(est.totalEstadia ?? pagBruto + deb),
+          pagadoHospedaje: pagHosp,
+          pagadoTotalHab: pagBruto,
+          debito: deb,
+          metodoPago: est.metodoPago || 'Efectivo',
+          fechaIngreso: fecha,
+          horaRegistro: est.horaRegistro || est.horaEntrada || '',
+          horaEntrada: est.horaEntrada || '—',
+          horaSalida: est.horaSalida || '—',
+          registradoPor: est.registradoPor || '—',
+          idxEstanciaPasada: idxEst
+        });
+      });
+    }
+    if ((hSig.estado === 'ocupada' || hSig.estado === 'reservada') && _esMadrugadaPre3AMCaja(hSig)) {
+      const esReserva = hSig.estado === 'reservada';
+      const fIng = String(hSig.fechaIngreso || fechaDiaSiguiente).slice(0, 10);
+      if (fIng === fechaDiaSiguiente) {
+        const ad = Math.max(0, Number(hSig.adultos ?? hSig.numHuespedes ?? 1));
+        const ni = Math.max(0, Number(hSig.ninos ?? 0));
+        const pagBruto = Math.max(0, Number(hSig.pagado || 0));
+        const deb = Math.max(0, Number(hSig.debito || 0));
+        const barPagHab = calcularBarPagadoEnObjetoHab(hSig);
+        const pagHosp = Math.max(0, _round2Caja(pagBruto - barPagHab));
+        const esEfectivo = !/transfer|data|tarjeta/i.test(String(hSig.metodoPago || 'Efectivo'));
+        if (esEfectivo) hospedajeEfectivo = _round2Caja(hospedajeEfectivo + pagHosp);
+        else hospedajeDigital = _round2Caja(hospedajeDigital + pagHosp);
+        if (!esReserva) porCobrarDia = _round2Caja(porCobrarDia + deb);
+        acumularPrestamosYReembolsos(hSig);
+        if (esReserva) habitacionesReservadasDia++;
+        else {
+          habsRentadasSet.add(hSig.id);
+          totalEstanciasDia++;
+          totalAdultos += ad;
+          totalNinos += ni;
+        }
+        habitacionesListado.push({
+          habId: hSig.id,
+          numero: hSig.numero,
+          pisoCorto: hSig.pisoCorto || '',
+          tipo: hSig.tipo || '',
+          huesped: hSig.huesped?.nombre || 'Huésped',
+          cedula: hSig.huesped?.cedula || '—',
+          adultos: ad,
+          ninos: ni,
+          personas: ad + ni,
+          noches: Number(hSig.noches || 1),
+          estado: esReserva ? 'reservada' : 'ocupada',
+          esMomento: false,
+          esRegistroGrupal: Boolean(hSig.esRegistroGrupal),
+          esContinuacion: false,
+          totalEstadia: Number(hSig.totalEstadia ?? pagBruto + deb),
+          pagadoHospedaje: pagHosp,
+          pagadoTotalHab: pagBruto,
+          debito: deb,
+          metodoPago: hSig.metodoPago || 'Efectivo',
+          fechaIngreso: fecha,
+          horaRegistro: hSig.horaRegistro || hSig.horaEntrada || '',
+          horaEntrada: hSig.horaEntrada || hSig.horaRegistro || '—',
+          horaSalida: hSig.fechaSalida || '—',
+          registradoPor: hSig.registradoPor || '—'
+        });
+      }
+    }
+  });
 
   listaDia.forEach(h => {
     if (!h) return;
@@ -257,6 +378,7 @@ function calcularResumenDiarioHotel(fechaStr = null) {
     if (Array.isArray(h.estanciasPasadas)) {
       h.estanciasPasadas.forEach((est, idxEst) => {
         if (!est) return;
+        if (_esMadrugadaPre3AMCaja(est) && (!est.fechaIngreso || String(est.fechaIngreso).slice(0, 10) === fecha)) return;
         const ad = Math.max(0, Number(est.adultos ?? est.numHuespedes ?? 1));
         const ni = Math.max(0, Number(est.ninos ?? 0));
         const pagBruto = Math.max(0, Number(est.pagado || 0));
@@ -307,6 +429,9 @@ function calcularResumenDiarioHotel(fechaStr = null) {
     if (h.estado === 'ocupada' || h.estado === 'reservada') {
       const esReserva = h.estado === 'reservada';
       const esContinuacion = Boolean(h.esContinuacionEstancia && h.fechaIngreso && String(h.fechaIngreso).slice(0, 10) !== fecha);
+      if (!esContinuacion && _esMadrugadaPre3AMCaja(h) && (!h.fechaIngreso || String(h.fechaIngreso).slice(0, 10) === fecha)) {
+        return;
+      }
       const ad = Math.max(0, Number(h.adultos ?? h.numHuespedes ?? 1));
       const ni = Math.max(0, Number(h.ninos ?? 0));
       const pagBruto = Math.max(0, Number(h.pagado || 0));

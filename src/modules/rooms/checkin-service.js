@@ -899,7 +899,9 @@ function registrarCheckoutEnClienteBD(hab, est) {
 }
 
 function clickCuadrado(id) {
-  const habs = obtenerHabitacionesDia(fechaSeleccionada);
+  const habs = typeof obtenerHabitacionesRackConMadrugada === 'function'
+    ? obtenerHabitacionesRackConMadrugada(fechaSeleccionada)
+    : obtenerHabitacionesDia(fechaSeleccionada);
   const hab = habs.find(x => x.id === id);
   if (!hab) return;
   habitacionSeleccionada = hab;

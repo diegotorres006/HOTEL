@@ -108,30 +108,50 @@ function crearTarjetaMomentoPasadoRack(hab, est, idx) {
 
 let _ultimoContextoAnimacionRack = null;
 
-function renderCuadrados() {
-  if (modoVistaActual === 'hoja') {
-    if (typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
-  }
-  const habsBase = obtenerHabitacionesDia(fechaSeleccionada);
-  // Si se consulta ayer, incluir también habitaciones que entraron hoy en la madrugada (00:00–03:59) porque cuentan como noche de ayer y salen hoy a mediodía
-  let habs = habsBase;
-  const _esMadrugada00_03 = (obj) => {
-    if (!obj || obj.esMomento) return false;
-    if (obj.salidaMediodiaMismoDia || obj.politicaMadrugada === 'hoy_mediodia') return true;
-    const hStr = String(obj.horaEntrada || obj.horaRegistro || '');
-    const m = hStr.match(/^(\d{1,2}):(\d{2})/);
-    return Boolean(m && parseInt(m[1], 10) >= 0 && parseInt(m[1], 10) < 4);
-  };
+function _esMadrugadaPre3AMRack(obj) {
+  if (!obj || obj.esMomento) return false;
+  if (obj.salidaMediodiaMismoDia || obj.politicaMadrugada === 'hoy_mediodia') return true;
+  const hStr = String(obj.horaEntrada || obj.horaRegistro || '');
+  const m = hStr.match(/^(\d{1,2}):(\d{2})/);
+  return Boolean(m && parseInt(m[1], 10) >= 0 && parseInt(m[1], 10) < 3);
+}
 
-  if (fechaSeleccionada < FECHA_HOY && typeof sumarDiasISO === 'function' && fechaSeleccionada === sumarDiasISO(FECHA_HOY, -1)) {
-    const habsHoy = obtenerHabitacionesDia(FECHA_HOY);
-    habs = habsBase.map(h => {
+function obtenerHabitacionesRackConMadrugada(fecha) {
+  const habsBase = obtenerHabitacionesDia(fecha);
+  const hoyRef = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : fecha;
+
+  // Si es hoy, ocultar registros de madrugada (00:00–02:59) ingresados hoy que pertenecen operativamente a ayer
+  if (fecha === hoyRef) {
+    return habsBase.map(h => {
+      if (h && h.estado === 'ocupada' && !h.esMomento && _esMadrugadaPre3AMRack(h) && (!h.fechaIngreso || h.fechaIngreso === hoyRef)) {
+        const baseLimpia = typeof crearHabitacionBase === 'function' ? crearHabitacionBase(h) : { ...h };
+        return {
+          ...baseLimpia,
+          estado: 'libre',
+          huesped: null,
+          pagado: 0,
+          debito: 0,
+          totalEstadia: null,
+          horaEntrada: '',
+          horaRegistro: '',
+          observaciones: '',
+          estanciasPasadas: Array.isArray(h.estanciasPasadas) ? h.estanciasPasadas : []
+        };
+      }
+      return h;
+    });
+  }
+
+  // Si se consulta ayer, incluir habitaciones que entraron hoy de madrugada (00:00–02:59) porque cuentan como noche de ayer
+  if (fecha < hoyRef && typeof sumarDiasISO === 'function' && fecha === sumarDiasISO(hoyRef, -1)) {
+    const habsHoy = obtenerHabitacionesDia(hoyRef);
+    return habsBase.map(h => {
       const hHoy = habsHoy.find(x => x.id === h.id);
-      if (h.estado === 'libre' && hHoy && hHoy.estado === 'ocupada' && _esMadrugada00_03(hHoy)) {
+      if (h.estado === 'libre' && hHoy && hHoy.estado === 'ocupada' && _esMadrugadaPre3AMRack(hHoy) && (!hHoy.fechaIngreso || hHoy.fechaIngreso === hoyRef)) {
         return hHoy;
       }
       if (h.estado === 'libre' && hHoy && Array.isArray(hHoy.estanciasPasadas)) {
-        const mads = hHoy.estanciasPasadas.filter(e => _esMadrugada00_03(e));
+        const mads = hHoy.estanciasPasadas.filter(e => _esMadrugadaPre3AMRack(e));
         if (mads.length > 0) {
           const prevEst = Array.isArray(h.estanciasPasadas) ? h.estanciasPasadas : [];
           const nuevasMads = mads.filter(em => !prevEst.some(pe => pe.huesped === em.huesped && pe.horaEntrada === em.horaEntrada));
@@ -143,6 +163,16 @@ function renderCuadrados() {
       return h;
     });
   }
+
+  return habsBase;
+}
+
+function renderCuadrados() {
+  if (modoVistaActual === 'hoja') {
+    if (typeof renderTablaHojaRegistro === 'function') renderTablaHojaRegistro();
+  }
+  const _esMadrugada00_03 = _esMadrugadaPre3AMRack;
+  const habs = obtenerHabitacionesRackConMadrugada(fechaSeleccionada);
   const grid = document.getElementById('grid-habitaciones');
   if (!grid) return;
 
