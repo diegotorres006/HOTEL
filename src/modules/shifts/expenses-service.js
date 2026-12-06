@@ -170,22 +170,56 @@ function cambiarTabVistaGastos(tab) {
   renderListaGastosModal();
 }
 
+function _recolectarGastosDesdeRegistrosDiarios(soloFecha = null) {
+  const out = [];
+  if (typeof registrosDiarios === 'undefined' || !registrosDiarios || typeof registrosDiarios !== 'object') return out;
+  const fechas = soloFecha ? [soloFecha] : Object.keys(registrosDiarios);
+  fechas.forEach(fKey => {
+    const regs = Array.isArray(registrosDiarios[fKey]) ? registrosDiarios[fKey] : [];
+    regs.forEach(reg => {
+      if (!reg || (reg.tipo !== 'GASTO' && reg.tipo !== 'ANTICIPO')) return;
+      if (reg.detalleGasto && typeof reg.detalleGasto === 'object') {
+        out.push({ ...reg.detalleGasto, fecha: reg.detalleGasto.fecha || fKey, enTurnoActivo: false });
+      } else {
+        out.push({
+          id: reg.id || `${fKey}-${reg.hora || ''}-${reg.monto || 0}`,
+          tipo: reg.tipo === 'ANTICIPO' ? 'anticipo' : 'hospedaje',
+          concepto: reg.concepto || reg.detalle || reg.descripcion || 'Gasto registrado',
+          monto: Number(reg.monto || 0),
+          fecha: fKey,
+          hora: reg.hora || '',
+          timestamp: reg.timestamp || null,
+          operador: reg.operador || reg.registradoPor || 'Sistema',
+          enTurnoActivo: false
+        });
+      }
+    });
+  });
+  return out;
+}
+
 function obtenerHistorialGastosHistoricos() {
   const items = [];
-  const activosIds = new Set((sesionActiva?.gastosTurno || []).map(g => g.id));
+  const vistos = new Set();
+  const agregar = (g) => {
+    if (!g) return;
+    const key = g.id || `${g.fecha || ''}|${g.hora || ''}|${g.concepto || ''}|${Number(g.monto || 0).toFixed(2)}`;
+    if (vistos.has(key)) return;
+    vistos.add(key);
+    items.push(g);
+  };
 
   (Array.isArray(sesionActiva?.gastosTurno) ? sesionActiva.gastosTurno : []).forEach(g => {
-    items.push({ ...g, enTurnoActivo: true });
+    agregar({ ...g, enTurnoActivo: true });
   });
+
+  _recolectarGastosDesdeRegistrosDiarios(null).forEach(agregar);
 
   if (typeof turnosHistoricos !== 'undefined' && Array.isArray(turnosHistoricos)) {
     turnosHistoricos.forEach(t => {
       (Array.isArray(t.registros) ? t.registros : []).forEach(reg => {
         if ((reg.tipo === 'GASTO' || reg.tipo === 'ANTICIPO') && reg.detalleGasto) {
-          const d = reg.detalleGasto;
-          if (!activosIds.has(d.id)) {
-            items.push({ ...d, enTurnoActivo: false, fechaTurnoCerrado: t.fecha });
-          }
+          agregar({ ...reg.detalleGasto, enTurnoActivo: false, fechaTurnoCerrado: t.fecha });
         }
       });
     });
@@ -200,18 +234,34 @@ function renderListaGastosModal() {
   const elResAnt = document.getElementById('gas-res-anticipos');
   const elConteo = document.getElementById('gas-conteo-lista');
 
+  const fechaRef = typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : '');
   const gastosTurno = Array.isArray(sesionActiva?.gastosTurno) ? sesionActiva.gastosTurno : [];
-  const sumHosp = gastosTurno.filter(g => g.tipo !== 'anticipo').reduce((s, g) => s + (Number(g.monto) || 0), 0);
-  const sumAnt = gastosTurno.filter(g => g.tipo === 'anticipo').reduce((s, g) => s + (Number(g.monto) || 0), 0);
-
-  if (elResHosp) elResHosp.innerText = `$${sumHosp.toFixed(2)}`;
-  if (elResAnt) elResAnt.innerText = `$${sumAnt.toFixed(2)}`;
-
-  if (!cont) return;
+  const vistosDia = new Set();
+  const gastosDia = [];
+  gastosTurno.forEach(g => {
+    const key = g.id || `${g.fecha || ''}|${g.hora || ''}|${g.concepto || ''}|${Number(g.monto || 0).toFixed(2)}`;
+    if (!vistosDia.has(key)) {
+      vistosDia.add(key);
+      gastosDia.push({ ...g, enTurnoActivo: true });
+    }
+  });
+  _recolectarGastosDesdeRegistrosDiarios(fechaRef).forEach(g => {
+    const key = g.id || `${g.fecha || ''}|${g.hora || ''}|${g.concepto || ''}|${Number(g.monto || 0).toFixed(2)}`;
+    if (!vistosDia.has(key)) {
+      vistosDia.add(key);
+      gastosDia.push(g);
+    }
+  });
 
   const lista = vistaGastosTabActual === 'historial'
     ? obtenerHistorialGastosHistoricos()
-    : gastosTurno.map(g => ({ ...g, enTurnoActivo: true }));
+    : gastosDia;
+
+  const sumHosp = gastosDia.filter(g => g.tipo !== 'anticipo').reduce((s, g) => s + (Number(g.monto) || 0), 0);
+  const sumAnt = gastosDia.filter(g => g.tipo === 'anticipo').reduce((s, g) => s + (Number(g.monto) || 0), 0);
+
+  if (elResHosp) elResHosp.innerText = `$${sumHosp.toFixed(2)}`;
+  if (elResAnt) elResAnt.innerText = `$${sumAnt.toFixed(2)}`;
 
   if (elConteo) elConteo.innerText = `${lista.length} registro(s)`;
 
