@@ -4,7 +4,7 @@
    35 Habitaciones Reales · Capacidad 100 Personas · Sin Datos Ficticios
    ========================================================================== */
 
-let FECHA_HOY = typeof formatearFechaLocalISO === 'function' ? formatearFechaLocalISO(new Date()) : (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+let FECHA_HOY = typeof formatearFechaLocalISO === 'function' ? formatearFechaLocalISO() : (() => { const d = new Date(Date.now() - 3 * 3600000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 
 let empleados = cargarStorage('empleados', EMPLEADOS_DEFAULT);
 let turnosHistoricos = cargarStorage('turnos_historicos', TURNOS_HISTORICOS_DEFAULT);
@@ -459,8 +459,9 @@ function obtenerFechaLocalISO(fechaRef = null) {
     if (Number.isNaN(d.getTime())) return FECHA_HOY;
     return formatearFechaLocalISO(d);
   }
-  const d = fechaRef instanceof Date ? fechaRef : new Date(fechaRef || Date.now());
-  if (Number.isNaN(d.getTime())) return FECHA_HOY;
+  const raw = fechaRef instanceof Date ? fechaRef : new Date(fechaRef || Date.now());
+  if (Number.isNaN(raw.getTime())) return FECHA_HOY;
+  const d = new Date(raw.getTime() - 3 * 3600000);
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');

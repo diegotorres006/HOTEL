@@ -28,6 +28,18 @@ function tickReloj() {
     elFechaLogin.innerText = formatearFechaCortaConDiaEcuador(ahora);
   }
 
+  const fechaOpActual = typeof obtenerFechaLocalISO === 'function' ? obtenerFechaLocalISO(ahora) : null;
+  if (fechaOpActual && typeof FECHA_HOY !== 'undefined' && fechaOpActual !== FECHA_HOY) {
+    const prevHoy = FECHA_HOY;
+    FECHA_HOY = fechaOpActual;
+    if (typeof fechaSeleccionada !== 'undefined' && fechaSeleccionada === prevHoy) {
+      fechaSeleccionada = FECHA_HOY;
+      if (typeof asegurarDiaEnRegistros === 'function') asegurarDiaEnRegistros(FECHA_HOY);
+      if (typeof actualizarInterfazSegunFecha === 'function') actualizarInterfazSegunFecha();
+      if (typeof renderCuadrados === 'function') renderCuadrados();
+    }
+  }
+
   const estadoSync = typeof obtenerEstadoHoraInternet === 'function' ? obtenerEstadoHoraInternet() : null;
   const elZonaLogin = document.getElementById('reloj-login-zona');
   if (elZonaLogin) {

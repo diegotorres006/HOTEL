@@ -210,8 +210,16 @@ async function sincronizarHoraInternetEcuador(forzar = false) {
   }
 }
 
+// Día operativo del hotel: corre de 03:00 AM a 02:59 AM del día calendario siguiente.
+// Ej.: Domingo 6 a las 02:00 AM pertenece al Sábado 5 (hasta las 02:59 AM).
+const HORA_CORTE_DIA_OPERATIVO = 3;
+
 function formatearFechaLocalISO(fechaRef = null) {
-  const p = obtenerPartesHoraEcuador(fechaRef);
+  const baseDate = (fechaRef === null || fechaRef === undefined)
+    ? (typeof obtenerAhoraInternet === 'function' ? obtenerAhoraInternet() : new Date())
+    : (fechaRef instanceof Date ? fechaRef : new Date(fechaRef));
+  const msBase = Number.isNaN(baseDate.getTime()) ? Date.now() : baseDate.getTime();
+  const p = obtenerPartesHoraEcuador(new Date(msBase - HORA_CORTE_DIA_OPERATIVO * 3600000));
   const y = p.year;
   const m = String(p.month).padStart(2, '0');
   const day = String(p.day).padStart(2, '0');
