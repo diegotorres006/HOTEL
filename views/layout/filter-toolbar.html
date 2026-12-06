@@ -1,20 +1,32 @@
-<!-- COMPONENTE: Barra de Filtros Triple (Estado, Piso y Tipo) y Selector de Vista (views/layout/filter-toolbar.html) -->
-<section class="bg-white border-b border-slate-200 px-5 py-2.5 space-y-2">
-  <!-- Fila 1: Filtro por Estado + Selector de Modo de Vista -->
+<!-- COMPONENTE: Barra de Filtros (Estado y Tipo) y Selector de Vista en una sola fila (views/layout/filter-toolbar.html) -->
+<section class="bg-white border-b border-slate-200 px-5 py-2">
+  <!-- Fila única: Filtro por Estado + Filtro por Tipo + Selector de Modo de Vista -->
   <div id="filter-toolbar-row1" class="flex flex-wrap items-center justify-between gap-3">
-    <div id="filtros-habitaciones-estado" class="flex items-center gap-1.5 flex-wrap text-xs">
-      <span class="text-slate-400 font-bold uppercase text-[10px] tracking-wider mr-1">Estado:</span>
-      <button onclick="filtrar('pendientes')" id="f-pendientes" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium flex items-center gap-1.5 transition cursor-pointer">
-        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-        Check-out pendiente
-      </button>
-      <button onclick="filtrar('ocupadas')" id="f-ocupadas" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium transition cursor-pointer">Ocupadas</button>
-      <button onclick="filtrar('reservadas')" id="f-reservadas" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium transition cursor-pointer">Reservadas</button>
-      <button onclick="filtrar('libres')" id="f-libres" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium transition cursor-pointer">Disponibles</button>
-      <button onclick="filtrar('debito')" id="f-debito" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium flex items-center gap-1.5 transition cursor-pointer">
-        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-        Pendiente de Pago
-      </button>
+    <div id="filtros-habitaciones-izq" class="flex flex-wrap items-center gap-3">
+      <div id="filtros-habitaciones-estado" class="flex items-center gap-1.5 flex-wrap text-xs">
+        <span class="text-slate-400 font-bold uppercase text-[10px] tracking-wider mr-1">Estado:</span>
+        <button onclick="filtrar('pendientes')" id="f-pendientes" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium flex items-center gap-1.5 transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          Check-out pendiente
+        </button>
+        <button onclick="filtrar('ocupadas')" id="f-ocupadas" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium transition cursor-pointer">Ocupadas</button>
+        <button onclick="filtrar('reservadas')" id="f-reservadas" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium transition cursor-pointer">Reservadas</button>
+        <button onclick="filtrar('libres')" id="f-libres" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium transition cursor-pointer">Disponibles</button>
+        <button onclick="filtrar('debito')" id="f-debito" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium flex items-center gap-1.5 transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          Pendiente de Pago
+        </button>
+      </div>
+
+      <div id="filtros-habitaciones-tipo" class="flex items-center gap-1.5 flex-wrap text-xs pl-2.5 border-l border-slate-500/40">
+        <span class="text-slate-400 font-bold uppercase text-[10px] tracking-wider mr-1">Tipo:</span>
+        <button onclick="filtrarTipo('individual')" id="ft-individual" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Individual</button>
+        <button onclick="filtrarTipo('matrimonial')" id="ft-matrimonial" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Matrimonial</button>
+        <button onclick="filtrarTipo('doble')" id="ft-doble" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Doble Twin</button>
+        <button onclick="filtrarTipo('triple')" id="ft-triple" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Triple</button>
+        <button onclick="filtrarTipo('cuadruple')" id="ft-cuadruple" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Cuádruple</button>
+        <button onclick="filtrarTipo('quintuple')" id="ft-quintuple" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Quíntuple</button>
+      </div>
     </div>
 
     <div class="flex items-center gap-4">
@@ -33,20 +45,6 @@
           Administración
         </button>
       </div>
-    </div>
-  </div>
-
-  <!-- Fila 2: Filtro por Tipo de Habitación (clic nuevamente para quitar) -->
-  <div id="filtros-habitaciones-piso-tipo" class="flex flex-wrap items-center justify-end gap-3 pt-1.5 border-t border-slate-200/70 text-xs">
-    <!-- Filtros por Tipo de Habitación -->
-    <div class="flex items-center gap-1.5 flex-wrap">
-      <span class="text-slate-400 font-bold uppercase text-[10px] tracking-wider mr-1">Tipo:</span>
-      <button onclick="filtrarTipo('individual')" id="ft-individual" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Individual</button>
-      <button onclick="filtrarTipo('matrimonial')" id="ft-matrimonial" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Matrimonial</button>
-      <button onclick="filtrarTipo('doble')" id="ft-doble" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Doble Twin</button>
-      <button onclick="filtrarTipo('triple')" id="ft-triple" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Triple</button>
-      <button onclick="filtrarTipo('cuadruple')" id="ft-cuadruple" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Cuádruple</button>
-      <button onclick="filtrarTipo('quintuple')" id="ft-quintuple" class="px-2.5 py-1 rounded-md bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 font-medium text-xs transition cursor-pointer">Quíntuple</button>
     </div>
   </div>
 </section>
