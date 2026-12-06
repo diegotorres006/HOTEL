@@ -263,7 +263,7 @@ function calcularResumenDiarioHotel(fechaStr = null) {
         const deb = Math.max(0, Number(est.debito || 0));
         const barPagEst = calcularBarPagadoEnObjetoHab(est);
         const pagHosp = Math.max(0, _round2Caja(pagBruto - barPagEst));
-        const esEfectivo = !est.metodoPago || String(est.metodoPago) === 'Efectivo';
+        const esEfectivo = !/transfer|data|tarjeta/i.test(String(est.metodoPago || 'Efectivo'));
 
         if (esEfectivo) hospedajeEfectivo = _round2Caja(hospedajeEfectivo + pagHosp);
         else hospedajeDigital = _round2Caja(hospedajeDigital + pagHosp);
@@ -353,7 +353,7 @@ function calcularResumenDiarioHotel(fechaStr = null) {
       if (!esContinuacion) {
         const barPagHab = calcularBarPagadoEnObjetoHab(h);
         pagHospContabilizadoHoy = Math.max(0, _round2Caja(pagBruto - barPagHab));
-        const esEfectivo = !h.metodoPago || String(h.metodoPago) === 'Efectivo';
+        const esEfectivo = !/transfer|data|tarjeta/i.test(String(h.metodoPago || 'Efectivo'));
         if (esEfectivo) hospedajeEfectivo = _round2Caja(hospedajeEfectivo + pagHospContabilizadoHoy);
         else hospedajeDigital = _round2Caja(hospedajeDigital + pagHospContabilizadoHoy);
       }
@@ -411,7 +411,7 @@ function calcularResumenDiarioHotel(fechaStr = null) {
     barVendidoTotal = _round2Caja(barVendidoTotal + tot);
     barUnidadesVendidas += cant;
     if (v.estadoPago === 'pagado') {
-      const esEfectivo = !v.metodoPago || String(v.metodoPago) === 'Efectivo';
+      const esEfectivo = !/transfer|data|tarjeta/i.test(String(v.metodoPago || v.metodo || v.formaPago || 'Efectivo'));
       if (esEfectivo) barCobradoEfectivo = _round2Caja(barCobradoEfectivo + tot);
       else barCobradoDigital = _round2Caja(barCobradoDigital + tot);
     } else {
@@ -440,6 +440,25 @@ function calcularResumenDiarioHotel(fechaStr = null) {
           }
         }
       });
+    });
+  }
+  if (typeof registrosDiarios !== 'undefined' && registrosDiarios && Array.isArray(registrosDiarios[fecha])) {
+    registrosDiarios[fecha].forEach(reg => {
+      if (!reg || (reg.tipo !== 'GASTO' && reg.tipo !== 'ANTICIPO')) return;
+      const g = reg.detalleGasto && typeof reg.detalleGasto === 'object'
+        ? reg.detalleGasto
+        : {
+            id: reg.id,
+            tipo: reg.tipo === 'ANTICIPO' ? 'anticipo' : 'gasto',
+            concepto: reg.concepto || reg.detalle || 'Gasto',
+            monto: Number(reg.monto || 0),
+            fecha,
+            hora: reg.hora || '',
+            timestamp: reg.timestamp || null,
+            operador: reg.operador || reg.registradoPor || 'Sistema'
+          };
+      const key = g.id || `${fecha}-${g.hora || ''}-${Number(g.monto || 0).toFixed(2)}`;
+      if (!gastosMap.has(key)) gastosMap.set(key, g);
     });
   }
   const gastosListado = Array.from(gastosMap.values());
@@ -662,6 +681,109 @@ function obtenerFechasConActividadHotel() {
 function obtenerSaldoCajaFisicaUnicaActual(fechaStr = null) {
   const f = fechaStr || (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : fechaSeleccionada);
   return calcularResumenDiarioHotel(f);
+}
+
+/**
+ * Calcula con precisión al centavo los movimientos personales de un empleado en una fecha
+ * (filtrando por operador y aplicando corte desde el último retiro/cuadre admin si existe).
+ * Fuente única para Reportar Salida y cierre de turno.
+ */
+function calcularResumenCajaEmpleadoTurno(nombreEmpleadoRaw, fechaOverride = null) {
+  const fechaRef = fechaOverride || (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : ''));
+  const res = calcularResumenDiarioHotel(fechaRef);
+  const nombreNorm = String(nombreEmpleadoRaw || '').trim().toLowerCase();
+
+  const corteCajaTs = res.ultimoCuadreAdmin?.revisadoHastaIso
+    ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
+    : 0;
+  const esPosteriorCorte = (valor, fechaBase = fechaRef) => {
+    if (!corteCajaTs || !valor) return true;
+    const ts = convertirHoraAFechaTs(valor, fechaBase);
+    return !Number.isFinite(ts) || ts <= 0 || ts > corteCajaTs;
+  };
+  const esDigital = (mp) => /transfer|data|tarjeta/i.test(String(mp || 'Efectivo'));
+
+  const habsEmp = (res.habitacionesListado || []).filter(h => {
+    if (Number(h.pagadoHospedaje || 0) <= 0.001) return false;
+    const empH = String(h.registradoPor || h.operador || '').trim().toLowerCase();
+    if (nombreNorm && empH !== nombreNorm) return false;
+    return esPosteriorCorte(h.horaRegistro || h.horaEntrada, h.fechaIngreso || fechaRef);
+  });
+  const habTransferLista = habsEmp.filter(h => esDigital(h.metodoPago));
+  const habEfectivoLista = habsEmp.filter(h => !esDigital(h.metodoPago));
+
+  const ventasEmp = (res.ventasBarDia || []).filter(v => {
+    if (!v || v.estadoPago !== 'pagado') return false;
+    const empV = String(v.registradoPor || v.empleado || '').trim().toLowerCase();
+    if (nombreNorm && empV !== nombreNorm) return false;
+    return esPosteriorCorte(v.timestamp || `${v.fecha || fechaRef}T${v.hora || '00:00'}`, v.fecha || fechaRef);
+  });
+  const barTransferLista = ventasEmp.filter(v => esDigital(v.metodoPago || v.metodo || v.formaPago));
+  const barEfectivoLista = ventasEmp.filter(v => !esDigital(v.metodoPago || v.metodo || v.formaPago));
+
+  const gastosVistos = new Set();
+  const gastosLista = [];
+  const agregarGastoEmp = (g) => {
+    if (!g) return;
+    const fG = String(g.fecha || fechaRef).slice(0, 10);
+    if (fG !== fechaRef) return;
+    const opG = String(g.operador || g.registradoPor || '').trim().toLowerCase();
+    if (nombreNorm && opG !== nombreNorm) return;
+    if (!esPosteriorCorte(g.timestamp || `${fG}T${g.hora || '00:00'}`, fG)) return;
+    const key = g.id || `${fG}|${g.hora || ''}|${g.concepto || ''}|${Number(g.monto || 0).toFixed(2)}`;
+    if (gastosVistos.has(key)) return;
+    gastosVistos.add(key);
+    gastosLista.push(g);
+  };
+  (res.gastosListado || []).forEach(agregarGastoEmp);
+  (Array.isArray(sesionActiva?.gastosTurno) ? sesionActiva.gastosTurno : []).forEach(agregarGastoEmp);
+
+  const habTransferencia = _round2Caja(habTransferLista.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0));
+  const habEfectivo = _round2Caja(habEfectivoLista.reduce((s, h) => s + Number(h.pagadoHospedaje || 0), 0));
+  const barTransferencia = _round2Caja(barTransferLista.reduce((s, v) => s + Number(v.total || 0), 0));
+  const barEfectivo = _round2Caja(barEfectivoLista.reduce((s, v) => s + Number(v.total || 0), 0));
+
+  let gastosHotel = 0;
+  let anticipos = 0;
+  gastosLista.forEach(g => {
+    const m = Math.max(0, Number(g.monto || 0));
+    if (g.tipo === 'anticipo') anticipos = _round2Caja(anticipos + m);
+    else gastosHotel = _round2Caja(gastosHotel + m);
+  });
+  const totalGastosYAnticipos = _round2Caja(gastosHotel + anticipos);
+
+  const baseHotel = Number(res.ultimoCuadreAdmin?.baseDejadaHotel ?? res.fondoHotel ?? 30);
+  const baseBar = Number(res.ultimoCuadreAdmin?.baseDejadaBar ?? res.fondoBar ?? 3);
+  const baseTotal = _round2Caja(baseHotel + baseBar);
+
+  const totalEfectivoBruto = _round2Caja(habEfectivo + barEfectivo);
+  const netoEfectivoSinBase = _round2Caja(totalEfectivoBruto - totalGastosYAnticipos);
+  const totalCajaConBase = Math.max(0, _round2Caja(baseTotal + netoEfectivoSinBase));
+
+  return {
+    fecha: fechaRef,
+    empleado: nombreEmpleadoRaw || '',
+    corteCajaTs,
+    habTransferLista,
+    habEfectivoLista,
+    barTransferLista,
+    barEfectivoLista,
+    gastosLista,
+    habTransferencia,
+    habEfectivo,
+    barTransferencia,
+    barEfectivo,
+    gastosHotel,
+    anticipos,
+    totalGastosYAnticipos,
+    totalEfectivoBruto,
+    netoEfectivoSinBase,
+    baseHotel,
+    baseBar,
+    baseTotal,
+    totalCajaConBase,
+    resumenDia: res
+  };
 }
 
 function actualizarIndicadoresCajaHeader(fechaOverride = null) {

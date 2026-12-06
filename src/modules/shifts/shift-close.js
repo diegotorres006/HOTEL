@@ -162,13 +162,23 @@ function cerrarSesionDesdeArqueo() {
     if (typeof abrirModalLoginEmpleado === 'function') abrirModalLoginEmpleado();
     return;
   }
-  const fBaseHosp = Number(configCajas?.fondoFijoHospedaje ?? 30.00);
-  const recHosp = Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
-  const espHosp = fBaseHosp + recHosp;
+  const resEmp = typeof calcularResumenCajaEmpleadoTurno === 'function'
+    ? calcularResumenCajaEmpleadoTurno(sesionActiva.empleado.nombre, typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : null)
+    : null;
+  const fBaseHosp = resEmp ? resEmp.baseHotel : Number(configCajas?.fondoFijoHospedaje ?? 30.00);
+  const recHosp = resEmp ? Math.round((resEmp.habEfectivo - resEmp.totalGastosYAnticipos) * 100) / 100 : Number(sesionActiva.recaudadoEfectivoHospedaje || 0);
+  const espHosp = Math.max(0, Math.round((fBaseHosp + recHosp) * 100) / 100);
 
-  const fBaseBar = Number(configCajas?.fondoFijoBar ?? 3.00);
-  const recBar = Number(sesionActiva.recaudadoEfectivoBar || 0);
-  const espBar = fBaseBar + recBar;
+  const fBaseBar = resEmp ? resEmp.baseBar : Number(configCajas?.fondoFijoBar ?? 3.00);
+  const recBar = resEmp ? resEmp.barEfectivo : Number(sesionActiva.recaudadoEfectivoBar || 0);
+  const espBar = Math.max(0, Math.round((fBaseBar + recBar) * 100) / 100);
+
+  sesionActiva.recaudadoEfectivoHospedaje = recHosp;
+  sesionActiva.recaudadoEfectivoBar = recBar;
+  if (resEmp) {
+    sesionActiva.recaudadoTransferenciaHospedaje = resEmp.habTransferencia;
+    sesionActiva.recaudadoTransferenciaBar = resEmp.barTransferencia;
+  }
 
   const inpHosp = document.getElementById('cierre-fisico-hospedaje');
   const inpBar = document.getElementById('cierre-fisico-bar');
