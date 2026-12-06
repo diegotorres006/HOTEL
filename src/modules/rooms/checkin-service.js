@@ -904,6 +904,20 @@ function clickCuadrado(id) {
     : obtenerHabitacionesDia(fechaSeleccionada);
   let hab = habs.find(x => x.id === id);
   if (!hab) return;
+
+  if (hab.esCheckoutPendienteDiaAnterior) {
+    const fechaHospTxt = (hab.fechaIngreso && typeof formatearFechaLegible === 'function')
+      ? formatearFechaLegible(hab.fechaIngreso)
+      : (hab.fechaIngreso || 'el día anterior');
+    UIModal.aviso({
+      titulo: 'Check-out Pendiente del Día Anterior',
+      subtitulo: `Habitación #${hab.numero} · Hospedaje del día anterior`,
+      mensaje: `Realice el check-out en el día que se hospedó (${fechaHospTxt}).\n\nPor favor vaya a "Día Anterior", ingrese a esta habitación y allí se habilitará el botón de Registrar Salida.`,
+      tipo: 'alerta'
+    });
+    return;
+  }
+
   if (hab.habOrigenReal) hab = hab.habOrigenReal;
   habitacionSeleccionada = hab;
 
