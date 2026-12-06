@@ -211,28 +211,17 @@ function renderGridHabitacionesGrupal() {
   const q = (document.getElementById('grp-buscar-hab')?.value || '').trim().toLowerCase();
   const cfgTemp = typeof obtenerConfigTemporadaTarifas === 'function' ? obtenerConfigTemporadaTarifas() : { modo: 'normal' };
 
-  const pisosOrden = [];
-  habs.forEach(h => { if (!pisosOrden.includes(h.pisoId)) pisosOrden.push(h.pisoId); });
+  const habsPiso = habs.filter(h => {
+    if (!q) return true;
+    return String(h.numero || '').toLowerCase().includes(q) ||
+      String(h.tipo || '').toLowerCase().includes(q) ||
+      String(h.descripcionCamas || '').toLowerCase().includes(q);
+  });
 
   let html = '';
-  pisosOrden.forEach(pisoId => {
-    if (_grpFiltroPiso !== 'todos' && pisoId !== _grpFiltroPiso) return;
-    const habsPiso = habs.filter(h => {
-      if (h.pisoId !== pisoId) return false;
-      if (!q) return true;
-      return String(h.numero || '').toLowerCase().includes(q) ||
-        String(h.tipo || '').toLowerCase().includes(q) ||
-        String(h.descripcionCamas || '').toLowerCase().includes(q);
-    });
-    if (habsPiso.length === 0) return;
-
-    const dispPiso = habsPiso.filter(h => esHabitacionDisponibleGrupal(h, fechaSeleccionada)).length;
+  if (habsPiso.length > 0) {
     html += `
       <div class="space-y-2">
-        <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/85 border border-[#d4b06a]/35">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-[#f3dfae] hn-font-serif">${_escGrpHtml(habsPiso[0].piso)}</span>
-          <span class="text-[10.5px] text-slate-400 font-mono">${dispPiso} disponibles / ${habsPiso.length} total</span>
-        </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
     `;
 
@@ -285,7 +274,7 @@ function renderGridHabitacionesGrupal() {
     });
 
     html += '</div></div>';
-  });
+  }
 
   if (!html) {
     html = '<div class="py-10 text-center text-slate-400 text-xs italic">No se encontraron habitaciones con el filtro aplicado.</div>';
@@ -504,7 +493,7 @@ function renderListaPersonasHabitacionesGrupal() {
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-mono font-bold text-xs px-2 py-0.5 rounded bg-blue-900/90 text-white border border-blue-500/60">#${_escGrpHtml(h.numero)}</span>
             <strong class="text-white text-xs">${_escGrpHtml(h.tipo)}</strong>
-            <span class="text-[10px] text-slate-400 font-mono">${_escGrpHtml(h.pisoCorto)} · Cap ${h.capacidad}p</span>
+            <span class="text-[10px] text-slate-400 font-mono">Cap ${h.capacidad}p</span>
             ${excedeCap ? '<span class="text-[9.5px] font-bold text-amber-300 bg-amber-950/90 border border-amber-600/70 px-1.5 py-0.2 rounded">Supera cap.</span>' : ''}
           </div>
           <div class="text-[10px] text-slate-400 mt-0.5">${_escGrpHtml(f.calcTar.etiquetaRegla || '')}${f.pol.porcentajeRecargo > 0 ? ` · +${f.pol.porcentajeRecargo}% madrugada` : ''}</div>

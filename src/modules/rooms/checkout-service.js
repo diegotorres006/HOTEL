@@ -141,6 +141,16 @@ function ejecutarSalidaHuespedEfectiva() {
   habitacionSeleccionada.limpiezaCompletadaHoy = false;
   habitacionSeleccionada.ultimaSalidaParaLimpieza = horaSal;
   habitacionSeleccionada.aseoRealizadoHoy = false;
+
+  if (typeof FECHA_HOY !== 'undefined' && typeof registrosDiarios === 'object' && Array.isArray(registrosDiarios[FECHA_HOY])) {
+    const habHoySync = registrosDiarios[FECHA_HOY].find(x => x && x.id === habitacionSeleccionada.id);
+    if (habHoySync && habHoySync !== habitacionSeleccionada && habHoySync.estado === 'libre') {
+      habHoySync.pendienteLimpieza = true;
+      habHoySync.limpiezaCompletadaHoy = false;
+      habHoySync.ultimaSalidaParaLimpieza = horaSal;
+      habHoySync.aseoRealizadoHoy = false;
+    }
+  }
   habitacionSeleccionada.esContinuacionEstancia = false;
   habitacionSeleccionada.estanciaId = null;
   habitacionSeleccionada.huesped = null;

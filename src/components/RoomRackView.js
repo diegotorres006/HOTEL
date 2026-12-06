@@ -120,22 +120,35 @@ function obtenerHabitacionesRackConMadrugada(fecha) {
   const habsBase = obtenerHabitacionesDia(fecha);
   const hoyRef = typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : fecha;
 
-  // Si es hoy, ocultar registros de madrugada (00:00–02:59) ingresados hoy que pertenecen operativamente a ayer
+  // En el día actual:
+  // 1) Habitaciones ingresadas hoy de madrugada (00:00–02:59) o pendientes de checkout de ayer NO deben figurar como Disponibles;
+  //    aparecen como "Check-out pendiente (Día anterior)" apuntando al registro real para permitir su salida.
+  // 2) Habitaciones cuyo checkout pendiente de ayer acaba de realizarse deben figurar como "Pendiente de limpieza".
   if (fecha === hoyRef) {
+    const ayerRef = typeof sumarDiasISO === 'function' ? sumarDiasISO(hoyRef, -1) : '';
+    const habsAyer = ayerRef && typeof obtenerHabitacionesDia === 'function' ? obtenerHabitacionesDia(ayerRef) : [];
     return habsBase.map(h => {
-      if (h && h.estado === 'ocupada' && !h.esMomento && _esMadrugadaPre3AMRack(h) && (!h.fechaIngreso || h.fechaIngreso === hoyRef)) {
-        const baseLimpia = typeof crearHabitacionBase === 'function' ? crearHabitacionBase(h) : { ...h };
+      if (!h) return h;
+      const esMadrugadaActivaHoy = Boolean(h.estado === 'ocupada' && !h.esMomento && _esMadrugadaPre3AMRack(h) && (!h.fechaIngreso || h.fechaIngreso === hoyRef));
+      const hAyer = Array.isArray(habsAyer) ? habsAyer.find(x => x && x.id === h.id) : null;
+      const esPendienteAyer = Boolean(!esMadrugadaActivaHoy && h.estado === 'libre' && hAyer && hAyer.estado === 'ocupada' && !hAyer.horaSalida);
+
+      if (esMadrugadaActivaHoy || esPendienteAyer) {
+        const hOrigen = esMadrugadaActivaHoy ? h : hAyer;
         return {
-          ...baseLimpia,
-          estado: 'libre',
-          huesped: null,
-          pagado: 0,
-          debito: 0,
-          totalEstadia: null,
-          horaEntrada: '',
-          horaRegistro: '',
-          observaciones: '',
-          estanciasPasadas: Array.isArray(h.estanciasPasadas) ? h.estanciasPasadas : []
+          ...hOrigen,
+          estado: 'ocupada',
+          esCheckoutPendienteDiaAnterior: true,
+          habOrigenReal: hOrigen,
+          estanciasPasadas: []
+        };
+      }
+
+      if (h.estado === 'libre' && !h.pendienteLimpieza && !h.limpiezaCompletadaHoy && hAyer && hAyer.pendienteLimpieza && !hAyer.limpiezaCompletadaHoy) {
+        return {
+          ...h,
+          pendienteLimpieza: true,
+          ultimaSalidaParaLimpieza: hAyer.ultimaSalidaParaLimpieza || ''
         };
       }
       return h;
@@ -191,6 +204,7 @@ function renderCuadrados() {
   const post12 = esPost12PM();
 
   const esCheckoutPendienteRack = (hab) => {
+    if (hab && hab.esCheckoutPendienteDiaAnterior) return true;
     if (esPasado && hab && hab.estado === 'ocupada' && !hab.horaSalida) {
       if ((hab.fechaSalida && hab.fechaSalida <= FECHA_HOY) || (!hab.fechaSalida && Number(hab.noches || 1) <= 1)) {
         return true;
@@ -234,18 +248,10 @@ function renderCuadrados() {
     totalDeb += (hab.debito || 0);
   });
 
-  // Agrupar por piso preservando el orden oficial para colocar los momentos/salidas al final del mismo piso
-  const pisosOrden = [];
-  habs.forEach(h => {
-    if (!pisosOrden.includes(h.pisoId)) pisosOrden.push(h.pisoId);
-  });
-
+  // Renderizar habitaciones en orden plano sin banners ni división por pisos
   let totalRenderizadas = 0;
-
-  pisosOrden.forEach(pisoId => {
-    if (filtroPisoActivo !== 'todos' && pisoId !== filtroPisoActivo) return;
-
-    const habsEnPisoTotal = habs.filter(x => x.pisoId === pisoId);
+  {
+    const habsEnPisoTotal = habs;
     const habsVisiblesPiso = [];
     const momentosVisiblesPiso = [];
 
@@ -265,10 +271,9 @@ function renderCuadrados() {
       const ocultarCascaronCheckoutPasado = Boolean(esPasado && hab.estado !== 'ocupada' && Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0);
       if (pasaActual && !ocultarCascaronCheckoutPasado) habsVisiblesPiso.push({ hab, estanciaFinalizadaFecha });
 
-      // Tarjetas distinguidas para momentos / estancias finalizadas de esta habitación en el mismo piso
+      // Tarjetas distinguidas para momentos / estancias finalizadas
       if (Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0) {
         hab.estanciasPasadas.forEach((est, idx) => {
-          // Las estancias de madrugada (00:00–03:59) cuentan como noche del día anterior, no de hoy
           if (esHoy && _esMadrugada00_03(est)) return;
           const pasaMomento =
             filtroAplicado === 'todas' ||
@@ -280,23 +285,6 @@ function renderCuadrados() {
         });
       }
     });
-
-    if (habsVisiblesPiso.length === 0 && momentosVisiblesPiso.length === 0) return;
-
-    if (filtroPisoActivo === 'todos' && habsEnPisoTotal.length > 0) {
-      const capEnPiso = habsEnPisoTotal.reduce((s, x) => s + Number(x.capacidad || 0), 0);
-      const headerPiso = document.createElement('div');
-      headerPiso.className = 'col-span-full mt-4 first:mt-0 mb-1 flex items-center justify-between px-3.5 py-2 rounded-lg hn-floor-banner';
-      headerPiso.innerHTML = `
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#d4b06a] shadow-xs"></span>
-          <span class="text-xs font-bold uppercase tracking-widest text-[#f3dfae] hn-font-serif">${habsEnPisoTotal[0].piso}</span>
-          <span class="text-[11px] text-slate-500 font-medium">(${habsEnPisoTotal.length} Habitaciones · Capacidad: ${capEnPiso} Huéspedes)</span>
-        </div>
-        <span class="text-[11px] text-[#d4b06a] font-semibold tracking-wider uppercase hn-font-serif">Hotel Norte</span>
-      `;
-      grid.appendChild(headerPiso);
-    }
 
     habsVisiblesPiso.forEach(({ hab, estanciaFinalizadaFecha }) => {
       totalRenderizadas++;
@@ -345,7 +333,9 @@ function renderCuadrados() {
               : (debeSalirHoy
                   ? '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente</span>'
                   : badgeOcupada))
-          : `${badgeOcupada}${badgeAseoRealizado}`;
+          : (hab.esCheckoutPendienteDiaAnterior
+              ? '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente (Día ant.)</span>'
+              : `${badgeOcupada}${badgeAseoRealizado}`);
       } else if (hab.estado === 'sucia') {
         hab.estado = 'libre';
         hab.pendienteLimpieza = true;
@@ -552,7 +542,7 @@ function renderCuadrados() {
       }
       grid.appendChild(cardMom);
     });
-  });
+  }
 
   if (totalRenderizadas === 0) {
     const emptyBox = document.createElement('div');
@@ -595,7 +585,7 @@ function renderCuadrados() {
       if (btnEl.style) btnEl.style.display = ocultar ? 'none' : '';
     }
   };
-  setVisBtn('f-pendientes', !esPasado);
+  setVisBtn('f-pendientes', !esPasado && pendientes === 0);
   setVisBtn('f-ocupadas', esPasado);
   setVisBtn('f-debito', esFuturo);
   setVisBtn('f-reservadas', esPasado);

@@ -161,7 +161,6 @@ function renderAdminHabitaciones() {
 
     tr.innerHTML = `
       <td class="py-2.5 px-3 font-mono font-bold text-base text-white">#${h.numero}</td>
-      <td class="py-2.5 px-3 font-semibold text-purple-300">${h.pisoCorto} · ${h.piso}</td>
       <td class="py-2.5 px-3 font-bold text-white">${h.tipo}</td>
       <td class="py-2.5 px-3 text-slate-300"><div>${h.descripcionCamas}</div><span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded ${h.conBano === false ? 'bg-amber-950 text-amber-300 border border-amber-700' : 'bg-emerald-950 text-emerald-300 border border-emerald-700'}">${h.conBano === false ? 'Sin baño' : 'Con baño'}</span></td>
       <td class="py-2.5 px-3 text-center font-mono font-semibold">${h.capacidad} pers (${h.camas} c.)</td>
@@ -188,7 +187,8 @@ function abrirModalNuevaHabitacion() {
   document.getElementById('ah-form-titulo').innerText = 'Agregar Nueva Habitación';
   document.getElementById('ah-hab-id').value = '';
   document.getElementById('ah-numero').value = '';
-  document.getElementById('ah-piso').value = 'pb';
+  const elPisoNew = document.getElementById('ah-piso');
+  if (elPisoNew) elPisoNew.value = '';
   document.getElementById('ah-tipo').value = 'Matrimonial';
   document.getElementById('ah-capacidad').value = '2';
   document.getElementById('ah-camas').value = '1';
@@ -213,7 +213,6 @@ function abrirModalEditarHabitacion(habId) {
   document.getElementById('ah-form-titulo').innerText = `Modificar Habitación #${h.numero}`;
   document.getElementById('ah-hab-id').value = h.id;
   document.getElementById('ah-numero').value = h.numero;
-  document.getElementById('ah-piso').value = h.pisoId || 'pb';
   document.getElementById('ah-tipo').value = h.tipo;
   document.getElementById('ah-capacidad').value = h.capacidad;
   document.getElementById('ah-camas').value = h.camas;
@@ -232,7 +231,6 @@ function cerrarModalHabitacionForm() {
 function guardarHabitacionAdmin() {
   const idStr = document.getElementById('ah-hab-id').value;
   const numero = document.getElementById('ah-numero').value.trim();
-  const pisoId = document.getElementById('ah-piso').value;
   const tipo = document.getElementById('ah-tipo').value.trim();
   const capacidad = parseInt(document.getElementById('ah-capacidad').value, 10) || 1;
   const camas = parseInt(document.getElementById('ah-camas').value, 10) || 1;
@@ -249,14 +247,6 @@ function guardarHabitacionAdmin() {
     return;
   }
 
-  const mapaPisos = {
-    'pb': { piso: 'PLANTA BAJA', pisoCorto: 'Planta Baja' },
-    'piso1': { piso: 'PRIMER PISO ALTO', pisoCorto: '1° Piso' },
-    'piso2': { piso: 'SEGUNDO PISO ALTO', pisoCorto: '2° Piso' },
-    'piso3': { piso: 'TERCER PISO ALTO', pisoCorto: '3° Piso' }
-  };
-  const pisoInfo = mapaPisos[pisoId] || mapaPisos['pb'];
-
   const catFiltro = tipo.toLowerCase().includes('matrimonial') ? 'matrimonial'
     : (tipo.toLowerCase().includes('individual') ? 'individual'
     : (tipo.toLowerCase().includes('doble') ? 'doble'
@@ -270,9 +260,9 @@ function guardarHabitacionAdmin() {
     const h = cfg.find(x => x.id === parseInt(idStr, 10));
     if (h) {
       h.numero = numero;
-      h.piso = pisoInfo.piso;
-      h.pisoCorto = pisoInfo.pisoCorto;
-      h.pisoId = pisoId;
+      h.piso = '';
+      h.pisoCorto = '';
+      h.pisoId = '';
       h.tipo = tipo;
       h.categoriaFiltro = catFiltro;
       h.capacidad = capacidad;
@@ -290,9 +280,9 @@ function guardarHabitacionAdmin() {
     cfg.push({
       id: nuevoId,
       numero,
-      piso: pisoInfo.piso,
-      pisoCorto: pisoInfo.pisoCorto,
-      pisoId,
+      piso: '',
+      pisoCorto: '',
+      pisoId: '',
       capacidad,
       tipo,
       categoriaFiltro: catFiltro,

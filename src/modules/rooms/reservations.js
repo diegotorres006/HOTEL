@@ -29,7 +29,7 @@ function abrirModalAbonoReserva() {
   if (titNom) titNom.innerText = hab.huesped?.nombre || 'Reserva Sin Nombre';
 
   const descHab = document.getElementById('abono-hab-desc');
-  if (descHab) descHab.innerText = `Hab #${hab.numero} (${hab.pisoCorto} · ${hab.tipo} ${hab.capacidad}p)`;
+  if (descHab) descHab.innerText = `Hab #${hab.numero} (${hab.tipo} ${hab.capacidad}p)`;
 
   const tTotal = document.getElementById('abono-tarifa-total');
   if (tTotal) tTotal.innerText = '$' + pagadoActual.toFixed(2);
@@ -531,7 +531,7 @@ function abrirModalCambiarHab() {
   if (badgeHab) badgeHab.innerText = '#' + habActual.numero;
 
   const descHab = document.getElementById('rehab-hab-actual-desc');
-  if (descHab) descHab.innerText = `Hab #${habActual.numero} (${habActual.pisoCorto} · ${habActual.tipo} ${habActual.capacidad}p)`;
+  if (descHab) descHab.innerText = `Hab #${habActual.numero} (${habActual.tipo} ${habActual.capacidad}p)`;
 
   const titNom = document.getElementById('rehab-titular-nombre');
   if (titNom) titNom.innerText = habActual.huesped?.nombre || 'Reserva Pendiente';

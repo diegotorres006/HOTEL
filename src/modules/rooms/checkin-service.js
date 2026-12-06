@@ -902,8 +902,9 @@ function clickCuadrado(id) {
   const habs = typeof obtenerHabitacionesRackConMadrugada === 'function'
     ? obtenerHabitacionesRackConMadrugada(fechaSeleccionada)
     : obtenerHabitacionesDia(fechaSeleccionada);
-  const hab = habs.find(x => x.id === id);
+  let hab = habs.find(x => x.id === id);
   if (!hab) return;
+  if (hab.habOrigenReal) hab = hab.habOrigenReal;
   habitacionSeleccionada = hab;
 
   const esPasado = fechaSeleccionada < FECHA_HOY;
