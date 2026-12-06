@@ -680,15 +680,20 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
   // acumulado bruto del día. Si retiró todo, queda exactamente en $0.00.
   const recHotelMostrar = esAdmin ? Math.max(0, _round2Caja(res.hospedajeCobradoTotal - res.retirosHotelDia)) : _round2Caja(recTurno.hotel);
   const recBarMostrar = esAdmin ? Math.max(0, _round2Caja(res.barCobradoTotal - res.retirosBarDia)) : _round2Caja(recTurno.bar);
-  // Caja Hotel es efectivo físico de habitaciones + la base dejada. Las
+  const gastosHotelEmpleado = _round2Caja(
+    (Array.isArray(sesionActiva?.gastosTurno) ? sesionActiva.gastosTurno : [])
+      .filter(g => esPosteriorCorte(g.timestamp || `${g.fecha || fechaRef}T${g.hora || '00:00'}`, g.fecha || fechaRef))
+      .reduce((s, g) => s + (Number(g.monto) || 0), 0)
+  );
+  // Caja Hotel es efectivo físico de habitaciones + la base dejada - gastos del turno. Las
   // transferencias se mantienen en Recaudado, pero no ingresan a esta caja.
   const cajaHotelMostrar = esAdmin
     ? res.cajaContableHotel
-    : _round2Caja(hotelEfectivoListadoEmpleado + Number(res.ultimoCuadreAdmin?.baseDejadaHotel ?? 30));
+    : _round2Caja(hotelEfectivoListadoEmpleado + Number(res.ultimoCuadreAdmin?.baseDejadaHotel ?? 30) - gastosHotelEmpleado);
   if (!esAdmin) {
     const baseTurno = _round2Caja(Number(res.ultimoCuadreAdmin?.baseDejadaHotel ?? 30) + Number(res.ultimoCuadreAdmin?.baseDejadaBar ?? 3));
     const recaudadoEmpleado = _round2Caja(hotelListadoEmpleado + barListadoEmpleado);
-    const cajaFisicaEmpleado = _round2Caja(baseTurno + hotelEfectivoListadoEmpleado + barEfectivoListadoEmpleado);
+    const cajaFisicaEmpleado = _round2Caja(baseTurno + hotelEfectivoListadoEmpleado + barEfectivoListadoEmpleado - gastosHotelEmpleado);
     actualizarConPulso(document.getElementById('hdr-caja-unica-total'), '$' + cajaFisicaEmpleado.toFixed(2));
     actualizarConPulso(document.getElementById('hdr-caja-unica-neto'), '+$' + _round2Caja(hotelEfectivoListadoEmpleado + barEfectivoListadoEmpleado).toFixed(2));
     actualizarConPulso(document.getElementById('top-pagado'), '$' + recaudadoEmpleado.toFixed(2));

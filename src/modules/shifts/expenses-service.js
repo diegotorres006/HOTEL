@@ -234,6 +234,13 @@ function renderListaGastosModal() {
       ? `<button type="button" onclick="eliminarGastoTurno('${_escaparHTMLGasto(g.id)}')" class="text-[10px] font-bold text-rose-400 hover:text-rose-200 underline ml-2 cursor-pointer">Anular</button>`
       : '<span class="text-[9px] text-slate-500 ml-2">Turno cerrado</span>';
 
+    const horaGastoTxt = g.hora
+      ? String(g.hora).slice(0, 5)
+      : (g.timestamp && typeof formatHora === 'function' ? formatHora(new Date(g.timestamp)) : '');
+    const horaBadge = horaGastoTxt
+      ? `<span class="text-amber-300 font-mono font-bold mr-1.5">${_escaparHTMLGasto(horaGastoTxt)}</span>`
+      : '';
+
     return `
       <div class="bg-slate-800/75 border border-slate-700 rounded-lg p-2.5 flex items-start justify-between gap-3">
         <div class="min-w-0">
@@ -241,9 +248,9 @@ function renderListaGastosModal() {
             ${badgeTipo}
             ${empTag}
           </div>
-          <div class="text-xs font-bold text-white break-words">${_escaparHTMLGasto(g.concepto)}</div>
+          <div class="text-xs font-bold text-white break-words">${horaBadge}${_escaparHTMLGasto(g.concepto)}</div>
           <div class="text-[10px] text-slate-400 mt-0.5">
-            ${_escaparHTMLGasto(g.fecha || '')} · ${_escaparHTMLGasto(g.hora || '')} · ${_escaparHTMLGasto(g.operador || 'Sistema')}
+            ${_escaparHTMLGasto(g.fecha || '')} · ${_escaparHTMLGasto(g.operador || 'Sistema')}
           </div>
         </div>
         <div class="text-right shrink-0">
