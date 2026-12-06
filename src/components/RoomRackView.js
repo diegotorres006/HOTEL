@@ -260,10 +260,13 @@ function renderCuadrados() {
     );
   };
 
-  // Renderizar habitaciones en orden plano sin banners ni división por pisos
+  // Renderizar habitaciones en orden numérico ascendente (01 al 70+) sin pisos
   let totalRenderizadas = 0;
   {
-    const habsEnPisoTotal = habs;
+    const _numHabOrden = (x) => parseInt(String(x?.numero || '0').replace(/\D/g, ''), 10) || 0;
+    const habsEnPisoTotal = [...habs].sort((a, b) =>
+      _numHabOrden(a) - _numHabOrden(b) || String(a?.numero || '').localeCompare(String(b?.numero || ''))
+    );
     const habsVisiblesPiso = [];
     const momentosVisiblesPiso = [];
 

@@ -211,12 +211,13 @@ function renderGridHabitacionesGrupal() {
   const q = (document.getElementById('grp-buscar-hab')?.value || '').trim().toLowerCase();
   const cfgTemp = typeof obtenerConfigTemporadaTarifas === 'function' ? obtenerConfigTemporadaTarifas() : { modo: 'normal' };
 
+  const _numHabOrdenGrp = (x) => parseInt(String(x?.numero || '0').replace(/\D/g, ''), 10) || 0;
   const habsPiso = habs.filter(h => {
     if (!q) return true;
     return String(h.numero || '').toLowerCase().includes(q) ||
       String(h.tipo || '').toLowerCase().includes(q) ||
       String(h.descripcionCamas || '').toLowerCase().includes(q);
-  });
+  }).sort((a, b) => _numHabOrdenGrp(a) - _numHabOrdenGrp(b) || String(a?.numero || '').localeCompare(String(b?.numero || '')));
 
   let html = '';
   if (habsPiso.length > 0) {
