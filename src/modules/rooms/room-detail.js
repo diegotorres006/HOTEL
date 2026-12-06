@@ -269,8 +269,20 @@ function abrirModalDetalle(hab, contexto) {
     }
     btnLN.classList.remove('hidden');
     btnExt.classList.remove('hidden');
-    // El Check-out solo se puede registrar en el día presente.
-    if (btnCO && permiteCheckout) btnCO.classList.remove('hidden');
+    // El Check-out solo se puede registrar en el día presente y sin débito pendiente.
+    if (btnCO && permiteCheckout) {
+      btnCO.classList.remove('hidden');
+      const tieneDebitoCO = debAct > 0.05;
+      btnCO.disabled = tieneDebitoCO;
+      btnCO.classList.toggle('opacity-45', tieneDebitoCO);
+      btnCO.classList.toggle('cursor-not-allowed', tieneDebitoCO);
+      btnCO.classList.toggle('cursor-pointer', !tieneDebitoCO);
+      btnCO.classList.toggle('hover:bg-red-900/90', !tieneDebitoCO);
+      btnCO.classList.toggle('hover:border-red-400', !tieneDebitoCO);
+      btnCO.title = tieneDebitoCO
+        ? `Bloqueado: cobre el saldo pendiente ($${debAct.toFixed(2)}) antes de registrar la salida`
+        : '';
+    }
   }
 
   const secFacD2 = document.getElementById('det-seccion-factura-d2fac');

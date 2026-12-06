@@ -5,6 +5,7 @@
 
 function abrirModalCheckout() {
   if (!habitacionSeleccionada) return;
+  if (Number(habitacionSeleccionada.debito || 0) > 0.05) return;
   cerrarModalDetalle();
 
   document.getElementById('co-hab-num').innerText = '#' + habitacionSeleccionada.numero;
@@ -41,21 +42,7 @@ function cerrarModalCheckout() {
 function confirmarSalidaHuesped() {
   if (!habitacionSeleccionada) return;
   const debitoPendiente = Number(habitacionSeleccionada.debito || 0);
-  const nom = habitacionSeleccionada.huesped?.nombre || 'el huésped';
-
-  if (debitoPendiente > 0.05) {
-    UIModal.confirmar({
-      titulo: 'Alerta: Saldo Pendiente sin Cobrar',
-      subtitulo: `Habitación #${habitacionSeleccionada.numero} · Saldo: $${debitoPendiente.toFixed(2)}`,
-      mensaje: `El huésped "${nom}" mantiene un saldo pendiente de $${debitoPendiente.toFixed(2)} USD.\n\n¿Desea registrar el Check-out de todas formas y marcar la deuda como pendiente de cobro?`,
-      textoConfirmar: 'Sí, Registrar Salida con Deuda',
-      tipo: 'alerta',
-      onConfirm: () => {
-        ejecutarSalidaHuespedEfectiva();
-      }
-    });
-    return;
-  }
+  if (debitoPendiente > 0.05) return;
 
   ejecutarSalidaHuespedEfectiva();
 }
