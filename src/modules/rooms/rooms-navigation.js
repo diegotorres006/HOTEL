@@ -63,12 +63,13 @@ function actualizarVisibilidadBarraFechasPorVista() {
     if (btnAnt.style) btnAnt.style.display = '';
   }
   if (btnSig) {
-    const ocultarSiguiente = fechaSeleccionada >= FECHA_HOY;
+    const ocultarSiguiente = esBar && fechaSeleccionada >= FECHA_HOY;
     btnSig.classList.toggle('hidden', ocultarSiguiente);
     if (btnSig.style) btnSig.style.display = ocultarSiguiente ? 'none' : '';
   }
   if (inputFecha && typeof inputFecha.setAttribute === 'function') {
-    inputFecha.setAttribute('max', FECHA_HOY);
+    if (esBar) inputFecha.setAttribute('max', FECHA_HOY);
+    else if (typeof inputFecha.removeAttribute === 'function') inputFecha.removeAttribute('max');
   }
 }
 
@@ -83,7 +84,7 @@ function navegarDia(delta) {
     return;
   }
   let destino = sumarDiasISO(fechaSeleccionada, delta);
-  if (destino > FECHA_HOY) {
+  if (esBar && destino > FECHA_HOY) {
     destino = FECHA_HOY;
   }
   seleccionarFechaDirecta(destino);
@@ -105,7 +106,7 @@ function seleccionarFechaDirecta(f) {
   const esBar = typeof modoVistaActual !== 'undefined' && modoVistaActual === 'bar';
   const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
   let fechaFinal = f || FECHA_HOY;
-  if (fechaFinal > FECHA_HOY || (esBar && !esAdmin)) {
+  if (esBar && (!esAdmin || fechaFinal > FECHA_HOY)) {
     fechaFinal = FECHA_HOY;
   }
   fechaSeleccionada = fechaFinal;
