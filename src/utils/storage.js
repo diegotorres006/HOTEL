@@ -47,6 +47,30 @@ function cargarStorage(clave, defecto) {
   }
 }
 
+if (typeof window !== 'undefined') {
+  if (typeof window._cambiosOperativosPendientes === 'undefined') window._cambiosOperativosPendientes = false;
+  if (typeof window._suspendChangeTracker === 'undefined') window._suspendChangeTracker = false;
+}
+
+function actualizarVisibilidadBotonGuardarCambios() {
+  if (typeof document === 'undefined') return;
+  const btn = document.getElementById('btn-guardar-cambios-top');
+  if (!btn) return;
+  const haySesion = Boolean(typeof sesionActiva !== 'undefined' && sesionActiva && sesionActiva.empleado && window._pinValidadoEnEstaCarga);
+  const hayCambios = Boolean(typeof window !== 'undefined' && window._cambiosOperativosPendientes);
+  const mostrar = haySesion && hayCambios;
+  btn.classList.toggle('hidden', !mostrar);
+  if (btn.style) btn.style.display = mostrar ? 'flex' : 'none';
+  btn.disabled = !mostrar;
+}
+
+function marcarCambiosOperativosPendientes(hayCambios = true) {
+  if (typeof window !== 'undefined') {
+    window._cambiosOperativosPendientes = Boolean(hayCambios);
+  }
+  actualizarVisibilidadBotonGuardarCambios();
+}
+
 function guardarStorage(clave, valor, forzarBackup = false) {
   try {
     localStorage.setItem(obtenerPrefijoStorageActivo() + clave, JSON.stringify(valor));
@@ -56,6 +80,10 @@ function guardarStorage(clave, valor, forzarBackup = false) {
 
   // En Modo Demo Aislado NUNCA se envía ningún cambio a Cloud Firestore ni a los datos reales
   if (_modoDemoAislado) return;
+
+  if (typeof window !== 'undefined' && window._pinValidadoEnEstaCarga && !window._suspendChangeTracker && clave !== 'sesion_activa') {
+    marcarCambiosOperativosPendientes(true);
+  }
 
   if (typeof window !== 'undefined' && window.HotelNorteFirestore && window.HotelNorteFirestore.estaListo()) {
     window.HotelNorteFirestore.sincronizarTablaConFirestore(clave, valor, forzarBackup);

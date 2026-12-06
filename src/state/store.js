@@ -660,5 +660,15 @@ function registrarAccion(tipo, descripcion, hab = null, meta = null) {
   };
   sesionActiva.registros.push(registro);
   guardarStorage('sesion_activa', sesionActiva);
+  const tipoUp = String(tipo || '').trim().toUpperCase();
+  const tiposNoDirty = new Set([
+    'INICIO_TURNO', 'PIN', 'INGRESO POR PIN', 'CAMBIO DE OPERADOR',
+    'CAMBIO DE OPERADOR (PIN)', 'GUARDAR CAMBIOS', 'REPORTE DE SALIDA'
+  ]);
+  if (!tiposNoDirty.has(tipoUp) && typeof window !== 'undefined' && window._pinValidadoEnEstaCarga && !window._suspendChangeTracker) {
+    if (typeof marcarCambiosOperativosPendientes === 'function') {
+      marcarCambiosOperativosPendientes(true);
+    }
+  }
   return registro;
 }

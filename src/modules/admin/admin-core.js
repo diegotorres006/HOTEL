@@ -53,6 +53,9 @@ function actualizarVisibilidadBotonAdmin() {
   if (typeof actualizarBadgeActividadesHeader === 'function') {
     actualizarBadgeActividadesHeader();
   }
+  if (typeof actualizarVisibilidadBotonGuardarCambios === 'function') {
+    actualizarVisibilidadBotonGuardarCambios();
+  }
 
   if (!esAdmin) {
     adminAutenticado = false;

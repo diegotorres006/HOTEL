@@ -317,9 +317,11 @@ function calcularResumenDiarioHotel(fechaStr = null) {
       if (!esReserva) porCobrarDia = _round2Caja(porCobrarDia + deb);
       acumularPrestamosYReembolsos(h);
 
-      if (esContinuacion && Array.isArray(h.historialCambios)) {
+      if ((esContinuacion || (h.fechaIngreso && String(h.fechaIngreso).slice(0, 10) !== fecha)) && Array.isArray(h.historialCambios)) {
         h.historialCambios.forEach(hc => {
-          if (!hc || hc.accion !== 'RENOVACIÓN') return;
+          if (!hc) return;
+          const tipoHc = String(hc.tipo || hc.accion || '').trim().toUpperCase().replace(/Ó/g, 'O');
+          if (tipoHc !== 'RENOVACION') return;
           const fHc = hc.fecha ? String(hc.fecha).slice(0, 10) : fecha;
           if (fHc !== fecha) return;
           const mMatch = String(hc.detalle || '').match(/Cobrado\s+\$(\d+(?:\.\d+)?)\s*\(([^)]+)\)/i);
@@ -342,7 +344,7 @@ function calcularResumenDiarioHotel(fechaStr = null) {
             horaRegistro: horaHc,
             horaEntrada: horaHc,
             fechaIngreso: fecha,
-            registradoPor: hc.operador || 'Sistema'
+            registradoPor: hc.empleado || hc.operador || 'Sistema'
           });
         });
       }

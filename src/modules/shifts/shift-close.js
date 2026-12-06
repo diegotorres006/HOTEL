@@ -31,16 +31,24 @@ function guardarCambiosOperador() {
   registrarAccion('GUARDAR CAMBIOS', `${nombreEmp} guardó cambios operativos bajo su PIN (${formatHora(ahora)}).`);
 
   if (typeof guardarStorage === 'function') {
-    if (typeof registrosDiarios !== 'undefined') guardarStorage('registros_diarios', registrosDiarios, true);
-    if (typeof empleados !== 'undefined') guardarStorage('empleados', empleados, true);
-    if (typeof ventasBar !== 'undefined') guardarStorage('ventas_bar', ventasBar, true);
-    if (typeof baseHistoricaHuespedes !== 'undefined') guardarStorage('huespedes_db', baseHistoricaHuespedes, true);
-    if (typeof reservasBooking !== 'undefined') guardarStorage('reservas_booking', reservasBooking, true);
-    if (typeof configCajas !== 'undefined') guardarStorage('config_cajas', configCajas, true);
-    if (typeof habitacionesConfig !== 'undefined') guardarStorage('habitaciones_config', habitacionesConfig, true);
-    if (typeof productosBar !== 'undefined') guardarStorage('productos_bar', productosBar, true);
-    if (typeof turnosHistoricos !== 'undefined') guardarStorage('turnos_historicos', turnosHistoricos, true);
-    guardarStorage('sesion_activa', sesionActiva, true);
+    if (typeof window !== 'undefined') window._suspendChangeTracker = true;
+    try {
+      if (typeof registrosDiarios !== 'undefined') guardarStorage('registros_diarios', registrosDiarios, true);
+      if (typeof empleados !== 'undefined') guardarStorage('empleados', empleados, true);
+      if (typeof ventasBar !== 'undefined') guardarStorage('ventas_bar', ventasBar, true);
+      if (typeof baseHistoricaHuespedes !== 'undefined') guardarStorage('huespedes_db', baseHistoricaHuespedes, true);
+      if (typeof reservasBooking !== 'undefined') guardarStorage('reservas_booking', reservasBooking, true);
+      if (typeof configCajas !== 'undefined') guardarStorage('config_cajas', configCajas, true);
+      if (typeof habitacionesConfig !== 'undefined') guardarStorage('habitaciones_config', habitacionesConfig, true);
+      if (typeof productosBar !== 'undefined') guardarStorage('productos_bar', productosBar, true);
+      if (typeof turnosHistoricos !== 'undefined') guardarStorage('turnos_historicos', turnosHistoricos, true);
+      guardarStorage('sesion_activa', sesionActiva, true);
+    } finally {
+      if (typeof window !== 'undefined') window._suspendChangeTracker = false;
+    }
+  }
+  if (typeof marcarCambiosOperativosPendientes === 'function') {
+    marcarCambiosOperativosPendientes(false);
   }
 
   const horaStr = formatHora(ahora);

@@ -513,5 +513,8 @@ function iniciarSesion(empleado, fechaHoraOverride = null) {
   if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'bar' && typeof renderVistaBar === 'function') {
     renderVistaBar();
   }
+  if (typeof marcarCambiosOperativosPendientes === 'function') {
+    marcarCambiosOperativosPendientes(false);
+  }
   if (typeof tickReloj === 'function') tickReloj();
 }

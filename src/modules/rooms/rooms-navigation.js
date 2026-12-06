@@ -189,7 +189,7 @@ function actualizarInterfazSegunFecha() {
 function actualizarVisibilidadBotonesSoloHoy(esHoy = (typeof fechaSeleccionada !== 'undefined' && fechaSeleccionada === FECHA_HOY)) {
   const ids = [
     'btn-booking-header', 'btn-facturacion-header', 'btn-gastos-header',
-    'btn-registrar-actividad-header', 'btn-guardar-cambios-top', 'btn-marcar-salida-top',
+    'btn-registrar-actividad-header', 'btn-marcar-salida-top',
     'btn-listado-registro-header'
   ];
   const esAdmin = typeof esUsuarioAdministradora === 'function' && esUsuarioAdministradora();
@@ -200,6 +200,9 @@ function actualizarVisibilidadBotonesSoloHoy(esHoy = (typeof fechaSeleccionada !
     btn.classList.toggle('hidden', ocultar);
     if (btn.style) btn.style.display = ocultar ? 'none' : '';
   });
+  if (typeof actualizarVisibilidadBotonGuardarCambios === 'function') {
+    actualizarVisibilidadBotonGuardarCambios();
+  }
 }
 
 function filtrar(f) {
