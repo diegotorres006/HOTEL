@@ -235,10 +235,17 @@ function renderListaGastosModal() {
   const elConteo = document.getElementById('gas-conteo-lista');
 
   const fechaRef = typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : (typeof FECHA_HOY !== 'undefined' ? FECHA_HOY : '');
+  const nombreOpActual = String(sesionActiva?.empleado?.nombre || '').trim().toLowerCase();
+  const coincideOperadorGasto = (g) => {
+    if (!nombreOpActual) return true;
+    const opG = String(g?.operador || g?.registradoPor || '').trim().toLowerCase();
+    return opG === nombreOpActual;
+  };
   const gastosTurno = Array.isArray(sesionActiva?.gastosTurno) ? sesionActiva.gastosTurno : [];
   const vistosDia = new Set();
   const gastosDia = [];
   gastosTurno.forEach(g => {
+    if (!coincideOperadorGasto(g)) return;
     const key = g.id || `${g.fecha || ''}|${g.hora || ''}|${g.concepto || ''}|${Number(g.monto || 0).toFixed(2)}`;
     if (!vistosDia.has(key)) {
       vistosDia.add(key);
@@ -246,6 +253,7 @@ function renderListaGastosModal() {
     }
   });
   _recolectarGastosDesdeRegistrosDiarios(fechaRef).forEach(g => {
+    if (!coincideOperadorGasto(g)) return;
     const key = g.id || `${g.fecha || ''}|${g.hora || ''}|${g.concepto || ''}|${Number(g.monto || 0).toFixed(2)}`;
     if (!vistosDia.has(key)) {
       vistosDia.add(key);
@@ -254,7 +262,7 @@ function renderListaGastosModal() {
   });
 
   const lista = vistaGastosTabActual === 'historial'
-    ? obtenerHistorialGastosHistoricos()
+    ? obtenerHistorialGastosHistoricos().filter(coincideOperadorGasto)
     : gastosDia;
 
   const sumHosp = gastosDia.filter(g => g.tipo !== 'anticipo').reduce((s, g) => s + (Number(g.monto) || 0), 0);
