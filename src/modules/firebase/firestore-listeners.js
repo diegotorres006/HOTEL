@@ -36,6 +36,12 @@ function refrescarVistasDespuesDeSync() {
       cambiarTabAdmin(tabAdminActivo);
     }
 
+    const modalDesglose = document.getElementById('modal-desglose-caja-header');
+    if (modalDesglose && typeof abrirDesgloseCajaHeader === 'function') {
+      const selEmpDesglose = document.getElementById('desglose-caja-select-empleado')?.value || 'todos';
+      abrirDesgloseCajaHeader(selEmpDesglose);
+    }
+
     if (typeof window !== 'undefined' && window.HotelNorteMobile) {
       if (typeof window.HotelNorteMobile.verificarAlertas === 'function') window.HotelNorteMobile.verificarAlertas();
       if (typeof window.HotelNorteMobile.render === 'function') window.HotelNorteMobile.render();

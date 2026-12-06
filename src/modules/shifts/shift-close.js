@@ -254,15 +254,15 @@ function confirmarCierreSesion(fechaHoraOverride = null) {
 
     // Protocolo de Rotación
     retiroTotalAdministradora: Math.max(0, Number(totalRetiroAdmin || 0)),
-    fondosFijosRemanentesHotel: totalFondosQuedan,
+    fondosFijosRemanentesHotel: Math.max(0, Number(totalFondosQuedan || 0)),
 
     // Totales globales compatibles
     totalPagado: Math.max(0, Number(sesionActiva.totalPagado || 0)),
     totalEfectivo: Math.max(0, Number((fisHosp + fisBar) || 0)),
     totalTransferencia: Math.max(0, Number(sesionActiva.totalTransferencia || 0)),
     totalDatafono: Math.max(0, Number(sesionActiva.totalDatafono || 0)),
-    totalDebito: Number(sesionActiva.totalDebito || 0),
-    registros: [...sesionActiva.registros]
+    totalDebito: Math.max(0, Number(sesionActiva.totalDebito || 0)),
+    registros: Array.isArray(sesionActiva.registros) ? [...sesionActiva.registros] : []
   };
 
   turnosHistoricos.unshift(turnoFinalizado);

@@ -39,14 +39,14 @@ service cloud.firestore {
     //   - updatedBy: string (required, == callerEmail())
     //
     // Collection: config_sistema
-    // Document ID: 'cajas' | 'habitaciones' | 'empleados' | 'productos_bar' | 'booking_reservas' | 'sesion_activa'
+    // Document ID: 'cajas' | 'habitaciones' | 'empleados' | 'productos_bar' | 'booking_reservas' | 'cuadres_admin' | 'sesion_activa'
     // Fields:
     //   - When docId == 'cajas':
     //       - fondoFijoHospedaje: number (required, 0..1000000)
     //       - fondoFijoBar: number (required, 0..1000000)
     //       - updatedAt: string (required, ISO-8601)
     //       - updatedBy: string (required, == callerEmail())
-    //   - When docId in ['habitaciones', 'empleados', 'productos_bar', 'booking_reservas']:
+    //   - When docId in ['habitaciones', 'empleados', 'productos_bar', 'booking_reservas', 'cuadres_admin']:
     //       - items: list (required, max 500 elements; first & last elements are maps when non-empty)
     //       - updatedAt: string (required, ISO-8601)
     //       - updatedBy: string (required, == callerEmail())
@@ -434,7 +434,7 @@ service cloud.firestore {
       return isValidAuditFields(data) &&
              (
                (docId == 'cajas' && isValidConfigCajas(data)) ||
-               (docId in ['habitaciones', 'empleados', 'productos_bar', 'booking_reservas'] && isValidConfigLista(data)) ||
+               (docId in ['habitaciones', 'empleados', 'productos_bar', 'booking_reservas', 'cuadres_admin'] && isValidConfigLista(data)) ||
                (docId == 'sesion_activa' && isValidConfigSesionActiva(data))
              );
     }

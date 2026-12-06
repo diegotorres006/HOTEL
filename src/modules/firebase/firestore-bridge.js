@@ -87,13 +87,57 @@ function aplicarDocConfigDesdeNube(docId, data) {
   } else if (docId === 'productos_bar' && Array.isArray(rest.items)) {
     productosBar = asignarLista(rest.items, 'productos_bar', 'productos_bar');
   } else if (docId === 'sesion_activa' && 'data' in rest) {
-    // Mantener la sesión independiente por computadora/navegador si ya hay un usuario con PIN validado en esta PC
+    // Mantener la sesión independiente por computadora/navegador si ya hay un usuario con PIN validado en esta PC,
+    // pero preservar y fusionar retiros/cuadres de Administradora para que ningún terminal los sobrescriba.
     const yaValidadoEnEstaPC = Boolean(typeof window !== 'undefined' && window._pinValidadoEnEstaCarga && sesionActiva && sesionActiva.empleado);
     if (!yaValidadoEnEstaPC) {
       sesionActiva = rest.data || null;
       _hashesSync.config.sesion_activa = JSON.stringify(sanitizarValorFirestore(sesionActiva));
       try { localStorage.setItem('hotel_norte_sesion_activa', _hashesSync.config.sesion_activa); } catch (e) {}
+    } else if (rest.data && sesionActiva) {
+      const rem = rest.data;
+      const fusionarListaPorClave = (localArr, remArr, getKey) => {
+        const res = Array.isArray(localArr) ? [...localArr] : [];
+        const vistos = new Set(res.map(getKey));
+        (Array.isArray(remArr) ? remArr : []).forEach(item => {
+          if (!item) return;
+          const k = getKey(item);
+          if (!vistos.has(k)) {
+            vistos.add(k);
+            res.push(item);
+          }
+        });
+        return res;
+      };
+      if (Array.isArray(rem.retirosAdmin) && rem.retirosAdmin.length > 0) {
+        sesionActiva.retirosAdmin = fusionarListaPorClave(
+          sesionActiva.retirosAdmin,
+          rem.retirosAdmin,
+          r => String(r?.id || `${r?.fecha || ''}|${r?.timestampIso || r?.hora || ''}|${r?.total || 0}`)
+        );
+      }
+      if (!rem.fechaOperativa || rem.fechaOperativa === sesionActiva.fechaOperativa) {
+        if (Array.isArray(rem.gastosTurno) && rem.gastosTurno.length > 0) {
+          sesionActiva.gastosTurno = fusionarListaPorClave(
+            sesionActiva.gastosTurno,
+            rem.gastosTurno,
+            g => String(g?.id || `${g?.fecha || ''}|${g?.hora || ''}|${g?.monto || 0}|${g?.concepto || ''}`)
+          );
+        }
+        const retirosRegRemotos = (Array.isArray(rem.registros) ? rem.registros : [])
+          .filter(r => r && String(r.tipo || '').toUpperCase() === 'RETIRO CAJA');
+        if (retirosRegRemotos.length > 0) {
+          sesionActiva.registros = fusionarListaPorClave(
+            sesionActiva.registros,
+            retirosRegRemotos,
+            r => String(r?.detalleRetiro?.id || `${r?.tipo || ''}|${r?.hora || ''}|${r?.descripcion || ''}`)
+          );
+        }
+      }
+      try { localStorage.setItem('hotel_norte_sesion_activa', JSON.stringify(sanitizarValorFirestore(sesionActiva))); } catch (e) {}
     }
+  } else if (docId === 'cuadres_admin' && Array.isArray(rest.items)) {
+    cuadresAdmin = asignarLista(rest.items, 'cuadres_admin', 'cuadres_admin');
   } else if (docId === 'booking_reservas' && Array.isArray(rest.items)) {
     reservasBooking = asignarLista(rest.items, 'reservas_booking', 'booking_reservas');
   }
@@ -275,6 +319,7 @@ async function sincronizarTablaConFirestore(clave, valor) {
     const mapaConfig = {
       habitaciones_config: 'habitaciones',
       config_cajas: 'cajas',
+      cuadres_admin: 'cuadres_admin',
       empleados: 'empleados',
       productos_bar: 'productos_bar',
       sesion_activa: 'sesion_activa',

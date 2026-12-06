@@ -7,12 +7,15 @@
 
 function convertirHoraAFechaTs(valor, fechaBaseCorte = (typeof fechaSeleccionada !== 'undefined' ? fechaSeleccionada : FECHA_HOY)) {
   if (!valor) return 0;
-  const texto = String(valor);
+  const texto = String(valor).trim();
   const tsDirecto = new Date(texto).getTime();
   if (Number.isFinite(tsDirecto) && /[-T/]/.test(texto)) return tsDirecto;
   const hora = texto.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   if (!hora) return 0;
-  return new Date(`${fechaBaseCorte}T${String(hora[1]).padStart(2, '0')}:${hora[2]}:${hora[3] || '00'}`).getTime();
+  let hh = parseInt(hora[1], 10);
+  if (/p\.?\s*m/i.test(texto) && hh < 12) hh += 12;
+  if (/a\.?\s*m/i.test(texto) && hh === 12) hh = 0;
+  return new Date(`${fechaBaseCorte}T${String(hh).padStart(2, '0')}:${hora[2]}:${hora[3] || '00'}`).getTime();
 }
 
 function _round2Caja(val) {
@@ -423,13 +426,23 @@ function calcularResumenDiarioHotel(fechaStr = null) {
       operador: r.operador || 'Administradora'
     };
   };
+  if (typeof cuadresAdmin !== 'undefined' && Array.isArray(cuadresAdmin)) {
+    cuadresAdmin.forEach(r => {
+      if (!r) return;
+      const fr = String(r.fecha || '').slice(0, 10);
+      if (fr === fecha) {
+        const norm = normalizarRetiroObj(r);
+        retirosMap.set(norm.id, norm);
+      }
+    });
+  }
   if (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.retirosAdmin)) {
     sesionActiva.retirosAdmin.forEach(r => {
       if (!r) return;
       const fr = String(r.fecha || '').slice(0, 10);
       if (fr === fecha) {
         const norm = normalizarRetiroObj(r);
-        retirosMap.set(norm.id, norm);
+        if (!retirosMap.has(norm.id)) retirosMap.set(norm.id, norm);
       }
     });
   }
@@ -711,17 +724,23 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
   const corteCajaTs = res.ultimoCuadreAdmin?.revisadoHastaIso
     ? new Date(res.ultimoCuadreAdmin.revisadoHastaIso).getTime()
     : 0;
+  const horaCuadreLabel = res.ultimoCuadreAdmin?.hora
+    || (corteCajaTs && typeof formatHora === 'function' ? formatHora(new Date(corteCajaTs)) : '');
   const medio = { efectivo: 0, transferencia: 0, datafono: 0 };
   const habitacionesTransferencia = [];
   const habitacionesEfectivo = [];
   const porEmpleadoTransfer = {};
   const porEmpleadoEfectivo = {};
   const porEmpleadoBar = {};
-  const agregarItemEmp = (mapa, empNom, htmlItem, montoVal) => {
+  let postTransfer = 0;
+  let postEfectivo = 0;
+  let postBar = 0;
+  const agregarItemEmp = (mapa, empNom, htmlItem, montoVal, esPostCorte = false) => {
     const k = String(empNom || 'Sin operador').trim() || 'Sin operador';
-    if (!mapa[k]) mapa[k] = { items: [], total: 0 };
+    if (!mapa[k]) mapa[k] = { items: [], total: 0, postCorteTotal: 0 };
     mapa[k].items.push(htmlItem);
     mapa[k].total += Number(montoVal || 0);
+    if (esPostCorte) mapa[k].postCorteTotal += Number(montoVal || 0);
   };
   const habitacionesIncluidas = new Set();
   const habitacionesOrdenadas = (res.habitacionesListado || [])
@@ -732,8 +751,8 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
       return true;
     })
     .sort((a, b) => {
-      const tsA = convertirHoraAFechaTs(a.horaRegistro || a.horaEntrada);
-      const tsB = convertirHoraAFechaTs(b.horaRegistro || b.horaEntrada);
+      const tsA = convertirHoraAFechaTs(a.horaRegistro || a.horaEntrada, fecha);
+      const tsB = convertirHoraAFechaTs(b.horaRegistro || b.horaEntrada, fecha);
       return tsA - tsB;
     });
   habitacionesOrdenadas.forEach(h => {
@@ -744,16 +763,20 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
     habitacionesIncluidas.add(`${h.numero}|${monto.toFixed(2)}|${key}`);
     medio[key] += monto;
     const empNom = h.registradoPor || h.operador || 'Sin operador';
-    const tsCobro = convertirHoraAFechaTs(h.horaRegistro || h.horaEntrada);
+    const tsCobro = convertirHoraAFechaTs(h.horaRegistro || h.horaEntrada, fecha);
     const revisado = Boolean(corteCajaTs && tsCobro && tsCobro <= corteCajaTs);
+    const esPostCorte = !revisado;
     const badgeRetiro = revisado ? ' <span class="text-emerald-300 text-[10px]">✓ Retirado</span>' : '';
-    const item = `<div class="flex justify-between gap-2"><span>Hab ${esc(h.numero)}${badgeRetiro}</span><strong>$${monto.toFixed(2)}</strong></div>`;
+    const rowCls = revisado ? 'flex justify-between gap-2 text-slate-400' : 'flex justify-between gap-2 text-white';
+    const item = `<div class="${rowCls}"><span>Hab ${esc(h.numero)}${badgeRetiro}</span><strong>$${monto.toFixed(2)}</strong></div>`;
     if (key === 'transferencia') {
       habitacionesTransferencia.push(item);
-      agregarItemEmp(porEmpleadoTransfer, empNom, item, monto);
+      if (esPostCorte) postTransfer += monto;
+      agregarItemEmp(porEmpleadoTransfer, empNom, item, monto, esPostCorte);
     } else {
       habitacionesEfectivo.push(item);
-      agregarItemEmp(porEmpleadoEfectivo, empNom, item, monto);
+      if (esPostCorte) postEfectivo += monto;
+      agregarItemEmp(porEmpleadoEfectivo, empNom, item, monto, esPostCorte);
     }
   });
   const ventas = (res.ventasBarDia || [])
@@ -770,10 +793,13 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
     const empNom = v.registradoPor || v.empleado || 'Sin operador';
     const tsCobroBar = convertirHoraAFechaTs(v.timestamp || v.hora, v.fecha || fecha);
     const revisadoBar = Boolean(corteCajaTs && tsCobroBar && tsCobroBar <= corteCajaTs);
+    const esPostCorteBar = !revisadoBar;
     const badgeRetiroBar = revisadoBar ? ' <span class="text-emerald-300 text-[10px]">✓ Retirado</span>' : '';
     const nombreProdBar = v.productoNombre || v.producto || v.nombre || 'Producto';
-    const item = `<div class="flex justify-between gap-2"><span>${esc(nombreProdBar)} × ${Number(v.cantidad || 1)}${badgeRetiroBar}</span><strong>$${m.toFixed(2)}</strong></div>`;
-    agregarItemEmp(porEmpleadoBar, empNom, item, m);
+    const rowClsBar = revisadoBar ? 'flex justify-between gap-2 text-slate-400' : 'flex justify-between gap-2 text-white';
+    const item = `<div class="${rowClsBar}"><span>${esc(nombreProdBar)} × ${Number(v.cantidad || 1)}${badgeRetiroBar}</span><strong>$${m.toFixed(2)}</strong></div>`;
+    if (esPostCorteBar) postBar += m;
+    agregarItemEmp(porEmpleadoBar, empNom, item, m, esPostCorteBar);
   });
   let totalTransfer = habitacionesTransferencia.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
   let totalEfectivo = habitacionesEfectivo.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
@@ -785,14 +811,20 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
     return `<div class="grid gap-2.5" style="grid-template-columns: repeat(${emps.length}, minmax(0, 1fr));">` +
       emps.map(empNom => {
         const data = mapa[empNom];
+        const postCorteHtml = corteCajaTs > 0
+          ? `<div class="flex justify-between text-[10.5px] font-bold text-amber-300"><span>Después del cuadre</span><span>$${data.postCorteTotal.toFixed(2)}</span></div>`
+          : '';
         return `
           <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 flex flex-col justify-between space-y-1.5 min-w-0">
             <div>
               <div class="text-[10px] font-extrabold uppercase tracking-wider ${colorSub} border-b border-slate-800 pb-1 mb-1.5 truncate">${esc(empNom)}</div>
               <div class="space-y-1 text-[11px]">${data.items.join('')}</div>
             </div>
-            <div class="pt-1 border-t border-slate-800 flex justify-between text-[11px] font-bold text-white">
-              <span>Subt.</span><span>$${data.total.toFixed(2)}</span>
+            <div class="pt-1 border-t border-slate-800 space-y-0.5">
+              <div class="flex justify-between text-[11px] font-bold text-white">
+                <span>Subt.</span><span>$${data.total.toFixed(2)}</span>
+              </div>
+              ${postCorteHtml}
             </div>
           </div>
         `;
@@ -813,9 +845,19 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
          ${empleadosDelDia.map(emp => `<option value="${esc(emp)}" ${emp.toLowerCase() === filtroEmpNorm ? 'selected' : ''}>${esc(emp)}</option>`).join('')}
        </select>`
     : '';
+  const totalPostCorte = _round2Caja(postTransfer + postEfectivo + postBar);
+  const subtituloCuadre = corteCajaTs > 0
+    ? ` · ✓ Cuadre ${esc(horaCuadreLabel || 'hoy')}`
+    : '';
+  const filaPostSec = (val) => corteCajaTs > 0
+    ? `<div class="flex justify-between text-[11px] font-bold text-amber-300"><span>Después del cuadre</span><strong>$${val.toFixed(2)}</strong></div>`
+    : '';
+  const bannerPostFooter = corteCajaTs > 0
+    ? `<div class="bg-amber-950/40 border border-amber-500/45 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-amber-200"><span>Cobros realizados después del cuadre (${esc(horaCuadreLabel || 'último retiro')})</span><strong class="text-sm font-mono text-amber-300">$${totalPostCorte.toFixed(2)}</strong></div>`
+    : '';
   modal.innerHTML = `<div class="w-full max-w-6xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-[#d4b06a]/60 rounded-xl shadow-2xl text-white">
-    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-700"><div><h3 class="font-bold text-[#f3dfae] uppercase tracking-wide">Desglose de caja</h3><p class="text-[11px] text-slate-400">${esc(fecha)} · ${esAdmin ? (filtroEmpNorm === 'todos' ? 'Todos los empleados' : esc(filtroEmpleado)) : 'Turno actual'}</p></div><div class="flex items-center gap-3">${comboEmpHtml}<button type="button" onclick="document.getElementById('modal-desglose-caja-header')?.remove()" class="text-slate-400 hover:text-white text-xl">×</button></div></div>
-    <div class="p-5 space-y-4 text-xs"><div class="grid md:grid-cols-3 gap-3"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Habitaciones · transferencia</h4>${habTransferHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalTransfer.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${habEfectivoHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivo.toFixed(2)}</strong></div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Cobros del bar</h4>${barHtml}<div class="border-t border-slate-700 pt-2 flex justify-between font-bold"><span>Total</span><strong>$${totalBar.toFixed(2)}</strong></div></section></div><div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 flex justify-between text-sm font-bold"><span>Total recaudado</span><strong class="text-[#f3dfae]">$${(totalTransfer + totalEfectivo + totalBar).toFixed(2)}</strong></div></div>
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-700"><div><h3 class="font-bold text-[#f3dfae] uppercase tracking-wide">Desglose de caja</h3><p class="text-[11px] text-slate-400">${esc(fecha)} · ${esAdmin ? (filtroEmpNorm === 'todos' ? 'Todos los empleados' : esc(filtroEmpleado)) : 'Turno actual'}${subtituloCuadre}</p></div><div class="flex items-center gap-3">${comboEmpHtml}<button type="button" onclick="document.getElementById('modal-desglose-caja-header')?.remove()" class="text-slate-400 hover:text-white text-xl">×</button></div></div>
+    <div class="p-5 space-y-4 text-xs"><div class="grid md:grid-cols-3 gap-3"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Habitaciones · transferencia</h4>${habTransferHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalTransfer.toFixed(2)}</strong></div>${filaPostSec(postTransfer)}</div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${habEfectivoHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivo.toFixed(2)}</strong></div>${filaPostSec(postEfectivo)}</div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Cobros del bar</h4>${barHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalBar.toFixed(2)}</strong></div>${filaPostSec(postBar)}</div></section></div>${bannerPostFooter}<div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 flex justify-between text-sm font-bold"><span>Total recaudado</span><strong class="text-[#f3dfae]">$${(totalTransfer + totalEfectivo + totalBar).toFixed(2)}</strong></div></div>
   </div>`;
   modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
   document.body.appendChild(modal);
@@ -1033,6 +1075,12 @@ function obtenerUltimoCuadreAdminDelDia(fechaStr = null) {
 function obtenerTodosCuadresAdmin() {
   const fechasSet = new Set();
   if (typeof FECHA_HOY !== 'undefined' && FECHA_HOY) fechasSet.add(FECHA_HOY);
+  if (typeof cuadresAdmin !== 'undefined' && Array.isArray(cuadresAdmin)) {
+    cuadresAdmin.forEach(r => {
+      const f = String(r?.fecha || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(f)) fechasSet.add(f);
+    });
+  }
   if (typeof sesionActiva !== 'undefined' && sesionActiva && Array.isArray(sesionActiva.retirosAdmin)) {
     sesionActiva.retirosAdmin.forEach(r => {
       const f = String(r?.fecha || '').slice(0, 10);
@@ -1543,6 +1591,17 @@ function confirmarRetiroDineroAdmin(valoresDirectos = null) {
 
   if (!Array.isArray(sesionActiva.retirosAdmin)) sesionActiva.retirosAdmin = [];
   sesionActiva.retirosAdmin.push(registroRetiro);
+
+  if (typeof cuadresAdmin !== 'undefined') {
+    if (!Array.isArray(cuadresAdmin)) cuadresAdmin = [];
+    if (!cuadresAdmin.some(c => c && String(c.id) === String(registroRetiro.id))) {
+      cuadresAdmin.push(registroRetiro);
+      if (cuadresAdmin.length > 400) cuadresAdmin = cuadresAdmin.slice(-400);
+    }
+    if (typeof guardarStorage === 'function') {
+      guardarStorage('cuadres_admin', cuadresAdmin, true);
+    }
+  }
 
   const partes = [];
   if (montoHotel > 0) partes.push(`Hotel -$${montoHotel.toFixed(2)}`);

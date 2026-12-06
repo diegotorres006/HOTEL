@@ -10,6 +10,7 @@ async function sembrarEstadoInicialEnFirestore(inst, hashesSync, emailOperador) 
   const mapeoConfig = [
     ['habitaciones', obtenerHabitacionesConfig()],
     ['cajas', configCajas],
+    ['cuadres_admin', typeof cuadresAdmin !== 'undefined' && Array.isArray(cuadresAdmin) ? cuadresAdmin : []],
     ['empleados', empleados],
     ['productos_bar', productosBar],
     ['sesion_activa', sesionActiva],

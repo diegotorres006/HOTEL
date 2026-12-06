@@ -55,6 +55,7 @@ function activarModoDemoAislado(correoVisitante = '') {
 
   if (typeof habitacionesConfig !== 'undefined') habitacionesConfig = cargarStorage('habitaciones_config', habsDefaultDemo);
   if (typeof configCajas !== 'undefined') configCajas = cargarStorage('config_cajas', cajasDefaultDemo);
+  if (typeof cuadresAdmin !== 'undefined') cuadresAdmin = cargarStorage('cuadres_admin', []);
   if (typeof empleados !== 'undefined') empleados = cargarStorage('empleados', obtenerEmpleadosDemoDefault());
   if (typeof productosBar !== 'undefined') productosBar = cargarStorage('productos_bar', barDefaultDemo);
   if (typeof registrosDiarios !== 'undefined') registrosDiarios = cargarStorage('registros_diarios', {});

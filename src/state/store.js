@@ -96,6 +96,8 @@ let productosBar = migrarCatalogoBarOficial(cargarStorage('productos_bar', PRODU
 let ventasBar = cargarStorage('ventas_bar', []);
 let habitacionesConfig = cargarStorage('habitaciones_config', DISTRIBUCION_HOTEL_NORTE);
 let configCajas = cargarStorage('config_cajas', CONFIG_CAJAS_DEFAULT);
+let cuadresAdmin = cargarStorage('cuadres_admin', []);
+if (!Array.isArray(cuadresAdmin)) cuadresAdmin = [];
 if (!configCajas || typeof configCajas.fondoFijoHospedaje !== 'number') {
   configCajas = { ...CONFIG_CAJAS_DEFAULT, ...(configCajas || {}) };
 }
