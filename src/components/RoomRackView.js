@@ -248,6 +248,18 @@ function renderCuadrados() {
     totalDeb += (hab.debito || 0);
   });
 
+  const esPendienteAseoOLimpiezaRack = (hab) => {
+    if (!hab || esPasado || esFuturo) return false;
+    const esLimpPostSalida = hab.estado === 'sucia' || (hab.estado === 'libre' && hab.pendienteLimpieza === true);
+    if (esLimpPostSalida) return true;
+    return Boolean(
+      hab.estado === 'ocupada' && !hab.esMomento && !hab.esCheckoutPendienteDiaAnterior &&
+      hab.noAseo !== true && hab.aseoRealizadoHoy !== true &&
+      hab.fechaIngreso && hab.fechaIngreso < fechaSeleccionada &&
+      (Number(hab.noches || 1) > 1 || hab.esContinuacionEstancia)
+    );
+  };
+
   // Renderizar habitaciones en orden plano sin banners ni división por pisos
   let totalRenderizadas = 0;
   {
@@ -267,6 +279,7 @@ function renderCuadrados() {
       if (filtroAplicado === 'reservadas' && hab.estado !== 'reservada') pasaActual = false;
       if (filtroAplicado === 'debito' && (!esHabitacionConAlojamiento || !(Number(hab.debito || 0) > 0.05))) pasaActual = false;
       if (filtroAplicado === 'pendientes' && !pendiente12) pasaActual = false;
+      if (filtroAplicado === 'limpieza' && !esPendienteAseoOLimpiezaRack(hab)) pasaActual = false;
 
       const ocultarCascaronCheckoutPasado = Boolean(esPasado && hab.estado !== 'ocupada' && Array.isArray(hab.estanciasPasadas) && hab.estanciasPasadas.length > 0);
       if (pasaActual && !ocultarCascaronCheckoutPasado) habsVisiblesPiso.push({ hab, estanciaFinalizadaFecha });
@@ -588,6 +601,7 @@ function renderCuadrados() {
   setVisBtn('f-pendientes', !esPasado);
   setVisBtn('f-ocupadas', esPasado);
   setVisBtn('f-debito', esFuturo);
+  setVisBtn('f-limpieza', esPasado || esFuturo);
   setVisBtn('f-reservadas', esPasado);
   setVisBtn('f-libres', esPasado);
 
@@ -597,14 +611,15 @@ function renderCuadrados() {
     { id: 'f-ocupadas', key: 'ocupadas' },
     { id: 'f-reservadas', key: 'reservadas' },
     { id: 'f-libres', key: 'libres' },
-    { id: 'f-debito', key: 'debito' }
+    { id: 'f-debito', key: 'debito' },
+    { id: 'f-limpieza', key: 'limpieza' }
   ].forEach(({ id, key }) => {
     const b = document.getElementById(id);
     if (!b) return;
     const activo = filtroActivo === key;
     b.classList.toggle('ring-2', activo);
-    b.classList.toggle('ring-amber-400', activo && (key === 'pendientes' || key === 'debito'));
-    b.classList.toggle('ring-sky-400', activo && key !== 'pendientes' && key !== 'debito');
+    b.classList.toggle('ring-amber-400', activo && (key === 'pendientes' || key === 'debito' || key === 'limpieza'));
+    b.classList.toggle('ring-sky-400', activo && key !== 'pendientes' && key !== 'debito' && key !== 'limpieza');
     b.classList.toggle('font-bold', activo);
   });
 }
