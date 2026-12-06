@@ -73,35 +73,40 @@ function actualizarVisibilidadBarraFechasPorVista() {
 }
 
 function navegarDia(delta) {
+  if (typeof obtenerFechaLocalISO === 'function') {
+    FECHA_HOY = obtenerFechaLocalISO();
+  }
   const esBar = typeof modoVistaActual !== 'undefined' && modoVistaActual === 'bar';
   const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
   if (esBar && !esAdmin) {
     seleccionarFechaDirecta(FECHA_HOY);
     return;
   }
-  const destino = sumarDiasISO(fechaSeleccionada, delta);
-  if (esBar && destino > FECHA_HOY) {
-    seleccionarFechaDirecta(FECHA_HOY);
-    return;
+  let destino = sumarDiasISO(fechaSeleccionada, delta);
+  if (destino > FECHA_HOY) {
+    destino = FECHA_HOY;
   }
   seleccionarFechaDirecta(destino);
 }
 
 function irAHoy() {
-  if (typeof formatearFechaLocalISO === 'function') {
-    FECHA_HOY = formatearFechaLocalISO(new Date());
+  if (typeof obtenerFechaLocalISO === 'function') {
+    FECHA_HOY = obtenerFechaLocalISO();
+  } else if (typeof formatearFechaLocalISO === 'function') {
+    FECHA_HOY = formatearFechaLocalISO();
   }
   seleccionarFechaDirecta(FECHA_HOY);
 }
 
 function seleccionarFechaDirecta(f) {
+  if (typeof obtenerFechaLocalISO === 'function') {
+    FECHA_HOY = obtenerFechaLocalISO();
+  }
   const esBar = typeof modoVistaActual !== 'undefined' && modoVistaActual === 'bar';
   const esAdmin = typeof esUsuarioAdministradora === 'function' ? esUsuarioAdministradora() : false;
   let fechaFinal = f || FECHA_HOY;
-  if (esBar) {
-    if (!esAdmin || fechaFinal > FECHA_HOY) {
-      fechaFinal = FECHA_HOY;
-    }
+  if (fechaFinal > FECHA_HOY || (esBar && !esAdmin)) {
+    fechaFinal = FECHA_HOY;
   }
   fechaSeleccionada = fechaFinal;
   // Cada fecha comienza sin filtros heredados del día anterior o siguiente.
