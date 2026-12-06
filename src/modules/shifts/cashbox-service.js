@@ -767,8 +767,12 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
     const revisado = Boolean(corteCajaTs && tsCobro && tsCobro <= corteCajaTs);
     const esPostCorte = !revisado;
     const badgeRetiro = revisado ? ' <span class="text-emerald-300 text-[10px]">✓ Retirado</span>' : '';
+    const horaTxt = tsCobro > 0
+      ? (typeof formatHora === 'function' ? formatHora(new Date(tsCobro)) : new Date(tsCobro).toTimeString().slice(0, 5))
+      : String(h.horaRegistro || h.horaEntrada || '').slice(0, 5);
+    const horaSpan = horaTxt ? `<span class="text-slate-400 font-mono mr-1.5">${esc(horaTxt)}</span>` : '';
     const rowCls = revisado ? 'flex justify-between gap-2 text-slate-400' : 'flex justify-between gap-2 text-white';
-    const item = `<div class="${rowCls}"><span>Hab ${esc(h.numero)}${badgeRetiro}</span><strong>$${monto.toFixed(2)}</strong></div>`;
+    const item = `<div class="${rowCls}"><span>${horaSpan}Hab ${esc(h.numero)}${badgeRetiro}</span><strong>$${monto.toFixed(2)}</strong></div>`;
     if (key === 'transferencia') {
       habitacionesTransferencia.push(item);
       if (esPostCorte) postTransfer += monto;
@@ -788,6 +792,12 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
       return true;
     })
     .sort((a, b) => convertirHoraAFechaTs(a.timestamp || a.hora, a.fecha || fecha) - convertirHoraAFechaTs(b.timestamp || b.hora, b.fecha || fecha));
+  const porEmpleadoBarEfectivo = {};
+  const porEmpleadoBarTransfer = {};
+  let totalBarEfectivo = 0;
+  let totalBarTransfer = 0;
+  let postBarEfectivo = 0;
+  let postBarTransfer = 0;
   ventas.forEach(v => {
     const m = Number(v.total || 0);
     const empNom = v.registradoPor || v.empleado || 'Sin operador';
@@ -796,10 +806,26 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
     const esPostCorteBar = !revisadoBar;
     const badgeRetiroBar = revisadoBar ? ' <span class="text-emerald-300 text-[10px]">✓ Retirado</span>' : '';
     const nombreProdBar = v.productoNombre || v.producto || v.nombre || 'Producto';
+    const horaBarTxt = tsCobroBar > 0
+      ? (typeof formatHora === 'function' ? formatHora(new Date(tsCobroBar)) : new Date(tsCobroBar).toTimeString().slice(0, 5))
+      : String(v.hora || '').slice(0, 5);
+    const horaBarSpan = horaBarTxt ? `<span class="text-slate-400 font-mono mr-1.5">${esc(horaBarTxt)}</span>` : '';
     const rowClsBar = revisadoBar ? 'flex justify-between gap-2 text-slate-400' : 'flex justify-between gap-2 text-white';
-    const item = `<div class="${rowClsBar}"><span>${esc(nombreProdBar)} × ${Number(v.cantidad || 1)}${badgeRetiroBar}</span><strong>$${m.toFixed(2)}</strong></div>`;
-    if (esPostCorteBar) postBar += m;
-    agregarItemEmp(porEmpleadoBar, empNom, item, m, esPostCorteBar);
+    const item = `<div class="${rowClsBar}"><span>${horaBarSpan}${esc(nombreProdBar)} × ${Number(v.cantidad || 1)}${badgeRetiroBar}</span><strong>$${m.toFixed(2)}</strong></div>`;
+    const mpBar = String(v.metodoPago || 'Efectivo').toLowerCase();
+    const esTransfBar = mpBar.includes('transfer') || mpBar.includes('data') || mpBar.includes('tarjeta');
+    if (esPostCorteBar) {
+      postBar += m;
+      if (esTransfBar) postBarTransfer += m;
+      else postBarEfectivo += m;
+    }
+    if (esTransfBar) {
+      totalBarTransfer += m;
+      agregarItemEmp(porEmpleadoBarTransfer, empNom, item, m, esPostCorteBar);
+    } else {
+      totalBarEfectivo += m;
+      agregarItemEmp(porEmpleadoBarEfectivo, empNom, item, m, esPostCorteBar);
+    }
   });
   let totalTransfer = habitacionesTransferencia.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
   let totalEfectivo = habitacionesEfectivo.reduce((sum, html) => sum + (Number((html.match(/\$(\d+\.\d{2})/) || [])[1]) || 0), 0);
@@ -833,7 +859,8 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
   };
   let habTransferHtml = renderColumnasEmpleados(porEmpleadoTransfer, 'Sin cobros por transferencia', 'text-purple-300');
   let habEfectivoHtml = renderColumnasEmpleados(porEmpleadoEfectivo, 'Sin cobros en efectivo', 'text-emerald-300');
-  let barHtml = renderColumnasEmpleados(porEmpleadoBar, 'Sin ventas cobradas', 'text-sky-300');
+  let barEfectivoHtml = renderColumnasEmpleados(porEmpleadoBarEfectivo, 'Sin ventas en efectivo', 'text-sky-300');
+  let barTransferHtml = renderColumnasEmpleados(porEmpleadoBarTransfer, 'Sin ventas por transferencia', 'text-cyan-300');
   const old = document.getElementById('modal-desglose-caja-header');
   if (old) old.remove();
   const modal = document.createElement('div');
@@ -855,9 +882,9 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
   const bannerPostFooter = corteCajaTs > 0
     ? `<div class="bg-amber-950/40 border border-amber-500/45 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-amber-200"><span>Cobros realizados después del cuadre (${esc(horaCuadreLabel || 'último retiro')})</span><strong class="text-sm font-mono text-amber-300">$${totalPostCorte.toFixed(2)}</strong></div>`
     : '';
-  modal.innerHTML = `<div class="w-full max-w-6xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-[#d4b06a]/60 rounded-xl shadow-2xl text-white">
+  modal.innerHTML = `<div class="w-full max-w-7xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-[#d4b06a]/60 rounded-xl shadow-2xl text-white">
     <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-700"><div><h3 class="font-bold text-[#f3dfae] uppercase tracking-wide">Desglose de caja</h3><p class="text-[11px] text-slate-400">${esc(fecha)} · ${esAdmin ? (filtroEmpNorm === 'todos' ? 'Todos los empleados' : esc(filtroEmpleado)) : 'Turno actual'}${subtituloCuadre}</p></div><div class="flex items-center gap-3">${comboEmpHtml}<button type="button" onclick="document.getElementById('modal-desglose-caja-header')?.remove()" class="text-slate-400 hover:text-white text-xl">×</button></div></div>
-    <div class="p-5 space-y-4 text-xs"><div class="grid md:grid-cols-3 gap-3"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Habitaciones · transferencia</h4>${habTransferHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalTransfer.toFixed(2)}</strong></div>${filaPostSec(postTransfer)}</div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${habEfectivoHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivo.toFixed(2)}</strong></div>${filaPostSec(postEfectivo)}</div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Cobros del bar</h4>${barHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalBar.toFixed(2)}</strong></div>${filaPostSec(postBar)}</div></section></div>${bannerPostFooter}<div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 flex justify-between text-sm font-bold"><span>Total recaudado</span><strong class="text-[#f3dfae]">$${(totalTransfer + totalEfectivo + totalBar).toFixed(2)}</strong></div></div>
+    <div class="p-5 space-y-4 text-xs"><div class="grid md:grid-cols-2 xl:grid-cols-4 gap-3"><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-violet-300 font-bold uppercase">Habitaciones · transferencia</h4>${habTransferHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalTransfer.toFixed(2)}</strong></div>${filaPostSec(postTransfer)}</div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-emerald-300 font-bold uppercase">Habitaciones · efectivo</h4>${habEfectivoHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalEfectivo.toFixed(2)}</strong></div>${filaPostSec(postEfectivo)}</div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-sky-300 font-bold uppercase">Bar · efectivo</h4>${barEfectivoHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalBarEfectivo.toFixed(2)}</strong></div>${filaPostSec(postBarEfectivo)}</div></section><section class="bg-slate-950/70 rounded-lg p-3 space-y-2"><h4 class="text-cyan-300 font-bold uppercase">Bar · transferencia</h4>${barTransferHtml}<div class="border-t border-slate-700 pt-2 space-y-0.5"><div class="flex justify-between font-bold"><span>Total</span><strong>$${totalBarTransfer.toFixed(2)}</strong></div>${filaPostSec(postBarTransfer)}</div></section></div>${bannerPostFooter}<div class="bg-[#162a4a] border border-[#d4b06a]/60 rounded-lg px-4 py-3 flex justify-between text-sm font-bold"><span>Total recaudado</span><strong class="text-[#f3dfae]">$${(totalTransfer + totalEfectivo + totalBar).toFixed(2)}</strong></div></div>
   </div>`;
   modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
   document.body.appendChild(modal);
