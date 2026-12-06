@@ -594,6 +594,9 @@ function cambiarModoVista(modo) {
   const modoNorm = (modo === 'hoja') ? 'rack' : modo;
   const modoFinal = (modoNorm === 'admin' && !esAdmin) ? 'rack' : modoNorm;
   modoVistaActual = modoFinal;
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.setAttribute('data-hn-vista', modoFinal);
+  }
 
   const btnRack = document.getElementById('btn-vista-rack');
   const btnHoja = document.getElementById('btn-vista-hoja');
