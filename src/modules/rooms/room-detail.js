@@ -432,6 +432,9 @@ function cambiarEstadoAseoDesdeDetalle(noAseoChecked) {
   }
 
   guardarStorage('registros_diarios', registrosDiarios, true);
+  if (typeof actualizarIndicadoresCajaHeader === 'function') {
+    actualizarIndicadoresCajaHeader();
+  }
   if (typeof renderCuadrados === 'function') renderCuadrados();
   if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
     renderTablaHojaRegistro();
@@ -475,7 +478,10 @@ function guardarEdicionDesdeModal() {
   h.adultos = Math.max(1, Number(val('cin-adultos')) || 1); h.ninos = Math.max(0, Number(val('cin-ninos')) || 0); h.numHuespedes = h.adultos + h.ninos;
   h.observacionesHuesped = val('cin-obs'); h.totalEstadia = total; h.pagado = pagado; h.debito = total - pagado; h.metodoPago = metodo;
   if (typeof registrarAccion === 'function') registrarAccion('EDICIÓN COBRO', `Hab #${h.numero}: $${total.toFixed(2)} · $${pagado.toFixed(2)} · ${metodo}`, h.numero);
-  guardarStorage('registros_diarios', registrosDiarios, true); actualizarIndicadoresCajaHeader(); cerrarModalCheckin(); abrirModalDetalle(h, 'hoy'); renderCuadrados();
+  guardarStorage('registros_diarios', registrosDiarios, true);
+  if (typeof actualizarIndicadoresCajaHeader === 'function') {
+    actualizarIndicadoresCajaHeader();
+  } actualizarIndicadoresCajaHeader(); cerrarModalCheckin(); abrirModalDetalle(h, 'hoy'); renderCuadrados();
 }
 
 /*
@@ -492,7 +498,10 @@ function guardarEdicionDesdeModal() {
   h.fechaSalida = fechaSalida; h.totalEstadia = Math.round(total * 100) / 100;
   h.pagado = Math.round(pagado * 100) / 100; h.debito = Math.round((total - pagado) * 100) / 100; h.metodoPago = metodo;
   if (typeof registrarAccion === 'function') registrarAccion('EDICIÓN COBRO', `Hab #${h.numero}: total $${total.toFixed(2)}, abonado $${pagado.toFixed(2)}, método ${metodo}`, h.numero);
-  guardarStorage('registros_diarios', registrosDiarios, true); actualizarIndicadoresCajaHeader();
+  guardarStorage('registros_diarios', registrosDiarios, true);
+  if (typeof actualizarIndicadoresCajaHeader === 'function') {
+    actualizarIndicadoresCajaHeader();
+  } actualizarIndicadoresCajaHeader();
   abrirModalDetalle(h, 'hoy'); renderCuadrados();
 }
 */
@@ -589,6 +598,9 @@ function toggleNoLlegoADormirDesdeDetalle(checked) {
   }
 
   guardarStorage('registros_diarios', registrosDiarios, true);
+  if (typeof actualizarIndicadoresCajaHeader === 'function') {
+    actualizarIndicadoresCajaHeader();
+  }
   renderSeccionAusenciaDetalle(habitacionSeleccionada, fechaSeleccionada < FECHA_HOY ? 'pasado' : 'hoy');
   if (typeof renderCuadrados === 'function') renderCuadrados();
   if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
@@ -637,6 +649,9 @@ function cambiarEstadoRevisionAusenciaDesdeDetalle(nuevoEstado) {
   }
 
   guardarStorage('registros_diarios', registrosDiarios, true);
+  if (typeof actualizarIndicadoresCajaHeader === 'function') {
+    actualizarIndicadoresCajaHeader();
+  }
   renderSeccionAusenciaDetalle(habitacionSeleccionada, fechaSeleccionada < FECHA_HOY ? 'pasado' : 'hoy');
   if (typeof renderCuadrados === 'function') renderCuadrados();
   if (typeof modoVistaActual !== 'undefined' && modoVistaActual === 'hoja' && typeof renderTablaHojaRegistro === 'function') {
@@ -800,6 +815,20 @@ function confirmarRenovacionEstadia(opcionesDirectas = null) {
       sesionActiva.totalEfectivo = Math.round(((sesionActiva.totalEfectivo || 0) + monto) * 100) / 100;
       guardarStorage('sesion_activa', sesionActiva);
     }
+    if (typeof registrosDiarios !== 'undefined' && typeof FECHA_HOY !== 'undefined') {
+      if (!Array.isArray(registrosDiarios[FECHA_HOY])) registrosDiarios[FECHA_HOY] = [];
+      registrosDiarios[FECHA_HOY].push({
+        id: `ren-${hab.numero}-${Date.now()}`,
+        tipo: 'RENOVACION_COBRO',
+        habitacion: hab.numero,
+        monto,
+        metodoPago: metodo,
+        fecha: FECHA_HOY,
+        hora: typeof formatHora === 'function' ? formatHora(new Date()) : new Date().toTimeString().slice(0, 5),
+        timestamp: new Date().toISOString(),
+        registradoPor: (typeof sesionActiva !== 'undefined' && sesionActiva?.empleado?.nombre) ? sesionActiva.empleado.nombre : 'Sistema'
+      });
+    }
   } else {
     // Si no se cobró todavía, queda registrado como Débito pendiente de cobro
     hab.debito = Math.round(((Number(hab.debito) || 0) + monto) * 100) / 100;
@@ -819,6 +848,9 @@ function confirmarRenovacionEstadia(opcionesDirectas = null) {
     sincronizarEstanciaMultiDia(hab, inicio, hab.noches);
   }
   guardarStorage('registros_diarios', registrosDiarios, true);
+  if (typeof actualizarIndicadoresCajaHeader === 'function') {
+    actualizarIndicadoresCajaHeader();
+  }
 
   cerrarModalRenovarEstadia();
   if (typeof abrirModalDetalle === 'function' && habitacionSeleccionada && habitacionSeleccionada.id === hab.id) {

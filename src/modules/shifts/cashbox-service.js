@@ -231,6 +231,24 @@ function calcularResumenDiarioHotel(fechaStr = null) {
   listaDia.forEach(h => {
     if (!h) return;
 
+    if (h.tipo === 'RENOVACION_COBRO' && Number(h.monto || 0) > 0) {
+      const mRen = _round2Caja(Number(h.monto || 0));
+      const esEfecRen = !h.metodoPago || !/transfer|data|tarjeta/i.test(String(h.metodoPago));
+      if (esEfecRen) hospedajeEfectivo = _round2Caja(hospedajeEfectivo + mRen);
+      else hospedajeDigital = _round2Caja(hospedajeDigital + mRen);
+      habitacionesListado.push({
+        habId: h.habitacion,
+        numero: `${h.habitacion} (Renov.)`,
+        pagadoHospedaje: mRen,
+        metodoPago: h.metodoPago || 'Efectivo',
+        horaRegistro: h.hora || '',
+        horaEntrada: h.hora || '',
+        fechaIngreso: h.fecha || fecha,
+        registradoPor: h.registradoPor || 'Sistema'
+      });
+      return;
+    }
+
     // 1. Estancias pasadas / finalizadas del mismo día (incl. momentos y salidas tempranas)
     if (Array.isArray(h.estanciasPasadas)) {
       h.estanciasPasadas.forEach((est, idxEst) => {
@@ -685,11 +703,8 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
       .filter(g => esPosteriorCorte(g.timestamp || `${g.fecha || fechaRef}T${g.hora || '00:00'}`, g.fecha || fechaRef))
       .reduce((s, g) => s + (Number(g.monto) || 0), 0)
   );
-  // Caja Hotel es efectivo físico de habitaciones + la base dejada - gastos del turno. Las
-  // transferencias se mantienen en Recaudado, pero no ingresan a esta caja.
-  const cajaHotelMostrar = esAdmin
-    ? res.cajaContableHotel
-    : _round2Caja(hotelEfectivoListadoEmpleado + Number(res.ultimoCuadreAdmin?.baseDejadaHotel ?? 30) - gastosHotelEmpleado);
+  // Caja Hotel y Caja Bar muestran el total desde el último retiro de la administradora
+  const cajaHotelMostrar = res.cajaContableHotel;
   if (!esAdmin) {
     const baseTurno = _round2Caja(Number(res.ultimoCuadreAdmin?.baseDejadaHotel ?? 30) + Number(res.ultimoCuadreAdmin?.baseDejadaBar ?? 3));
     const recaudadoEmpleado = _round2Caja(hotelListadoEmpleado + barListadoEmpleado);
@@ -699,9 +714,7 @@ function actualizarIndicadoresCajaHeader(fechaOverride = null) {
     actualizarConPulso(document.getElementById('top-pagado'), '$' + recaudadoEmpleado.toFixed(2));
   }
   actualizarConPulso(document.getElementById('hdr-caja-hosp-recaudado'), '$' + cajaHotelMostrar.toFixed(2));
-  const cajaBarMostrar = esAdmin
-    ? res.cajaContableBar
-    : _round2Caja(Number(res.ultimoCuadreAdmin?.baseDejadaBar ?? 3) + barEfectivoListadoEmpleado);
+  const cajaBarMostrar = res.cajaContableBar;
   actualizarConPulso(document.getElementById('hdr-caja-bar-recaudado'), '$' + cajaBarMostrar.toFixed(2));
   actualizarConPulso(document.getElementById('top-pagado'), '$' + (esAdmin
     ? _round2Caja(recHotelMostrar + recBarMostrar).toFixed(2)
@@ -751,8 +764,7 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
   const habitacionesOrdenadas = (res.habitacionesListado || [])
     .filter(h => {
       const empH = String(h.registradoPor || h.operador || 'Sin operador').trim().toLowerCase();
-      if (!esAdmin) return !nombreEmpleado || empH === nombreEmpleado;
-      if (filtroEmpNorm !== 'todos') return empH === filtroEmpNorm;
+      if (esAdmin && filtroEmpNorm !== 'todos') return empH === filtroEmpNorm;
       return true;
     })
     .sort((a, b) => {
@@ -792,8 +804,7 @@ function abrirDesgloseCajaHeader(filtroEmpleado = 'todos') {
     .filter(v => {
       if (v.estadoPago !== 'pagado') return false;
       const empV = String(v.registradoPor || v.empleado || 'Sin operador').trim().toLowerCase();
-      if (!esAdmin) return !nombreEmpleado || empV === nombreEmpleado;
-      if (filtroEmpNorm !== 'todos') return empV === filtroEmpNorm;
+      if (esAdmin && filtroEmpNorm !== 'todos') return empV === filtroEmpNorm;
       return true;
     })
     .sort((a, b) => convertirHoraAFechaTs(a.timestamp || a.hora, a.fecha || fecha) - convertirHoraAFechaTs(b.timestamp || b.hora, b.fecha || fecha));
