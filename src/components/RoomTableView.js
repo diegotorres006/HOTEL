@@ -254,7 +254,9 @@ function renderTablaHojaRegistro() {
 }
 
 function verDetalleEstanciaPasada(habId, indexEstancia) {
-  const habs = obtenerHabitacionesDia(fechaSeleccionada);
+  const habs = typeof obtenerHabitacionesRackConMadrugada === 'function'
+    ? obtenerHabitacionesRackConMadrugada(fechaSeleccionada)
+    : obtenerHabitacionesDia(fechaSeleccionada);
   const hab = habs.find(h => h.id === habId);
   if (!hab || !hab.estanciasPasadas || !hab.estanciasPasadas[indexEstancia]) return;
   const est = hab.estanciasPasadas[indexEstancia];
