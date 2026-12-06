@@ -21,70 +21,76 @@
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 176, 106, 0.25);
 }
 /* Desocupada / Disponible: azul sólido elegante por defecto (sin cambiar color en hover, solo realce) */
-/* 1. DISPONIBLE: Azul cobalto / zafiro limpio y bien definido */
+/* 1. DISPONIBLE: Verde esmeralda neón equilibrado sobre fondo oscuro */
 .room-libre {
-  border-left: 5px solid #38bdf8 !important;
-  background: linear-gradient(155deg, rgba(16, 48, 96, 0.90) 0%, rgba(11, 33, 70, 0.93) 100%) !important;
-  border-color: rgba(56, 189, 248, 0.48) !important;
+  border-left: 5px solid #10b981 !important;
+  background: linear-gradient(155deg, rgba(6, 66, 44, 0.90) 0%, rgba(4, 46, 30, 0.94) 100%) !important;
+  border-color: rgba(52, 211, 153, 0.58) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(16, 185, 129, 0.14);
 }
 .room-libre:hover {
-  border-color: rgba(56, 189, 248, 0.80) !important;
-  border-left-color: #7dd3fc !important;
-  background: linear-gradient(155deg, rgba(20, 60, 118, 0.95) 0%, rgba(14, 42, 86, 0.97) 100%) !important;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(56, 189, 248, 0.34);
+  border-color: rgba(52, 211, 153, 0.88) !important;
+  border-left-color: #34d399 !important;
+  background: linear-gradient(155deg, rgba(8, 82, 54, 0.95) 0%, rgba(5, 58, 38, 0.97) 100%) !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.52), 0 0 18px rgba(52, 211, 153, 0.26);
 }
 
-/* 2. OCUPADA: Verde esmeralda más intenso y claramente diferenciable */
+/* 2. OCUPADA: Azul zafiro eléctrico bien diferenciado */
 .room-ocupada {
-  border-left: 5px solid #10b981 !important;
-  background: linear-gradient(155deg, rgba(9, 86, 56, 0.92) 0%, rgba(6, 60, 40, 0.95) 100%) !important;
-  border-color: rgba(16, 185, 129, 0.65) !important;
+  border-left: 5px solid #38bdf8 !important;
+  background: linear-gradient(155deg, rgba(12, 46, 98, 0.92) 0%, rgba(8, 32, 70, 0.95) 100%) !important;
+  border-color: rgba(59, 130, 246, 0.65) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(56, 189, 248, 0.14);
 }
 .room-ocupada:hover {
-  border-color: rgba(52, 211, 153, 0.85) !important;
-  border-left-color: #34d399 !important;
-  background: linear-gradient(155deg, rgba(12, 102, 66, 0.96) 0%, rgba(8, 72, 48, 0.98) 100%) !important;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(52, 211, 153, 0.35);
+  border-color: rgba(96, 165, 250, 0.92) !important;
+  border-left-color: #7dd3fc !important;
+  background: linear-gradient(155deg, rgba(16, 58, 120, 0.96) 0%, rgba(10, 40, 86, 0.98) 100%) !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.54), 0 0 18px rgba(56, 189, 248, 0.28);
 }
 
-/* Ocupada pendiente de verificar 12:00 PM: mismo verde intenso + barra lateral amarillo claro */
+/* 3. CHECK-OUT PENDIENTE: Amarillo solar neón (muy distinguible en pasado y alerta) */
 .room-pendiente {
-  border-left: 5px solid #efe3a2 !important;
-  background: linear-gradient(155deg, rgba(9, 86, 56, 0.92) 0%, rgba(6, 60, 40, 0.95) 100%) !important;
-  border-color: rgba(239, 227, 162, 0.48) !important;
+  border-left: 5px solid #facc15 !important;
+  background: linear-gradient(155deg, rgba(86, 60, 8, 0.92) 0%, rgba(58, 40, 4, 0.95) 100%) !important;
+  border-color: rgba(250, 204, 21, 0.72) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.46), 0 0 14px rgba(250, 204, 21, 0.18);
 }
 .room-pendiente:hover {
-  border-color: rgba(239, 227, 162, 0.72) !important;
-  border-left-color: #f6ecc0 !important;
-  background: linear-gradient(155deg, rgba(12, 102, 66, 0.96) 0%, rgba(8, 72, 48, 0.98) 100%) !important;
+  border-color: rgba(253, 224, 71, 0.95) !important;
+  border-left-color: #fde047 !important;
+  background: linear-gradient(155deg, rgba(106, 74, 10, 0.96) 0%, rgba(72, 48, 6, 0.98) 100%) !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.54), 0 0 20px rgba(250, 204, 21, 0.30);
 }
 
-/* 3. RESERVADA: Morado / violeta intenso muy diferenciable */
+/* 4. RESERVADA: Morado / violeta neón (igual estilo que reservas futuras) */
 .room-reservada {
   border-left: 5px solid #c084fc !important;
-  border-top: 1.5px dashed rgba(192, 132, 252, 0.68) !important;
-  border-right: 1.5px dashed rgba(192, 132, 252, 0.68) !important;
-  border-bottom: 1.5px dashed rgba(192, 132, 252, 0.68) !important;
-  background: linear-gradient(155deg, rgba(78, 28, 122, 0.90) 0%, rgba(54, 18, 88, 0.93) 100%) !important;
+  border-top: 1.5px dashed rgba(192, 132, 252, 0.76) !important;
+  border-right: 1.5px dashed rgba(192, 132, 252, 0.76) !important;
+  border-bottom: 1.5px dashed rgba(192, 132, 252, 0.76) !important;
+  background: linear-gradient(155deg, rgba(72, 22, 116, 0.90) 0%, rgba(50, 14, 84, 0.94) 100%) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(192, 132, 252, 0.16);
 }
 .room-reservada:hover {
-  border-color: #d8b4fe !important;
+  border-color: #e9d5ff !important;
   border-left-color: #d8b4fe !important;
-  background: linear-gradient(155deg, rgba(94, 34, 146, 0.95) 0%, rgba(66, 22, 108, 0.97) 100%) !important;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(216, 180, 254, 0.35);
+  background: linear-gradient(155deg, rgba(90, 28, 144, 0.95) 0%, rgba(62, 18, 104, 0.97) 100%) !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.54), 0 0 18px rgba(192, 132, 252, 0.30);
 }
 
-/* 4. SUCIA / PENDIENTE ASEO O LIMPIEZA: Naranja terracota distinto al azul/verde/morado */
+/* 5. SUCIA / PENDIENTE ASEO O LIMPIEZA: Naranja terracota neón */
 .room-sucia {
   border-left: 5px solid #fb923c !important;
-  background: linear-gradient(155deg, rgba(114, 48, 12, 0.90) 0%, rgba(84, 34, 8, 0.93) 100%) !important;
-  border-color: rgba(251, 146, 60, 0.62) !important;
+  background: linear-gradient(155deg, rgba(114, 46, 10, 0.90) 0%, rgba(82, 32, 6, 0.94) 100%) !important;
+  border-color: rgba(251, 146, 60, 0.68) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(251, 146, 60, 0.15);
 }
 .room-sucia:hover {
-  border-color: rgba(253, 186, 116, 0.85) !important;
+  border-color: rgba(253, 186, 116, 0.92) !important;
   border-left-color: #fdba74 !important;
-  background: linear-gradient(155deg, rgba(136, 58, 16, 0.95) 0%, rgba(102, 42, 10, 0.97) 100%) !important;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(253, 186, 116, 0.32);
+  background: linear-gradient(155deg, rgba(138, 56, 14, 0.95) 0%, rgba(98, 38, 8, 0.97) 100%) !important;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.52), 0 0 18px rgba(251, 146, 60, 0.28);
 }
 
 .room-pasado {
@@ -93,37 +99,35 @@
   opacity: 0.88;
 }
 
-/* Momento / Salida finalizada: turquesa niebla muy apagado */
+/* 6. SALIDA CHECK-OUT / ESTANCIA FINALIZADA: Cian eléctrico neón equilibrado */
 .room-momento-pasado {
-  border-left: 4px solid #6fa6b0 !important;
-  border-top: 1px solid rgba(111, 166, 176, 0.36) !important;
-  border-right: 1px solid rgba(111, 166, 176, 0.36) !important;
-  border-bottom: 1px solid rgba(111, 166, 176, 0.36) !important;
-  background: linear-gradient(155deg, rgba(17, 36, 42, 0.86) 0%, rgba(13, 28, 34, 0.88) 100%) !important;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.40), inset 0 0 0 1px rgba(111, 166, 176, 0.10);
+  border-left: 5px solid #22d3ee !important;
+  border-top: 1px solid rgba(34, 211, 238, 0.60) !important;
+  border-right: 1px solid rgba(34, 211, 238, 0.60) !important;
+  border-bottom: 1px solid rgba(34, 211, 238, 0.60) !important;
+  background: linear-gradient(155deg, rgba(8, 62, 76, 0.90) 0%, rgba(5, 42, 54, 0.94) 100%) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(34, 211, 238, 0.16);
 }
 .room-momento-pasado:hover {
-  border-color: #8ec0c9 !important;
-  border-left-color: #8ec0c9 !important;
-  background: linear-gradient(155deg, rgba(22, 44, 52, 0.94) 0%, rgba(16, 35, 42, 0.95) 100%) !important;
+  border-color: #67e8f9 !important;
+  border-left-color: #67e8f9 !important;
+  background: linear-gradient(155deg, rgba(10, 76, 94, 0.95) 0%, rgba(6, 52, 66, 0.97) 100%) !important;
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(142, 192, 201, 0.24);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.54), 0 0 18px rgba(34, 211, 238, 0.28);
 }
 
-/* Modificadores de barra lateral (combinación limpia de 2 colores sin añadir nuevos fondos) */
-/* Pendiente de pago o verificar 12:00 PM -> mantiene fondo verde ocupada, pinta SOLO la barra en amarillo muy claro */
+/* Modificadores de barra lateral */
 .room-card.room-bar-alerta {
-  border-left: 4px solid #efe3a2 !important;
+  border-left: 5px solid #fde047 !important;
 }
 .room-card.room-bar-alerta:hover {
-  border-left-color: #f6ecc0 !important;
+  border-left-color: #fef08a !important;
 }
-/* Libre hoy pero ocupada/reservada mañana -> mantiene fondo azul disponible, pinta SOLO la barra en lavanda suave */
 .room-card.room-bar-manana {
-  border-left: 4px solid #a998ce !important;
+  border-left: 5px solid #c084fc !important;
 }
 .room-card.room-bar-manana:hover {
-  border-left-color: #c2b3e2 !important;
+  border-left-color: #d8b4fe !important;
 }
 
 /* Animaciones de alertas y modales ejecutivos */

@@ -114,18 +114,18 @@ textarea:not([data-allow-lowercase="true"]) {
   text-transform: uppercase;
 }
 
-/* Degradado escalonado en 3 tonos de azul para las 3 barras superiores */
+/* Navbars ejecutivas ahumadas en tono obsidiana (armonizan con estados neón) */
 header.bg-slate-900 {
-  background: linear-gradient(180deg, #0c1426 0%, #0f172a 100%) !important;
-  border-bottom-color: rgba(148, 176, 214, 0.22) !important;
+  background: linear-gradient(180deg, rgba(10, 14, 24, 0.95) 0%, rgba(13, 18, 30, 0.93) 100%) !important;
+  border-bottom-color: rgba(212, 176, 106, 0.24) !important;
 }
 #barra-fechas {
-  background: linear-gradient(180deg, #162540 0%, #1c2f50 100%) !important;
-  border-bottom-color: rgba(148, 176, 214, 0.28) !important;
+  background: linear-gradient(180deg, rgba(16, 22, 36, 0.92) 0%, rgba(19, 26, 42, 0.90) 100%) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.22) !important;
 }
 #mount-filter-toolbar > section {
-  background: linear-gradient(180deg, #21375c 0%, #29436e 100%) !important;
-  border-bottom-color: rgba(148, 176, 214, 0.34) !important;
+  background: linear-gradient(180deg, rgba(19, 26, 42, 0.88) 0%, rgba(15, 21, 35, 0.86) 100%) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.20) !important;
 }
 
 /* Encabezados de piso y categoría */

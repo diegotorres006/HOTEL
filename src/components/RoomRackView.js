@@ -334,23 +334,27 @@ function renderCuadrados() {
           ? '<span class="bg-purple-950/65 text-purple-200 border border-purple-300/45 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide">PRE-ASIGNADA BOOKING</span>'
           : '<span class="bg-purple-950/65 text-purple-200 border border-purple-300/45 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide">RESERVA PENDIENTE</span>';
       } else if (hab.estado === 'ocupada') {
-        stateClass = esPasado ? 'room-pasado' : 'room-ocupada';
         const debeSalirHoy = esCheckoutPendienteRack(hab);
+        stateClass = esPasado
+          ? (hab.horaSalida
+              ? 'room-momento-pasado'
+              : (debeSalirHoy ? 'room-pendiente' : 'room-ocupada'))
+          : (hab.esCheckoutPendienteDiaAnterior ? 'room-pendiente' : 'room-ocupada');
         const esDiaIngreso = !hab.esContinuacionEstancia && (!hab.fechaIngreso || hab.fechaIngreso === fechaSeleccionada);
         const badgeOcupada = esDiaIngreso
-          ? '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA (CHECK-IN)</span>'
-          : '<span class="bg-emerald-950/60 text-emerald-200/85 border border-emerald-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA</span>';
+          ? '<span class="bg-sky-950/75 text-sky-200 border border-sky-400/50 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA (CHECK-IN)</span>'
+          : '<span class="bg-sky-950/75 text-sky-200 border border-sky-400/50 text-[9px] font-bold px-1.5 py-0.5 rounded">OCUPADA</span>';
         const badgeAseoRealizado = (!esPasado && !esFuturo && hab.aseoRealizadoHoy === true)
           ? '<span class="bg-teal-950/90 text-teal-200 border border-teal-400/70 text-[9px] font-bold px-1.5 py-0.5 rounded">ASEO REALIZADO</span>'
           : '';
         badge = esPasado
           ? (hab.horaSalida
-              ? '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase">Checkout</span>'
+              ? '<span class="bg-cyan-950/80 text-cyan-200 border border-cyan-400/60 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Checkout</span>'
               : (debeSalirHoy
-                  ? '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente</span>'
+                  ? '<span class="bg-amber-950/95 text-yellow-300 border border-yellow-400/80 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente</span>'
                   : badgeOcupada))
           : (hab.esCheckoutPendienteDiaAnterior
-              ? '<span class="bg-amber-950/90 text-amber-300 border border-amber-500/70 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente (Día ant.)</span>'
+              ? '<span class="bg-amber-950/95 text-yellow-300 border border-yellow-400/80 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Check-out pendiente (Día ant.)</span>'
               : `${badgeOcupada}${badgeAseoRealizado}`);
       } else if (hab.estado === 'sucia') {
         hab.estado = 'libre';
@@ -371,13 +375,13 @@ function renderCuadrados() {
           : (pendienteLimp
               ? '<span class="bg-orange-950/60 text-orange-200/90 border border-orange-300/45 text-[9px] font-bold px-1.5 py-0.5 rounded" title="Huésped ya hizo Check-out: pendiente limpieza completa (cambio de sábanas)">Sucia · Limpieza</span>'
               : (cantEst > 0
-                  ? `<span class="bg-sky-950/60 text-sky-200/90 border border-sky-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">${cantEst}x hoy · Disponible</span>`
+                  ? `<span class="bg-emerald-950/75 text-emerald-200 border border-emerald-400/50 text-[9px] font-bold px-1.5 py-0.5 rounded">${cantEst}x hoy · Disponible</span>`
                   : (esFuturo
-                      ? '<span class="bg-sky-950/60 text-sky-200/90 border border-sky-400/35 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
-                      : '<span class="bg-sky-950/60 text-sky-200/90 border border-sky-400/35 text-[9px] font-bold px-1.5 py-0.5 rounded">Disponible</span>')));
+                      ? '<span class="bg-emerald-950/75 text-emerald-200 border border-emerald-400/50 text-[9px] font-semibold px-1.5 py-0.5 rounded">+ Reservar</span>'
+                      : '<span class="bg-emerald-950/75 text-emerald-200 border border-emerald-400/50 text-[9px] font-bold px-1.5 py-0.5 rounded">Disponible</span>')));
         badge = badgeNoDispManana ? `<div class="flex items-center gap-1 flex-wrap justify-end">${baseDispL}${badgeNoDispManana}</div>` : baseDispL;
         if (esPasado && estanciaFinalizadaFecha?.horaSalida) {
-          badge = '<span class="bg-slate-800 text-slate-300 text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase">Checkout</span>';
+          badge = '<span class="bg-cyan-950/80 text-cyan-200 border border-cyan-400/60 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">Checkout</span>';
         }
       }
 
